@@ -1,5 +1,6 @@
 using System.Text.Json;
 using App.Site;
+using App.Site.Demonstration;
 using App.Web.Description;
 using App.Web.Json;
 
@@ -18,9 +19,20 @@ if (options.DescriptionFile is { } file)
 
 try
 {
+    var demo = options.IsDemonstration ? await Demonstration.PrepareAsync(options, Console.WriteLine) : null;
     await using var node = await SiteNode.StartAsync(options);
     Console.WriteLine($"Ready at {node.Address}");
+    using var stop = new CancellationTokenSource();
+    var welcome = Task.CompletedTask;
+    if (demo is not null)
+    {
+        Console.WriteLine($"Everything here is invented. The PIN of everyone is {DemoRestaurant.Pin}.");
+        welcome = Demonstration.WelcomeDevicesAsync(node, demo, stop.Token);
+    }
+
     await node.WaitForStopAsync();
+    await stop.CancelAsync();
+    await welcome;
     return 0;
 }
 catch (IOException problem)

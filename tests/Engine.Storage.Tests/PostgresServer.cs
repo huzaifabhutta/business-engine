@@ -19,7 +19,7 @@ public sealed class PostgresServer : IAsyncLifetime
         var data = Path.Combine(_folder.FullName, "data");
         Run("initdb", "-D", data, "-U", "owner", "--auth=trust", "-E", "UTF8", "--no-sync");
         Run("pg_ctl", "-D", data, "-l", Path.Combine(_folder.FullName, "log"), "-w", "start",
-            "-o", $"-c listen_addresses='' -k {_folder.FullName} -c fsync=off -c max_connections=200");
+            "-o", $"-c listen_addresses='' -k {_folder.FullName} -c fsync=off -c full_page_writes=off -c synchronous_commit=off -c wal_level=minimal -c max_wal_senders=0 -c max_wal_size=4GB -c autovacuum=off -c max_connections=200");
 
         await ExecuteAsync("postgres", $"CREATE DATABASE {Template}");
         await using (var connection = new NpgsqlConnection(ConnectionString(Template, "owner") + ";Pooling=false"))
@@ -43,7 +43,10 @@ public sealed class PostgresServer : IAsyncLifetime
     internal async Task<string> CreateDatabaseAsync(bool withStructure = true)
     {
         var name = $"test_{Interlocked.Increment(ref _databases)}";
-        await ExecuteAsync("postgres", withStructure ? $"CREATE DATABASE {name} TEMPLATE {Template}" : $"CREATE DATABASE {name}");
+
+        // Copying the files takes half as long as the usual way, which writes every page to the log first.
+        var template = withStructure ? $" TEMPLATE {Template}" : string.Empty;
+        await ExecuteAsync("postgres", $"CREATE DATABASE {name}{template} STRATEGY file_copy");
         return name;
     }
 

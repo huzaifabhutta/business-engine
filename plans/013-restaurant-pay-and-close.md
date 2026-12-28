@@ -52,8 +52,8 @@ The owner's main question every night, *is any money missing?*, must be answered
 - [x] T5.3: Reports are shown for a day or a period
 
 ### T6 Demonstration
-- [ ] T6.1: One command starts an invented restaurant with two weeks of sales
-- [ ] T6.2: A full evening is played in the browser, and all reports agree
+- [x] T6.1: One command starts an invented restaurant with two weeks of sales
+- [x] T6.2: A full evening is played in the browser, and all reports agree
 
 ## Acceptance criteria
 

@@ -38,6 +38,13 @@ public sealed class KitchenScreenTests(Browser browser)
         await Assertions.Expect(Tickets(kitchen).First).Not.ToContainTextAsync("Mint Margarita");
         await kitchen.PictureAsync("kitchen-1-open");
 
+        // The choice of the kitchen keeps its size when there are more orders than fit.
+        await kitchen.Page.SetViewportSizeAsync(700, 420);
+        var bar = (await kitchen.Page.GetByRole(AriaRole.Button, new() { Name = "Bar", Exact = true }).BoundingBoxAsync())!;
+        var row = (await kitchen.Page.Locator(".groups").First.BoundingBoxAsync())!;
+        Assert.InRange(row.Height, bar.Height, 100);
+        await kitchen.Page.SetViewportSizeAsync(1280, 800);
+
         // The screen of the bar remembers that it hangs in the bar.
         await kitchen.PressExactlyAsync("Bar");
         await Assertions.Expect(Tickets(kitchen).First).ToContainTextAsync("Mint Margarita");

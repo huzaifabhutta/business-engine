@@ -10,7 +10,10 @@ public sealed record SiteNodeOptions(string DataFolder)
     public const string Usage =
         """
         App.Site [--data FOLDER] [--address http://127.0.0.1:5080]
+        App.Site --demo [--data FOLDER] [--address http://127.0.0.1:5080]
         App.Site --write-api-file FILE
+
+        --demo makes an invented restaurant with two weeks of sales, in a folder of its own.
 
         Only this computer can connect, unless the address names another one of its own, such as http://0.0.0.0:5080.
         """;
@@ -27,6 +30,9 @@ public sealed record SiteNodeOptions(string DataFolder)
     /// <summary>Where to write the description of the API, instead of starting.</summary>
     internal string? DescriptionFile { get; init; }
 
+    /// <summary>Whether to show an invented restaurant.</summary>
+    internal bool IsDemonstration { get; init; }
+
     /// <summary>Reads what was typed after the name of the program.</summary>
     /// <param name="args">The words.</param>
     /// <returns>The options, or null if something is not understood.</returns>
@@ -34,6 +40,12 @@ public sealed record SiteNodeOptions(string DataFolder)
     {
         var options = new SiteNodeOptions(
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "BusinessEngine"));
+        if (args.Contains("--demo"))
+        {
+            options = options with { IsDemonstration = true, DataFolder = Demonstration.Demonstration.DefaultFolder };
+            args = [.. args.Where(a => a != "--demo")];
+        }
+
         if (args.Count % 2 != 0) return null;
         for (var i = 0; i < args.Count; i += 2)
         {

@@ -143,7 +143,8 @@ header :focus-visible { outline-color: var(--amber); outline-offset: -3px; }
 /* Taking an order */
 .page-order { padding: 0; grid-template-columns: minmax(0, 1fr) minmax(300px, 380px); gap: 0; overflow: hidden; align-content: stretch; }
 .menu-side { display: grid; grid-template-rows: auto auto 1fr; align-content: start; padding: 16px; min-height: 0; overflow: hidden; }
-.groups { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+/* The height is fixed, because a row that can scroll sideways is otherwise squashed when the page is full. */
+.groups { display: flex; gap: 8px; overflow-x: auto; min-height: 50px; padding-bottom: 2px; scrollbar-width: none; }
 .groups button { white-space: nowrap; flex-shrink: 0; }
 .groups button[aria-pressed=true] { background: var(--ink); border-color: var(--ink); color: #fff; }
 .groups.searching button { background: var(--card); color: inherit; border-color: var(--line); }
