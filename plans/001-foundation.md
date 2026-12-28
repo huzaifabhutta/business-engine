@@ -22,7 +22,7 @@ Without fixed boundaries from the first day, business-specific code leaks into t
 
 - `Directory.Build.props`, `Directory.Packages.props` and `.editorconfig` hold every shared setting, so a new project gets them automatically.
 - `Engine.Contracts` holds one public type per file, in folders by subject. `Engine.Core` starts empty and gets its first types in plan 002.
-- `Architecture.Tests` reads the compiled files, not the source, so a rule cannot be avoided by writing the code differently. It picks up every `Engine.*` and `Module.*` project by itself.
+- `Architecture.Tests` reads the compiled files, not the source, so a rule cannot be avoided by writing the code differently. It picks up every `Engine.*` and `Modules.*` project by itself.
 - Two deliberately broken sample projects prove, on every run, that each rule catches what it should.
 - Not built: anything that needs a database, a server for automatic builds, or a package for architecture tests, because .NET can read its own files.
 
@@ -38,9 +38,9 @@ Without fixed boundaries from the first day, business-specific code leaks into t
 - [x] T2.2: A missing comment on a public contract breaks the build
 
 ### T3 Architecture rules
-- [ ] T3.1: The broken samples are caught for: module reference, clock, random ID, file access, `double`, and a domain word in a name and in a text
-- [ ] T3.2: All real `Engine.*` projects pass, and a new one is included without editing the tests
-- [ ] T3.3: No test source contains the address of a real tax authority
+- [x] T3.1: The broken samples are caught for: module reference, clock, random ID, file access, `double`, and a domain word in a name and in a text
+- [x] T3.2: All real `Engine.*` projects pass, and a new one is included without editing the tests
+- [x] T3.3: No test source contains the address of a real tax authority
 
 ### T4 One command for all checks
 - [ ] T4.1: `./check.sh` builds, checks formatting and runs the tests. `--full` adds the slow ones

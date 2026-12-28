@@ -53,10 +53,10 @@ One engine holds the rules every business shares: items, billing, tax, payments,
 | `Engine.Storage` | Saving and loading, for SQLite and PostgreSQL | Core, Contracts |
 | `Engine.Tax` | One tax connector per authority | Core, Contracts |
 | `Engine.Sync` | Site-to-cloud exchange | Storage, Contracts |
-| `Module.Restaurant`, `Module.Delivery`, ... | One library per business type, sales channel or service | Contracts |
+| `Modules.Restaurant`, `Modules.Delivery`, ... | One library per business type, sales channel or service | Contracts |
 | `App.Windows`, `App.Cloud` | Screens, web API, printing, charts, PDF and Excel files, start-up | Everything above |
 
-An automated test fails the build if `Engine.*` refers to `Module.*`, if one module refers to another, or if a domain word such as *kitchen*, *medicine* or *rider* appears in engine code.
+An automated test fails the build if `Engine.*` refers to `Modules.*`, if one module refers to another, or if a domain word such as *kitchen*, *medicine* or *rider* appears in engine code.
 
 ## 4. Shared data
 

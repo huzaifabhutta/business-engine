@@ -11,7 +11,7 @@ Waiters and cashiers lose orders and mix up tables when these are kept on paper 
 
 ## What to build
 
-- `Module.Restaurant` with areas, tables, menu groups, sizes and extras such as *extra cheese*
+- `Modules.Restaurant` with areas, tables, menu groups, sizes and extras such as *extra cheese*
 - Dine-in, takeaway and phone orders
 - Browser screens for the menu, table plan and order taking
 

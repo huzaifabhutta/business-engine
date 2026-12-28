@@ -43,7 +43,7 @@ Speeds and sizes are **targets we chose**, not measurements. They are confirmed 
 | ID | Requirement | Level | Checked by |
 |---|---|---|---|
 | ARC-1 | `Engine.Core` uses no database, network, file or clock. Time and new IDs are passed in | Must | Build |
-| ARC-2 | No `Engine.*` library refers to a `Module.*` library, and no module refers to another | Must | Build |
+| ARC-2 | No `Engine.*` library refers to a `Modules.*` library, and no module refers to another | Must | Build |
 | ARC-3 | Modules refer only to `Engine.Contracts` | Must | Build |
 | ARC-4 | No domain word from an agreed list appears in `Engine.*` names or database columns | Must | Build |
 | ARC-5 | All changes go through `IEngine.ExecuteAsync`. No screen or module writes to engine tables | Must | Build |
