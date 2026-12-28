@@ -26,6 +26,7 @@ Test names say what must be true, in plain words, and contain no requirement cod
 | DAT-1 | Rules_never_use_approximate_numbers, Refuses_more_than_two_decimal_places, Money_and_quantity_do_not_mix, Refuses_more_than_three_decimal_places_or_too_much |
 | DAT-4 | Night_sales_count_towards_the_evening_before |
 | DAT-8 | Reports_see_a_sale_exactly_as_it_was_saved |
+| MOD-4 | A_missing_label_falls_back_to_english_and_then_to_the_engine_name, A_module_label_replaces_the_standard_one |
 | PLT-1 | Every_project_targets_dotnet_10 |
 | PLT-2 | Engine_projects_have_one_build_for_every_platform |
 | PRF-3 | A_bill_of_100_lines_takes_less_than_5_milliseconds |

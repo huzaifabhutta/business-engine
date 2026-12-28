@@ -33,9 +33,9 @@ If each screen or printer works out its own receipt and totals, they will disagr
 - [x] T1.3: Every refusal in the engine has a code in one fixed style
 
 ### T2 Labels
-- [ ] T2.1: A module's label replaces the engine's. A missing one falls back to English, then to the engine's name
-- [ ] T2.2: Urdu labels are returned unchanged
-- [ ] T2.3: Every receipt word has an English and an Urdu label
+- [x] T2.1: A module's label replaces the engine's. A missing one falls back to English, then to the engine's name
+- [x] T2.2: Urdu labels are returned unchanged
+- [x] T2.3: Every receipt word has an English and an Urdu label
 
 ### T3 Receipts
 - [ ] T3.1: A receipt depends only on the finished document, its tax result, notes and copy details
