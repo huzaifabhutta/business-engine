@@ -141,8 +141,8 @@ Speeds and sizes are **targets we chose**, not measurements. They are confirmed 
 | RCP-7 | The receipt shows its tax status, so a pending or rejected one never looks like an issued tax invoice | Must | Unit |
 | RCP-8 | Printing starts after the sale is saved. A printer failure never cancels, changes or delays a sale | Must | System |
 | RCP-9 | Module notes cannot change lines, tax or totals | Must | Unit |
-| RCP-10 | Tickets are saved in the same transaction as the change that caused them, and wait in a queue that survives a restart | Must | Storage |
-| RCP-11 | A ticket that may already have printed is printed again only with the mark Reprint | Must | System |
+| RCP-10 | Jobs are saved in the same transaction as the change that caused them, and wait in a queue that survives a restart | Must | Storage |
+| RCP-11 | A job that may already have printed is printed again only with the mark Reprint | Must | System |
 | RCP-12 | Printers, paper sizes (58 mm, 80 mm, A4) and layouts can change without changing `Engine.*` | Must | Build |
 
 ## 11. Reports

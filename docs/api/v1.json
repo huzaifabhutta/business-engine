@@ -2043,9 +2043,9 @@
         }
       }
     },
-    "/v1/commands/MarkTicket": {
+    "/v1/commands/MarkJob": {
       "post": {
-        "operationId": "MarkTicket",
+        "operationId": "MarkJob",
         "tags": [
           "commands"
         ],
@@ -2106,7 +2106,7 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "ticketId": {
+                  "jobId": {
                     "type": "string",
                     "format": "uuid"
                   },
@@ -2119,7 +2119,7 @@
                   }
                 },
                 "required": [
-                  "ticketId",
+                  "jobId",
                   "state"
                 ],
                 "additionalProperties": false
@@ -2578,9 +2578,9 @@
         }
       }
     },
-    "/v1/commands/QueueTicket": {
+    "/v1/commands/QueueJob": {
       "post": {
-        "operationId": "QueueTicket",
+        "operationId": "QueueJob",
         "tags": [
           "commands"
         ],
@@ -5919,9 +5919,9 @@
         }
       }
     },
-    "/v1/queries/ListWaitingTickets": {
+    "/v1/queries/ListWaitingJobs": {
       "post": {
-        "operationId": "ListWaitingTickets",
+        "operationId": "ListWaitingJobs",
         "tags": [
           "queries"
         ],
@@ -6002,7 +6002,7 @@
                       "items": {
                         "type": "object",
                         "properties": {
-                          "ticketId": {
+                          "jobId": {
                             "type": "string",
                             "format": "uuid"
                           },
@@ -6066,7 +6066,7 @@
                           }
                         },
                         "required": [
-                          "ticketId",
+                          "jobId",
                           "content",
                           "state",
                           "queuedAt"

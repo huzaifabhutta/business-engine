@@ -1,7 +1,7 @@
-namespace Engine.Contracts.Tickets;
+namespace Engine.Contracts.Jobs;
 
-/// <summary>How far a ticket is.</summary>
-public enum TicketState
+/// <summary>How far a job is.</summary>
+public enum JobState
 {
     /// <summary>It was never sent to a printer.</summary>
     Waiting,

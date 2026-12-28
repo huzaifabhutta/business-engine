@@ -1,9 +1,9 @@
 using Engine.Contracts.Cash;
+using Engine.Contracts.Jobs;
 using Engine.Contracts.Orders;
 using Engine.Contracts.Receipts;
 using Engine.Contracts.Sales;
 using Engine.Contracts.Security;
-using Engine.Contracts.Tickets;
 using Engine.Storage.Tests.Orders;
 using Engine.Storage.Tests.Sales;
 using Npgsql;
@@ -76,7 +76,7 @@ public sealed class SeparationTests(PostgresServer server)
             var sale = till.Example(Till.Pay(PaymentMethod.Cash, 2_000), Till.Pay(PaymentMethod.CustomerCredit, 204));
             await till.SendAsync(new CompleteSale(sale));
             await till.SendAsync(new IssueReceipt(sale.SaleId, ReceiptMedium.Paper));
-            await till.SendAsync(new QueueTicket("back", "Title", [new TicketLine(1, "Text", null)]));
+            await till.SendAsync(new QueueJob("back", "Title", [new JobLine(1, "Text", null)]));
             await till.SendAsync(new CloseDay(new DateOnly(2026, 12, 27 + i), [new(site.Device, 2_000)]));
         }
     }

@@ -80,7 +80,7 @@ An automated test fails the build if `Engine.*` refers to `Modules.*`, if one mo
 | Cash movement | Cash holder, opening float, paid in, paid out, reason | Site |
 | Closing | Expected, counted, difference, who closed | Site |
 | Receipt issue | Sale or credit note, copy number, paper or digital, who, when | Where it happened |
-| Ticket | Destination, lines, printed or waiting | Site |
+| Job | Destination, lines, printed or waiting | Site |
 | Settlement | Money received from a bank, wallet or card company | Cloud |
 | Audit entry | Who, what, when, before and after | Where it happened |
 
@@ -250,7 +250,7 @@ The engine decides **what a receipt says**. The app decides **how it looks and w
 3. Copies sent later by the cloud are always marked Duplicate.
 4. Every copy is recorded and counted in the owner's report.
 
-**Tickets** are work slips made by a module, such as a kitchen order. They are not receipts and show no tax. The module queues a ticket for a named destination, and the app links each destination to a printer. If a printer is off, its tickets wait. A ticket that may already have printed is marked **Reprint**.
+**Jobs** say what is to be done at a named place, such as cooking a dish, altering a jacket or packing an order. Modules make them. They are not receipts and show no tax. The module queues a job for a named destination, and the app links each destination to a printer. If a printer is off, its jobs wait. A job that may already have printed is marked **Reprint**.
 
 ## 7. Daily closing
 
@@ -390,7 +390,7 @@ A business switches on the modules it needs, in any combination:
 - **React to engine events**, in the same transaction. Events that a reaction causes itself are recorded, but start no further reactions.
 - **Send engine commands**, such as placing an order.
 - **Store its own tables**, linked to engine records by ID, and add commands and queries for them.
-- **Add notes to receipts** and queue its own tickets for printing.
+- **Add notes to receipts** and queue its own jobs for printing.
 - **Add reports** that read engine records.
 
 A module has 2 seconds each time. If it fails or takes longer, the whole command is undone. A business whose settings name a module that the program does not have is refused, because going on would skip that module's checks.
@@ -562,7 +562,7 @@ public interface IModuleTables
 }
 
 public sealed record ModuleContext(
-    Guid BusinessId, Guid SiteId, Guid UserId, DateTimeOffset Time, DateOnly BusinessDate, IModuleTables Tables, ITicketCollector Tickets);
+    Guid BusinessId, Guid SiteId, Guid UserId, DateTimeOffset Time, DateOnly BusinessDate, IModuleTables Tables, IJobCollector Jobs);
 
 public interface IModuleCommandHandler<in TCommand, TResult>
     where TCommand : ICommand<TResult>
@@ -670,18 +670,18 @@ public interface IReceiptNoteSource
     ValueTask<IReadOnlyList<ReceiptNote>> GetNotesAsync(Guid documentId, ModuleContext context, CancellationToken cancel);
 }
 
-public sealed record TicketLine(decimal? Quantity, string Text, string? Note);
+public sealed record JobLine(decimal? Quantity, string Text, string? Note);
 
 /// <param name="Destination">A name chosen by the module. The app links it to a printer.</param>
-public sealed record QueueTicket(string Destination, string Title, IReadOnlyList<TicketLine> Lines) : ICommand<Guid>;
+public sealed record QueueJob(string Destination, string Title, IReadOnlyList<JobLine> Lines) : ICommand<Guid>;
 
-/// <summary>For modules. The slips are saved together with the change that caused them, or not at all.</summary>
-public interface ITicketCollector
+/// <summary>For modules. The jobs are saved together with the change that caused them, or not at all.</summary>
+public interface IJobCollector
 {
-    void Add(QueueTicket ticket);
+    void Add(QueueJob job);
 }
 
-public sealed record MarkTicket(Guid TicketId, TicketState State) : ICommand<TicketState>;
+public sealed record MarkJob(Guid JobId, JobState State) : ICommand<JobState>;
 
 public sealed record ReadClosing(DateOnly BusinessDate) : IQuery<DayClosing>;
 
@@ -808,7 +808,7 @@ Online stores, delivery, online payment by guests, payroll, full accounting, loy
 ## 14. Order of work
 
 1. `Engine.Core`: bill calculation, closing and receipt content, with tests.
-2. `Engine.Storage`: sales, payments, corrections, events, receipt copies, tickets and standard reports.
+2. `Engine.Storage`: sales, payments, corrections, events, receipt copies, jobs and standard reports.
 3. Restaurant module, with a simple browser screen to try it on a Mac.
 4. `Engine.Sync` and the cloud node.
 5. Windows app, printing and the Punjab connection, in a Windows virtual machine.

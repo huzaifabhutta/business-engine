@@ -36,8 +36,8 @@ public interface IEngineTransaction : IAsyncDisposable
     /// <summary>Copies of receipts.</summary>
     IReceiptStore Receipts { get; }
 
-    /// <summary>Work slips that wait for a printer.</summary>
-    ITicketStore Tickets { get; }
+    /// <summary>Work jobs that wait for a printer.</summary>
+    IJobStore Jobs { get; }
 
     /// <summary>Movements of cash.</summary>
     ICashStore Cash { get; }

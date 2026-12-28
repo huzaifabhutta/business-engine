@@ -13,7 +13,7 @@ A cashier needs a fast, native Windows program that works with a keyboard, touch
 
 - WPF app containing the site node: sign-in, orders, payment, closing and reports
 - Printing for 58 mm, 80 mm and A4, with QR code, logo and Urdu
-- Links from ticket destinations to printers, and cash drawer opening
+- Links from job destinations to printers, and cash drawer opening
 - A written decision on secure tablet connections
 
 **Not in this plan:** running on real Windows (plan 022).

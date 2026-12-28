@@ -27,7 +27,7 @@ internal sealed class SqlEngineTransaction : IEngineTransaction
         Documents = new SqlDocumentStore(scope);
         Reports = new SqlReportStore(scope);
         Receipts = new SqlReceiptStore(scope);
-        Tickets = new SqlTicketStore(scope);
+        Jobs = new SqlJobStore(scope);
         Cash = new SqlCashStore(scope);
         Closings = new SqlClosingStore(scope);
         Stock = new SqlStockStore(scope);
@@ -56,7 +56,7 @@ internal sealed class SqlEngineTransaction : IEngineTransaction
 
     public IReceiptStore Receipts { get; }
 
-    public ITicketStore Tickets { get; }
+    public IJobStore Jobs { get; }
 
     public ICashStore Cash { get; }
 

@@ -1,10 +1,10 @@
 using Engine.Contracts.Customers;
 using Engine.Contracts.Events;
 using Engine.Contracts.Items;
+using Engine.Contracts.Jobs;
 using Engine.Contracts.Orders;
 using Engine.Contracts.Sales;
 using Engine.Contracts.Security;
-using Engine.Contracts.Tickets;
 using Engine.Runtime.Items;
 using Engine.Storage.Tests.Commands;
 using Engine.Storage.Tests.Orders;
@@ -77,17 +77,17 @@ public sealed class ScreenQueryTests(PostgresServer server)
 
     [Theory]
     [OnEachDatabase]
-    public async Task Waiting_tickets_can_be_listed_for_one_place(DatabaseKind kind)
+    public async Task Waiting_jobs_can_be_listed_for_one_place(DatabaseKind kind)
     {
         await using var till = await Till.OpenAsync(kind, server);
-        var front = await till.SendAsync(new QueueTicket("front", "Order 1", [new TicketLine(1, "Tea", null)]));
+        var front = await till.SendAsync(new QueueJob("front", "Order 1", [new JobLine(1, "Tea", null)]));
         till.Site.Time.Now += TimeSpan.FromSeconds(1);
-        var back = await till.SendAsync(new QueueTicket("back", "Order 2", [new TicketLine(1, "Tea", null)]));
+        var back = await till.SendAsync(new QueueJob("back", "Order 2", [new JobLine(1, "Tea", null)]));
 
-        Assert.Equal([front, back], (await till.Site.AskAsync(new ListWaitingTickets(null))).Select(t => t.TicketId));
-        Assert.Equal([back], (await till.Site.AskAsync(new ListWaitingTickets("back"))).Select(t => t.TicketId));
-        await till.SendAsync(new MarkTicket(back, TicketState.Printed));
-        Assert.Empty(await till.Site.AskAsync(new ListWaitingTickets("back")));
+        Assert.Equal([front, back], (await till.Site.AskAsync(new ListWaitingJobs(null))).Select(t => t.JobId));
+        Assert.Equal([back], (await till.Site.AskAsync(new ListWaitingJobs("back"))).Select(t => t.JobId));
+        await till.SendAsync(new MarkJob(back, JobState.Printed));
+        Assert.Empty(await till.Site.AskAsync(new ListWaitingJobs("back")));
     }
 
     [Theory]
@@ -98,10 +98,10 @@ public sealed class ScreenQueryTests(PostgresServer server)
         var start = await till.Site.AskAsync(new ListChanges(null));
         Assert.Empty(start.Changes);
 
-        var ticket = await till.SendAsync(new QueueTicket("front", "Order 1", [new TicketLine(1, "Tea", null)]));
-        await till.SendAsync(new MarkTicket(ticket, TicketState.Printed));
+        var job = await till.SendAsync(new QueueJob("front", "Order 1", [new JobLine(1, "Tea", null)]));
+        await till.SendAsync(new MarkJob(job, JobState.Printed));
         var changes = await till.Site.AskAsync(new ListChanges(start.Latest));
-        Assert.Equal([new(start.Latest + 1, "ticket.queued"), new(start.Latest + 2, "ticket.marked")], changes.Changes);
+        Assert.Equal([new(start.Latest + 1, "job.queued"), new(start.Latest + 2, "job.marked")], changes.Changes);
         Assert.Equal((start.NodeId, start.Latest + 2), (changes.NodeId, changes.Latest));
 
         for (var i = 0; i < 201; i++) await till.SendAsync(new SaveItem(till.Small));

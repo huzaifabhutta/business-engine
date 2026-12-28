@@ -6,6 +6,7 @@ using Engine.Runtime.Customers;
 using Engine.Runtime.Devices;
 using Engine.Runtime.Documents;
 using Engine.Runtime.Items;
+using Engine.Runtime.Jobs;
 using Engine.Runtime.Modules;
 using Engine.Runtime.Orders;
 using Engine.Runtime.Queries;
@@ -16,7 +17,6 @@ using Engine.Runtime.Sales;
 using Engine.Runtime.Security;
 using Engine.Runtime.Settings;
 using Engine.Runtime.Stock;
-using Engine.Runtime.Tickets;
 
 namespace Engine.Runtime;
 
@@ -41,7 +41,7 @@ public static class EngineHandlers
             new PlaceOrderHandler(), new ChangeOrderHandler(), new JoinOrdersHandler(), new ChangeFulfilmentHandler(),
             new CompleteSaleHandler(recorder), new ReturnGoodsHandler(ids, recorder),
             new MoveCashHandler(), new ChangeStockHandler(), new ReceiveCustomerPaymentHandler(), new CloseDayHandler(),
-            new IssueReceiptHandler(), new QueueTicketHandler(), new MarkTicketHandler(),
+            new IssueReceiptHandler(), new QueueJobHandler(), new MarkJobHandler(),
         ];
     }
 
@@ -51,6 +51,6 @@ public static class EngineHandlers
     [
         new ReadClosingHandler(), new ListDevicesHandler(),
         new RunReportHandler(), new ListReportsHandler(),
-        new FindItemsHandler(), new ListItemsHandler(), new FindContactsHandler(), new ListOpenOrdersHandler(), new ListWaitingTicketsHandler(), new ListChangesHandler(),
+        new FindItemsHandler(), new ListItemsHandler(), new FindContactsHandler(), new ListOpenOrdersHandler(), new ListWaitingJobsHandler(), new ListChangesHandler(),
     ];
 }

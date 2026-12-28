@@ -23,5 +23,6 @@ recipe
 restaurant
 rider
 shirt
+ticket
 waiter
 waitress

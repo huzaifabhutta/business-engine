@@ -17,26 +17,27 @@ Kitchens cook the wrong thing, or miss a change, when orders are shouted or hand
 
 ## Design
 
-- The engine keeps only a queue of work slips for named places. It knows nothing about kitchens, dishes or menus. Everything else here is in `Modules.Restaurant`.
+- The engine keeps only a queue of jobs for named places. It knows nothing about kitchens, dishes or menus. Everything else here is in `Modules.Restaurant`.
 - General changes to the engine, each with another user besides restaurants:
-  a module can queue a slip in the same transaction (alteration slip, packing slip), and a module can say how much of a line was started, so that the engine asks for a reason and permission before that part is taken away (tailoring, prepared medicine).
+  a module can queue a job in the same transaction (altering, packing), and a module can say how much of a line was started, so that the engine asks for a reason and permission before that part is taken away (tailoring, prepared medicine).
 - The engine records such a cancellation for the owner's report, because taking items off a bill is a common way to steal.
 - `Place` is a kitchen or bar, with a screen, a printer or both. Each part of the menu names one place, or none.
 - The module remembers what was sent for each line. After every change of an order it sends only the difference: new, more, fewer or gone. Saving twice therefore sends nothing.
 - A place cannot be switched off while a part of the menu still uses it, or its dishes would never be cooked.
 - The kitchen screen reads the module's own list and is told of changes by the live updates that exist already.
 - Not built: holding courses back, cooking times, sounds, and the printer itself (plan 020).
+- The engine first called a job a *ticket*. The owner found that too close to restaurants, so it was renamed, and *ticket* is now a word that the engine may not use.
 
 ## Tasks
 
 ### T1 Engine
-- [x] T1.1: A module can queue a slip, and it disappears if the change that caused it fails
+- [x] T1.1: A module can queue a job, and it disappears if the change that caused it fails
 - [x] T1.2: Started work is only taken off an order, or cancelled with it, with a reason and permission, and the owner's report shows it
 
 ### T2 Sending to places
 - [ ] T2.1: Kitchens and bars can be managed, and each part of the menu names one
-- [ ] T2.2: Only the difference is sent, one slip for each place, also after moving and joining
-- [ ] T2.3: Slips wait while the printer is off, survive a restart, and a possible repeat is marked
+- [ ] T2.2: Only the difference is sent, one job for each place, also after moving and joining
+- [ ] T2.3: Jobs wait while the printer is off, survive a restart, and a possible repeat is marked
 
 ### T3 Screens
 - [ ] T3.1: The kitchen screen shows a new order within 1 second, and finished ones can be brought back

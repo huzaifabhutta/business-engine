@@ -65,9 +65,10 @@ public sealed class ArchitectureRuleTests
     }
 
     [Theory]
-    [InlineData("KitchenTicket", "kitchen")]
+    [InlineData("KitchenList", "kitchen")]
     [InlineData("sent to kitchens", "kitchens")]
     [InlineData("_dishName", "dish")]
+    [InlineData("ListWaitingTickets", "tickets")]
     [InlineData("OverriderList", null)]
     [InlineData("Publisher", null)]
     public void Domain_words_are_found_inside_names_but_not_inside_other_words(string text, string? expected) =>

@@ -169,8 +169,8 @@ CREATE TABLE receipt_issues (
 CREATE INDEX receipt_issues_by_date ON receipt_issues (business_id, site_id, business_date);
 --@ protect receipt_issues
 
-CREATE TABLE tickets (
-  ticket_id {id} NOT NULL PRIMARY KEY,
+CREATE TABLE jobs (
+  job_id {id} NOT NULL PRIMARY KEY,
   business_id {id} NOT NULL,
   site_id {id} NOT NULL,
   destination TEXT NOT NULL,
@@ -180,5 +180,5 @@ CREATE TABLE tickets (
   queued_at TEXT NOT NULL,
   user_id {id} NOT NULL
 );
-CREATE INDEX tickets_waiting ON tickets (business_id, site_id, queued_at) WHERE state <> 'Printed';
---@ open tickets
+CREATE INDEX jobs_waiting ON jobs (business_id, site_id, queued_at) WHERE state <> 'Printed';
+--@ open jobs
