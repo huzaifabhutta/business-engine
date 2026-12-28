@@ -1,6 +1,6 @@
 # 001 Solution foundation
 
-Status: todo
+Status: doing
 Depends on: none
 Requirements: PLT-1, PLT-2, ARC-1, ARC-2, ARC-3, ARC-4, ARC-6, ARC-7, SEC-11, QLT-2, QLT-3, QLT-5, QLT-6
 Needs from owner: none
@@ -17,6 +17,35 @@ Without fixed boundaries from the first day, business-specific code leaks into t
 - `check.sh`: one command that builds, checks formatting, runs all tests and checks packages for known security problems
 
 **Not in this plan:** automatic builds on a server (plan 024).
+
+## Design
+
+- `Directory.Build.props`, `Directory.Packages.props` and `.editorconfig` hold every shared setting, so a new project gets them automatically.
+- `Engine.Contracts` holds one public type per file, in folders by subject. `Engine.Core` starts empty and gets its first types in plan 002.
+- `Architecture.Tests` reads the compiled files, not the source, so a rule cannot be avoided by writing the code differently. It picks up every `Engine.*` and `Module.*` project by itself.
+- Two deliberately broken sample projects prove, on every run, that each rule catches what it should.
+- Not built: anything that needs a database, a server for automatic builds, or a package for architecture tests, because .NET can read its own files.
+
+## Tasks
+
+### T1 Solution and shared settings
+- [x] T1.1: The solution builds on .NET 10 with 0 warnings
+- [x] T1.2: A warning added on purpose breaks the build
+- [x] T1.3: Tests check that all projects target .NET 10, package versions are exact and in one file, and the security check of packages is on
+
+### T2 Contracts
+- [ ] T2.1: Every type in specification section 10.4 exists, with one type per file and a comment on each
+- [ ] T2.2: A missing comment on a public contract breaks the build
+
+### T3 Architecture rules
+- [ ] T3.1: The broken samples are caught for: module reference, clock, random ID, file access, `double`, and a domain word in a name and in a text
+- [ ] T3.2: All real `Engine.*` projects pass, and a new one is included without editing the tests
+- [ ] T3.3: No test source contains the address of a real tax authority
+
+### T4 One command for all checks
+- [ ] T4.1: `./check.sh` builds, checks formatting and runs the tests. `--full` adds the slow ones
+- [ ] T4.2: It fails when formatting is wrong or a test fails
+- [ ] T4.3: Unit tests finish within 30 seconds
 
 ## Acceptance criteria
 

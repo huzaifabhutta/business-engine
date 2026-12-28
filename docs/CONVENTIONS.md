@@ -6,7 +6,7 @@ These follow Microsoft's C# conventions. Where possible they are enforced by `.e
 
 | Subject | Rule |
 |---|---|
-| Names | `PascalCase` for types, methods, properties and constants. `camelCase` for parameters and locals. `_camelCase` for private fields. `I` before interfaces |
+| Names | `PascalCase` for types, methods, properties, constants and `static readonly` fields. `camelCase` for parameters and locals. `_camelCase` for private fields. `I` before interfaces |
 | Words | Full words, using the engine names in specification 4.2. No abbreviations except common ones such as `Id` |
 | Async | Methods end in `Async`, and take a `CancellationToken` last. Never block with `.Result` or `.Wait()` |
 | Files | One main type per file, file name equals type name, file-scoped namespaces that match folders |

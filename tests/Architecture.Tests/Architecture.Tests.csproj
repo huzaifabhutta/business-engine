@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <!-- New engine and module projects are checked without editing this file. -->
+    <ProjectReference Include="../../src/Engine.*/*.csproj" />
+    <ProjectReference Include="../../src/Module.*/*.csproj" />
+  </ItemGroup>
+</Project>
