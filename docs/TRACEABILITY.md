@@ -35,6 +35,10 @@ Test names say what must be true, in plain words, and contain no requirement cod
 | QLT-4 | The_full_check_has_a_coverage_limit |
 | QLT-5 | Test_runs_have_a_time_limit |
 | QLT-6 | No_test_contains_the_address_of_a_tax_authority |
+| RCP-1 | Receipt_content_has_no_paper_size_font_or_printer_command |
+| RCP-2 | A_receipt_cannot_reach_todays_names_and_prices, A_receipt_shows_the_sale_as_it_was_saved |
 | RCP-3 | Only_a_fully_paid_sale_can_exist |
+| RCP-7 | Each_tax_status_has_its_own_words |
+| RCP-9 | Notes_are_added_without_changing_any_amount |
 | SEC-11 | Packages_are_checked_for_known_security_problems |
 | TAX-10 | Live_sales_need_a_confirmed_rate |

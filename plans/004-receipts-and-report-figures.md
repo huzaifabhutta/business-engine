@@ -38,9 +38,9 @@ If each screen or printer works out its own receipt and totals, they will disagr
 - [x] T2.3: Every receipt word has an English and an Urdu label
 
 ### T3 Receipts
-- [ ] T3.1: A receipt depends only on the finished document, its tax result, notes and copy details
-- [ ] T3.2: The five tax statuses have five different texts
-- [ ] T3.3: The second copy is a duplicate, and test mode is visible
+- [x] T3.1: A receipt depends only on the finished document, its tax result, notes and copy details
+- [x] T3.2: The five tax statuses have five different texts
+- [x] T3.3: The second copy is a duplicate, and test mode is visible
 
 ### T4 Reports
 - [ ] T4.1: Sales, items, payments and tax reports have typed columns, and each row fits them
