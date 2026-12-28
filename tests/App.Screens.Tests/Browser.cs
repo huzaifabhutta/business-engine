@@ -7,8 +7,8 @@ namespace App.Screens.Tests;
 /// <summary>The Chrome that is installed on this computer, without a window.</summary>
 public sealed class Browser : IAsyncLifetime
 {
-    private IPlaywright? _playwright;
-    private IBrowser? _chrome;
+    // Only started when a test needs it, because the quick tests do not.
+    private readonly Lazy<Task<(IPlaywright Playwright, IBrowser Chrome)>> _chrome = new(StartAsync);
 
     /// <summary>A browser of its own, as if on another device.</summary>
     /// <param name="address">The site node.</param>
@@ -17,20 +17,28 @@ public sealed class Browser : IAsyncLifetime
     /// <returns>The page. Problems in it make the test fail.</returns>
     public async Task<Tablet> OpenAsync(Uri address, int width = 1280, int height = 800)
     {
-        var context = await _chrome!.NewContextAsync(new() { BaseURL = address.ToString(), ViewportSize = new() { Width = width, Height = height } });
+        var context = await (await _chrome.Value).Chrome.NewContextAsync(new() { BaseURL = address.ToString(), ViewportSize = new() { Width = width, Height = height } });
         context.SetDefaultTimeout(8_000);
         return new Tablet(await context.NewPageAsync());
     }
 
-    public async ValueTask InitializeAsync()
-    {
-        _playwright = await Playwright.CreateAsync();
-        _chrome = await _playwright.Chromium.LaunchAsync(new() { Channel = "chrome" });
-    }
+    /// <inheritdoc/>
+    public ValueTask InitializeAsync() => ValueTask.CompletedTask;
 
+    /// <inheritdoc/>
     public async ValueTask DisposeAsync()
     {
-        if (_chrome is not null) await _chrome.DisposeAsync();
-        _playwright?.Dispose();
+        if (_chrome.IsValueCreated)
+        {
+            var (playwright, chrome) = await _chrome.Value;
+            await chrome.DisposeAsync();
+            playwright.Dispose();
+        }
+    }
+
+    private static async Task<(IPlaywright Playwright, IBrowser Chrome)> StartAsync()
+    {
+        var playwright = await Playwright.CreateAsync();
+        return (playwright, await playwright.Chromium.LaunchAsync(new() { Channel = "chrome" }));
     }
 }

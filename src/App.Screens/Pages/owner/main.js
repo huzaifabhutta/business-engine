@@ -1,0 +1,95 @@
+// The frame around the pages of an owner, who can be anywhere. The same pages as at the site, but without a counter.
+
+import * as api from "../api.js";
+import { billsPage } from "../bills.js";
+import { h, show } from "../dom.js";
+import { receiptPage } from "../receipt.js";
+import { reportsPage } from "../reports.js";
+import { restaurant } from "../restaurant/restaurant.js";
+import { languageButton } from "../start.js";
+import { currentLanguage, explain, speak, t } from "../words.js";
+import { accessPage } from "./access.js";
+import { enter } from "./door.js";
+import { nightPage } from "./night.js";
+import { staffPage } from "./staff.js";
+import "./words.js";
+
+const app = document.getElementById("app");
+let stop = () => {};
+let current = null;
+
+speak(api.recall("language") ?? "en");
+api.onSignedOut(begin);
+begin();
+
+function begin() {
+  stop();
+  window.onhashchange = null;
+  current?.close?.();
+  current = null;
+  if (!api.person()?.code || location.hash.startsWith("#/join/")) return enter(app, begin);
+  work().catch(problem => {
+    // Whoever was signed out is at the door already.
+    if (!api.person()) return;
+    const again = setTimeout(begin, 5000);
+    stop = () => clearTimeout(again);
+    show(app, h("main", { class: "start" }, h("div", { class: "start-card" }, h("h1", {}, explain(problem)), leaveButton())));
+  });
+}
+
+const leaveButton = () => h("button", { type: "button", class: "quiet", onclick: () => api.signOut().catch(() => {}).then(begin) }, t("sign-out"));
+
+async function work() {
+  const sites = (await api.ask("ListSites")).filter(s => s.isOwner);
+  const site = await api.readSite(currentLanguage());
+  speak(currentLanguage(), site.labels);
+  document.title = site.businessName;
+  const isVisitor = api.person().isVisitor;
+  const business = site.modules.includes("restaurant") ? restaurant(site) : { setup: [], refresh: async () => {}, hiddenReports: [] };
+  const goTo = (siteId, hash) => { api.moveTo(siteId); location.hash = hash; begin(); };
+  const pages = [
+    nightPage(sites, goTo), reportsPage(site, business.hiddenReports), billsPage(site, { hasReceipts: !isVisitor, findDay: async () => (await api.ask("ReadNight", { date: null })).date }), ...business.setup, staffPage(site, begin),
+    ...(isVisitor ? [] : [accessPage(site)]),
+    receiptPage("bills", documentId => api.send("CopyReceipt", { documentId })),
+  ];
+
+  const page = h("main", { class: "page" });
+  const tabs = h("nav", {});
+  const choice = h("select", { "aria-label": t("owner.which"), onchange: () => goTo(choice.value, location.hash) },
+    sites.map(s => h("option", { value: s.siteId, selected: s.siteId === api.device().siteId }, s.name)));
+  await business.refresh(null);
+  show(app,
+    h("header", { class: "owner-frame" }, sites.length > 1 ? choice : h("strong", { class: "business" }, site.businessName),
+      h("div", { class: "who" }, languageButton(begin), leaveButton()), tabs),
+    isVisitor && h("p", { class: "visitor" }, t("owner.visitor")), page);
+
+  // The cloud does not call. Whoever looks at the page again wants to see what is new.
+  const read = async () => {
+    try {
+      await business.refresh(null);
+      await current?.update?.(null);
+    } catch { /* The next look reads everything again. */ }
+  };
+  const look = () => { if (document.visibilityState === "visible") read(); };
+  api.onChanged(read);
+  const timer = setInterval(look, 60000);
+  document.addEventListener("visibilitychange", look);
+  stop = () => { api.onChanged(() => {}); clearInterval(timer); document.removeEventListener("visibilitychange", look); };
+  window.onhashchange = open;
+  open();
+
+  function open() {
+    const [name, ...rest] = location.hash.slice(2).split("/");
+    if (name === "join") return begin();
+    const found = pages.find(p => p.name === name) ?? pages[0];
+    const args = rest.map(decodeURIComponent);
+    const tab = found.tabOf?.(args) ?? found.name;
+    show(tabs, pages.filter(p => p.title).map(p => h("a", { href: `#/${p.name}`, "aria-current": p.name === tab ? "page" : null }, t(p.title))));
+    tabs.querySelector("[aria-current]")?.scrollIntoView({ block: "nearest", inline: "center" });
+    current?.close?.();
+    page.replaceChildren();
+    page.className = `page page-${found.name}`;
+    current = found.open(page, args) ?? null;
+    page.scrollTop = 0;
+  }
+}

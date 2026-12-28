@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Globalization;
 using App.Cloud.Online;
+using App.Screens;
 using App.Web;
 using App.Web.Operations;
 using Engine.Contracts.Security;
@@ -93,6 +94,7 @@ public sealed partial class CloudNode : IAsyncDisposable
         }));
         var api = OnlineApi.Create(options, database, web.Services.GetRequiredService<ILogger<EngineApi>>());
         api.Map(web, web.Lifetime.ApplicationStopping);
+        ScreenPages.MapForOwners(web);
         await web.StartAsync(cancel).ConfigureAwait(false);
         return new CloudNode(web, api, database);
     }

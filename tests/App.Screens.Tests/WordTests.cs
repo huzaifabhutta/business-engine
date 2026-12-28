@@ -118,7 +118,7 @@ public sealed partial class WordTests(Browser browser)
         // The name of the place is not one of our words.
         var text = (await tablet.Page.Locator("body").InnerTextAsync()).Replace("Main site", string.Empty, StringComparison.Ordinal);
         Assert.False(EngineWords().IsMatch(text), text);
-        Assert.False(await tablet.Page.EvaluateAsync<bool>("() => document.documentElement.scrollWidth > innerWidth"), "The page is wider than the device.");
+        Assert.False(await tablet.Page.EvaluateAsync<bool>("() => [document.documentElement, ...document.querySelectorAll('.page')].some(e => e.scrollWidth > e.clientWidth)"), "The page is wider than the device.");
     }
 
     [GeneratedRegex(@"\b(items?|operators?|stations?|contacts?|variants?|fulfil\w*|stock tags?|sites?|undefined|null|NaN)\b", RegexOptions.IgnoreCase)]

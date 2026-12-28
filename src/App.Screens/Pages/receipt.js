@@ -18,7 +18,8 @@ export function showReceipt(documentId, { amount = 0, amountTitle = "pay.change"
   location.hash = `#/receipt/${documentId}`;
 }
 
-export function receiptPage(start) {
+// The cloud gives out only copies, so it has a way of its own to take one.
+export function receiptPage(start, take = documentId => api.send("IssueReceipt", { documentId, medium: "Paper" })) {
   const homeOf = documentId => afterwards.get(documentId)?.home ?? start;
   return {
     name: "receipt",
@@ -27,7 +28,7 @@ export function receiptPage(start) {
       const { amount = 0, amountTitle, next } = afterwards.get(documentId) ?? {};
       const place = h("div", {});
       const issue = async () => {
-        given.set(documentId, { receipt: await api.send("IssueReceipt", { documentId, medium: "Paper" }), isPrinted: false });
+        given.set(documentId, { receipt: await take(documentId), isPrinted: false });
         show(place, draw(given.get(documentId).receipt));
       };
       const print = action(async () => {

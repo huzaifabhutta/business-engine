@@ -1,0 +1,235 @@
+using System.Text.RegularExpressions;
+using App.Cloud.Online;
+using App.Screens.Tests;
+using Engine.Contracts.Security;
+using Engine.Runtime.Online;
+using Engine.Runtime.Security;
+using Engine.Storage.Tests;
+using Engine.Storage.Tests.Sync;
+using Microsoft.Playwright;
+
+namespace App.Cloud.Tests.Online;
+
+/// <summary>Everything happens on a phone that is 390 points wide.</summary>
+[Trait("Speed", "Slow")]
+public sealed partial class OwnerPagesTests(PostgresServer server, Browser browser)
+{
+    private const string Name = "ayesha@example.com";
+
+    private static CancellationToken Cancel => TestContext.Current.CancellationToken;
+
+    [Fact]
+    public async Task An_owner_joins_reads_the_day_and_opens_a_receipt()
+    {
+        await using var cloud = await OnlineCloud.StartAsync(server);
+        await MixedWork.DoAsync(cloud.Pair.Till);
+        await cloud.Pair.SendAllAsync();
+        await using var phone = await JoinAsync(cloud);
+
+        var card = phone.Page.Locator(".night");
+        await Assertions.Expect(card).ToContainTextAsync("Final");
+        await Assertions.Expect(card).ToContainTextAsync("missing");
+        await Assertions.Expect(card).ToContainTextAsync("Receipt given out again");
+        await CheckAsync(phone, "owner-1-day");
+        await phone.PressAsync("Reports of this day");
+        await phone.SeesAsync("Sales of each day");
+        await CheckAsync(phone, "owner-2-report");
+
+        await phone.GoToAsync("Bills");
+        await phone.Page.Locator(".bill").Last.ClickAsync();
+        await phone.PressAsync("Receipt again");
+        await Assertions.Expect(phone.Page.Locator(".receipt")).ToContainTextAsync("DUPLICATE");
+        await CheckAsync(phone, "owner-3-receipt");
+        Assert.Equal(1, await cloud.Pair.Cloud.ReadAsync<int>("SELECT COUNT(*) FROM online_receipts"));
+
+        // The link is used up, and is not in the history of the phone.
+        Assert.DoesNotContain("join", await phone.Page.EvaluateAsync<string>("() => location.href"), StringComparison.Ordinal);
+        await phone.PressAsync("Sign out");
+        await phone.SeesAsync("Sign in to your business");
+        await SignInAsync(cloud, phone, "a wrong password");
+        await phone.SeesAsync("This is not right.");
+        await SignInAsync(cloud, phone, OnlineBrowser.Password);
+        await Assertions.Expect(card).ToContainTextAsync("Final");
+    }
+
+    [Fact]
+    public async Task An_owner_changes_a_price_and_the_staff_and_the_site_gets_both()
+    {
+        await using var cloud = await OnlineCloud.StartAsync(server, prepare: MixedWork.DineAsync);
+        await using var phone = await JoinAsync(cloud);
+
+        await phone.GoToAsync("Menu");
+        await phone.PressAsync("Chicken Karahi");
+        await phone.FillAsync("Price", "1,175");
+        await CheckAsync(phone, "owner-4-price");
+        await phone.PressExactlyAsync("Save");
+        await Assertions.Expect(phone.Page.Locator(".page")).ToContainTextAsync("Rs 1,175");
+        await CheckAsync(phone, "owner-5-menu");
+        await phone.GoToAsync("Table plan");
+        await phone.SeesAsync("Hall");
+        await CheckAsync(phone, "owner-6-plan");
+
+        await phone.GoToAsync("Staff");
+        await phone.PressAsync("New person");
+        await phone.FillAsync("Name", "Zara");
+        await phone.ChooseAsync("Manager");
+        await phone.PressExactlyAsync("Save");
+        await Assertions.Expect(phone.Page.Locator(".row", new() { HasText = "Zara" })).ToContainTextAsync("Manager");
+        await CheckAsync(phone, "owner-7-staff");
+        await phone.PressAsync("Sana");
+        await phone.PressAsync("Remove from the staff");
+        await phone.PressAsync("Remove from the staff");
+        await Assertions.Expect(phone.Page.Locator(".row", new() { HasText = "Sana" })).ToHaveCountAsync(0);
+
+        await cloud.Pair.DownloadAsync();
+        Assert.Equal(1, await cloud.Pair.Till.Site.Raw.ReadAsync<int>("SELECT COUNT(*) FROM restaurant_sizes WHERE price_paisa = 117500"));
+        var staff = await cloud.Pair.Till.ReadAsync(t => t.Settings.FindLatestAsync(Cancel));
+        Assert.Contains(staff!.Staff, s => s is { Name: "Zara", Role: StaffRole.Manager });
+        Assert.DoesNotContain(staff.Staff, s => s.Name == "Sana");
+    }
+
+    [Fact]
+    public async Task An_owner_lets_support_look_sees_the_visit_and_ends_it()
+    {
+        await using var cloud = await OnlineCloud.StartAsync(server, SupportMember.Read($"Bilal={LongSecret.Hash(new SecretText("key-of-bilal"))}"));
+        await cloud.Pair.SendAllAsync();
+        await using var phone = await JoinAsync(cloud);
+        await phone.GoToAsync("Access");
+        await phone.PressAsync("Allow for 24 hours");
+        var code = await phone.Page.Locator(".support-code").InnerTextAsync();
+        await CheckAsync(phone, "owner-8-support-code");
+        await phone.Page.Keyboard.PressAsync("Escape");
+
+        await using var support = await browser.OpenAsync(cloud.Node.Address);
+        await support.Page.GotoAsync("/#/support");
+        await support.FillAsync("Your own key", "key-of-bilal");
+        await support.FillAsync("Code of the owner", code);
+        await support.FillAsync("Why?", "The tax looks wrong");
+        await support.PressAsync("Sign in");
+        await support.SeesAsync("You are looking as support.");
+        await Assertions.Expect(support.Page.GetByRole(AriaRole.Link, new() { Name = "Access" })).ToHaveCountAsync(0);
+        await support.GoToAsync("Staff");
+        await support.PressAsync("New person");
+        await support.FillAsync("Name", "Stranger");
+        await support.PressExactlyAsync("Save");
+        await support.SeesAsync("Support can look, but not change anything.");
+        await support.PictureAsync("owner-9-visitor");
+
+        await phone.Page.ReloadAsync();
+        await phone.SeesAsync("Bilal");
+        await phone.SeesAsync("The tax looks wrong");
+        await phone.PressAsync("End it now");
+        await phone.SeesAsync("Support is out");
+        await CheckAsync(phone, "owner-10-access");
+        await support.Page.ReloadAsync();
+        await support.SeesAsync("Sign in to your business");
+    }
+
+    [Fact]
+    public async Task With_several_sites_each_card_says_whether_its_figures_are_final()
+    {
+        await using var cloud = await OnlineCloud.StartAsync(server);
+        await cloud.AddSiteAsync(cloud.Pair.Sender.BusinessId, "Second branch");
+        await SyncSenderTests.SellAsync(cloud.Pair);
+        await cloud.Pair.SendAllAsync();
+        await using var phone = await JoinAsync(cloud);
+
+        await phone.SeesAsync("All together");
+        await phone.SeesAsync("Not final: 2");
+        await phone.SeesAsync("Not connected yet");
+        await phone.SeesAsync("Day still open");
+
+        // And why, and since when.
+        await phone.SeesAsync("Nothing has ever arrived from there.");
+        await phone.SeesAsync("It goes on until the day is closed.");
+        await Assertions.Expect(phone.Page.Locator(".night .warning small")).ToContainTextAsync("Last contact: 28-12-2026 15:00");
+        await CheckAsync(phone, "owner-11-two-sites");
+
+        await phone.GoToAsync("Bills");
+        await Assertions.Expect(phone.Page.Locator(".bill")).ToHaveCountAsync(1);
+        await phone.Page.Locator("header select").SelectOptionAsync("Second branch");
+        await phone.SeesAsync("No bills on this day.");
+    }
+
+    [Fact]
+    public async Task Every_page_can_be_read_in_urdu_from_right_to_left()
+    {
+        await using var cloud = await OnlineCloud.StartAsync(server, prepare: async till =>
+        {
+            await MixedWork.DineAsync(till);
+            await MixedWork.DoAsync(till);
+        });
+        await using var phone = await JoinAsync(cloud, isUrdu: true);
+        await Assertions.Expect(phone.Page.Locator("html")).ToHaveAttributeAsync("dir", "rtl");
+        await phone.SeesAsync("حتمی");
+        foreach (var (tab, picture) in new[] { ("دن", "day"), ("رپورٹیں", "reports"), ("بل", "bills"), ("مینو", "menu"), ("میزوں کا نقشہ", "plan"), ("عملہ", "staff"), ("رسائی", "access") })
+        {
+            await phone.GoToAsync(tab);
+            await CheckAsync(phone, $"owner-urdu-{picture}");
+        }
+
+        var words = await phone.Page.EvaluateAsync<Dictionary<string, string[]>>("async () => (await import('/screens/words.js')).allWords()");
+        Assert.Contains("night:Silent", words);
+        foreach (var state in Enum.GetNames<NightState>().Where(n => n != "Complete")) Assert.Contains($"night:{state}-explain", words);
+        Assert.All(words.Where(w => w.Key != "language" && !w.Key.StartsWith("role.Operator", StringComparison.Ordinal)), word =>
+        {
+            Assert.Equal(2, word.Value.Length);
+            Assert.Matches(@"\p{IsArabic}", word.Value[1]);
+            Assert.False(EngineWords().IsMatch(Placeholder().Replace(word.Value[0], string.Empty)), word.Value[0]);
+            Assert.Equal(Placeholder().Matches(word.Value[0]).Select(m => m.Value).Order(), Placeholder().Matches(word.Value[1]).Select(m => m.Value).Order());
+        });
+    }
+
+    private async Task<Tablet> JoinAsync(OnlineCloud cloud, bool isUrdu = false)
+    {
+        var phone = await browser.OpenAsync(cloud.Node.Address, 390, 844);
+        await phone.Page.GotoAsync(await cloud.InviteAsync(cloud.Pair.Sender.BusinessId, cloud.Pair.Sender.SiteId));
+        await phone.SeesAsync("Welcome, Ayesha");
+        await CheckAsync(phone, "owner-0-join");
+        if (isUrdu)
+        {
+            await phone.PressExactlyAsync("اردو");
+            await phone.SeesAsync("خوش آمدید");
+            await CheckAsync(phone, "owner-urdu-join");
+        }
+
+        _secret = (await phone.Page.Locator(".secret").InnerTextAsync()).Replace(" ", string.Empty, StringComparison.Ordinal);
+        Assert.Contains(_secret, await phone.Page.Locator(".as-button").GetAttributeAsync("href"), StringComparison.Ordinal);
+        await phone.Page.Locator("[autocomplete=username]").FillAsync(Name);
+        await phone.Page.Locator("[autocomplete=new-password]").FillAsync(OnlineBrowser.Password);
+        await phone.Page.Locator("[autocomplete=one-time-code]").FillAsync(NextStep(cloud));
+        await phone.Page.Locator("form .main").ClickAsync();
+        await Assertions.Expect(phone.Page.Locator("header nav")).ToBeVisibleAsync();
+        return phone;
+    }
+
+    private async Task SignInAsync(OnlineCloud cloud, Tablet phone, string password)
+    {
+        await phone.Page.Locator("[autocomplete=username]").FillAsync(Name);
+        await phone.Page.Locator("[autocomplete=current-password]").FillAsync(password);
+        await phone.Page.Locator("[autocomplete=one-time-code]").FillAsync(NextStep(cloud));
+        await phone.Page.Locator("form .main").ClickAsync();
+    }
+
+    private string _secret = string.Empty;
+
+    private string NextStep(OnlineCloud cloud)
+    {
+        cloud.Time.Now += TimeSpan.FromSeconds(30);
+        return SecondStep.Show(new SecretText(_secret), cloud.Time.Now);
+    }
+
+    private static async Task CheckAsync(Tablet phone, string picture)
+    {
+        await phone.PictureAsync(picture);
+        var text = (await phone.Page.Locator("body").InnerTextAsync()).Replace("Main site", string.Empty, StringComparison.Ordinal);
+        Assert.False(EngineWords().IsMatch(text), text);
+        Assert.False(await phone.Page.EvaluateAsync<bool>("() => [document.documentElement, ...document.querySelectorAll('.page')].some(e => e.scrollWidth > e.clientWidth)"), $"{picture} is wider than the phone.");
+    }
+
+    [GeneratedRegex(@"\b(items?|operators?|stations?|contacts?|variants?|fulfil\w*|stock tags?|sites?|undefined|null|NaN)\b(?<!No contact|Last contact)", RegexOptions.IgnoreCase)]
+    private static partial Regex EngineWords();
+
+    [GeneratedRegex(@"\{[\w-]+\}")]
+    private static partial Regex Placeholder();
+}

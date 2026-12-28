@@ -20,10 +20,25 @@ public static class ScreenPages
     public static IReadOnlyList<string> Files { get; } =
         [.. Assembly.GetExecutingAssembly().GetManifestResourceNames().Select(n => n.Replace('\\', '/')[Folder.Length..]).Order(StringComparer.Ordinal)];
 
-    /// <summary>Adds the pages.</summary>
+    /// <summary>Adds the pages for the devices of a site.</summary>
     /// <param name="routes">The web program.</param>
     /// <param name="findSite">Finds the site of this computer, or null if it is not set up. A new device needs its IDs before it can ask for anything.</param>
     public static void Map(IEndpointRouteBuilder routes, Func<CancellationToken, Task<StartInfo?>> findSite)
+    {
+        MapFiles(routes, "index.html");
+        routes.MapGet("/screens/start.json", async (HttpContext http) =>
+        {
+            http.Response.Headers.CacheControl = "no-store";
+            // An ordinary result would send nothing at all instead of "null".
+            await http.Response.WriteAsJsonAsync(await findSite(http.RequestAborted), http.RequestAborted);
+        });
+    }
+
+    /// <summary>Adds the pages for owners, who can be anywhere.</summary>
+    /// <param name="routes">The web program.</param>
+    public static void MapForOwners(IEndpointRouteBuilder routes) => MapFiles(routes, "owner.html");
+
+    private static void MapFiles(IEndpointRouteBuilder routes, string start)
     {
         var types = new FileExtensionContentTypeProvider();
         foreach (var file in Files)
@@ -31,7 +46,7 @@ public static class ScreenPages
             var content = Read(file);
             var tag = new EntityTagHeaderValue($"\"{Convert.ToHexString(SHA256.HashData(content))[..32]}\"");
             var type = types.TryGetContentType(file, out var known) ? known : "application/octet-stream";
-            routes.MapGet(file == "index.html" ? "/" : $"/screens/{file}", (HttpContext http) =>
+            routes.MapGet(file == start ? "/" : $"/screens/{file}", (HttpContext http) =>
             {
                 http.Response.Headers.ContentSecurityPolicy = Policy;
                 http.Response.Headers.XContentTypeOptions = "nosniff";
@@ -42,13 +57,6 @@ public static class ScreenPages
                 return Results.Bytes(content, type.StartsWith("text/", StringComparison.Ordinal) ? $"{type}; charset=utf-8" : type, entityTag: tag);
             });
         }
-
-        routes.MapGet("/screens/start.json", async (HttpContext http) =>
-        {
-            http.Response.Headers.CacheControl = "no-store";
-            // An ordinary result would send nothing at all instead of "null".
-            await http.Response.WriteAsJsonAsync(await findSite(http.RequestAborted), http.RequestAborted);
-        });
     }
 
     /// <summary>Reads one file.</summary>

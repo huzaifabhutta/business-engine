@@ -1,0 +1,67 @@
+// What an owner wants to know in the evening: how much came in, is cash missing, and can I believe these figures?
+
+import * as api from "../api.js";
+import { rupees, toPaisa } from "../amounts.js";
+import { h, say, show } from "../dom.js";
+import { addDays, dateAndTime } from "../parts.js";
+import { explain, t } from "../words.js";
+
+const problem = error => say(explain(error), "bad");
+const sumOf = (sites, name) => sites.reduce((sum, site) => sum + toPaisa(site[name]), 0);
+
+export function nightPage(sites, goTo) {
+  return {
+    name: "night",
+    title: "night",
+    open(page, [day = null]) {
+      const place = h("div", { class: "nights" });
+      const date = h("input", { type: "date", "aria-label": t("bills.day"), onchange: () => { if (date.value) go(date.value); } });
+      const go = to => { location.hash = `#/night/${to}`; };
+      const step = (by, sign, words) => h("button", { type: "button", class: "round", "aria-label": t(words), onclick: () => { if (date.value) go(addDays(date.value, by)); } }, sign);
+      show(page, h("div", { class: "day-choice" }, step(-1, "‹", "night.before"), date, step(1, "›", "night.after")), place);
+      read().catch(problem);
+      return { update: read };
+
+      async function read() {
+        const night = await api.ask("ReadNight", { date: day });
+        date.value = night.date;
+        show(place, night.sites.length > 1 && together(night.sites), night.sites.map(site => card(site, night.date)));
+      }
+    },
+  };
+
+  function together(all) {
+    const open = all.filter(s => !s.isComplete).length;
+    return h("article", { class: open ? "night" : "night final" },
+      h("div", { class: "night-head" }, h("h2", {}, t("night.together")), h("span", { class: "badge" }, open ? t("night.not-final", { count: open }) : t("night:Complete"))),
+      h("strong", { class: "night-total" }, rupees(sumOf(all, "total"))),
+      h("dl", {}, h("dt", {}, t("column.Bills")), h("dd", {}, all.reduce((sum, s) => sum + s.bills, 0))));
+  }
+
+  function card(site, date) {
+    const line = (name, value, kind) => [h("dt", {}, name), h("dd", { class: kind }, value)];
+    const unlessZero = (name, value) => toPaisa(value) !== 0 && line(t(name), rupees(toPaisa(value)));
+    const difference = site.difference === null ? null : toPaisa(site.difference);
+    return h("article", { class: site.isComplete ? "night final" : "night" },
+      h("div", { class: "night-head" }, h("h2", {}, site.name), h("span", { class: "badge" }, t(`night:${site.state}`))),
+      !site.isComplete && h("p", { class: "warning" }, t(`night:${site.state}-explain`),
+        site.lastHeardAt && h("small", {}, t("night.heard"), " ", h("bdi", {}, dateAndTime(site.lastHeardAt)))),
+      h("strong", { class: "night-total" }, rupees(toPaisa(site.total))),
+      h("dl", {},
+        line(t("column.Bills"), site.bills),
+        site.payments.map(p => line(t(`method.${p.method}`), rupees(toPaisa(p.amount)))),
+        unlessZero("column.Tax", site.tax), unlessZero("column.Discount", site.discount), unlessZero("column.Returns", site.returns), unlessZero("column.PaidOut", site.paidOut),
+        site.expected !== null && line(t("night.expected"), rupees(toPaisa(site.expected))),
+        site.counted !== null && line(t("night.counted"), rupees(toPaisa(site.counted))),
+        difference !== null && line(t("column.Difference"), differenceText(difference), difference < 0 ? "missing" : null)),
+      site.exceptions.length > 0 && [h("h3", {}, t("night.notice")), h("ul", { class: "plain" }, site.exceptions.map(e =>
+        h("li", {}, h("span", {}, h("bdi", {}, e.person), " · ", t(`exception.${e.kind}`), e.count > 1 && [" ", h("bdi", { dir: "ltr" }, `× ${e.count}`)]),
+          toPaisa(e.amount) !== 0 && h("b", {}, rupees(toPaisa(e.amount))))))],
+      sites.some(s => s.siteId === site.siteId) && h("button", { type: "button", onclick: () => goTo(site.siteId, `#/reports/SalesSummary/${date}/${date}`) }, t("night.reports")));
+  }
+}
+
+function differenceText(paisa) {
+  if (paisa === 0) return t("cash.exact");
+  return t(paisa < 0 ? "cash.missing" : "cash.too-much", { amount: rupees(Math.abs(paisa)) });
+}

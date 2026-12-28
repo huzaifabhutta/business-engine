@@ -12,7 +12,7 @@ const problem = error => say(explain(error), "bad");
 const isReturn = bill => bill.kind === "CreditNote";
 const amountOf = bill => rupees((isReturn(bill) ? -1 : 1) * toPaisa(bill.total));
 
-export function billsPage(site) {
+export function billsPage(site, { hasReceipts = true, findDay = null } = {}) {
   const nameOf = id => site.staff.find(s => s.userId === id)?.name ?? "–";
   const methodsOf = bill => [...new Set(bill.payments.map(p => t(`method.${p.method}`)))].join(", ");
 
@@ -25,8 +25,14 @@ export function billsPage(site) {
       const search = h("input", { type: "search", placeholder: t("bills.find"), "aria-label": t("bills.find"), autocomplete: "off", dir: "auto", oninput: () => render() });
       const list = h("div", { class: "rows" });
       show(page, h("section", {}, h("div", { class: "filters" }, search, isManager(api.person()) && date), list));
-      read().catch(problem);
+      start().catch(problem);
       return { update: type => type === null || /^(sale|receipt)\./.test(type) ? read() : null };
+
+      // At the counter, no day means the one that is open. An owner wants the last one with a sale.
+      async function start() {
+        if (findDay) date.value = await findDay();
+        await read();
+      }
 
       async function read() {
         const day = date.value || null;
@@ -55,7 +61,7 @@ export function billsPage(site) {
           h("p", { class: "total" }, h("span", {}, t("pay.total")), h("strong", {}, amountOf(bill))),
           h("div", { class: "sheet-foot" },
             canReturn && h("button", { type: "button", class: "danger", onclick: () => { close(); openReturn(bill); } }, t("bills.take-back")),
-            h("button", { type: "button", class: "main", onclick: () => { close(); showReceipt(bill.documentId, { home: "bills", isAgain: true }); } }, t("bills.receipt-again"))),
+            hasReceipts && h("button", { type: "button", class: "main", onclick: () => { close(); showReceipt(bill.documentId, { home: "bills", isAgain: true }); } }, t("bills.receipt-again"))),
         ]);
       }
 

@@ -1,0 +1,27 @@
+/* The owner's pages are made for a phone first. */
+.owner-frame { flex-wrap: wrap; column-gap: 8px; padding: 0 12px; }
+.owner-frame .business { display: block; flex: 1; max-width: none; padding-block: 12px; }
+.owner-frame select { flex: 1; width: auto; min-width: 0; margin-block: 6px; background: #22332f; border-color: #52625e; color: #fff; font-weight: 700; }
+.owner-frame nav { order: 3; flex: 1 0 100%; min-height: 48px; }
+.owner-frame nav a { padding: 0 12px; }
+.visitor { background: var(--amber); padding: 8px 16px; font-weight: 600; text-align: center; }
+.start-card .secret { font-size: 1.15rem; font-weight: 700; letter-spacing: .06em; overflow-wrap: anywhere; direction: ltr; text-align: center; user-select: all; }
+.start-card ol { margin: 0; padding-inline-start: 1.4em; display: grid; gap: 14px; }
+.as-button { display: grid; place-items: center; min-height: 48px; border: 1px solid var(--green); border-radius: var(--radius); color: var(--green-dark); font-weight: 600; text-decoration: none; padding: 8px 16px; }
+
+.page-night, .page-staff, .page-access { width: 100%; max-width: 64rem; margin-inline: auto; }
+.day-choice { display: flex; gap: 8px; align-items: center; justify-content: center; }
+.day-choice input { width: auto; }
+.nights { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: var(--gap); align-items: start; }
+.night { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; display: grid; gap: 12px; }
+.night-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.night-head h2 { overflow-wrap: anywhere; }
+.night-head .badge { white-space: nowrap; background: var(--amber); color: var(--ink); }
+.night.final .night-head .badge { background: var(--green-soft); color: var(--green-dark); }
+.night-total { font-size: 2.1rem; font-weight: 700; line-height: 1.2; }
+.night .warning small { display: block; color: var(--ink); font-weight: 500; }
+.night dd { text-align: end; }
+.night .missing { color: var(--red); }
+.night h3 { margin: 0; font-size: .925rem; }
+.night ul li { display: flex; justify-content: space-between; gap: 12px; }
+.support-code { font-size: 1.7rem; font-weight: 700; letter-spacing: .05em; text-align: center; direction: ltr; user-select: all; }

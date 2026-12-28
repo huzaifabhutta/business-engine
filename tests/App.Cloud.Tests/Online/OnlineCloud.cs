@@ -7,6 +7,7 @@ using Engine.Runtime.Settings;
 using Engine.Storage;
 using Engine.Storage.Tests;
 using Engine.Storage.Tests.Documents;
+using Engine.Storage.Tests.Sales;
 using Engine.Storage.Tests.Sync;
 
 namespace App.Cloud.Tests.Online;
@@ -22,9 +23,12 @@ internal sealed class OnlineCloud(SyncPair pair, CloudNode node) : IAsyncDisposa
 
     private static CancellationToken Cancel => TestContext.Current.CancellationToken;
 
-    public static async Task<OnlineCloud> StartAsync(PostgresServer server, IReadOnlyList<SupportMember>? support = null)
+    public static async Task<OnlineCloud> StartAsync(PostgresServer server, IReadOnlyList<SupportMember>? support = null, Func<Till, Task>? prepare = null)
     {
         var pair = await SyncPair.OpenAsync(server);
+
+        // From then on, the cloud owns the menu and takes no more changes of it from the site.
+        if (prepare is not null) await prepare(pair.Till);
         await pair.SendAllAsync();
         await CloudNode.ManageAsync(SyncSenderTests.Options(pair), pair.Sender.BusinessId, Cancel);
         return new OnlineCloud(pair, await CloudNode.StartAsync(SyncSenderTests.Options(pair) with { Support = support ?? [] }, Cancel));

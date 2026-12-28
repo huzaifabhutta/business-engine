@@ -1,5 +1,6 @@
 using System.Net.Http.Json;
 using System.Text.Json;
+using App.Screens;
 using Engine.Contracts.Commands;
 using Engine.Contracts.Security;
 using Engine.Core.Amounts;
@@ -42,10 +43,14 @@ public sealed class OnlineApiTests(PostgresServer server)
 
         // These say nothing about any business, or ask for the password or the link itself.
         string[] open = ["/v1/health", "/v1/openapi.json", "/v1/queries/ReadInvitation", "/v1/commands/Join", "/v1/commands/SignInWithPassword", "/v1/commands/VisitAsSupport"];
-        var addresses = cloud.Node.Addresses;
+
+        // The pages are the same for everyone, and have nothing of a business in them.
+        var pages = ScreenPages.Files.Select(f => f == "owner.html" ? "/" : $"/screens/{f}").ToHashSet();
+        var addresses = cloud.Node.Addresses.Where(a => !pages.Contains(a.RoutePattern.RawText!)).ToArray();
+        Assert.Equal(pages.Count, cloud.Node.Addresses.Count - addresses.Length);
 
         // Besides the operations: health, description, site, pages, and three for the programs of sites.
-        Assert.Equal(cloud.Node.Operations.Count + 7, addresses.Count);
+        Assert.Equal(cloud.Node.Operations.Count + 7, addresses.Length);
         Assert.Subset(addresses.Select(a => a.RoutePattern.RawText!).ToHashSet(), open.ToHashSet());
 
         (owner.Business, owner.Site) = (other, otherSite);

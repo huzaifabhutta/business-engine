@@ -11,6 +11,7 @@ let networkAddress = null;
 let identity = read("device");
 let session = read("session");
 let whenSignedOut = () => {};
+let whenChanged = () => {};
 
 function read(name) {
   try { return JSON.parse(localStorage.getItem(name)); } catch { return null; }
@@ -34,6 +35,9 @@ export function newId() {
 export const device = () => identity;
 export const person = () => session;
 export const onSignedOut = run => { whenSignedOut = run; };
+
+/** For pages without "listen": runs after each change that this browser made itself. */
+export const onChanged = run => { whenChanged = run; };
 
 /** What other devices open to connect, or null if only this computer can. */
 export const addressForOthers = () => networkAddress;
@@ -71,6 +75,19 @@ export async function signOut() {
   try { await send("SignOut", {}); } finally { leave(); }
 }
 
+/** An owner who came in over the internet. There is no device that someone at the site approved. */
+export function enter({ businessId, siteId, userId, code }, isVisitor) {
+  identity = { businessId, siteId };
+  session = { userId, name: "", role: "Owner", code, isVisitor };
+  keep("device", identity);
+  keep("session", session);
+}
+
+export function moveTo(siteId) {
+  identity = { ...identity, siteId };
+  keep("device", identity);
+}
+
 function leave() {
   session = null;
   keep("session", null);
@@ -97,6 +114,7 @@ export async function send(name, command, as = session) {
   try {
     const answer = await call(`/v1/commands/${name}`, command, id, as);
     unanswered.delete(content);
+    whenChanged();
     return answer.result;
   } catch (problem) {
     if (problem instanceof Refused) unanswered.delete(content);
@@ -138,7 +156,9 @@ async function call(path, body, commandId, as = session) {
 }
 
 function headers(commandId, hasBody, as = session) {
-  const all = { "X-Business-Id": identity.businessId, "X-Site-Id": identity.siteId, "X-Device-Id": identity.deviceId, "X-Device-Key": identity.key };
+  const all = {};
+  const known = { "X-Business-Id": identity?.businessId, "X-Site-Id": identity?.siteId, "X-Device-Id": identity?.deviceId, "X-Device-Key": identity?.key };
+  for (const [name, value] of Object.entries(known)) if (value) all[name] = value;
   if (hasBody) all["Content-Type"] = "application/json";
   if (commandId) all["X-Command-Id"] = commandId;
   if (as) all["X-User-Id"] = as.userId;

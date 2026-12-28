@@ -52,7 +52,7 @@ Owners with several branches want one clear answer each night without phoning ev
 - [x] T5.1: Nobody opens a business without the owner's code. A visit can only look, is recorded, and ends with the permission
 
 ### T6 The owner's pages
-- [ ] T6.1: On a phone, an owner joins, reads the report, changes a price and the staff, and allows support, in English and Urdu
+- [x] T6.1: On a phone, an owner joins, reads the report, changes a price and the staff, and allows support, in English and Urdu
 
 ### T7 Load and six years
 - [ ] T7.1: 500 events a second for 5 minutes are received
