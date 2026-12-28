@@ -1,6 +1,6 @@
 # 009 Standard reports
 
-Status: doing
+Status: done
 Depends on: 008
 Requirements: RPT-1, RPT-4, RPT-10, PRF-4, PRF-9
 Needs from owner: none
@@ -45,12 +45,19 @@ Owners need figures they can trust and check against each other, without a slow 
 
 ## Acceptance criteria
 
-- [ ] AC-1: Each report gives the same figures on SQLite and PostgreSQL
-- [ ] AC-2: Figures for a closed day are the same before and after a later return
-- [ ] AC-3: The exceptions report shows discounts, returns, cancellations and duplicates by operator
-- [ ] AC-4: Sales stay within 200 ms while a 30-day report runs
-- [ ] AC-5: A closing with 2,000 sales takes under 3 seconds, and a report on 60,000 sales under 5 seconds
+- [x] AC-1: Each report gives the same figures on SQLite and PostgreSQL
+- [x] AC-2: Figures for a closed day are the same before and after a later return
+- [x] AC-3: The exceptions report shows discounts, returns, cancellations and duplicates by operator
+- [x] AC-4: Sales stay within 200 ms while a 30-day report runs
+- [x] AC-5: A closing with 2,000 sales takes under 3 seconds, and a report on 60,000 sales under 5 seconds
 
 ## Result
 
-_Not started._
+All seven site reports work, and give the figures calculated by hand on both databases.
+
+- **Exceptions:** discounts, lower prices, returns, cancellations and duplicate receipts are saved with the thing itself, and each has its own event, so the cloud will learn about them.
+- **Closed day:** the same after a later return. Only the amount without a tax number can still change.
+- **Speed on this Mac, SQLite:** closing a day with 2,000 sales 0.03 s. With 60,000 sales, sales by item 1.4 s and every other report under 1.1 s. While reports ran without a break, 95% of sales took under 4 ms.
+- **Protections:** eight were broken on purpose in a copy, and tests noticed each one.
+
+**Limits:** the speed was not measured on a small Windows PC (plan 022). The speed test has no old exceptions, so that report was measured almost empty. Cancelling a failed delivery and returning its sale show as two exceptions, because they are two actions.
