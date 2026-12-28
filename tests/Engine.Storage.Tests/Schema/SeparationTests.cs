@@ -85,6 +85,7 @@ public sealed class SeparationTests(PostgresServer server)
             $"""
             INSERT INTO outbox VALUES ('{business}', '{business}', 1, 'items', 0, '', 1);
             INSERT INTO sync_state (business_id, site_id, confirmed_number, difference_count) VALUES ('{business}', '{business}', 0, 0);
+            INSERT INTO sync_sites (business_id, site_id, key_hash, last_number, last_fingerprint, is_complete) VALUES ('{business}', '{business}', '', 0, '', 1);
             """,
             business);
     }

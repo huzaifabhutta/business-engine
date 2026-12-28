@@ -35,8 +35,8 @@ The owner needs figures from every branch, while each branch must keep selling w
 - [x] T1.2: A batch ends between two commands and keeps its limits. A complete copy holds what was there before
 
 ### T2 The cloud receives
-- [ ] T2.1: Entries are applied once and in order. Repeats change nothing, and a gap is asked for
-- [ ] T2.2: Another business, an unknown table and a swapped database are refused
+- [x] T2.1: Entries are applied once and in order. Repeats change nothing, and a gap is asked for
+- [x] T2.2: Another business, an unknown table and a swapped database are refused
 
 ### T3 Sending over the internet
 - [ ] T3.1: The site program sends to the cloud program with its key, compressed, and only over a safe connection

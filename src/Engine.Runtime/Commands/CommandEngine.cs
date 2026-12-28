@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Engine.Contracts.Commands;
 using Engine.Core.Refusals;
 using Engine.Runtime.Json;
@@ -16,7 +17,7 @@ namespace Engine.Runtime.Commands;
 /// <param name="time">The clock.</param>
 /// <param name="modules">The modules of the program, with their commands.</param>
 /// <param name="handlers">One for each type of command.</param>
-public sealed class CommandEngine(IEngineDatabase database, TimeProvider time, ModuleHost modules, IEnumerable<ICommandHandler> handlers) : IEngine
+public sealed partial class CommandEngine(IEngineDatabase database, TimeProvider time, ModuleHost modules, IEnumerable<ICommandHandler> handlers) : IEngine
 {
     private readonly Dictionary<Type, ICommandHandler> _handlers = handlers.Concat(modules.Commands).ToDictionary(h => h.CommandType);
     private readonly ConcurrentDictionary<Guid, SemaphoreSlim> _turns = new();
@@ -50,7 +51,9 @@ public sealed class CommandEngine(IEngineDatabase database, TimeProvider time, M
         ICommand<TResult> command, ICommandHandler handler, CommandContext context, CancellationToken cancel)
     {
         var type = handler.CommandType.FullName!;
-        var fingerprint = Fingerprint(type, JsonSerializer.Serialize(command, handler.CommandType, EngineJson.Options));
+        var json = JsonSerializer.Serialize(command, handler.CommandType, EngineJson.Options);
+        if (ZeroCharacter().IsMatch(json)) throw new RefusedException("command.invalid-text", "The text has a character that cannot be saved.");
+        var fingerprint = Fingerprint(type, json);
 
         var transaction = await database.BeginAsync(context.BusinessId, context.SiteId, cancel).ConfigureAwait(false);
         await using (transaction.ConfigureAwait(false))
@@ -94,6 +97,10 @@ public sealed class CommandEngine(IEngineDatabase database, TimeProvider time, M
         moment.Require(permission);
         return moment;
     }
+
+    // PostgreSQL cannot store it, so the cloud could never take this record or any that follows.
+    [GeneratedRegex(@"(?<!\\)(?:\\\\)*\\u0000")]
+    private static partial Regex ZeroCharacter();
 
     private static string Fingerprint(string type, string json) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes($"{type}\n{json}")));

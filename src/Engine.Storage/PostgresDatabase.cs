@@ -46,7 +46,29 @@ public sealed class PostgresDatabase(string connectionString, Guid nodeId, TimeP
     /// <inheritdoc/>
     public ValueTask DisposeAsync() => _source.DisposeAsync();
 
+    /// <summary>Saves what a site has sent. Everything else in this database only changes by commands.</summary>
+    internal async Task<T> WriteAsync<T>(Guid businessId, Guid siteId, Func<SqlSession, Task<T>> work, CancellationToken cancel)
+    {
+        var (connection, transaction, session) = await OpenAsync(businessId, siteId, isReadOnly: false, cancel).ConfigureAwait(false);
+        await using (connection.ConfigureAwait(false))
+        {
+            await using (transaction.ConfigureAwait(false))
+            {
+                var result = await work(session).ConfigureAwait(false);
+                await transaction.CommitAsync(CancellationToken.None).ConfigureAwait(false);
+                return result;
+            }
+        }
+    }
+
     private async Task<IEngineTransaction> BeginAsync(Guid businessId, Guid siteId, bool isReadOnly, CancellationToken cancel)
+    {
+        var (connection, transaction, session) = await OpenAsync(businessId, siteId, isReadOnly, cancel).ConfigureAwait(false);
+        return new SqlEngineTransaction(connection, transaction, new SqlScope(session, businessId, siteId, nodeId, time, ids));
+    }
+
+    private async Task<(NpgsqlConnection Connection, NpgsqlTransaction Transaction, SqlSession Session)> OpenAsync(
+        Guid businessId, Guid siteId, bool isReadOnly, CancellationToken cancel)
     {
         var connection = await _source.OpenConnectionAsync(cancel).ConfigureAwait(false);
         try
@@ -69,7 +91,7 @@ public sealed class PostgresDatabase(string connectionString, Guid nodeId, TimeP
                     .ConfigureAwait(false);
             }
 
-            return new SqlEngineTransaction(connection, transaction, new SqlScope(session, businessId, siteId, nodeId, time, ids));
+            return (connection, transaction, session);
         }
         catch
         {

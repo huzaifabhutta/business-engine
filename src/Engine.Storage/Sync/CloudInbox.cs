@@ -1,0 +1,90 @@
+using Engine.Contracts.Security;
+using Engine.Core.Refusals;
+using Engine.Runtime.Modules;
+using Engine.Runtime.Security;
+using Engine.Storage.Schema;
+using Engine.Storage.Sql;
+
+namespace Engine.Storage.Sync;
+
+/// <summary>Receives what the sites send, and saves each entry once and in order.</summary>
+/// <param name="database">The database of the cloud.</param>
+/// <param name="modules">The own tables of the modules that sites may use.</param>
+/// <param name="time">The clock.</param>
+public sealed class CloudInbox(PostgresDatabase database, IReadOnlyList<ModuleStructure> modules, TimeProvider time)
+{
+    private const string OfThisSite = "business_id = @business AND site_id = @site";
+    private readonly string[] _names = [.. SyncedTables.Engine, .. modules.SelectMany(ModuleTableRules.TablesOf)];
+    private IReadOnlyDictionary<string, CloudTable>? _tables;
+
+    /// <summary>Allows a site to send. Doing it again replaces its key, and lets another computer send.</summary>
+    /// <param name="businessId">The business.</param>
+    /// <param name="siteId">The site.</param>
+    /// <param name="key">What the site has to show from now on.</param>
+    /// <param name="cancel">Stops the work.</param>
+    /// <returns>A task that ends when the site may send.</returns>
+    public Task AllowAsync(Guid businessId, Guid siteId, SecretText key, CancellationToken cancel) => database.WriteAsync(
+        businessId, siteId,
+        session => session.ExecuteAsync(
+            """
+            INSERT INTO sync_sites (business_id, site_id, key_hash, last_number, last_fingerprint, is_complete) VALUES (@business, @site, @key, 0, '', 1)
+            ON CONFLICT (business_id, site_id) DO UPDATE SET key_hash = excluded.key_hash, node_id = NULL
+            """,
+            cancel, ("business", businessId), ("site", siteId), ("key", LongSecret.Hash(key))),
+        cancel);
+
+    /// <summary>Saves what is new in a batch. Repeats are skipped, and nothing is saved while something before it is missing.</summary>
+    /// <param name="sender">Who sends.</param>
+    /// <param name="batch">What was sent.</param>
+    /// <param name="cancel">Stops the work, and nothing of the batch is saved.</param>
+    /// <returns>What the cloud has now. The site continues from there.</returns>
+    /// <exception cref="RefusedException">The sender is unknown, or the records cannot be right.</exception>
+    public Task<SyncAnswer> ReceiveAsync(SyncIdentity sender, SyncBatch batch, CancellationToken cancel) => database.WriteAsync(
+        sender.BusinessId, sender.SiteId,
+        async session =>
+        {
+            var known = await CheckAsync(session, sender, cancel).ConfigureAwait(false);
+            var isNewCopy = batch.StartsCopy && batch.First > known.LastNumber;
+            if ((batch.First > known.LastNumber + 1 && !isNewCopy) || batch.Last < known.LastNumber) return known;
+
+            // Both must mean the same by the last number. Otherwise the database of the site was replaced by an older or another one.
+            var before = batch.First > known.LastNumber
+                ? batch.PreviousFingerprint
+                : batch.Entries[(int)(known.LastNumber - batch.First)].CalculateFingerprint(known.LastNumber);
+            if (!isNewCopy && before != known.LastFingerprint)
+                throw new RefusedException("sync.records-differ", "The records of this computer do not continue those in the cloud.");
+            if (batch.Last <= known.LastNumber) return known;
+
+            _tables ??= await CloudTable.ReadAsync(session, _names, cancel).ConfigureAwait(false);
+            var added = batch.Entries.Skip((int)Math.Max(0, known.LastNumber - batch.First + 1));
+            foreach (var group in RowGroup.Create(added, _tables, sender))
+            {
+                await session.ExecuteAsync(group.IsRemoved ? group.Table.Remove : group.Table.Save(group.Columns), cancel, ("rows", group.RowsJson))
+                    .ConfigureAwait(false);
+            }
+
+            var answer = new SyncAnswer(batch.Last, batch.Entries[^1].CalculateFingerprint(batch.Last));
+            await session.ExecuteAsync(
+                $"UPDATE sync_sites SET last_number = @last, last_fingerprint = @fingerprint, is_complete = @complete, received_at = @now WHERE {OfThisSite}",
+                cancel, ("business", sender.BusinessId), ("site", sender.SiteId), ("last", answer.LastNumber), ("fingerprint", answer.LastFingerprint),
+                ("complete", batch.IsComplete ? 1L : 0L), ("now", SqlText.From(time.GetUtcNow()))).ConfigureAwait(false);
+            return answer;
+        },
+        cancel);
+
+    /// <summary>Checks the key, and ties the site to the first computer that uses it.</summary>
+    private static async Task<SyncAnswer> CheckAsync(SqlSession session, SyncIdentity sender, CancellationToken cancel)
+    {
+        (string, object?)[] site = [("business", sender.BusinessId), ("site", sender.SiteId)];
+        var found = await session.QueryAsync(
+            $"SELECT key_hash, node_id, last_number, last_fingerprint FROM sync_sites WHERE {OfThisSite}",
+            r => (KeyHash: r.GetString(0), Node: r.GetGuidOrNull(1), Known: new SyncAnswer(r.GetInt64(2), r.GetString(3))), cancel, site).ConfigureAwait(false);
+        if (found.Count == 0 || !LongSecret.Matches(sender.Key, found[0].KeyHash))
+            throw new RefusedException("sync.unknown-site", "The cloud does not know this site or its key.");
+        if (found[0].Node is { } node && node != sender.NodeId)
+            throw new RefusedException("sync.other-computer", "Another computer already sends the records of this site.");
+        if (found[0].Node is null)
+            await session.ExecuteAsync($"UPDATE sync_sites SET node_id = @node WHERE {OfThisSite}", cancel, [.. site, ("node", sender.NodeId)]).ConfigureAwait(false);
+        return found[0].Known;
+    }
+}
