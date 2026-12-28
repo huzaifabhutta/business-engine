@@ -15,6 +15,9 @@ public interface IEngineTransaction : IAsyncDisposable
     /// <summary>Numbers without gaps.</summary>
     ICounterStore Counters { get; }
 
+    /// <summary>What customers want, until it is sold.</summary>
+    IOrderStore Orders { get; }
+
     /// <summary>Finished sales and credit notes.</summary>
     IDocumentStore Documents { get; }
 

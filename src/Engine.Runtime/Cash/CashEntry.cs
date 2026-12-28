@@ -10,5 +10,7 @@ namespace Engine.Runtime.Cash;
 /// <param name="Amount">Never below zero. The kind says in which direction.</param>
 /// <param name="Reason">An explanation, if one was given.</param>
 /// <param name="DocumentId">The sale or credit note it belongs to.</param>
+/// <param name="OrderId">The order it was paid in advance for.</param>
 /// <param name="Stamp">Who and when.</param>
-public sealed record CashEntry(Guid HolderId, CashMovementKind Kind, Money Amount, string? Reason, Guid? DocumentId, EntryStamp Stamp);
+public sealed record CashEntry(
+    Guid HolderId, CashMovementKind Kind, Money Amount, string? Reason, Guid? DocumentId, Guid? OrderId, EntryStamp Stamp);

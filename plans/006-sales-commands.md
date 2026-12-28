@@ -41,9 +41,9 @@ Calculations and storage are not useful until staff can actually sell, return go
 - [x] T2.3: A sale on credit needs a customer and raises their balance
 
 ### T3 Orders
-- [ ] T3.1: An order can be placed, changed, moved through its steps and cancelled. Wrong steps are refused
-- [ ] T3.2: A change based on an old version is refused
-- [ ] T3.3: Advance payments count once in the cash and are part of the sale's payments
+- [x] T3.1: An order can be placed, changed, moved through its steps and cancelled. Wrong steps are refused
+- [x] T3.2: A change based on an old version is refused
+- [x] T3.3: Advance payments count once in the cash and are part of the sale's payments
 
 ### T4 Returns
 - [ ] T4.1: A return makes a credit note with its own number, and gives back money and stock

@@ -1,4 +1,6 @@
+using Engine.Contracts.Orders;
 using Engine.Contracts.Sales;
+using Engine.Storage.Tests.Orders;
 using Engine.Storage.Tests.Sales;
 using Npgsql;
 
@@ -65,6 +67,7 @@ public sealed class SeparationTests(PostgresServer server)
         var till = await Till.OpenAsync(site);
         for (var i = 1; i <= sales; i++)
         {
+            await till.SendAsync(new PlaceOrder(OrderTests.Draft(till)));
             await till.SendAsync(new CompleteSale(till.Example(Till.Pay(PaymentMethod.Cash, 2_000), Till.Pay(PaymentMethod.CustomerCredit, 204))));
         }
     }

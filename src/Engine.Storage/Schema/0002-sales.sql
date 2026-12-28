@@ -37,6 +37,20 @@ CREATE TABLE audit_ends (
 );
 --@ open audit_ends
 
+CREATE TABLE orders (
+  order_id {id} NOT NULL PRIMARY KEY,
+  business_id {id} NOT NULL,
+  site_id {id} NOT NULL,
+  status TEXT NOT NULL,
+  is_open BIGINT NOT NULL,
+  sale_id {id} NULL REFERENCES documents (document_id),
+  version BIGINT NOT NULL,
+  placed_at TEXT NOT NULL,
+  order_json TEXT NOT NULL
+);
+CREATE INDEX orders_open ON orders (business_id, site_id, placed_at) WHERE is_open = 1;
+--@ open orders
+
 CREATE TABLE cash_entries (
   entry_id {id} NOT NULL PRIMARY KEY,
   business_id {id} NOT NULL,
@@ -46,6 +60,7 @@ CREATE TABLE cash_entries (
   amount_paisa BIGINT NOT NULL,
   reason TEXT NULL,
   document_id {id} NULL REFERENCES documents (document_id),
+  order_id {id} NULL REFERENCES orders (order_id),
   occurred_at TEXT NOT NULL,
   business_date TEXT NOT NULL,
   user_id {id} NOT NULL

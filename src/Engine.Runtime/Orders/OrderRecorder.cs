@@ -1,0 +1,56 @@
+using System.Text.Json;
+using Engine.Contracts.Commands;
+using Engine.Contracts.Sales;
+using Engine.Core.Amounts;
+using Engine.Core.Closing;
+using Engine.Core.Refusals;
+using Engine.Runtime.Cash;
+using Engine.Runtime.Json;
+using Engine.Runtime.Settings;
+using Engine.Runtime.Storage;
+
+namespace Engine.Runtime.Orders;
+
+/// <summary>Saves an order with its event, and the advance payments that came with it.</summary>
+internal static class OrderRecorder
+{
+    public static async Task SaveAsync(
+        Order order, string eventType, SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel)
+    {
+        await transaction.Orders.SaveAsync(order, cancel).ConfigureAwait(false);
+        var payload = JsonSerializer.Serialize(order, EngineJson.Options);
+        await transaction.Events.AddAsync(new NewEvent(eventType, 1, moment.BusinessDate, payload), cancel).ConfigureAwait(false);
+    }
+
+    public static async Task<Order> FindAsync(Guid orderId, IEngineTransaction transaction, CancellationToken cancel) =>
+        await transaction.Orders.FindAsync(orderId, cancel).ConfigureAwait(false)
+        ?? throw new RefusedException("order.unknown", "This order does not exist.");
+
+    /// <summary>Checks an order's content as far as it can be checked before it is paid.</summary>
+    public static async Task CheckAsync(Contracts.Orders.OrderDraft content, IEngineTransaction transaction, CancellationToken cancel)
+    {
+        if (content.Lines.Count == 0) throw new RefusedException("order.empty", "The order has no items.");
+        if (content.Lines.Any(l => l.Quantity <= 0)) throw new RefusedException("order.quantity-invalid", "Every quantity must be more than zero.");
+        if (content.Advances.Any(p => p.Amount <= 0)) throw new RefusedException("order.advance-invalid", "An advance payment must be more than zero.");
+        if (content.Advances.Any(p => p.Method == PaymentMethod.CustomerCredit))
+            throw new RefusedException("order.advance-on-credit", "An advance payment cannot be on credit.");
+        if (content.Fulfilment.Method == Contracts.Orders.FulfilmentMethod.Delivery && string.IsNullOrWhiteSpace(content.Fulfilment.Address))
+            throw new RefusedException("order.address-missing", "A delivery needs an address.");
+        await SoldItems.FindAsync(content.Lines, transaction, cancel).ConfigureAwait(false);
+    }
+
+    /// <summary>Records cash that is held for the customer until the sale, or given back when there is none.</summary>
+    public static async Task PostAdvancesAsync(
+        Guid orderId, IEnumerable<Payment> advances, CashMovementKind kind, SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel)
+    {
+        foreach (var advance in advances.Where(p => p.Method == PaymentMethod.Cash))
+        {
+            var entry = new CashEntry(moment.Station.DeviceId, kind, new Money(advance.Amount), "Advance payment", null, orderId, moment.Stamp);
+            await transaction.Cash.AddAsync(entry, cancel).ConfigureAwait(false);
+        }
+    }
+
+    public static Task AuditAsync(
+        CommandContext context, string action, Order order, object details, IEngineTransaction transaction, CancellationToken cancel) =>
+        transaction.Audit.AddAsync(context, action, order.Content.OrderId, details, cancel);
+}
