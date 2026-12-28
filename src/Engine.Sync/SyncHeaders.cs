@@ -6,6 +6,9 @@ public static class SyncHeaders
     /// <summary>Where batches are sent.</summary>
     public const string BatchPath = "/v1/sync/batches";
 
+    /// <summary>Where the figures of a site are sent, once a day.</summary>
+    public const string ComparisonPath = "/v1/sync/comparisons";
+
     /// <summary>The business.</summary>
     public const string BusinessId = "X-Business-Id";
 

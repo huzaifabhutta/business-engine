@@ -16,6 +16,9 @@ public sealed class SyncSender(
     /// <summary>What the site notes when the cloud cannot be reached.</summary>
     public const string NoConnection = "sync.no-connection";
 
+    /// <summary>What is reported when the cloud does not have the same records.</summary>
+    public const string Differences = "sync.differences";
+
     /// <summary>How long it waits when there is nothing to send.</summary>
     public static readonly TimeSpan Pause = TimeSpan.FromSeconds(2);
 
@@ -46,6 +49,8 @@ public sealed class SyncSender(
                 {
                     var hasSent = await SendAllAsync(failures > 0 || pauses >= PausesBeforeHello, cancel).ConfigureAwait(false);
                     (failures, pauses) = (0, hasSent ? 0 : pauses + 1);
+                    if (await CompareIfDueAsync(cancel).ConfigureAwait(false) is { Length: > 0 } differences)
+                        report(Differences, new InvalidOperationException(Describe(differences)));
                 }
                 catch (Exception problem) when (!cancel.IsCancellationRequested)
                 {
@@ -92,4 +97,23 @@ public sealed class SyncSender(
             await outbox.StartCopyAsync(cancel).ConfigureAwait(false);
         }
     }
+
+    /// <summary>Compares the records of the site with those of the cloud, once a day and only when nothing waits.</summary>
+    /// <param name="cancel">Stops the comparison.</param>
+    /// <returns>The differences, or null if nothing was compared.</returns>
+    public async Task<SyncDifference[]?> CompareIfDueAsync(CancellationToken cancel)
+    {
+        if (!await outbox.IsComparisonDueAsync(cancel).ConfigureAwait(false)
+            || await outbox.ReadFiguresAsync(cancel).ConfigureAwait(false) is not { } figures)
+        {
+            return null;
+        }
+
+        var differences = await cloud.CompareAsync(figures, cancel).ConfigureAwait(false);
+        await outbox.NoteComparisonAsync(differences.Length, cancel).ConfigureAwait(false);
+        return differences;
+    }
+
+    private static string Describe(SyncDifference[] differences) => $"{differences.Length} differences between site and cloud: "
+        + string.Join("; ", differences.Take(10).Select(d => $"{d.Figure} in {d.Table} of {d.BusinessDate}: {d.AtSite} at the site, {d.InCloud} in the cloud"));
 }

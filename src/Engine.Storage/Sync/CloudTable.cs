@@ -5,25 +5,29 @@ namespace Engine.Storage.Sync;
 /// <summary>A table of the cloud as it really is. Everything that a site sends is checked against it before it becomes part of any SQL.</summary>
 /// <param name="Name">Its name.</param>
 /// <param name="Columns">All columns.</param>
+/// <param name="Numbers">The columns that hold numbers.</param>
 /// <param name="Keys">The columns that make a row unique.</param>
 /// <param name="IsOpen">Whether its rows may change. Finished records can only be added.</param>
-internal sealed record CloudTable(string Name, IReadOnlySet<string> Columns, IReadOnlyList<string> Keys, bool IsOpen)
+internal sealed record CloudTable(string Name, IReadOnlySet<string> Columns, IReadOnlyList<string> Numbers, IReadOnlyList<string> Keys, bool IsOpen)
 {
     /// <summary>Reads the tables that sites may send.</summary>
     public static async Task<IReadOnlyDictionary<string, CloudTable>> ReadAsync(SqlSession session, IReadOnlyList<string> names, CancellationToken cancel)
     {
         var columns = await session.QueryAsync(
             """
-            SELECT a.attrelid::regclass::text, a.attname::text, COALESCE(a.attnum = ANY (i.indkey), false), has_table_privilege(a.attrelid, 'UPDATE')
+            SELECT a.attrelid::regclass::text, a.attname::text, COALESCE(a.attnum = ANY (i.indkey), false), has_table_privilege(a.attrelid, 'UPDATE'),
+              a.atttypid = 'int8'::regtype
             FROM pg_attribute a LEFT JOIN pg_index i ON i.indrelid = a.attrelid AND i.indisprimary
             WHERE a.attrelid = ANY (SELECT to_regclass(n) FROM unnest(string_to_array(@names, ',')) n) AND a.attnum > 0 AND NOT a.attisdropped
             ORDER BY a.attnum
             """,
-            r => (Table: r.GetString(0), Column: r.GetString(1), IsKey: r.GetBoolean(2), IsOpen: r.GetBoolean(3)),
+            r => (Table: r.GetString(0), Column: r.GetString(1), IsKey: r.GetBoolean(2), IsOpen: r.GetBoolean(3), IsNumber: r.GetBoolean(4)),
             cancel, ("names", string.Join(',', names))).ConfigureAwait(false);
         return columns.GroupBy(c => c.Table).ToDictionary(
             t => t.Key,
-            t => new CloudTable(t.Key, t.Select(c => c.Column).ToHashSet(), [.. t.Where(c => c.IsKey).Select(c => c.Column)], t.First().IsOpen));
+            t => new CloudTable(
+                t.Key, t.Select(c => c.Column).ToHashSet(), [.. t.Where(c => c.IsNumber).Select(c => c.Column)], [.. t.Where(c => c.IsKey).Select(c => c.Column)],
+                t.First().IsOpen));
     }
 
     /// <summary>SQL that saves rows, given as one JSON text. A finished record that is already there stays as it is.</summary>

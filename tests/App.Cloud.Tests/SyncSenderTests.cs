@@ -162,6 +162,7 @@ public sealed class SyncSenderTests(PostgresServer server)
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
+            if (request.RequestUri!.AbsolutePath != SyncHeaders.BatchPath) return await base.SendAsync(request, cancellationToken);
             Requests++;
             if (Failures-- > 0) throw new HttpRequestException("No internet");
             var body = await request.Content!.ReadAsByteArrayAsync(cancellationToken);

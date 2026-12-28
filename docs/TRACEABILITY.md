@@ -104,4 +104,5 @@ Test names say what must be true, in plain words, and contain no requirement cod
 | SYN-2 | Records_arrive_compressed_and_both_sides_are_the_same |
 | SYN-4 | The_site_program_sends_a_sale_to_the_cloud_program_within_ten_seconds |
 | SYN-5 | Each_failure_makes_it_wait_longer_and_one_success_is_enough_to_recover, It_never_waits_longer_than_five_minutes_and_not_exactly_as_long_as_others |
+| SYN-8 | A_record_that_was_removed_or_changed_in_the_cloud_is_found_with_its_day, The_sender_compares_once_a_day_by_itself_and_reports_differences |
 | TAX-10 | Live_sales_need_a_confirmed_rate |

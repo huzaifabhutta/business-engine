@@ -46,7 +46,22 @@ public sealed partial class CloudNode : IAsyncDisposable
         var web = builder.Build();
         var (database, inbox) = Open(options);
         var log = web.Services.GetRequiredService<ILogger<CloudNode>>();
-        web.MapPost(SyncHeaders.BatchPath, http => ReceiveAsync(http, inbox, log));
+        web.MapPost(SyncHeaders.BatchPath, http => AnswerAsync(http, inbox, log, async sender =>
+        {
+            var start = Stopwatch.GetTimestamp();
+            var batch = await SyncMessage.UnpackAsync(http.Request.Body, http.RequestAborted).ConfigureAwait(false);
+            var answer = await inbox.ReceiveAsync(sender, batch, http.RequestAborted).ConfigureAwait(false);
+            var duration = Stopwatch.GetElapsedTime(start);
+            if (batch.Entries.Count > 0) LogReceived(log, sender.SiteId, batch.First, batch.Last, answer.LastNumber, duration);
+            return answer;
+        }));
+        web.MapPost(SyncHeaders.ComparisonPath, http => AnswerAsync(http, inbox, log, async sender =>
+        {
+            var figures = await SyncMessage.UnpackComparisonAsync(http.Request.Body, http.RequestAborted).ConfigureAwait(false);
+            var differences = await inbox.CompareAsync(sender, figures, http.RequestAborted).ConfigureAwait(false);
+            if (differences.Count > 0) LogDifferences(log, sender.SiteId, differences.Count);
+            return differences;
+        }));
         web.MapGet("/v1/health", () => Results.Json(new { status = "ready" }));
         await web.StartAsync(cancel).ConfigureAwait(false);
         return new CloudNode(web, database);
@@ -86,9 +101,8 @@ public sealed partial class CloudNode : IAsyncDisposable
         return (database, new CloudInbox(database, new ModuleHost(options.Modules).Structures, options.Time));
     }
 
-    private static async Task ReceiveAsync(HttpContext http, CloudInbox inbox, ILogger log)
+    private static async Task AnswerAsync<T>(HttpContext http, CloudInbox inbox, ILogger log, Func<SyncIdentity, Task<T>> work)
     {
-        var start = Stopwatch.GetTimestamp();
         try
         {
             var sender = new SyncIdentity(
@@ -97,11 +111,7 @@ public sealed partial class CloudNode : IAsyncDisposable
 
             // Nobody without a key may make the cloud unpack anything.
             await inbox.CheckSenderAsync(sender, http.RequestAborted).ConfigureAwait(false);
-            var batch = await SyncMessage.UnpackAsync(http.Request.Body, http.RequestAborted).ConfigureAwait(false);
-            var answer = await inbox.ReceiveAsync(sender, batch, http.RequestAborted).ConfigureAwait(false);
-            var duration = Stopwatch.GetElapsedTime(start);
-            if (batch.Entries.Count > 0) LogReceived(log, sender.SiteId, batch.First, batch.Last, answer.LastNumber, duration);
-            await http.Response.WriteAsJsonAsync(answer, http.RequestAborted).ConfigureAwait(false);
+            await http.Response.WriteAsJsonAsync(await work(sender).ConfigureAwait(false), http.RequestAborted).ConfigureAwait(false);
         }
         catch (RefusedException refusal)
         {
@@ -125,6 +135,9 @@ public sealed partial class CloudNode : IAsyncDisposable
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Site {Site} sent {First} to {Last} and is at {Now} after {Duration}")]
     private static partial void LogReceived(ILogger log, Guid site, long first, long last, long now, TimeSpan duration);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Site {Site} has {Count} differences to the cloud")]
+    private static partial void LogDifferences(ILogger log, Guid site, int count);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Site {Site} was refused with {Code}")]
     private static partial void LogRefused(ILogger log, Guid site, string code);

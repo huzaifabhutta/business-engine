@@ -51,12 +51,28 @@ public sealed class CloudConnection : IDisposable
     /// <returns>What the cloud has now.</returns>
     /// <exception cref="CloudRefusedException">The cloud does not accept them.</exception>
     /// <exception cref="HttpRequestException">The cloud could not be reached, or has a problem of its own.</exception>
-    public async Task<SyncAnswer> SendAsync(SyncBatch batch, CancellationToken cancel)
+    public Task<SyncAnswer> SendAsync(SyncBatch batch, CancellationToken cancel) =>
+        PostAsync<SyncAnswer>(SyncHeaders.BatchPath, SyncMessage.Pack(batch), cancel);
+
+    /// <summary>Lets the cloud compare the figures of the site with its own.</summary>
+    /// <param name="comparison">The figures.</param>
+    /// <param name="cancel">Stops waiting.</param>
+    /// <returns>The differences.</returns>
+    /// <exception cref="CloudRefusedException">The cloud cannot compare now.</exception>
+    /// <exception cref="HttpRequestException">The cloud could not be reached, or has a problem of its own.</exception>
+    public Task<SyncDifference[]> CompareAsync(SyncComparison comparison, CancellationToken cancel) =>
+        PostAsync<SyncDifference[]>(SyncHeaders.ComparisonPath, SyncMessage.Pack(comparison), cancel);
+
+    /// <inheritdoc/>
+    public void Dispose() => _http.Dispose();
+
+    private async Task<T> PostAsync<T>(string path, byte[] message, CancellationToken cancel)
+        where T : class
     {
-        using var content = new ByteArrayContent(SyncMessage.Pack(batch));
+        using var content = new ByteArrayContent(message);
         content.Headers.ContentType = new MediaTypeHeaderValue("application/json");
         content.Headers.ContentEncoding.Add("gzip");
-        using var request = new HttpRequestMessage(HttpMethod.Post, SyncHeaders.BatchPath) { Content = content };
+        using var request = new HttpRequestMessage(HttpMethod.Post, path) { Content = content };
         request.Headers.Add(SyncHeaders.BusinessId, $"{_sender.BusinessId}");
         request.Headers.Add(SyncHeaders.SiteId, $"{_sender.SiteId}");
         request.Headers.Add(SyncHeaders.NodeId, $"{_sender.NodeId}");
@@ -64,7 +80,7 @@ public sealed class CloudConnection : IDisposable
 
         using var response = await _http.SendAsync(request, cancel).ConfigureAwait(false);
         if (response.IsSuccessStatusCode)
-            return await response.Content.ReadFromJsonAsync<SyncAnswer>(cancel).ConfigureAwait(false) ?? throw new JsonException("The cloud answered nothing.");
+            return await response.Content.ReadFromJsonAsync<T>(cancel).ConfigureAwait(false) ?? throw new JsonException("The cloud answered nothing.");
         if ((int)response.StatusCode is >= 400 and < 500 && response.Content.Headers.ContentType?.MediaType == "application/json"
             && await response.Content.ReadFromJsonAsync<Refusal>(cancel).ConfigureAwait(false) is { Code: not null, Message: not null } refusal)
         {
@@ -73,9 +89,6 @@ public sealed class CloudConnection : IDisposable
 
         throw new HttpRequestException($"The cloud answered with status {(int)response.StatusCode}.", null, response.StatusCode);
     }
-
-    /// <inheritdoc/>
-    public void Dispose() => _http.Dispose();
 
     private sealed record Refusal(string? Code, string? Message);
 }

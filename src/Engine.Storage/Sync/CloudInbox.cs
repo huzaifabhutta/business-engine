@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Engine.Contracts.Security;
 using Engine.Core.Refusals;
 using Engine.Runtime.Modules;
@@ -84,6 +85,36 @@ public sealed class CloudInbox(PostgresDatabase database, IReadOnlyList<ModuleSt
                 cancel, ("business", sender.BusinessId), ("site", sender.SiteId), ("last", answer.LastNumber), ("fingerprint", answer.LastFingerprint),
                 ("complete", batch.IsComplete ? 1L : 0L), ("now", SqlText.From(time.GetUtcNow()))).ConfigureAwait(false);
             return answer;
+        },
+        cancel);
+
+    /// <summary>Compares what a site has with what the cloud has, and keeps the differences for support.</summary>
+    /// <param name="sender">Who asks.</param>
+    /// <param name="comparison">What the site has.</param>
+    /// <param name="cancel">Stops the work.</param>
+    /// <returns>The differences. None is as it should be.</returns>
+    /// <exception cref="RefusedException">The sender is unknown, or the cloud does not have the same moment.</exception>
+    public Task<IReadOnlyList<SyncDifference>> CompareAsync(SyncIdentity sender, SyncComparison comparison, CancellationToken cancel) => database.WriteAsync(
+        sender.BusinessId, sender.SiteId,
+        async session =>
+        {
+            var known = await CheckAsync(session, sender, cancel).ConfigureAwait(false);
+            if (known.LastNumber != comparison.Number)
+                throw new RefusedException("sync.other-position", "The cloud has other records than those that were counted.");
+            _tables ??= await CloudTable.ReadAsync(session, _names, cancel).ConfigureAwait(false);
+            var here = new List<SyncFigures>();
+            foreach (var table in _tables.Values)
+            {
+                here.AddRange(await SyncFigures.ReadAsync(session, sender.BusinessId, sender.SiteId, table.Name, table.Columns, table.Numbers, cancel)
+                    .ConfigureAwait(false));
+            }
+
+            var differences = SyncDifference.Find(comparison.Figures, here);
+            await session.ExecuteAsync(
+                $"UPDATE sync_sites SET compared_at = @now, differences_json = @differences WHERE {OfThisSite}", cancel,
+                ("business", sender.BusinessId), ("site", sender.SiteId), ("now", SqlText.From(time.GetUtcNow())),
+                ("differences", JsonSerializer.Serialize(differences))).ConfigureAwait(false);
+            return differences;
         },
         cancel);
 

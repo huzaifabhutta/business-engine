@@ -33,7 +33,7 @@ public sealed class SiteOutbox(SqliteDatabase database, Guid businessId, Guid si
                 """
                 INSERT INTO sync_state (business_id, site_id, confirmed_number, copy_starts_at, difference_count) VALUES (@business, @site, @last, @last + 1, 0)
                 ON CONFLICT (business_id, site_id) DO UPDATE SET confirmed_number = excluded.confirmed_number, copy_starts_at = excluded.copy_starts_at,
-                  problem = NULL
+                  problem = NULL, compared_at = NULL
                 """,
                 cancel, [.. Site, ("last", last)]).ConfigureAwait(false);
             foreach (var table in database.SyncedTables)
@@ -111,6 +111,49 @@ public sealed class SiteOutbox(SqliteDatabase database, Guid businessId, Guid si
         await ConfirmAsync(answer.LastNumber, cancel).ConfigureAwait(false);
         return true;
     }
+
+    /// <summary>Finds out whether the last comparison with the cloud was more than a day ago.</summary>
+    /// <param name="cancel">Stops reading.</param>
+    /// <returns>True if it is time.</returns>
+    public Task<bool> IsComparisonDueAsync(CancellationToken cancel) => database.ReadAsync(
+        async session => (await session.QueryAsync(
+            $"SELECT 1 FROM sync_state WHERE {OfThisSite} AND (compared_at IS NULL OR compared_at <= @before)", r => r.GetInt64(0), cancel,
+            [.. Site, ("before", SqlText.From(time.GetUtcNow().AddDays(-1)))]).ConfigureAwait(false)).Count > 0,
+        cancel);
+
+    /// <summary>Counts and adds up everything that this site has.</summary>
+    /// <param name="cancel">Stops reading.</param>
+    /// <returns>The figures, or null while something waits, because the cloud cannot have the same then.</returns>
+    public Task<SyncComparison?> ReadFiguresAsync(CancellationToken cancel) => database.ReadAsync<SyncComparison?>(
+        async session =>
+        {
+            if (await ReadStateAsync(session, cancel).ConfigureAwait(false) is not { } state
+                || await ReadLastAsync(session, cancel).ConfigureAwait(false) != state.Confirmed)
+            {
+                return null;
+            }
+
+            var figures = new List<SyncFigures>();
+            foreach (var table in database.SyncedTables)
+            {
+                var columns = await OutboxTriggers.ReadColumnsAsync(session, table, cancel).ConfigureAwait(false);
+                var numbers = await OutboxTriggers.ReadNumbersAsync(session, table, cancel).ConfigureAwait(false);
+                figures.AddRange(await SyncFigures.ReadAsync(session, businessId, siteId, table, columns.ToHashSet(), numbers, cancel).ConfigureAwait(false));
+            }
+
+            return new SyncComparison(state.Confirmed, figures);
+        },
+        cancel);
+
+    /// <summary>Notes how a comparison ended.</summary>
+    /// <param name="differences">How many differences there are.</param>
+    /// <param name="cancel">Stops the work.</param>
+    /// <returns>A task that ends when it was noted.</returns>
+    public Task NoteComparisonAsync(int differences, CancellationToken cancel) => database.WriteAsync(
+        session => session.ExecuteAsync(
+            $"UPDATE sync_state SET compared_at = @now, difference_count = @count WHERE {OfThisSite}", cancel,
+            [.. Site, ("now", SqlText.From(time.GetUtcNow())), ("count", (long)differences)]),
+        cancel);
 
     /// <summary>Keeps the reason why sending does not work, for the people at the site.</summary>
     /// <param name="code">The fixed code of the problem.</param>

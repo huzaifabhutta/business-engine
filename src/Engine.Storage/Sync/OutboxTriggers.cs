@@ -48,6 +48,10 @@ internal static class OutboxTriggers
     public static Task<List<string>> ReadColumnsAsync(SqlSession session, string table, CancellationToken cancel) =>
         session.QueryAsync("SELECT name FROM pragma_table_info(@table) ORDER BY cid", r => r.GetString(0), cancel, ("table", table));
 
+    /// <summary>Reads the names of all columns that hold numbers.</summary>
+    public static Task<List<string>> ReadNumbersAsync(SqlSession session, string table, CancellationToken cancel) =>
+        session.QueryAsync("SELECT name FROM pragma_table_info(@table) WHERE type = 'BIGINT' ORDER BY cid", r => r.GetString(0), cancel, ("table", table));
+
     /// <summary>SQL for a whole row as JSON.</summary>
     public static string RowAsJson(IEnumerable<string> columns, string prefix) =>
         $"json_object({string.Join(", ", columns.Select(c => $"'{c}', {prefix}{c}"))})";

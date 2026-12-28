@@ -43,7 +43,7 @@ The owner needs figures from every branch, while each branch must keep selling w
 - [x] T3.2: After a failure it waits longer each time, up to 5 minutes, and never exactly as long as other sites
 
 ### T4 Daily comparison
-- [ ] T4.1: A missing or changed record in the cloud is found, with its table and business date
+- [x] T4.1: A missing or changed record in the cloud is found, with its table and business date
 
 ### T5 On the screen
 - [ ] T5.1: Staff see when the last sync succeeded, how much waits, and what is wrong

@@ -5,71 +5,100 @@ using Engine.Storage.Sync;
 
 namespace Engine.Sync;
 
-/// <summary>A batch on its way through the internet: JSON, compressed with gzip.</summary>
+/// <summary>What travels through the internet: JSON, compressed with gzip.</summary>
 public static class SyncMessage
 {
     /// <summary>The most bytes that are read after unpacking. A small message could otherwise fill the memory.</summary>
     public const int MaxUnpackedBytes = 32_000_000;
 
+    // Nothing may be missing or empty that the records promise.
+    private static readonly JsonSerializerOptions Strict = new(JsonSerializerDefaults.Web)
+    {
+        RespectNullableAnnotations = true,
+        RespectRequiredConstructorParameters = true,
+    };
+
     /// <summary>Packs a batch.</summary>
     /// <param name="batch">What to send.</param>
     /// <returns>The bytes to send.</returns>
-    public static byte[] Pack(SyncBatch batch)
+    public static byte[] Pack(SyncBatch batch) => Zip(json =>
     {
-        using var packed = new MemoryStream();
-        using (var gzip = new GZipStream(packed, CompressionLevel.Optimal))
-        using (var json = new Utf8JsonWriter(gzip))
+        json.WriteStartObject();
+        json.WriteNumber("first", batch.First);
+        json.WriteString("previous", batch.PreviousFingerprint);
+        json.WriteBoolean("startsCopy", batch.StartsCopy);
+        json.WriteBoolean("isComplete", batch.IsComplete);
+        json.WriteStartArray("entries");
+        foreach (var entry in batch.Entries)
         {
             json.WriteStartObject();
-            json.WriteNumber("first", batch.First);
-            json.WriteString("previous", batch.PreviousFingerprint);
-            json.WriteBoolean("startsCopy", batch.StartsCopy);
-            json.WriteBoolean("isComplete", batch.IsComplete);
-            json.WriteStartArray("entries");
-            foreach (var entry in batch.Entries)
-            {
-                json.WriteStartObject();
-                json.WriteString("table", entry.Table);
-                if (entry.IsRemoved) json.WriteBoolean("isRemoved", true);
+            json.WriteString("table", entry.Table);
+            if (entry.IsRemoved) json.WriteBoolean("isRemoved", true);
 
-                // Exactly as it was saved, because both sides calculate the fingerprint from it.
-                json.WritePropertyName("row");
-                json.WriteRawValue(entry.RowJson);
-                json.WriteEndObject();
-            }
-
-            json.WriteEndArray();
+            // Exactly as it was saved, because both sides calculate the fingerprint from it.
+            json.WritePropertyName("row");
+            json.WriteRawValue(entry.RowJson);
             json.WriteEndObject();
         }
 
-        return packed.ToArray();
-    }
+        json.WriteEndArray();
+        json.WriteEndObject();
+    });
+
+    /// <summary>Packs the figures of a site.</summary>
+    /// <param name="comparison">What to send.</param>
+    /// <returns>The bytes to send.</returns>
+    public static byte[] Pack(SyncComparison comparison) => Zip(json => JsonSerializer.Serialize(json, comparison, Strict));
 
     /// <summary>Unpacks a batch that someone sent. Nothing about it can be trusted.</summary>
     /// <param name="packed">The bytes.</param>
     /// <param name="cancel">Stops reading.</param>
     /// <returns>The batch.</returns>
     /// <exception cref="RefusedException">It is too large, or no batch.</exception>
-    public static async Task<SyncBatch> UnpackAsync(Stream packed, CancellationToken cancel)
-    {
-        try
+    public static Task<SyncBatch> UnpackAsync(Stream packed, CancellationToken cancel) => ReadAsync(
+        packed,
+        bytes =>
         {
-            using var json = JsonDocument.Parse(await UnzipAsync(packed, cancel).ConfigureAwait(false));
+            using var json = JsonDocument.Parse(bytes);
             var root = json.RootElement;
             var entries = root.GetProperty("entries").EnumerateArray().Select(e => new SyncEntry(
                 e.GetProperty("table").GetString()!, e.TryGetProperty("isRemoved", out var removed) && removed.GetBoolean(), ReadRow(e.GetProperty("row")))).ToArray();
             var first = root.GetProperty("first").GetInt64();
-            if (first < 1) throw Invalid(null);
-            return new SyncBatch(
+            return first < 1 ? throw new FormatException("The first number is wrong.") : new SyncBatch(
                 first, root.GetProperty("previous").GetString()!, root.GetProperty("startsCopy").GetBoolean(), root.GetProperty("isComplete").GetBoolean(), entries);
+        },
+        cancel);
+
+    /// <summary>Unpacks figures that someone sent. Nothing about them can be trusted.</summary>
+    /// <param name="packed">The bytes.</param>
+    /// <param name="cancel">Stops reading.</param>
+    /// <returns>The figures.</returns>
+    /// <exception cref="RefusedException">They are too large, or no figures.</exception>
+    public static Task<SyncComparison> UnpackComparisonAsync(Stream packed, CancellationToken cancel) => ReadAsync(
+        packed, bytes => JsonSerializer.Deserialize<SyncComparison>(bytes.Span, Strict) ?? throw new FormatException("There is nothing in it."), cancel);
+
+    private static string ReadRow(JsonElement row) =>
+        row.ValueKind == JsonValueKind.Object ? row.GetRawText() : throw new FormatException("A row is no object.");
+
+    private static byte[] Zip(Action<Utf8JsonWriter> write)
+    {
+        using var packed = new MemoryStream();
+        using (var gzip = new GZipStream(packed, CompressionLevel.Optimal))
+        using (var json = new Utf8JsonWriter(gzip)) write(json);
+        return packed.ToArray();
+    }
+
+    private static async Task<T> ReadAsync<T>(Stream packed, Func<ReadOnlyMemory<byte>, T> read, CancellationToken cancel)
+    {
+        try
+        {
+            return read(await UnzipAsync(packed, cancel).ConfigureAwait(false));
         }
         catch (Exception problem) when (problem is JsonException or InvalidDataException or KeyNotFoundException or InvalidOperationException or FormatException)
         {
-            throw Invalid(problem);
+            throw new RefusedException("request.invalid", $"The message cannot be understood: {problem.Message}");
         }
     }
-
-    private static string ReadRow(JsonElement row) => row.ValueKind == JsonValueKind.Object ? row.GetRawText() : throw Invalid(null);
 
     private static async Task<ReadOnlyMemory<byte>> UnzipAsync(Stream packed, CancellationToken cancel)
     {
@@ -87,7 +116,4 @@ public static class SyncMessage
 
         return bytes.GetBuffer().AsMemory(0, (int)bytes.Length);
     }
-
-    private static RefusedException Invalid(Exception? problem) =>
-        new("request.invalid", problem is null ? "The message is no batch of records." : $"The message is no batch of records: {problem.Message}");
 }
