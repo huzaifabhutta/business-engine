@@ -43,6 +43,9 @@ internal sealed partial class ModuleRegistration : IModuleRegistry
 
     public List<IOrderCheck> OrderChecks { get; } = [];
 
+    /// <summary>What knows which work was started.</summary>
+    public List<IStartedWork> StartedWork { get; } = [];
+
     public List<(string EventType, IEventReaction Reaction)> Reactions { get; } = [];
 
     public Dictionary<string, StaffRole> Permissions { get; } = [];
@@ -72,6 +75,9 @@ internal sealed partial class ModuleRegistration : IModuleRegistry
     public void AddSaleCheck(ISaleCheck check) => SaleChecks.Add(check);
 
     public void AddOrderCheck(IOrderCheck check) => OrderChecks.Add(check);
+
+    /// <inheritdoc/>
+    public void AddStartedWork(IStartedWork work) => StartedWork.Add(work);
 
     public void AddEventReaction(string eventType, IEventReaction reaction) => Reactions.Add((eventType, reaction));
 

@@ -386,7 +386,8 @@ A business switches on the modules it needs, in any combination:
 
 - **Define attributes**, labels, permissions and screens.
 - **Check an order or a sale before it is saved** and refuse with a reason.
-- **React to engine events**, in the same transaction.
+- **Say which work was started**, so that nobody takes it off an order without a reason and permission.
+- **React to engine events**, in the same transaction. Events that a reaction causes itself are recorded, but start no further reactions.
 - **Send engine commands**, such as placing an order.
 - **Store its own tables**, linked to engine records by ID, and add commands and queries for them.
 - **Add notes to receipts** and queue its own tickets for printing.
@@ -501,7 +502,11 @@ public sealed record ChangeFulfilment(
     Guid OrderId, FulfilmentStatus Status, Guid? CashHolderId, string? Reason) : ICommand<FulfilmentStatus>;
 
 /// <summary>Refused when someone else changed the order since version BasedOn.</summary>
-public sealed record ChangeOrder(OrderDraft Order, int BasedOn) : ICommand<int>;
+public sealed record ChangeOrder(OrderDraft Order, int BasedOn) : ICommand<int>
+{
+    /// <summary>Needed when started work is taken off.</summary>
+    public string? Reason { get; init; }
+}
 
 /// <summary>Moves everything from one unpaid order into another, completely or not at all.</summary>
 public sealed record JoinOrders(Guid IntoOrderId, int IntoVersion, Guid FromOrderId, int FromVersion) : ICommand<int>;
@@ -557,7 +562,7 @@ public interface IModuleTables
 }
 
 public sealed record ModuleContext(
-    Guid BusinessId, Guid SiteId, Guid UserId, DateTimeOffset Time, DateOnly BusinessDate, IModuleTables Tables);
+    Guid BusinessId, Guid SiteId, Guid UserId, DateTimeOffset Time, DateOnly BusinessDate, IModuleTables Tables, ITicketCollector Tickets);
 
 public interface IModuleCommandHandler<in TCommand, TResult>
     where TCommand : ICommand<TResult>
@@ -584,6 +589,7 @@ public interface IModuleRegistry
         where TQuery : IQuery<TResult> where TResult : notnull;
     void AddSaleCheck(ISaleCheck check);
     void AddOrderCheck(IOrderCheck check);
+    void AddStartedWork(IStartedWork work);
     void AddEventReaction(string eventType, IEventReaction reaction);
     void AddPermission(string name, string description, StaffRole lowestRole);
     void AddAttribute(AttributeDefinition definition);
@@ -609,6 +615,12 @@ public interface ISaleCheck
 public interface IOrderCheck
 {
     ValueTask<string?> CheckAsync(OrderDraft order, OrderDraft? before, ModuleContext context, CancellationToken cancel);
+}
+
+/// <summary>Says how much of each line is being worked on. Taking that off needs a reason and permission.</summary>
+public interface IStartedWork
+{
+    ValueTask<IReadOnlyDictionary<Guid, decimal>> FindAsync(Guid orderId, ModuleContext context, CancellationToken cancel);
 }
 
 /// <summary>Runs inside the transaction that recorded the event. Throwing cancels the whole change.</summary>
@@ -662,6 +674,12 @@ public sealed record TicketLine(decimal? Quantity, string Text, string? Note);
 
 /// <param name="Destination">A name chosen by the module. The app links it to a printer.</param>
 public sealed record QueueTicket(string Destination, string Title, IReadOnlyList<TicketLine> Lines) : ICommand<Guid>;
+
+/// <summary>For modules. The slips are saved together with the change that caused them, or not at all.</summary>
+public interface ITicketCollector
+{
+    void Add(QueueTicket ticket);
+}
 
 public sealed record MarkTicket(Guid TicketId, TicketState State) : ICommand<TicketState>;
 

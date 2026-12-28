@@ -1,3 +1,4 @@
+using Engine.Contracts.Tickets;
 using Engine.Runtime.Tickets;
 
 namespace Engine.Runtime.Storage;
@@ -5,6 +6,14 @@ namespace Engine.Runtime.Storage;
 /// <summary>The queue of tickets at a site.</summary>
 public interface ITicketStore
 {
+    /// <summary>Adds a new ticket that waits for its printer.</summary>
+    /// <param name="content">Where it goes and what it says.</param>
+    /// <param name="queuedAt">The time of the engine.</param>
+    /// <param name="userId">Who made it.</param>
+    /// <param name="cancel">Stops the work.</param>
+    /// <returns>The ticket with its new ID.</returns>
+    Task<Ticket> AddAsync(QueueTicket content, DateTimeOffset queuedAt, Guid userId, CancellationToken cancel);
+
     /// <summary>Adds a ticket, or changes the state of the one with the same ID.</summary>
     /// <param name="ticket">The ticket.</param>
     /// <param name="cancel">Stops the work.</param>

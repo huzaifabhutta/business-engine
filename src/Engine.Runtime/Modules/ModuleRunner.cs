@@ -3,6 +3,7 @@ using Engine.Contracts.Modules;
 using Engine.Core.Refusals;
 using Engine.Runtime.Settings;
 using Engine.Runtime.Storage;
+using Engine.Runtime.Tickets;
 
 namespace Engine.Runtime.Modules;
 
@@ -18,13 +19,15 @@ internal static class ModuleRunner
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancel);
         limit.CancelAfter(TimeLimit);
         var tables = new TemporaryTables(transaction.OpenTables(module.Structure));
+        var tickets = new TicketList();
+        T result;
         var context = new ModuleContext(
-            moment.Context.BusinessId, moment.Context.SiteId, moment.Operator.UserId, moment.Time, moment.BusinessDate, tables);
+            moment.Context.BusinessId, moment.Context.SiteId, moment.Operator.UserId, moment.Time, moment.BusinessDate, tables, tickets);
         try
         {
             // On another thread, so that even a module that never gives way is noticed.
             var token = limit.Token;
-            return await Task.Run(() => work(context, token), token).WaitAsync(token).ConfigureAwait(false);
+            result = await Task.Run(() => work(context, token), token).WaitAsync(token).ConfigureAwait(false);
         }
         catch (OperationCanceledException) when (!cancel.IsCancellationRequested)
         {
@@ -41,5 +44,8 @@ internal static class ModuleRunner
             // Before the transaction ends. Otherwise a module that is still busy could write into the next one.
             await tables.DisposeAsync().ConfigureAwait(false);
         }
+
+        foreach (var ticket in tickets.Tickets) await TicketRecorder.AddAsync(ticket, moment, transaction, cancel).ConfigureAwait(false);
+        return result;
     }
 }

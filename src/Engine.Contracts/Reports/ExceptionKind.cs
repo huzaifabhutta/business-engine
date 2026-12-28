@@ -12,7 +12,7 @@ public enum ExceptionKind
     /// <summary>Goods were taken back.</summary>
     Return,
 
-    /// <summary>An order was cancelled.</summary>
+    /// <summary>An order was cancelled, or a part of it on which work had started.</summary>
     Cancellation,
 
     /// <summary>A receipt was issued once more.</summary>

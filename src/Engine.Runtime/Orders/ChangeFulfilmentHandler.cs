@@ -29,7 +29,9 @@ public sealed class ChangeFulfilmentHandler : CommandHandler<ChangeFulfilment, F
 
         if (command.Status == FulfilmentStatus.Cancelled)
         {
-            if (before.Status is not (FulfilmentStatus.Requested or FulfilmentStatus.Accepted)) moment.Require(EnginePermissions.CancelStarted);
+            var started = await moment.Modules.FindStartedAsync(command.OrderId, moment, transaction, cancel).ConfigureAwait(false);
+            if (before.Content.Lines.Any(l => started.GetValueOrDefault(l.LineId) > 0) || before.Status is not (FulfilmentStatus.Requested or FulfilmentStatus.Accepted))
+                moment.Require(EnginePermissions.CancelStarted);
 
             // After a failed delivery the goods are back, and the return of the sale is a command of its own.
             if (before.SaleId is not null && before.Status != FulfilmentStatus.Failed)

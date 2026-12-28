@@ -9,6 +9,13 @@ namespace Engine.Storage.Stores;
 
 internal sealed class SqlTicketStore(SqlScope scope) : ITicketStore
 {
+    public async Task<Ticket> AddAsync(QueueTicket content, DateTimeOffset queuedAt, Guid userId, CancellationToken cancel)
+    {
+        var ticket = new Ticket(scope.Ids.Create(), content, TicketState.Waiting, queuedAt, userId);
+        await SaveAsync(ticket, cancel).ConfigureAwait(false);
+        return ticket;
+    }
+
     public Task SaveAsync(Ticket ticket, CancellationToken cancel) => scope.Session.ExecuteAsync(
         """
         INSERT INTO tickets (ticket_id, business_id, site_id, destination, title, lines_json, state, queued_at, user_id)

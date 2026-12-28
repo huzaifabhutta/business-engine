@@ -81,7 +81,7 @@ Test names say what must be true, in plain words, and contain no requirement cod
 | RCP-5 | Only_the_first_copy_is_the_original_and_all_copies_are_recorded |
 | RCP-7 | Each_tax_status_has_its_own_words |
 | RCP-9 | Notes_are_added_without_changing_any_amount |
-| RCP-10 | Tickets_wait_until_they_are_printed_also_after_a_restart, A_ticket_disappears_when_the_change_that_caused_it_fails |
+| RCP-10 | Tickets_wait_until_they_are_printed_also_after_a_restart, A_ticket_disappears_when_the_change_that_caused_it_fails, A_module_queues_slips_together_with_the_change_that_caused_them, A_slip_disappears_when_the_module_or_the_change_fails |
 | REL-1 | A_program_killed_during_a_sale_never_loses_or_half_saves_one, Sqlite_keeps_a_log_and_waits_for_the_disk |
 | RPT-1 | Each_report_shows_the_figures_calculated_by_hand, The_list_has_the_reports_of_the_engine_and_its_modules_that_the_person_may_run |
 | RPT-2 | Four_reports_agree_exactly_over_random_sales_and_returns |
@@ -92,7 +92,7 @@ Test names say what must be true, in plain words, and contain no requirement cod
 | RPT-8 | A_module_report_obeys_the_permission_and_the_sites_of_the_person, A_module_report_cannot_read_other_sites_than_were_allowed |
 | RPT-9 | Every_value_fits_its_column |
 | RPT-10 | Sales_stay_fast_during_a_30_day_report_and_the_closing_and_report_are_fast_too |
-| SEC-1 | Every_command_and_query_needs_a_permission_that_an_owner_has, Only_starting_a_site_and_asking_for_a_device_need_nobody_from_the_site, Queries_check_the_device_and_the_person_like_commands |
+| SEC-1 | Every_command_and_query_needs_a_permission_that_an_owner_has, Only_starting_a_site_and_asking_for_a_device_need_nobody_from_the_site, Queries_check_the_device_and_the_person_like_commands, Started_work_is_only_taken_off_with_permission_and_a_reason_that_the_owner_sees, An_order_with_started_work_is_only_cancelled_with_permission |
 | SEC-2 | A_new_device_can_do_nothing_until_a_manager_approves_it, A_blocked_device_is_refused_at_once, Nobody_can_take_over_a_known_device_with_another_key, A_new_tablet_asks_a_manager_approves_it_by_its_code_and_staff_sign_in |
 | SEC-3 | The_right_pin_signs_in_on_this_device_until_the_code_ends, Five_wrong_pins_lock_for_five_minutes_even_after_a_restart |
 | SEC-5 | Pins_are_stored_as_slow_hashes_that_differ_each_time, No_pin_key_or_code_can_be_read_in_the_database |

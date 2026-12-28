@@ -41,7 +41,7 @@ public static class EngineHandlers
             new PlaceOrderHandler(), new ChangeOrderHandler(), new JoinOrdersHandler(), new ChangeFulfilmentHandler(),
             new CompleteSaleHandler(recorder), new ReturnGoodsHandler(ids, recorder),
             new MoveCashHandler(), new ChangeStockHandler(), new ReceiveCustomerPaymentHandler(), new CloseDayHandler(),
-            new IssueReceiptHandler(), new QueueTicketHandler(ids), new MarkTicketHandler(),
+            new IssueReceiptHandler(), new QueueTicketHandler(), new MarkTicketHandler(),
         ];
     }
 

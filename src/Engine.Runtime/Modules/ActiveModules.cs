@@ -69,6 +69,22 @@ public sealed class ActiveModules
         }
     }
 
+    /// <summary>Finds how much of each line of an order was started.</summary>
+    internal async Task<IReadOnlyDictionary<Guid, decimal>> FindStartedAsync(
+        Guid orderId, SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel)
+    {
+        var started = new Dictionary<Guid, decimal>();
+        foreach (var (module, work) in _modules.SelectMany(m => m.StartedWork.Select(w => (m, w))))
+        {
+            var found = await ModuleRunner.RunAsync(
+                module, async (context, limit) => await work.FindAsync(orderId, context, limit).ConfigureAwait(false), moment, transaction, cancel)
+                .ConfigureAwait(false);
+            foreach (var (line, quantity) in found) started[line] = Math.Max(quantity, started.GetValueOrDefault(line));
+        }
+
+        return started;
+    }
+
     internal async Task CheckSaleAsync(SaleDraft sale, SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel)
     {
         foreach (var (module, check) in _modules.SelectMany(m => m.SaleChecks.Select(c => (m, c))))

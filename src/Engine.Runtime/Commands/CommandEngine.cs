@@ -72,7 +72,8 @@ public sealed class CommandEngine(IEngineDatabase database, TimeProvider time, M
             }).ConfigureAwait(false);
             if (moment is not null)
             {
-                foreach (var added in transaction.Events.Added)
+                // Only to what the command did. What modules cause themselves would otherwise go round in circles.
+                foreach (var added in transaction.Events.Added.ToArray())
                     await moment.Modules.ReactAsync(added, moment, transaction, cancel).ConfigureAwait(false);
             }
 

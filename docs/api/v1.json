@@ -906,6 +906,12 @@
                   },
                   "basedOn": {
                     "type": "integer"
+                  },
+                  "reason": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
                   }
                 },
                 "required": [

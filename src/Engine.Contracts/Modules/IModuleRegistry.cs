@@ -41,6 +41,10 @@ public interface IModuleRegistry
     /// <param name="check">The check.</param>
     void AddOrderCheck(IOrderCheck check);
 
+    /// <summary>Protects work that was started from being taken off an order without a reason and permission.</summary>
+    /// <param name="work">Knows what was started.</param>
+    void AddStartedWork(IStartedWork work);
+
     /// <summary>Reacts to one type of event.</summary>
     /// <param name="eventType">For example "sale.completed".</param>
     /// <param name="reaction">What to do.</param>
