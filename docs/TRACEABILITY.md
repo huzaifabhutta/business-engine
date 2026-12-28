@@ -101,9 +101,12 @@ Test names say what must be true, in plain words, and contain no requirement cod
 | SEC-9 | Any_changed_or_removed_entry_is_found, A_command_that_writes_no_audit_entry_is_not_saved |
 | SEC-10 | The_logs_of_a_full_day_contain_every_command_but_no_pin_key_code_or_phone_number, Long_numbers_are_hidden_but_ids_stay |
 | SEC-11 | Packages_are_checked_for_known_security_problems |
+| SYN-1 | Thirty_days_without_internet_neither_stop_nor_slow_selling |
 | SYN-2 | Records_arrive_compressed_and_both_sides_are_the_same |
+| SYN-3 | Every_batch_sent_twice_and_in_mixed_order_changes_no_totals, A_connection_that_is_cut_two_hundred_times_loses_and_doubles_nothing |
 | SYN-4 | The_site_program_sends_a_sale_to_the_cloud_program_within_ten_seconds |
 | SYN-5 | Each_failure_makes_it_wait_longer_and_one_success_is_enough_to_recover, It_never_waits_longer_than_five_minutes_and_not_exactly_as_long_as_others |
+| SYN-6 | Seven_busy_days_without_internet_are_sent_within_ten_minutes_and_all_totals_are_the_same |
 | SYN-8 | A_record_that_was_removed_or_changed_in_the_cloud_is_found_with_its_day, The_sender_compares_once_a_day_by_itself_and_reports_differences |
 | SYN-9 | Staff_see_when_the_online_copy_was_last_up_to_date, Staff_see_when_it_last_worked_how_much_waits_and_what_is_wrong |
 | TAX-10 | Live_sales_need_a_confirmed_rate |

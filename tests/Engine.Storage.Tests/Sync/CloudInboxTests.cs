@@ -1,15 +1,7 @@
-using Engine.Contracts.Cash;
 using Engine.Contracts.Customers;
-using Engine.Contracts.Orders;
-using Engine.Contracts.Receipts;
-using Engine.Contracts.Reports;
-using Engine.Contracts.Returns;
-using Engine.Contracts.Sales;
 using Engine.Contracts.Security;
 using Engine.Core.Refusals;
 using Engine.Storage.Sync;
-using Engine.Storage.Tests.Orders;
-using Engine.Storage.Tests.Sales;
 using Modules.Restaurant.Menu;
 
 namespace Engine.Storage.Tests.Sync;
@@ -23,18 +15,12 @@ public sealed class CloudInboxTests(PostgresServer server)
     {
         await using var pair = await SyncPair.OpenAsync(server);
         await pair.SendAllAsync();
-        await WorkAsync(pair.Till);
+        await MixedWork.DoAsync(pair.Till);
         await pair.SendAllAsync();
         await pair.CheckSameAsync();
 
         var day = new DateOnly(2026, 12, 28);
-        foreach (var report in new[] { "SalesSummary", "SalesByItem", "Payments", "Tax", "DailyClosing", "Exceptions", "Stock", "restaurant.sales-by-dish" })
-        {
-            var ask = new RunReport(report, [pair.Till.Site.Site], day, day);
-            var (here, there) = (await pair.Till.Site.AskAsync(ask), await pair.AskCloudAsync(ask));
-            Assert.NotEmpty(here.Rows);
-            Assert.Equal(here.Rows.Select(r => string.Join('|', r)), there.Rows.Select(r => string.Join('|', r)));
-        }
+        await MixedWork.CheckReportsAsync(pair, day, day);
     }
 
     [Fact]
@@ -119,7 +105,7 @@ public sealed class CloudInboxTests(PostgresServer server)
     public async Task A_cloud_that_lost_records_gets_a_complete_copy()
     {
         await using var pair = await SyncPair.OpenAsync(server);
-        await WorkAsync(pair.Till);
+        await MixedWork.DoAsync(pair.Till);
         await pair.SendAllAsync();
         await using var second = await SyncPair.OpenAsync(server);
 
@@ -196,25 +182,6 @@ public sealed class CloudInboxTests(PostgresServer server)
             await pair.Till.SendAsync(new SaveContact(Guid.NewGuid(), $"Name {name}", null));
         await pair.SendAllAsync();
         await pair.CheckSameAsync();
-    }
-
-    /// <summary>A little of everything that a site records.</summary>
-    internal static async Task WorkAsync(Till till)
-    {
-        await till.SendAsync(new MoveCash(till.Site.Device, CashMoveKind.OpeningFloat, 5_000, null));
-        var order = OrderTests.Draft(till);
-        await till.SendAsync(new PlaceOrder(order));
-        var onCredit = till.Example(Till.Pay(PaymentMethod.Cash, 2_000), Till.Pay(PaymentMethod.CustomerCredit, 204));
-        await till.SendAsync(new CompleteSale(onCredit));
-        await till.SendAsync(new IssueReceipt(onCredit.SaleId, ReceiptMedium.Paper));
-        await till.SendAsync(new IssueReceipt(onCredit.SaleId, ReceiptMedium.Paper));
-        await till.SendAsync(new ReceiveCustomerPayment(till.Customer, new Payment(PaymentMethod.Raast, 204, "R-1")));
-        ReturnLine[] lines = [new(onCredit.Lines[1].LineId, 1, true)];
-        var price = await till.Site.AskAsync(new PriceReturn(onCredit.SaleId, lines));
-        await till.SendAsync(new ReturnGoods(new ReturnDraft(Guid.NewGuid(), onCredit.SaleId, lines, [Till.Pay(PaymentMethod.Cash, price.Total)], "Burnt")));
-        await till.SendAsync(new CompleteSale(till.Example(Till.Pay(PaymentMethod.Card, (await till.Site.AskAsync(new PriceSale(till.Example().Lines, 100))).Digital.Total))));
-        var open = await till.Site.AskAsync(new ReadOpenDay());
-        await till.SendAsync(new CloseDay(open.BusinessDate, [.. open.Holders.Select(h => new CashCount(h.HolderId, 6_900))]));
     }
 
     private static async Task<string> RefusalAsync(SyncPair pair, SyncBatch batch, SyncIdentity? sender = null) =>

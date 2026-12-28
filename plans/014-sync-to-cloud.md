@@ -49,7 +49,7 @@ The owner needs figures from every branch, while each branch must keep selling w
 - [x] T5.1: Staff see when the last sync succeeded, how much waits, and what is wrong
 
 ### T6 Hard tests
-- [ ] T6.1: 7 and 30 days offline, repeats and mixed order, 200 cuts, and 14,000 sales over 2 Mbps
+- [x] T6.1: 7 and 30 days offline, repeats and mixed order, 200 cuts, and 14,000 sales over 2 Mbps
 
 ## Acceptance criteria
 

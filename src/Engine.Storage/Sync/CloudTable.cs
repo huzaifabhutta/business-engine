@@ -34,7 +34,9 @@ internal sealed record CloudTable(string Name, IReadOnlySet<string> Columns, IRe
     public string Save(IReadOnlyList<string> columns)
     {
         var insert = $"INSERT INTO {Name} ({string.Join(", ", columns)}) SELECT {string.Join(", ", columns.Select(c => $"r.{c}"))} FROM {Rows}";
-        if (!IsOpen) return $"{insert} WHERE NOT EXISTS (SELECT 1 FROM {Name} t WHERE {SameKey})";
+
+        // One question for each row. As one question for all, PostgreSQL would read everything that the business has.
+        if (!IsOpen) return $"{insert} WHERE (SELECT 1 FROM {Name} t WHERE {SameKey}) IS NULL";
         var changing = columns.Except(Keys).Select(c => $"{c} = excluded.{c}").ToArray();
         return $"{insert} ON CONFLICT ({string.Join(", ", Keys)}) DO {(changing.Length == 0 ? "NOTHING" : $"UPDATE SET {string.Join(", ", changing)}")}";
     }

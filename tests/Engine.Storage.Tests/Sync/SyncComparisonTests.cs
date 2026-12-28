@@ -27,7 +27,7 @@ public sealed class SyncComparisonTests(PostgresServer server)
     public async Task Every_table_that_belongs_to_the_site_is_compared()
     {
         await using var pair = await SyncPair.OpenAsync(server);
-        await CloudInboxTests.WorkAsync(pair.Till);
+        await MixedWork.DoAsync(pair.Till);
         await pair.SendAllAsync();
         var compared = (await pair.Outbox.ReadFiguresAsync(Cancel))!.Figures.Select(f => f.Table).ToHashSet();
         var filled = new List<string>();
