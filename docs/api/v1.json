@@ -7510,7 +7510,8 @@
                                   "Quantity",
                                   "Money",
                                   "Percent",
-                                  "Date"
+                                  "Date",
+                                  "Person"
                                 ]
                               }
                             },

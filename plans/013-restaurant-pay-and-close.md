@@ -39,8 +39,8 @@ The owner's main question every night, *is any money missing?*, must be answered
 - [x] T2.2: Everyone who still has to count their cash is listed without an amount
 
 ### T3 Restaurant module
-- [ ] T3.1: Splitting an order cooks nothing again and cancels nothing
-- [ ] T3.2: Receipts show the table, and reports by table, waiter and dish agree with the engine's reports
+- [x] T3.1: Splitting an order cooks nothing again and cancels nothing
+- [x] T3.2: Receipts show the table, and reports by table, waiter and dish agree with the engine's reports
 
 ### T4 Paying on the screen
 - [ ] T4.1: Both totals are shown first. Cash with change, one digital payment, and shares are paid

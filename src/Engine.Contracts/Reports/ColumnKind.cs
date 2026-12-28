@@ -17,4 +17,7 @@ public enum ColumnKind
 
     /// <summary>A date without time.</summary>
     Date,
+
+    /// <summary>The ID of someone who works at the site. The app shows the name.</summary>
+    Person,
 }

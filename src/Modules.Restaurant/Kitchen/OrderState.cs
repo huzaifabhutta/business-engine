@@ -21,15 +21,24 @@ internal sealed record OrderState(
         var (order, content) = (payload.RootElement, payload.RootElement.GetProperty("content"));
         return new OrderState(
             content.GetProperty("orderId").GetGuid(),
-            order.TryGetProperty("joinedInto", out var into) && into.ValueKind != JsonValueKind.Null ? into.GetGuid() : null,
+            ReadId(order, "joinedInto"),
             Enum.Parse<FulfilmentStatus>(order.GetProperty("status").GetString()!),
-            content.GetProperty("channel").GetString()!, ReadAttributes(content), [.. content.GetProperty("lines").EnumerateArray().Select(ReadLine)]);
+            content.GetProperty("channel").GetString()!, ReadAttributes(content), [.. content.GetProperty("lines").EnumerateArray().Select(ReadLine)])
+        {
+            SaleId = ReadId(order, "saleId"),
+        };
     }
+
+    /// <summary>The sale that it became, if it was paid.</summary>
+    public Guid? SaleId { get; private init; }
 
     /// <summary>False after it was refused or cancelled.</summary>
     public bool IsWanted => Status is not (FulfilmentStatus.Refused or FulfilmentStatus.Cancelled);
 
     public string? Find(string attribute) => Attributes.GetValueOrDefault(attribute);
+
+    private static Guid? ReadId(JsonElement parent, string name) =>
+        parent.TryGetProperty(name, out var id) && id.ValueKind != JsonValueKind.Null ? id.GetGuid() : null;
 
     private static Line ReadLine(JsonElement line) => new(
         line.GetProperty("lineId").GetGuid(), line.GetProperty("itemId").GetGuid(), line.GetProperty("name").GetString()!,

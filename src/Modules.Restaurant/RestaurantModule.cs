@@ -3,6 +3,7 @@ using Engine.Contracts.Security;
 using Modules.Restaurant.Kitchen;
 using Modules.Restaurant.Menu;
 using Modules.Restaurant.Orders;
+using Modules.Restaurant.Reports;
 using Modules.Restaurant.Tables;
 
 namespace Modules.Restaurant;
@@ -36,6 +37,7 @@ public sealed class RestaurantModule : IModule
         registry.AddStructureStep("places", PlaceStore.Structure);
         registry.AddStructureStep("tickets", TicketStore.Structure);
         registry.AddStructureStep("sent", SentStore.Structure);
+        registry.AddStructureStep("paid", PaidOrderStore.Structure);
 
         registry.AddPermission(ManageMenu, "Change the menu and its prices", StaffRole.Owner);
         registry.AddPermission(ManageTables, "Change areas, tables, kitchens and bars", StaffRole.Manager);
@@ -62,6 +64,12 @@ public sealed class RestaurantModule : IModule
         registry.AddSaleCheck(new DishSaleCheck());
         registry.AddStartedWork(new SentWork());
         foreach (var type in KitchenSender.Events) registry.AddEventReaction(type, new KitchenSender());
+        registry.AddEventReaction("order.split", new SplitReaction());
+        registry.AddEventReaction("order.paid", new PaidOrderReaction());
+        registry.AddReceiptNotes(new TableNote());
+        registry.AddReport(SalesByOrderReport.ByTable);
+        registry.AddReport(SalesByOrderReport.ByWaiter);
+        registry.AddReport(new SalesByDishReport());
 
         foreach (var (name, english, urdu) in Words)
         {

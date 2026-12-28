@@ -69,6 +69,7 @@ public sealed class ReturnGoodsHandler(IIdSource ids, DocumentRecorder recorder)
             DocumentId = draft.ReturnId,
             Kind = DocumentKind.CreditNote,
             OriginalDocumentId = sale.DocumentId,
+            OrderId = sale.OrderId,
             SiteId = moment.Context.SiteId,
             OperatorId = moment.Operator.UserId,
             InvoiceNumber = number,

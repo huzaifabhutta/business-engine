@@ -722,7 +722,8 @@ public sealed record ReadOpenDay : IQuery<OpenDay>;
 
 public sealed record RunReport(string Name, IReadOnlyList<Guid> SiteIds, DateOnly From, DateOnly To) : IQuery<ReportTable>;
 
-public enum ColumnKind { Text, Quantity, Money, Percent, Date }
+/// <summary>Person holds the ID of a member of staff, and the app shows the name.</summary>
+public enum ColumnKind { Text, Quantity, Money, Percent, Date, Person }
 
 public sealed record ReportColumn(string Name, ColumnKind Kind);
 

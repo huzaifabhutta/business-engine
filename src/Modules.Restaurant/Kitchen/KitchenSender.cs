@@ -3,7 +3,6 @@ using Engine.Contracts.Jobs;
 using Engine.Contracts.Modules;
 using Engine.Contracts.Orders;
 using Modules.Restaurant.Orders;
-using Modules.Restaurant.Tables;
 
 namespace Modules.Restaurant.Kitchen;
 
@@ -32,7 +31,7 @@ internal sealed class KitchenSender : IEventReaction
 
         var sent = await SentStore.ReadAsync(order.OrderId, context.Tables, cancel).ConfigureAwait(false);
         var changes = await CompareAsync(order, sent, context.Tables, cancel).ConfigureAwait(false);
-        var guests = await FindGuestsAsync(order, context.Tables, cancel).ConfigureAwait(false);
+        var guests = await Guests.FindAsync(order, context.Tables, cancel).ConfigureAwait(false);
         var moved = sent.Where(s => s.GuestsText != $"{guests}").ToArray();
         if (changes.Count == 0 && moved.Length == 0) return;
 
@@ -74,13 +73,6 @@ internal sealed class KitchenSender : IEventReaction
         }
 
         return changes;
-    }
-
-    private static async Task<Guests> FindGuestsAsync(OrderState order, IModuleTables tables, CancellationToken cancel)
-    {
-        var plan = await TableStore.ReadAsync(tables, cancel).ConfigureAwait(false);
-        var table = Guid.TryParse(order.Find(OrderAttributes.Table), out var id) ? plan.Tables.FirstOrDefault(t => t.TableId == id) : null;
-        return new Guests(order.Channel, table?.Name, order.Find(OrderAttributes.Customer));
     }
 
     /// <summary>A screen shows the new table on the ticket itself. Paper cannot change, so it needs another one.</summary>
