@@ -59,9 +59,9 @@ Calculations and storage are not useful until staff can actually sell, return go
 - [x] T6.2: Tickets wait in a queue after a restart, and disappear if their command fails
 
 ### T7 The whole day
-- [ ] T7.1: A full day with every payment method ends with the right closing and reports that agree
-- [ ] T7.2: Every command in the contracts has a handler
-- [ ] T7.3: 95% of sales take less than 200 ms with 2 years of data
+- [x] T7.1: A full day with every payment method ends with the right closing and reports that agree
+- [x] T7.2: Every command in the contracts has a handler
+- [x] T7.3: 95% of sales take less than 200 ms with 2 years of data
 
 ## Acceptance criteria
 

@@ -277,7 +277,7 @@ Every **cash holder** is closed this way, not only the cash drawer. A rider or c
 
 In version 1, settlements are entered or imported from a statement file. Matching uses the reference first, then amount and date. If more than one sale could match, a person decides.
 
-**Report to the owner:** sales, money received by method, difference, missing payments, discounts, returns, cancellations and expenses. A closed day cannot be reopened. Later corrections appear on the day they are made and point to the original day.
+**Report to the owner:** sales, money received by method, difference, missing payments, discounts, returns, cancellations and expenses. A closed day cannot be reopened. After the closing, everything counts towards the next business day, even on the same evening. Later corrections appear on the day they are made and point to the original day.
 
 ### 7.1 Standard reports
 
@@ -455,12 +455,31 @@ public sealed record PlaceOrder(OrderDraft Order) : ICommand<Guid>;
 public sealed record ChangeFulfilment(
     Guid OrderId, FulfilmentStatus Status, Guid? CashHolderId, string? Reason) : ICommand<FulfilmentStatus>;
 
+/// <summary>Refused when someone else changed the order since version BasedOn.</summary>
+public sealed record ChangeOrder(OrderDraft Order, int BasedOn) : ICommand<int>;
+
 public sealed record SaleDraft(
-    Guid SaleId, Guid? OrderId, IReadOnlyList<SaleLine> Lines, decimal BillDiscount, IReadOnlyList<Payment> Payments);
+    Guid SaleId, Guid? OrderId, IReadOnlyList<SaleLine> Lines, decimal BillDiscount, IReadOnlyList<Payment> Payments)
+{
+    public Guid? ContactId { get; init; }
+}
 
 public sealed record CompleteSale(SaleDraft Sale) : ICommand<CompletedSale>;
 
 public sealed record CompletedSale(Guid SaleId, string InvoiceNumber, decimal Net, decimal Tax, decimal Total);
+
+public sealed record ReturnGoods(ReturnDraft Return) : ICommand<CompletedSale>;
+
+public sealed record MoveCash(Guid HolderId, CashMoveKind Kind, decimal Amount, string? Reason) : ICommand<DateOnly>;
+
+public sealed record CloseDay(DateOnly BusinessDate, IReadOnlyList<CashCount> Counts) : ICommand<DayClosing>;
+
+public sealed record ChangeStock(
+    Guid ItemId, Guid? VariantId, string? StockTag, decimal Change, string Reason, string? Location = null) : ICommand<decimal>;
+
+public sealed record SaveContact(Guid ContactId, string Name, string? Phone) : ICommand<Guid>;
+
+public sealed record ReceiveCustomerPayment(Guid ContactId, Payment Payment) : ICommand<decimal>;
 
 public interface IModule
 {
@@ -544,6 +563,8 @@ public sealed record TicketLine(decimal? Quantity, string Text, string? Note);
 
 /// <param name="Destination">A name chosen by the module. The app links it to a printer.</param>
 public sealed record QueueTicket(string Destination, string Title, IReadOnlyList<TicketLine> Lines) : ICommand<Guid>;
+
+public sealed record MarkTicket(Guid TicketId, TicketState State) : ICommand<TicketState>;
 
 public enum ColumnKind { Text, Quantity, Money, Percent, Date }
 

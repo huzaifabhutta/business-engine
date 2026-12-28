@@ -45,7 +45,9 @@ Test names say what must be true, in plain words, and contain no requirement cod
 | PLT-1 | Every_project_targets_dotnet_10 |
 | PLT-2 | Engine_projects_have_one_build_for_every_platform |
 | PLT-3 | Each_step_runs_once_and_in_order, Finished_records_cannot_be_changed_or_deleted |
+| PRF-1 | Sales_stay_fast_with_two_years_of_data |
 | PRF-3 | A_bill_of_100_lines_takes_less_than_5_milliseconds |
+| PRF-10 | Sales_stay_fast_with_two_years_of_data |
 | QLT-2 | Warnings_are_errors_and_null_checking_is_on |
 | QLT-3 | Commits_are_checked_and_plans_cannot_close_without_tests |
 | QLT-4 | The_full_check_has_a_coverage_limit |

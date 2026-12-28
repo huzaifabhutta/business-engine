@@ -4,4 +4,7 @@
     <!-- Started as a separate program, so that it can be killed. -->
     <ProjectReference Include="../Samples/SaleLoop.Sample/SaleLoop.Sample.csproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../Engine.Runtime.Tests/Reports/ListReader.cs" LinkBase="Shared" />
+  </ItemGroup>
 </Project>
