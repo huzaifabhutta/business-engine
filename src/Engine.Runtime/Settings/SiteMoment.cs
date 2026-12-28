@@ -54,11 +54,22 @@ public sealed record SiteMoment(
             ?? throw new RefusedException("staff.unknown", "This person does not work at the site.");
 
         var now = time.GetUtcNow();
+        var date = await FindDateAsync(settings, now, transaction, cancel).ConfigureAwait(false);
+        return new SiteMoment(context, settings, now, date, device, person, modules.For(settings));
+    }
+
+    /// <summary>Finds the business day that something belongs to.</summary>
+    /// <param name="settings">When a day starts, and in which time zone.</param>
+    /// <param name="now">When it happens.</param>
+    /// <param name="transaction">Knows the closed days.</param>
+    /// <param name="cancel">Stops reading.</param>
+    /// <returns>The day, which is always open.</returns>
+    public static async Task<DateOnly> FindDateAsync(SiteSettings settings, DateTimeOffset now, IEngineTransaction transaction, CancellationToken cancel)
+    {
         var date = settings.ToBusinessDay().DateOf(now);
 
         // After the closing, everything belongs to the next day, even on the same evening.
-        if (await transaction.Closings.FindLastDateAsync(cancel).ConfigureAwait(false) is { } closed && date <= closed) date = closed.AddDays(1);
-        return new SiteMoment(context, settings, now, date, device, person, modules.For(settings));
+        return await transaction.Closings.FindLastDateAsync(cancel).ConfigureAwait(false) is { } closed && date <= closed ? closed.AddDays(1) : date;
     }
 
     /// <summary>Tells whether the person has a permission.</summary>

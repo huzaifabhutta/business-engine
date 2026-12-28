@@ -9,8 +9,9 @@ internal static class OutboxTriggers
     /// <summary>Adds what is missing. A table that got a new column gets new triggers.</summary>
     /// <param name="connection">An open connection that may change the structure.</param>
     /// <param name="tables">The tables to send.</param>
+    /// <param name="settings">Those among them that hold settings. If the cloud manages them, they are not sent, and nobody changes them here.</param>
     /// <param name="cancel">Stops between tables.</param>
-    public static async Task UpdateAsync(DbConnection connection, IReadOnlyList<string> tables, CancellationToken cancel)
+    public static async Task UpdateAsync(DbConnection connection, IReadOnlyList<string> tables, IReadOnlyList<string> settings, CancellationToken cancel)
     {
         var transaction = await connection.BeginTransactionAsync(cancel).ConfigureAwait(false);
         await using (transaction.ConfigureAwait(false))
@@ -21,6 +22,7 @@ internal static class OutboxTriggers
                 .ToDictionary(t => t.Name, t => t.Sql);
             foreach (var table in tables)
             {
+                var isSettings = settings.Contains(table);
                 var columns = await ReadColumnsAsync(session, table, cancel).ConfigureAwait(false);
                 foreach (var (change, row, isRemoved) in new[] { ("INSERT", "NEW", 0), ("UPDATE", "NEW", 0), ("DELETE", "OLD", 1) })
                 {
@@ -32,15 +34,27 @@ internal static class OutboxTriggers
                           SELECT s.business_id, s.site_id,
                             COALESCE((SELECT o.number FROM outbox o WHERE o.business_id = s.business_id AND o.site_id = s.site_id ORDER BY o.number DESC LIMIT 1), 0) + 1,
                             '{table}', {isRemoved}, {RowAsJson(columns, $"{row}.")}, 0
-                          FROM sync_state s;
+                          FROM sync_state s{(isSettings ? " WHERE s.settings_version = 0" : string.Empty)};
                         END
                         """;
-                    if (known.GetValueOrDefault(name) == sql) continue;
-                    await session.ExecuteAsync($"DROP TRIGGER IF EXISTS {name}; {sql};", cancel).ConfigureAwait(false);
+                    await RenewAsync(name, sql).ConfigureAwait(false);
+                    if (!isSettings) continue;
+                    await RenewAsync(
+                        $"{table}_only_in_cloud_{change.ToLowerInvariant()}",
+                        $"""
+                        CREATE TRIGGER {table}_only_in_cloud_{change.ToLowerInvariant()} BEFORE {change} ON {table}
+                        WHEN EXISTS (SELECT 1 FROM sync_state WHERE settings_version > 0 AND is_receiving = 0)
+                        BEGIN SELECT RAISE(ABORT, '{SettingsRefusal.InCloud}'); END
+                        """).ConfigureAwait(false);
                 }
             }
 
             await transaction.CommitAsync(cancel).ConfigureAwait(false);
+
+            async Task RenewAsync(string name, string sql)
+            {
+                if (known.GetValueOrDefault(name) != sql) await session.ExecuteAsync($"DROP TRIGGER IF EXISTS {name}; {sql};", cancel).ConfigureAwait(false);
+            }
         }
     }
 

@@ -214,4 +214,18 @@ public sealed class SiteOutbox(SqliteDatabase database, Guid businessId, Guid si
             r => (r.GetInt64(0), r.IsDBNull(1) ? (long?)null : r.GetInt64(1)), cancel, Site).ConfigureAwait(false);
         return states.Count == 0 ? null : states[0];
     }
+
+    /// <summary>Tells which settings of the cloud the site has.</summary>
+    /// <param name="cancel">Stops reading.</param>
+    /// <returns>The version, or 0 if the site manages them itself, and when it last got all of them.</returns>
+    public async Task<(long Version, DateTimeOffset? CompletedAt)> ReadSettingsVersionAsync(CancellationToken cancel)
+    {
+        var found = await database.ReadAsync(
+            session => session.QueryAsync(
+                "SELECT settings_version, settings_completed_at FROM sync_state WHERE business_id = @business AND site_id = @site",
+                r => (r.GetInt64(0), r.GetStringOrNull(1) is { } at ? SqlText.ToTime(at) : (DateTimeOffset?)null), cancel,
+                ("business", businessId), ("site", siteId)),
+            cancel).ConfigureAwait(false);
+        return found.SingleOrDefault();
+    }
 }

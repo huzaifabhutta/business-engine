@@ -69,7 +69,7 @@ public sealed class SiteNode : IAsyncDisposable
 
             web = CreateWeb(options, folder);
             var notices = new LoggedNotices(web.Services.GetRequiredService<ILogger<LoggedNotices>>());
-            var commands = new CommandEngine(database, options.Time, modules, CreateHandlers(ids, notices, modules));
+            var commands = new CommandEngine(database, options.Time, modules, CreateHandlers(ids, notices, modules, options.Time));
             var queries = new QueryEngine(database, options.Time, modules, EngineHandlers.CreateQueries());
             var api = new EngineApi(commands, queries, database, modules, options.Time, web.Services.GetRequiredService<ILogger<EngineApi>>());
             api.Map(web, web.Lifetime.ApplicationStopping);
@@ -124,14 +124,14 @@ public sealed class SiteNode : IAsyncDisposable
     {
         var modules = new ModuleHost(ShippedModules.All);
         return OperationList.Create(
-            new CommandEngine(null!, TimeProvider.System, modules, CreateHandlers(new SystemIdSource(TimeProvider.System), new LoggedNotices(null), modules)).Handlers,
+            new CommandEngine(null!, TimeProvider.System, modules, CreateHandlers(new SystemIdSource(TimeProvider.System), new LoggedNotices(null), modules, TimeProvider.System)).Handlers,
             new QueryEngine(null!, TimeProvider.System, modules, EngineHandlers.CreateQueries()), null!);
     }
 
-    private static IReadOnlyList<ICommandHandler> CreateHandlers(IIdSource ids, LoggedNotices notices, ModuleHost modules)
+    private static IReadOnlyList<ICommandHandler> CreateHandlers(IIdSource ids, LoggedNotices notices, ModuleHost modules, TimeProvider time)
     {
         var secrets = new SystemSecretSource();
-        return EngineHandlers.CreateAll(ids, secrets, new PinHasher(secrets), notices, modules);
+        return EngineHandlers.CreateAll(ids, secrets, new PinHasher(secrets), notices, modules, time);
     }
 
     private static WebApplication CreateWeb(SiteNodeOptions options, DataFolder folder)

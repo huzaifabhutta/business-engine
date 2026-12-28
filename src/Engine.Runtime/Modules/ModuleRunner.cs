@@ -35,7 +35,7 @@ internal static class ModuleRunner
                 ? new RefusedException("module.too-slow", $"The module '{module.Name}' took too long, so nothing was saved.")
                 : new RefusedException("module.failed", $"The module '{module.Name}' stopped, so nothing was saved.");
         }
-        catch (Exception fault) when (fault is not (CommandRefusedException or OperationCanceledException))
+        catch (Exception fault) when (fault is not (CommandRefusedException or RefusedException or OperationCanceledException))
         {
             throw new CommandRefusedException("module.failed", $"The module '{module.Name}' had a problem, so nothing was saved.", fault);
         }

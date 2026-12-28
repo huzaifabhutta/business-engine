@@ -1,7 +1,7 @@
 using Engine.Contracts.Commands;
 using Engine.Core.Amounts;
 using Engine.Runtime.Items;
-using Engine.Storage.Sync;
+using Engine.Runtime.Settings;
 using Modules.Restaurant.Tables;
 
 namespace Engine.Storage.Tests.Sync;
@@ -152,7 +152,7 @@ public sealed class CloudSettingsTests(PostgresServer server)
 
     private static Task<SettingsDownload?> ReadAsync(SyncPair pair, long after) => pair.CloudSettings.ReadAsync(pair.Sender, after, Cancel);
 
-    private static string? NameOf(SyncEntry row)
+    private static string? NameOf(SettingsRow row)
     {
         using var json = System.Text.Json.JsonDocument.Parse(row.RowJson);
         return json.RootElement.TryGetProperty("name", out var name) ? name.GetString() : null;

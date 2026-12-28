@@ -15,7 +15,7 @@ public sealed class PermissionTests(PostgresServer server)
     private static readonly SystemSecretSource Secrets = new();
 
     private static IReadOnlyList<ICommandHandler> Commands => EngineHandlers.CreateAll(
-        new SystemIdSource(TimeProvider.System), Secrets, new PinHasher(Secrets), new NoticeList(), ModuleHost.None);
+        new SystemIdSource(TimeProvider.System), Secrets, new PinHasher(Secrets), new NoticeList(), ModuleHost.None, TimeProvider.System);
 
     [Fact]
     public void Every_command_and_query_needs_a_permission_that_an_owner_has()
@@ -28,10 +28,10 @@ public sealed class PermissionTests(PostgresServer server)
     }
 
     [Fact]
-    public void Only_starting_a_site_and_asking_for_a_device_need_nobody_from_the_site()
+    public void Only_starting_a_site_asking_for_a_device_and_settings_from_the_cloud_need_nobody_from_the_site()
     {
         var open = Commands.Where(h => h is not ISiteCommandHandler).Select(h => h.CommandType);
-        Assert.Equal([typeof(SetUpSite), typeof(RequestDevice)], open);
+        Assert.Equal([typeof(SetUpSite), typeof(RequestDevice), typeof(ReceiveSettings)], open);
     }
 
     [Theory]

@@ -23,6 +23,9 @@ public sealed class SqliteDatabase(string connectionString, Guid nodeId, TimePro
     /// <summary>The tables that are copied to the cloud, in the order of a complete copy. Known after preparing.</summary>
     internal IReadOnlyList<string> SyncedTables { get; private set; } = [];
 
+    /// <summary>The tables with settings. Known after preparing.</summary>
+    internal IReadOnlyList<string> SettingsTables { get; private set; } = [];
+
     /// <summary>Creates the file if needed, and brings it to the newest structure.</summary>
     /// <param name="modules">The own tables of the modules.</param>
     /// <param name="cancel">Stops between steps.</param>
@@ -37,7 +40,8 @@ public sealed class SqliteDatabase(string connectionString, Guid nodeId, TimePro
                 await StructureUpdater.UpdateAsync(connection, new SqliteDialect(), module.Module, ModuleTableRules.Check(module), cancel).ConfigureAwait(false);
 
             SyncedTables = [.. Sync.SyncedTables.Engine, .. modules.SelectMany(ModuleTableRules.TablesOf)];
-            await OutboxTriggers.UpdateAsync(connection, SyncedTables, cancel).ConfigureAwait(false);
+            SettingsTables = Sync.SettingsTables.All(modules);
+            await OutboxTriggers.UpdateAsync(connection, SyncedTables, SettingsTables, cancel).ConfigureAwait(false);
         }
     }
 
@@ -111,7 +115,7 @@ public sealed class SqliteDatabase(string connectionString, Guid nodeId, TimePro
             // SQLite lets only one transaction write at a time. A writing one claims that place at once, and a reading one never does.
             var transaction = connection.BeginTransaction(deferred: isReadOnly);
             var session = new SqlSession(connection, transaction);
-            return new SqlEngineTransaction(connection, transaction, new SqlScope(session, businessId, siteId, nodeId, time, ids))
+            return new SqlEngineTransaction(connection, transaction, new SqlScope(session, businessId, siteId, nodeId, time, ids) { SettingsTables = SettingsTables })
             {
                 BeforeCommit = () => SiteOutbox.MarkEndAsync(session, businessId, siteId, CancellationToken.None),
             };

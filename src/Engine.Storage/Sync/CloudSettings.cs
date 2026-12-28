@@ -1,4 +1,5 @@
 using Engine.Runtime.Modules;
+using Engine.Runtime.Settings;
 using Engine.Storage.Sql;
 
 namespace Engine.Storage.Sync;
@@ -49,7 +50,7 @@ public sealed class CloudSettings(PostgresDatabase database, IReadOnlyList<Modul
                 WHERE business_id = @business AND version > @after AND (site_id IS NULL OR site_id = @site) AND (@complete = 0 OR is_removed = 0)
                 ORDER BY version
                 """,
-                r => new SyncEntry(r.GetString(0), r.GetInt64(1) == 1, r.GetString(2)), cancel,
+                r => new SettingsRow(r.GetString(0), r.GetInt64(1) == 1, r.GetString(2)), cancel,
                 ("business", sender.BusinessId), ("site", sender.SiteId), ("after", isComplete ? 0 : after), ("complete", isComplete ? 1L : 0L))
                 .ConfigureAwait(false);
             return new SettingsDownload(version, isComplete, rows);

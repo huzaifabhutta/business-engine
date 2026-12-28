@@ -92,7 +92,7 @@ internal sealed class TestSite : IAsyncDisposable
     public void Use(params ICommandHandler[] handlers) => Engine = new CommandEngine(
         Database, Time, Modules,
         [
-            .. EngineHandlers.CreateAll(new SystemIdSource(Time), Secrets, FastHasher, Notices, Modules), .. handlers,
+            .. EngineHandlers.CreateAll(new SystemIdSource(Time), Secrets, FastHasher, Notices, Modules, Time), .. handlers,
         ]);
 
     /// <summary>Starts a program with these modules on the same database, and creates their tables.</summary>

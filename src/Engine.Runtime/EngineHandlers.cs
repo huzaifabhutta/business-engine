@@ -30,15 +30,16 @@ public static class EngineHandlers
     /// <param name="hasher">Makes the hashes of PINs.</param>
     /// <param name="notices">Where warnings go.</param>
     /// <param name="modules">The modules that can be switched on.</param>
+    /// <param name="time">The clock.</param>
     /// <returns>All handlers.</returns>
-    public static IReadOnlyList<ICommandHandler> CreateAll(IIdSource ids, ISecretSource secrets, PinHasher hasher, INoticeReceiver notices, ModuleHost modules)
+    public static IReadOnlyList<ICommandHandler> CreateAll(IIdSource ids, ISecretSource secrets, PinHasher hasher, INoticeReceiver notices, ModuleHost modules, TimeProvider time)
     {
         var recorder = new DocumentRecorder(notices);
         return
         [
             new SetUpSiteHandler(hasher, modules), new RequestDeviceHandler(), new ApproveDeviceHandler(), new BlockDeviceHandler(),
             new SignInHandler(secrets), new SignOutHandler(), new SetPinHandler(hasher),
-            new ApplySettingsHandler(modules), new SaveItemHandler(), new SaveContactHandler(),
+            new ApplySettingsHandler(modules), new ReceiveSettingsHandler(time, modules), new SaveItemHandler(), new SaveContactHandler(),
             new PlaceOrderHandler(), new ChangeOrderHandler(), new JoinOrdersHandler(), new SplitOrderHandler(), new ChangeFulfilmentHandler(),
             new CompleteSaleHandler(recorder), new ReturnGoodsHandler(ids, recorder),
             new MoveCashHandler(), new ChangeStockHandler(), new ReceiveCustomerPaymentHandler(), new CloseDayHandler(),

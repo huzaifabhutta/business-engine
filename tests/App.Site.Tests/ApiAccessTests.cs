@@ -4,12 +4,21 @@ using App.Web.Operations;
 using Engine.Contracts.Devices;
 using Engine.Contracts.Items;
 using Engine.Contracts.Security;
+using Engine.Runtime.Settings;
 using Microsoft.AspNetCore.Http;
 
 namespace App.Site.Tests;
 
 public sealed class ApiAccessTests
 {
+    [Fact]
+    public async Task Not_even_an_owner_can_send_settings_as_if_they_came_from_the_cloud()
+    {
+        await using var node = await TestNode.OpenAsync();
+        using var answer = await node.Counter.PostAsync(new ReceiveSettings(new SettingsDownload(1, true, [])));
+        Assert.Equal(HttpStatusCode.NotFound, answer.StatusCode);
+    }
+
     [Fact]
     public async Task Everything_except_starting_out_needs_a_person_who_is_signed_in()
     {

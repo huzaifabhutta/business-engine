@@ -5,6 +5,7 @@ using Engine.Contracts.Security;
 using Engine.Runtime;
 using Engine.Runtime.Commands;
 using Engine.Runtime.Queries;
+using Engine.Runtime.Settings;
 using Engine.Storage.Sql;
 using Engine.Storage.Sync;
 using Engine.Storage.Tests.Documents;
@@ -79,21 +80,30 @@ internal sealed class SyncPair : IAsyncDisposable
             .AskAsync(query, new QueryContext(site.Business, site.Site, site.Device, site.User), Cancel);
     }
 
+    /// <summary>Brings the settings of the cloud to the site.</summary>
+    public async Task<bool> DownloadAsync(bool isComplete = false)
+    {
+        var after = isComplete ? 0 : (await Outbox.ReadSettingsVersionAsync(Cancel)).Version;
+        return await Till.SendAsync(new ReceiveSettings((await CloudSettings.ReadAsync(Sender, after, Cancel))!));
+    }
+
     /// <summary>Changes something in the cloud itself, as the owner.</summary>
     public Task<TResult> SendToCloudAsync<TResult>(ICommand<TResult> command) => new CommandEngine(
         CloudDatabase, Till.Site.Time, Till.Site.Modules,
-        EngineHandlers.CreateAll(new SystemIdSource(Till.Site.Time), new SystemSecretSource(), TestSite.FastHasher, new NoticeList(), Till.Site.Modules))
+        EngineHandlers.CreateAll(new SystemIdSource(Till.Site.Time), new SystemSecretSource(), TestSite.FastHasher, new NoticeList(), Till.Site.Modules, Till.Site.Time))
         .ExecuteAsync(command, Till.Site.Context(), Cancel);
 
     /// <summary>Compares every row of every sent table.</summary>
     public async Task CheckSameAsync()
     {
-        foreach (var table in ((SqliteDatabase)Till.Site.Database).SyncedTables)
-        {
-            var (here, there) = (await ReadAsync(Till.Site.Raw, table), await ReadAsync(Cloud, table));
-            Assert.True(here.SequenceEqual(there), $"{table}: {here.Count} rows at the site, {there.Count} in the cloud. First difference: "
-                + $"{here.Except(there).FirstOrDefault()} / {there.Except(here).FirstOrDefault()}");
-        }
+        foreach (var table in ((SqliteDatabase)Till.Site.Database).SyncedTables) await CheckSameAsync(table);
+    }
+
+    public async Task CheckSameAsync(string table)
+    {
+        var (here, there) = (await ReadAsync(Till.Site.Raw, table), await ReadAsync(Cloud, table));
+        Assert.True(here.SequenceEqual(there), $"{table}: {here.Count} rows at the site, {there.Count} in the cloud. First difference: "
+            + $"{here.Except(there).FirstOrDefault()} / {there.Except(here).FirstOrDefault()}");
     }
 
     public async ValueTask DisposeAsync()

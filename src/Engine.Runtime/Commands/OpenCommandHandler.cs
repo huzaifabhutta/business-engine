@@ -4,7 +4,7 @@ using Engine.Runtime.Storage;
 namespace Engine.Runtime.Commands;
 
 /// <summary>
-/// Carries out a command that nobody has to be signed in for. Only for starting a site and for asking to be approved,
+/// Carries out a command that nobody has to be signed in for. Only for starting a site, for asking to be approved and for settings from the cloud,
 /// so think twice before deriving from it.
 /// </summary>
 /// <typeparam name="TCommand">The type of command.</typeparam>

@@ -26,7 +26,8 @@ public static class OperationList
     /// <returns>The operations by address.</returns>
     public static IReadOnlyList<Operation> Create(IEnumerable<ICommandHandler> commands, QueryEngine queries, IEngine engine) =>
     [
-        .. commands.Select(c => new Operation(
+        // Only the program itself replaces the settings of a site.
+        .. commands.Where(c => c.CommandType != typeof(ReceiveSettings)).Select(c => new Operation(
                 c.Name, true, c.CommandType, c.ResultType, FindProof(c),
                 (command, context, cancel) => c.SendAsync(engine, command, context, cancel)))
             .Concat(queries.Handlers.Select(q => new Operation(

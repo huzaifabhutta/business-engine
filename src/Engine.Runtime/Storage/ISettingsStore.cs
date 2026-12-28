@@ -11,6 +11,12 @@ public interface ISettingsStore
     /// <returns>1 for the first version.</returns>
     Task<int> AddAsync(SiteSettings settings, CancellationToken cancel);
 
+    /// <summary>Puts the settings of the cloud in the place of those of the site, with those of the modules.</summary>
+    /// <param name="download">What the cloud sent.</param>
+    /// <param name="cancel">Stops the work.</param>
+    /// <returns>The version of the cloud that the site had before, or 0 if it managed its settings itself.</returns>
+    Task<long> ReplaceAsync(SettingsDownload download, CancellationToken cancel);
+
     /// <summary>Finds the latest version.</summary>
     /// <param name="cancel">Stops the search.</param>
     /// <returns>The settings, or null when the site has none yet.</returns>

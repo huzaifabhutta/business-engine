@@ -3,6 +3,7 @@ using Engine.Runtime.Json;
 using Engine.Runtime.Settings;
 using Engine.Runtime.Storage;
 using Engine.Storage.Sql;
+using Engine.Storage.Sync;
 
 namespace Engine.Storage.Stores;
 
@@ -23,6 +24,8 @@ internal sealed class SqlSettingsStore(SqlScope scope) : ISettingsStore
             ("settings", JsonSerializer.Serialize(settings, EngineJson.Options)), ("at", SqlText.From(scope.Time.GetUtcNow()))).ConfigureAwait(false);
         return (int)version;
     }
+
+    public Task<long> ReplaceAsync(SettingsDownload download, CancellationToken cancel) => SettingsReplacer.ReplaceAsync(scope, download, cancel);
 
     public async Task<SiteSettings?> FindLatestAsync(CancellationToken cancel)
     {

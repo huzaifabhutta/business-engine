@@ -33,7 +33,7 @@ Prices and staff must be managed in one place, and must never be half-updated at
 - [x] T1.2: What the site may not change any more is ignored in the cloud, and what the cloud may not change yet is refused
 
 ### T2 The site applies them as one unit
-- [ ] T2.1: All or nothing, without sending them back. The site refuses changes of its own
+- [x] T2.1: All or nothing, without sending them back. The site refuses changes of its own
 
 ### T3 Over the internet
 - [ ] T3.1: A new price reaches the site and its screens. A download cut at any point leaves the old settings working
