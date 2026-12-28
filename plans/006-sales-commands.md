@@ -50,9 +50,9 @@ Calculations and storage are not useful until staff can actually sell, return go
 - [x] T4.2: All parts of a sale returned one by one give back exactly its total. More is refused
 
 ### T5 Cash and closing
-- [ ] T5.1: Cash in, cash out, customer payments and stock changes are recorded with a reason
-- [ ] T5.2: Closing gives the difference for each cash holder, and needs a count for each
-- [ ] T5.3: A closed day accepts nothing more, also by direct SQL
+- [x] T5.1: Cash in, cash out, customer payments and stock changes are recorded with a reason
+- [x] T5.2: Closing gives the difference for each cash holder, and needs a count for each
+- [x] T5.3: A closed day accepts nothing more, also by direct SQL
 
 ### T6 Receipts and tickets
 - [ ] T6.1: Copies are numbered, and every copy after the first is a duplicate
