@@ -36,3 +36,76 @@ CREATE TABLE audit_ends (
   PRIMARY KEY (business_id, site_id, node_id)
 );
 --@ open audit_ends
+
+CREATE TABLE cash_entries (
+  entry_id {id} NOT NULL PRIMARY KEY,
+  business_id {id} NOT NULL,
+  site_id {id} NOT NULL,
+  holder_id {id} NOT NULL,
+  kind TEXT NOT NULL,
+  amount_paisa BIGINT NOT NULL,
+  reason TEXT NULL,
+  document_id {id} NULL REFERENCES documents (document_id),
+  occurred_at TEXT NOT NULL,
+  business_date TEXT NOT NULL,
+  user_id {id} NOT NULL
+);
+CREATE INDEX cash_entries_by_date ON cash_entries (business_id, site_id, business_date);
+--@ protect cash_entries
+
+CREATE TABLE stock_entries (
+  entry_id {id} NOT NULL PRIMARY KEY,
+  business_id {id} NOT NULL,
+  site_id {id} NOT NULL,
+  item_id {id} NOT NULL,
+  variant_id {id} NULL,
+  stock_tag TEXT NULL,
+  location TEXT NOT NULL,
+  change_thousandths BIGINT NOT NULL,
+  kind TEXT NOT NULL,
+  reason TEXT NULL,
+  document_id {id} NULL REFERENCES documents (document_id),
+  occurred_at TEXT NOT NULL,
+  business_date TEXT NOT NULL,
+  user_id {id} NOT NULL
+);
+CREATE INDEX stock_entries_by_item ON stock_entries (business_id, site_id, item_id);
+CREATE INDEX stock_entries_by_date ON stock_entries (business_id, site_id, business_date);
+--@ protect stock_entries
+
+CREATE TABLE contacts (
+  contact_id {id} NOT NULL PRIMARY KEY,
+  business_id {id} NOT NULL,
+  name TEXT NOT NULL,
+  phone TEXT NULL,
+  search_text TEXT NOT NULL
+);
+--@ open contacts
+
+CREATE TABLE customer_entries (
+  entry_id {id} NOT NULL PRIMARY KEY,
+  business_id {id} NOT NULL,
+  site_id {id} NOT NULL,
+  contact_id {id} NOT NULL REFERENCES contacts (contact_id),
+  kind TEXT NOT NULL,
+  change_paisa BIGINT NOT NULL,
+  document_id {id} NULL REFERENCES documents (document_id),
+  occurred_at TEXT NOT NULL,
+  business_date TEXT NOT NULL,
+  user_id {id} NOT NULL
+);
+CREATE INDEX customer_entries_by_contact ON customer_entries (business_id, contact_id);
+CREATE INDEX customer_entries_by_document ON customer_entries (document_id);
+--@ protect customer_entries
+
+-- The only part of a finished document that is filled in later.
+CREATE TABLE document_tax (
+  document_id {id} NOT NULL PRIMARY KEY REFERENCES documents (document_id),
+  business_id {id} NOT NULL,
+  status TEXT NOT NULL,
+  tax_number TEXT NULL,
+  qr_content TEXT NULL,
+  message TEXT NULL,
+  updated_at TEXT NOT NULL
+);
+--@ open document_tax

@@ -18,6 +18,15 @@ public interface IEngineTransaction : IAsyncDisposable
     /// <summary>Finished sales and credit notes.</summary>
     IDocumentStore Documents { get; }
 
+    /// <summary>Movements of cash.</summary>
+    ICashStore Cash { get; }
+
+    /// <summary>Movements of stock.</summary>
+    IStockStore Stock { get; }
+
+    /// <summary>Contacts, and what they owe.</summary>
+    ICustomerStore Customers { get; }
+
     /// <summary>Everything the business sells.</summary>
     IItemStore Items { get; }
 

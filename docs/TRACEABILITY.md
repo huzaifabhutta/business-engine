@@ -23,7 +23,7 @@ Test names say what must be true, in plain words, and contain no requirement cod
 | CAL-10 | Single_returns_add_up_to_the_original, Any_sequence_of_returns_adds_up_to_the_original |
 | CAL-11 | The_language_of_the_computer_changes_nothing |
 | CAL-12 | Specification_example_is_500_short, Every_holder_is_closed_separately |
-| CMD-1 | A_failed_command_leaves_no_record_and_no_gap, A_program_killed_during_a_sale_never_loses_or_half_saves_one |
+| CMD-1 | A_failed_command_leaves_no_record_and_no_gap, A_program_killed_during_a_sale_never_loses_or_half_saves_one, A_sale_saves_document_cash_and_stock_together, Payments_that_differ_from_the_total_are_refused_and_nothing_is_saved |
 | CMD-2 | A_repeated_command_returns_the_first_result_and_changes_nothing, The_same_command_sent_many_times_at_once_is_done_once |
 | CMD-3 | A_used_command_id_with_other_content_is_refused |
 | CMD-4 | Commands_sent_at_the_same_moment_are_done_one_at_a_time, Two_programs_on_one_database_also_take_turns |

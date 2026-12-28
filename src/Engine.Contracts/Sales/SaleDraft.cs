@@ -7,4 +7,8 @@ namespace Engine.Contracts.Sales;
 /// <param name="BillDiscount">Discount on the whole bill, in rupees.</param>
 /// <param name="Payments">Must add up to the total.</param>
 public sealed record SaleDraft(
-    Guid SaleId, Guid? OrderId, IReadOnlyList<SaleLine> Lines, decimal BillDiscount, IReadOnlyList<Payment> Payments);
+    Guid SaleId, Guid? OrderId, IReadOnlyList<SaleLine> Lines, decimal BillDiscount, IReadOnlyList<Payment> Payments)
+{
+    /// <summary>The customer, if known. Needed to sell on credit.</summary>
+    public Guid? ContactId { get; init; }
+}

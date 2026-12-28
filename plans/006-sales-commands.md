@@ -36,9 +36,9 @@ Calculations and storage are not useful until staff can actually sell, return go
 - [x] T1.4: A changed, removed or added audit entry is found, also the last one
 
 ### T2 Sale
-- [ ] T2.1: A sale saves its document, payments, stock and cash together, with the right tax and the next invoice number of its station
-- [ ] T2.2: Payments that differ from the total are refused, and nothing is saved
-- [ ] T2.3: A sale on credit needs a customer and raises their balance
+- [x] T2.1: A sale saves its document, payments, stock and cash together, with the right tax and the next invoice number of its station
+- [x] T2.2: Payments that differ from the total are refused, and nothing is saved
+- [x] T2.3: A sale on credit needs a customer and raises their balance
 
 ### T3 Orders
 - [ ] T3.1: An order can be placed, changed, moved through its steps and cancelled. Wrong steps are refused

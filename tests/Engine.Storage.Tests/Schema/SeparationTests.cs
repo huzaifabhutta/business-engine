@@ -1,6 +1,5 @@
-using Engine.Runtime.Items;
-using Engine.Runtime.Settings;
-using Engine.Storage.Tests.Documents;
+using Engine.Contracts.Sales;
+using Engine.Storage.Tests.Sales;
 using Npgsql;
 
 namespace Engine.Storage.Tests.Schema;
@@ -11,20 +10,20 @@ public sealed class SeparationTests(PostgresServer server)
     public async Task A_query_without_a_filter_sees_only_its_own_business()
     {
         await using var site = await TestSite.CreateAsync(DatabaseKind.Postgres, server);
-        var other = Guid.NewGuid();
-        await FillAsync(site, site.Business, sales: 1);
+        var (own, other) = (Guid.NewGuid(), Guid.NewGuid());
+        await FillAsync(site, own, sales: 1);
         await FillAsync(site, other, sales: 2);
 
         foreach (var table in await TablesAsync(site))
         {
             var count = $"SELECT COUNT(*) FROM {table}";
             var all = await site.Raw.ReadAsync<long>(count);
-            var mine = await site.Raw.ReadAsAppAsync<long>(count, site.Business);
+            var mine = await site.Raw.ReadAsAppAsync<long>(count, own);
             var theirs = await site.Raw.ReadAsAppAsync<long>(count, other);
 
             Assert.True(mine > 0 && theirs > 0, $"{table} was not filled, so it was not tested.");
             Assert.True(mine + theirs == all, $"{table} shows rows of another business.");
-            Assert.True(await site.Raw.ReadAsAppAsync<long>($"{count} WHERE business_id = '{other}'", site.Business) == 0, $"{table} can be asked for another business.");
+            Assert.True(await site.Raw.ReadAsAppAsync<long>($"{count} WHERE business_id = '{other}'", own) == 0, $"{table} can be asked for another business.");
             Assert.True(await site.Raw.ReadAsAppAsync<long>(count, null) == 0, $"{table} shows rows when no business was chosen.");
         }
     }
@@ -59,14 +58,14 @@ public sealed class SeparationTests(PostgresServer server)
         return tables.Split(',');
     }
 
+    /// <summary>Uses every command, so that every table has rows.</summary>
     private static async Task FillAsync(TestSite site, Guid business, int sales)
     {
-        site.Use(new RecordSaleHandler(site.Time, new NoticeList()));
+        site.SwitchTo(business);
+        var till = await Till.OpenAsync(site);
         for (var i = 1; i <= sales; i++)
         {
-            await site.Engine.ExecuteAsync(new RecordSale(Guid.NewGuid()), site.Context() with { BusinessId = business, SiteId = business });
-            await site.Engine.ExecuteAsync(new SaveItem(Sample.Item($"A{i}", "Sample")), site.Context() with { BusinessId = business, SiteId = business });
-            await site.Engine.ExecuteAsync(new ApplySettings(Sample.Settings(site.Device, site.User)), site.Context() with { BusinessId = business, SiteId = business });
+            await till.SendAsync(new CompleteSale(till.Example(Till.Pay(PaymentMethod.Cash, 2_000), Till.Pay(PaymentMethod.CustomerCredit, 204))));
         }
     }
 }

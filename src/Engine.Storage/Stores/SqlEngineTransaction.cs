@@ -18,6 +18,9 @@ internal sealed class SqlEngineTransaction : IEngineTransaction
         Audit = new SqlAuditLog(scope);
         Settings = new SqlSettingsStore(scope, Counters);
         Documents = new SqlDocumentStore(scope);
+        Cash = new SqlCashStore(scope);
+        Stock = new SqlStockStore(scope);
+        Customers = new SqlCustomerStore(scope);
         Items = new SqlItemStore(scope);
         Events = new SqlEventLog(scope, Counters);
     }
@@ -31,6 +34,12 @@ internal sealed class SqlEngineTransaction : IEngineTransaction
     public ICounterStore Counters { get; }
 
     public IDocumentStore Documents { get; }
+
+    public ICashStore Cash { get; }
+
+    public IStockStore Stock { get; }
+
+    public ICustomerStore Customers { get; }
 
     public IItemStore Items { get; }
 

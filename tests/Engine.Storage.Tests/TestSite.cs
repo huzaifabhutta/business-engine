@@ -3,7 +3,9 @@ using Engine.Contracts.Commands;
 using Engine.Contracts.Events;
 using Engine.Runtime;
 using Engine.Runtime.Commands;
+using Engine.Runtime.Labels;
 using Engine.Runtime.Storage;
+using Engine.Storage.Tests.Documents;
 
 namespace Engine.Storage.Tests;
 
@@ -18,15 +20,17 @@ internal sealed class TestSite : IAsyncDisposable
         Use([.. handlers]);
     }
 
-    public Guid Business { get; } = Guid.NewGuid();
+    public Guid Business { get; private set; } = Guid.NewGuid();
 
-    public Guid Site { get; } = Guid.NewGuid();
+    public Guid Site { get; private set; } = Guid.NewGuid();
 
     public RawDatabase Raw { get; }
 
     public IEngineDatabase Database { get; }
 
     public ManualTime Time { get; }
+
+    public NoticeList Notices { get; } = new();
 
     /// <summary>The person who sends every command.</summary>
     public Guid User { get; } = Guid.NewGuid();
@@ -49,9 +53,12 @@ internal sealed class TestSite : IAsyncDisposable
         return new TestSite(raw, database, postgres, time, handlers);
     }
 
+    /// <summary>Works for another business on the same database from now on.</summary>
+    public void SwitchTo(Guid business) => (Business, Site) = (business, business);
+
     /// <summary>Adds commands that only exist in tests to the engine's own.</summary>
     [MemberNotNull(nameof(Engine))]
-    public void Use(params ICommandHandler[] handlers) => Engine = new CommandEngine(Database, [.. EngineHandlers.CreateAll(), .. handlers]);
+    public void Use(params ICommandHandler[] handlers) => Engine = new CommandEngine(Database, [.. EngineHandlers.CreateAll(Time, Notices, new LabelBook(ReceiptLabels.Standard)), .. handlers]);
 
     public CommandContext Context(Guid? commandId = null) => new(commandId ?? Guid.NewGuid(), Business, Site, Device, User, Time.Now);
 

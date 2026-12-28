@@ -2,6 +2,7 @@ using System.Data.Common;
 using System.Text.Json;
 using Engine.Contracts.Receipts;
 using Engine.Contracts.Sales;
+using Engine.Contracts.Tax;
 using Engine.Core.Billing;
 using Engine.Core.Taxes;
 using Engine.Runtime.Documents;
@@ -57,6 +58,25 @@ internal sealed class SqlDocumentStore(SqlScope scope) : IDocumentStore
             """,
             r => ReadDocument(r, lines, payments), cancel, ("id", documentId)).ConfigureAwait(false);
         return documents.Single();
+    }
+
+    public Task SetTaxResultAsync(Guid documentId, TaxResult result, CancellationToken cancel) => scope.Session.ExecuteAsync(
+        """
+        INSERT INTO document_tax (document_id, business_id, status, tax_number, qr_content, message, updated_at)
+        VALUES (@id, @business, @status, @number, @qr, @message, @at)
+        ON CONFLICT (document_id) DO UPDATE SET status = excluded.status, tax_number = excluded.tax_number,
+          qr_content = excluded.qr_content, message = excluded.message, updated_at = excluded.updated_at
+        """,
+        cancel, ("id", documentId), ("business", scope.BusinessId), ("status", result.Status.ToString()), ("number", result.TaxNumber),
+        ("qr", result.QrContent), ("message", result.Message), ("at", SqlText.From(scope.Time.GetUtcNow())));
+
+    public async Task<TaxResult?> FindTaxResultAsync(Guid documentId, CancellationToken cancel)
+    {
+        var found = await scope.Session.QueryAsync(
+            "SELECT status, tax_number, qr_content, message FROM document_tax WHERE document_id = @id",
+            r => new TaxResult(r.GetEnum<TaxStatus>(0), r.GetStringOrNull(1), r.GetStringOrNull(2), r.GetStringOrNull(3)),
+            cancel, ("id", documentId)).ConfigureAwait(false);
+        return found.Count == 0 ? null : found[0];
     }
 
     public async Task<DateTimeOffset?> LatestTimeAsync(CancellationToken cancel)

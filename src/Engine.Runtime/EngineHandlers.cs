@@ -1,5 +1,10 @@
+using Engine.Contracts.Notices;
 using Engine.Runtime.Commands;
+using Engine.Runtime.Customers;
+using Engine.Runtime.Documents;
 using Engine.Runtime.Items;
+using Engine.Runtime.Labels;
+using Engine.Runtime.Sales;
 using Engine.Runtime.Settings;
 
 namespace Engine.Runtime;
@@ -8,6 +13,16 @@ namespace Engine.Runtime;
 public static class EngineHandlers
 {
     /// <summary>Creates one handler for each command.</summary>
+    /// <param name="time">The clock.</param>
+    /// <param name="notices">Where warnings go.</param>
+    /// <param name="labels">The words on receipts.</param>
     /// <returns>All handlers.</returns>
-    public static IReadOnlyList<ICommandHandler> CreateAll() => [new ApplySettingsHandler(), new SaveItemHandler()];
+    public static IReadOnlyList<ICommandHandler> CreateAll(TimeProvider time, INoticeReceiver notices, LabelBook labels)
+    {
+        var recorder = new DocumentRecorder(notices);
+        return
+        [
+            new ApplySettingsHandler(), new SaveItemHandler(), new SaveContactHandler(), new CompleteSaleHandler(time, recorder, labels),
+        ];
+    }
 }
