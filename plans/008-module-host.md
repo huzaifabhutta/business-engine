@@ -43,10 +43,10 @@ The engine is only worth having if a new business type can be added without chan
 - [x] T3.2: A module report cannot read other sites and cannot write
 
 ### T4 The clothing sample
-- [ ] T4.1: It sells sizes and colours, and reports by size, without a change to an engine file
-- [ ] T4.2: Tests that every module must pass run on the sample
-- [ ] T4.3: A module that is switched off adds nothing: no commands, checks, labels, notes, permissions or reports
-- [ ] T4.4: Attributes with a definition are checked, and unknown ones are kept
+- [x] T4.1: It sells sizes and colours, and reports by size, without a change to an engine file
+- [x] T4.2: Tests that every module must pass run on the sample
+- [x] T4.3: A module that is switched off adds nothing: no commands, checks, labels, notes, permissions or reports
+- [x] T4.4: Attributes with a definition are checked, and unknown ones are kept
 
 ## Acceptance criteria
 

@@ -10,6 +10,13 @@ namespace Engine.Storage.Tests.Modules;
 
 public sealed class ModuleLimitTests(PostgresServer server)
 {
+    private enum SlowBehaviour
+    {
+        Waits,
+        IgnoresTheCancellation,
+        BlocksItsThread,
+    }
+
     private const string AddNote = "INSERT INTO fake_notes (business_id, note) VALUES (@business, 'x')";
     private static readonly DateOnly Today = new(2026, 12, 28);
 
@@ -29,37 +36,13 @@ public sealed class ModuleLimitTests(PostgresServer server)
         Assert.Equal("LHR-1-000001", (await SellAsync(till)).InvoiceNumber);
     }
 
-    [Theory]
-    [InlineData(DatabaseKind.Sqlite, "waits")]
-    [InlineData(DatabaseKind.Postgres, "waits")]
-    [InlineData(DatabaseKind.Sqlite, "ignores the cancellation")]
-    [InlineData(DatabaseKind.Postgres, "ignores the cancellation")]
-    [InlineData(DatabaseKind.Sqlite, "blocks its thread")]
-    public async Task A_module_that_takes_over_two_seconds_cancels_the_whole_command(DatabaseKind kind, string behaviour)
-    {
-        var isSlow = true;
-        var late = new TaskCompletionSource<Exception?>();
-        await using var till = await OpenAsync(kind, FakeModule.OnSale(async (context, cancel) =>
-        {
-            await context.Tables.ExecuteAsync(AddNote, cancel);
-            if (!isSlow) return;
-            if (behaviour == "waits") await Task.Delay(Timeout.Infinite, cancel);
-            if (behaviour == "blocks its thread") Thread.Sleep(3_000);
-            else await Task.Delay(3_000, CancellationToken.None);
-
-            // It comes back when its command is long undone, and tries to write all the same.
-            late.SetResult(await Record.ExceptionAsync(() => context.Tables.ExecuteAsync(AddNote, CancellationToken.None)));
-        }));
-
-        var start = Stopwatch.GetTimestamp();
-        await AssertNothingIsSavedAsync(till, "module.too-slow");
-        Assert.InRange(Stopwatch.GetElapsedTime(start).TotalSeconds, 1.9, 2.9);
-
-        isSlow = false;
-        Assert.Equal("LHR-1-000001", (await SellAsync(till)).InvoiceNumber);
-        if (behaviour != "waits") Assert.IsType<ObjectDisposedException>(await late.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken));
-        Assert.Equal(1, await till.Site.Raw.ReadAsync<long>("SELECT COUNT(*) FROM fake_notes"));
-    }
+    /// <summary>All cases run at once, because each one only waits for the time limit.</summary>
+    [Fact]
+    public async Task A_module_that_takes_over_two_seconds_cancels_the_whole_command() => await Task.WhenAll(
+        CheckSlowModuleAsync(DatabaseKind.Sqlite, SlowBehaviour.Waits), CheckSlowModuleAsync(DatabaseKind.Postgres, SlowBehaviour.Waits),
+        CheckSlowModuleAsync(DatabaseKind.Sqlite, SlowBehaviour.IgnoresTheCancellation),
+        CheckSlowModuleAsync(DatabaseKind.Postgres, SlowBehaviour.IgnoresTheCancellation),
+        CheckSlowModuleAsync(DatabaseKind.Sqlite, SlowBehaviour.BlocksItsThread));
 
     [Fact]
     public async Task A_module_report_cannot_read_other_sites_than_were_allowed()
@@ -88,6 +71,33 @@ public sealed class ModuleLimitTests(PostgresServer server)
         await using var till = await OpenAsync(kind, WithReport((_, reader, cancel) => reader.OwnTables.ExecuteAsync(AddNote, cancel)));
         await Assert.ThrowsAnyAsync<DbException>(() => till.Site.AskAsync(Report(till.Site.Site)));
         Assert.Equal(0, await till.Site.Raw.ReadAsync<long>("SELECT COUNT(*) FROM fake_notes"));
+    }
+
+    private async Task CheckSlowModuleAsync(DatabaseKind kind, SlowBehaviour behaviour)
+    {
+        var isSlow = true;
+        var late = new TaskCompletionSource<Exception?>();
+        await using var till = await OpenAsync(kind, FakeModule.OnSale(async (context, cancel) =>
+        {
+            await context.Tables.ExecuteAsync(AddNote, cancel);
+            if (!isSlow) return;
+            if (behaviour == SlowBehaviour.Waits) await Task.Delay(Timeout.Infinite, cancel);
+            if (behaviour == SlowBehaviour.BlocksItsThread) Thread.Sleep(3_000);
+            else await Task.Delay(3_000, CancellationToken.None);
+
+            // It comes back when its command is long undone, and tries to write all the same.
+            late.SetResult(await Record.ExceptionAsync(() => context.Tables.ExecuteAsync(AddNote, CancellationToken.None)));
+        }));
+
+        var start = Stopwatch.GetTimestamp();
+        await AssertNothingIsSavedAsync(till, "module.too-slow");
+        Assert.True(Stopwatch.GetElapsedTime(start).TotalSeconds is > 1.9 and < 2.9, $"{kind}, {behaviour}: took {Stopwatch.GetElapsedTime(start)}.");
+
+        isSlow = false;
+        Assert.Equal((kind, behaviour, "LHR-1-000001"), (kind, behaviour, (await SellAsync(till)).InvoiceNumber));
+        if (behaviour != SlowBehaviour.Waits)
+            Assert.IsType<ObjectDisposedException>(await late.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken));
+        Assert.Equal((kind, behaviour, 1), (kind, behaviour, await till.Site.Raw.ReadAsync<long>("SELECT COUNT(*) FROM fake_notes")));
     }
 
     private static FakeModule WithReport(Func<ReportRequest, IReportReader, CancellationToken, Task<int>> run) => new("fake", r =>
