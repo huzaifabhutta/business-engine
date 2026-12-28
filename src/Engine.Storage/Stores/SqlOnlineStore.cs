@@ -63,4 +63,16 @@ internal sealed class SqlOnlineStore(SqlScope scope) : IOnlineStore
         "SELECT user_id, device_id, started_at, ends_at FROM sign_ins WHERE business_id = @business AND code_hash = @code AND is_ended = 0",
         r => new SignInSession(codeHash, r.GetGuid(0), r.GetGuid(1), SqlText.ToTime(r.GetString(2)), SqlText.ToTime(r.GetString(3))),
         cancel, ("business", scope.BusinessId), ("code", codeHash)).ConfigureAwait(false)).SingleOrDefault();
+
+    public async Task<IReadOnlyList<SiteArrival>> ReadArrivalsAsync(CancellationToken cancel) => await scope.Session.QueryAsync(
+        """
+        SELECT s.site_id, s.received_at, s.is_complete, s.differences_json,
+          (SELECT MAX(c.business_date) FROM day_closings c WHERE c.business_id = @business AND c.site_id = s.site_id),
+          (SELECT MAX(d.business_date) FROM documents d WHERE d.business_id = @business AND d.site_id = s.site_id)
+        FROM sync_sites s WHERE s.business_id = @business
+        """,
+        r => new SiteArrival(
+            r.GetGuid(0), r.GetStringOrNull(1) is { } at ? SqlText.ToTime(at) : null, r.GetInt64(2) == 1, r.GetStringOrNull(3) is { } found && found != "[]",
+            r.GetStringOrNull(4) is { } closed ? SqlText.ToDate(closed) : null, r.GetStringOrNull(5) is { } sold ? SqlText.ToDate(sold) : null),
+        cancel, ("business", scope.BusinessId)).ConfigureAwait(false);
 }

@@ -47,4 +47,9 @@ public interface IOnlineStore
     /// <param name="cancel">Stops reading.</param>
     /// <returns>Null when there is none.</returns>
     Task<SignInSession?> FindSessionAsync(string codeHash, CancellationToken cancel);
+
+    /// <summary>Reads how far each site of the business is.</summary>
+    /// <param name="cancel">Stops reading.</param>
+    /// <returns>One for each site that may send its records.</returns>
+    Task<IReadOnlyList<SiteArrival>> ReadArrivalsAsync(CancellationToken cancel);
 }

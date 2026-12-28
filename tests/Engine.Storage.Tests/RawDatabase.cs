@@ -126,6 +126,16 @@ internal sealed class RawDatabase : IAsyncDisposable
         return result;
     }
 
+    /// <summary>Runs any SQL with full rights, to prepare a large sample.</summary>
+    public async Task ExecuteAsOwnerAsync(string sql)
+    {
+        await using var connection = await OpenAsync(asOwner: true);
+        await using var command = connection.CreateCommand();
+        command.CommandText = sql;
+        command.CommandTimeout = 120;
+        await command.ExecuteNonQueryAsync();
+    }
+
     /// <summary>Changes protected rows, as someone with full access to the database could.</summary>
     public async Task TamperAsync(string table, string sql)
     {

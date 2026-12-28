@@ -14,4 +14,13 @@ public sealed record BusinessDay(TimeZoneInfo TimeZone, TimeOnly StartsAt)
         var date = DateOnly.FromDateTime(local);
         return TimeOnly.FromDateTime(local) < StartsAt ? date.AddDays(-1) : date;
     }
+
+    /// <summary>When a business day is over, which is after midnight for most.</summary>
+    /// <param name="date">The day.</param>
+    /// <returns>The first moment of the next day.</returns>
+    public DateTimeOffset EndOf(DateOnly date)
+    {
+        var next = date.AddDays(1).ToDateTime(StartsAt);
+        return new DateTimeOffset(next, TimeZone.GetUtcOffset(next));
+    }
 }

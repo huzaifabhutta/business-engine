@@ -26,6 +26,15 @@ public sealed class BusinessDayTests
         Assert.Equal(Date("2026-12-27"), fromMidnight.DateOf(Moment("2026-12-27T23:59:59+05:00")));
     }
 
+    [Fact]
+    public void A_day_ends_where_the_next_one_starts()
+    {
+        var end = FromFive.EndOf(Date("2026-12-28"));
+        Assert.Equal(Moment("2026-12-29T05:00:00+05:00"), end);
+        Assert.Equal(Date("2026-12-29"), FromFive.DateOf(end));
+        Assert.Equal(Date("2026-12-28"), FromFive.DateOf(end.AddTicks(-1)));
+    }
+
     private static DateTimeOffset Moment(string text) => DateTimeOffset.Parse(text, System.Globalization.CultureInfo.InvariantCulture);
 
     private static DateOnly Date(string text) => DateOnly.Parse(text, System.Globalization.CultureInfo.InvariantCulture);

@@ -42,8 +42,8 @@ Owners with several branches want one clear answer each night without phoning ev
 - [x] T2.2: A price and a member of staff changed over the internet reach the site
 
 ### T3 The nightly report
-- [ ] T3.1: Sales, money received, shortages and exceptions by site agree with the reports of the site
-- [ ] T3.2: Each reason for an incomplete day is shown. 10 sites take less than 2 seconds
+- [x] T3.1: Sales, money received, shortages and exceptions by site agree with the reports of the site
+- [x] T3.2: Each reason for an incomplete day is shown. 10 sites take less than 2 seconds
 
 ### T4 Receipts from the cloud
 - [ ] T4.1: Always Duplicate, counted in the report, and never in the way of the site's own copies

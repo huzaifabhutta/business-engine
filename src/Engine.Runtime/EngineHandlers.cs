@@ -76,5 +76,5 @@ public static class EngineHandlers
 
     /// <summary>What can only be asked over the internet, in the cloud.</summary>
     /// <returns>One handler for each query.</returns>
-    public static IReadOnlyList<IQueryHandler> CreateOnlineQueries() => [new ListSitesHandler()];
+    public static IReadOnlyList<IQueryHandler> CreateOnlineQueries() => [new ListSitesHandler(), new ReadNightHandler()];
 }
