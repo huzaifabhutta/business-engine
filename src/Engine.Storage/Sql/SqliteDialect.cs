@@ -15,6 +15,13 @@ internal sealed class SqliteDialect : SqlDialect
 
     public override string Open(string table) => string.Empty;
 
+    public override string Keep(string table) =>
+        $"""
+        CREATE TRIGGER {table}_refuse_delete BEFORE DELETE ON {table}
+        BEGIN SELECT RAISE(ABORT, '{table} is protected: rows cannot be deleted'); END;
+
+        """;
+
     public override string Dated(string table) =>
         $"""
         CREATE TRIGGER {table}_refuse_closed_day BEFORE INSERT ON {table} WHEN {DayIsClosed}

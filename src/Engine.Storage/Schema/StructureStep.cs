@@ -8,7 +8,7 @@ namespace Engine.Storage.Schema;
 /// <summary>One numbered change of the database structure.</summary>
 /// <param name="Number">1 for the first.</param>
 /// <param name="Name">What it does.</param>
-/// <param name="Sql">Standard SQL with {id} for the ID type, and the marks "--@ protect", "--@ open" and "--@ dated" before table names. "--@ sought" is followed by a table and a column.</param>
+/// <param name="Sql">Standard SQL with {id} for the ID type, and the marks "--@ protect", "--@ open", "--@ kept" and "--@ dated" before table names. "--@ sought" is followed by a table and a column.</param>
 internal sealed partial record StructureStep(int Number, string Name, string Sql)
 {
     /// <summary>Notices when a step is edited after it was used.</summary>
@@ -24,6 +24,7 @@ internal sealed partial record StructureStep(int Number, string Name, string Sql
         {
             "protect" => dialect.Protect(m.Groups[2].Value),
             "open" => dialect.Open(m.Groups[2].Value),
+            "kept" => dialect.Keep(m.Groups[2].Value),
             "dated" => dialect.Dated(m.Groups[2].Value),
             _ => dialect.Sought(m.Groups[2].Value, m.Groups[3].Value),
         });
@@ -44,6 +45,6 @@ internal sealed partial record StructureStep(int Number, string Name, string Sql
         ];
     }
 
-    [GeneratedRegex(@"^--@ (protect|open|dated|sought) (\w+)(?: (\w+))?\r?$", RegexOptions.Multiline)]
+    [GeneratedRegex(@"^--@ (protect|open|kept|dated|sought) (\w+)(?: (\w+))?\r?$", RegexOptions.Multiline)]
     private static partial Regex Mark();
 }

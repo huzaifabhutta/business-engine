@@ -19,6 +19,9 @@ internal abstract class SqlDialect
     /// <summary>Statements for a table whose rows may change.</summary>
     public abstract string Open(string table);
 
+    /// <summary>Statements for a table that was open before, and whose rows may still change but not disappear.</summary>
+    public abstract string Keep(string table);
+
     /// <summary>Statements that make a table refuse rows of a business day that is closed.</summary>
     public abstract string Dated(string table);
 

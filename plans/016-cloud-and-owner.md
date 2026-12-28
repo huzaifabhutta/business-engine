@@ -55,8 +55,8 @@ Owners with several branches want one clear answer each night without phoning ev
 - [x] T6.1: On a phone, an owner joins, reads the report, changes a price and the staff, and allows support, in English and Urdu
 
 ### T7 Load and six years
-- [ ] T7.1: 500 events a second for 5 minutes are received
-- [ ] T7.2: The program cannot delete a sale, whatever its age
+- [x] T7.1: 500 events a second for 5 minutes are received
+- [x] T7.2: The program cannot delete a sale, whatever its age
 
 ## Acceptance criteria
 

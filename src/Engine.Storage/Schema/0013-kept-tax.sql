@@ -1,0 +1,2 @@
+-- The tax number of a sale arrives later, so its row may change. It must never disappear.
+--@ kept document_tax

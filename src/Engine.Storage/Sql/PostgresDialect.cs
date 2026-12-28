@@ -25,6 +25,8 @@ internal sealed class PostgresDialect : SqlDialect
 
     public override string Open(string table) => Separate(table, "SELECT, INSERT, UPDATE, DELETE");
 
+    public override string Keep(string table) => $"REVOKE DELETE ON {table} FROM {Role};\n";
+
     public override string Dated(string table) =>
         $"""
         CREATE OR REPLACE FUNCTION refuse_closed_day() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN

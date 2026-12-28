@@ -26,7 +26,7 @@ internal sealed class RowGroup
         foreach (var entry in entries)
         {
             if (!tables.TryGetValue(entry.Table, out var table)) throw TooOld(entry.Table);
-            if (entry.IsRemoved && !table.IsOpen) throw new RefusedException("sync.finished-record", "A finished record cannot be removed.");
+            if (entry.IsRemoved && !table.IsRemovable) throw new RefusedException("sync.finished-record", "A finished record cannot be removed.");
             using var row = JsonDocument.Parse(entry.RowJson);
             var columns = row.RootElement.EnumerateObject().Select(p => p.Name).ToArray();
             if (columns.FirstOrDefault(c => !table.Columns.Contains(c)) is { } unknown) throw TooOld($"{entry.Table}.{unknown}");
