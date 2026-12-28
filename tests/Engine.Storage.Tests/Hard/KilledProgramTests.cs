@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.Runtime.InteropServices;
 using Microsoft.Data.Sqlite;
 
 namespace Engine.Storage.Tests.Hard;
@@ -51,7 +50,7 @@ public sealed class KilledProgramTests(PostgresServer server)
     /// <returns>The sales it confirmed, and the one it was working on.</returns>
     private static async Task<(List<Guid> Confirmed, Guid? Interrupted)> RunAndKillAsync(string[] arguments, Random random)
     {
-        using var program = Process.Start(new ProcessStartInfo(Dotnet, arguments) { RedirectStandardOutput = true })!;
+        using var program = Process.Start(new ProcessStartInfo(DotnetProgram.Path, arguments) { RedirectStandardOutput = true })!;
         var confirmed = new List<Guid>();
         Guid? working = null;
 
@@ -116,7 +115,4 @@ public sealed class KilledProgramTests(PostgresServer server)
     }
 
     private static string Loop => Path.Combine(AppContext.BaseDirectory, "..", "..", "SaleLoop.Sample", "debug", "SaleLoop.Sample.dll");
-
-    private static string Dotnet => Path.Combine(
-        RuntimeEnvironment.GetRuntimeDirectory(), "..", "..", "..", OperatingSystem.IsWindows() ? "dotnet.exe" : "dotnet");
 }

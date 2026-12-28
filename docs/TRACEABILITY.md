@@ -4,6 +4,12 @@ Test names say what must be true, in plain words, and contain no requirement cod
 
 | Requirement | Proven by |
 |---|---|
+| API-1 | Every_command_and_query_of_the_engine_and_its_modules_has_an_address |
+| API-2 | The_api_file_matches_the_program |
+| API-3 | Every_address_has_a_version_and_every_reference_can_be_followed |
+| API-4 | Money_is_text_with_two_decimals_and_a_repeated_command_gives_the_same_answer, Money_and_secrets_are_described_as_text |
+| API-5 | Long_lists_come_in_pages_that_all_show_the_same_moment, A_long_report_comes_in_pages_with_its_columns |
+| API-6 | Two_screens_see_each_others_changes_within_a_second, A_screen_that_lost_its_connection_gets_every_change_it_missed_once_and_in_order, A_screen_without_a_stream_can_ask_every_few_seconds_instead |
 | ARC-1 | Engine_libraries_are_given_the_time_and_new_ids, Rules_do_not_touch_the_outside_world |
 | ARC-2 | Libraries_only_refer_to_what_they_may |
 | ARC-3 | Libraries_only_refer_to_what_they_may |
@@ -49,12 +55,18 @@ Test names say what must be true, in plain words, and contain no requirement cod
 | MOD-5 | A_plain_item_can_still_be_sold_and_printed, Its_tables_start_with_its_name_and_starting_again_changes_nothing, Its_tables_show_only_the_chosen_business, It_uses_nothing_of_the_engine_but_the_contracts |
 | MOD-6 | A_module_for_another_engine_version_stops_the_start_with_a_clear_message |
 | MOD-7 | No_module_is_loaded_from_a_file |
+| OPS-1 | Logs_are_deleted_after_30_days_or_when_they_become_too_large, A_full_file_is_followed_by_another_and_a_new_day_starts_a_new_one |
+| OPS-2 | The_logs_of_a_full_day_contain_every_command_but_no_pin_key_code_or_phone_number |
 | PLT-1 | Every_project_targets_dotnet_10 |
 | PLT-2 | Engine_projects_have_one_build_for_every_platform |
 | PLT-3 | Each_step_runs_once_and_in_order, Finished_records_cannot_be_changed_or_deleted |
+| PLT-4 | A_node_that_is_started_again_has_the_same_id_and_records, The_node_also_runs_as_a_program_of_its_own_and_only_listens_to_this_computer |
 | PRF-1 | Sales_stay_fast_with_two_years_of_data |
+| PRF-2 | A_node_with_a_large_database_starts_finds_items_and_uses_memory_within_its_limits |
 | PRF-3 | A_bill_of_100_lines_takes_less_than_5_milliseconds |
 | PRF-4 | Sales_stay_fast_during_a_30_day_report_and_the_closing_and_report_are_fast_too |
+| PRF-5 | A_node_with_a_large_database_starts_finds_items_and_uses_memory_within_its_limits |
+| PRF-6 | A_node_with_a_large_database_starts_finds_items_and_uses_memory_within_its_limits |
 | PRF-9 | Sales_stay_fast_during_a_30_day_report_and_the_closing_and_report_are_fast_too |
 | PRF-10 | Sales_stay_fast_with_two_years_of_data |
 | QLT-2 | Warnings_are_errors_and_null_checking_is_on |
@@ -85,5 +97,6 @@ Test names say what must be true, in plain words, and contain no requirement cod
 | SEC-3 | The_right_pin_signs_in_on_this_device_until_the_code_ends, Five_wrong_pins_lock_for_five_minutes_even_after_a_restart |
 | SEC-5 | Pins_are_stored_as_slow_hashes_that_differ_each_time, No_pin_key_or_code_can_be_read_in_the_database |
 | SEC-9 | Any_changed_or_removed_entry_is_found, A_command_that_writes_no_audit_entry_is_not_saved |
+| SEC-10 | The_logs_of_a_full_day_contain_every_command_but_no_pin_key_code_or_phone_number, Long_numbers_are_hidden_but_ids_stay |
 | SEC-11 | Packages_are_checked_for_known_security_problems |
 | TAX-10 | Live_sales_need_a_confirmed_rate |

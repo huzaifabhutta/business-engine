@@ -1,0 +1,124 @@
+using App.Site.Logs;
+using App.Web;
+using App.Web.Operations;
+using Engine.Contracts.Commands;
+using Engine.Contracts.Queries;
+using Engine.Runtime;
+using Engine.Runtime.Commands;
+using Engine.Runtime.Modules;
+using Engine.Runtime.Queries;
+using Engine.Runtime.Security;
+using Engine.Storage;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.Data.Sqlite;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+
+namespace App.Site;
+
+/// <summary>
+/// The engine of one site with its database and API. It can be started by the Windows app, which then uses <see cref="Engine"/>
+/// directly, or run by itself as a program or Windows service.
+/// </summary>
+public sealed class SiteNode : IAsyncDisposable
+{
+    /// <summary>More than any real order needs, and too little to fill the memory.</summary>
+    private const long LargestRequest = 1_000_000;
+
+    private readonly DataFolder _folder;
+    private readonly WebApplication _web;
+    private readonly EngineApi _api;
+    private readonly string _source;
+
+    private SiteNode(DataFolder folder, string source, WebApplication web, EngineApi api, QueryEngine queries) =>
+        (_folder, _source, _web, _api, Queries) = (folder, source, web, api, queries);
+
+    /// <summary>Carries out commands. Screens learn about each one.</summary>
+    public IEngine Engine => _api.Engine;
+
+    /// <summary>Answers queries.</summary>
+    public IEngineQueries Queries { get; }
+
+    /// <summary>Where it listens.</summary>
+    public Uri Address => new(_web.Urls.First());
+
+    /// <summary>Prepares the database and starts to listen.</summary>
+    /// <param name="options">How to start.</param>
+    /// <param name="cancel">Stops the start.</param>
+    /// <returns>The node. Dispose it to stop.</returns>
+    public static async Task<SiteNode> StartAsync(SiteNodeOptions options, CancellationToken cancel = default)
+    {
+        var folder = DataFolder.Open(options.DataFolder);
+        WebApplication? web = null;
+        try
+        {
+            var ids = new SystemIdSource(options.Time);
+            var nodeId = folder.ReadNodeId(ids);
+            var modules = new ModuleHost(options.Modules);
+            var source = new SqliteConnectionStringBuilder { DataSource = folder.Database }.ConnectionString;
+            var database = new SqliteDatabase(source, nodeId, options.Time, ids);
+            await database.PrepareAsync(modules.Structures, cancel).ConfigureAwait(false);
+
+            web = CreateWeb(options, folder);
+            var notices = new LoggedNotices(web.Services.GetRequiredService<ILogger<LoggedNotices>>());
+            var commands = new CommandEngine(database, options.Time, modules, CreateHandlers(ids, notices, modules));
+            var queries = new QueryEngine(database, options.Time, modules, EngineHandlers.CreateQueries());
+            var api = new EngineApi(commands, queries, database, options.Time, web.Services.GetRequiredService<ILogger<EngineApi>>());
+            api.Map(web, web.Lifetime.ApplicationStopping);
+            await web.StartAsync(cancel).ConfigureAwait(false);
+            return new SiteNode(folder, source, web, api, queries);
+        }
+        catch
+        {
+            if (web is not null) await web.DisposeAsync().ConfigureAwait(false);
+            folder.Dispose();
+            throw;
+        }
+    }
+
+    /// <summary>Waits until Windows, or someone at the keyboard, stops the program.</summary>
+    /// <returns>A task that ends then.</returns>
+    public Task WaitForStopAsync() => _web.WaitForShutdownAsync();
+
+    /// <inheritdoc/>
+    public async ValueTask DisposeAsync()
+    {
+        await _web.StopAsync().ConfigureAwait(false);
+        await _web.DisposeAsync().ConfigureAwait(false);
+        _api.Dispose();
+
+        // Kept connections would hold on to the files, so that nobody could move or restore them.
+        using (var connection = new SqliteConnection(_source)) SqliteConnection.ClearPool(connection);
+        _folder.Dispose();
+    }
+
+    /// <summary>What the API of a node without modules offers.</summary>
+    internal static IReadOnlyList<Operation> DescribeOperations() => OperationList.Create(
+        CreateHandlers(new SystemIdSource(TimeProvider.System), new LoggedNotices(null), ModuleHost.None),
+        new QueryEngine(null!, TimeProvider.System, ModuleHost.None, EngineHandlers.CreateQueries()), null!);
+
+    private static IReadOnlyList<ICommandHandler> CreateHandlers(IIdSource ids, LoggedNotices notices, ModuleHost modules)
+    {
+        var secrets = new SystemSecretSource();
+        return EngineHandlers.CreateAll(ids, secrets, new PinHasher(secrets), notices, modules);
+    }
+
+    private static WebApplication CreateWeb(SiteNodeOptions options, DataFolder folder)
+    {
+        // A service starts in a folder of Windows, so the program names its own.
+        var builder = WebApplication.CreateSlimBuilder(new WebApplicationOptions { ContentRootPath = AppContext.BaseDirectory });
+        builder.WebHost.UseUrls(options.Address);
+        builder.WebHost.ConfigureKestrel(kestrel =>
+        {
+            kestrel.AddServerHeader = false;
+            kestrel.Limits.MaxRequestBodySize = LargestRequest;
+        });
+        builder.Services.AddWindowsService(service => service.ServiceName = "Business Engine");
+        builder.Logging.ClearProviders();
+        builder.Logging.AddFilter("Microsoft", LogLevel.Warning);
+        builder.Logging.AddProvider(new LogFileProvider(folder.Logs, options.Time));
+        return builder.Build();
+    }
+}

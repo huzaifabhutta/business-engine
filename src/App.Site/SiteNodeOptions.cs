@@ -1,0 +1,51 @@
+using Engine.Contracts.Modules;
+
+namespace App.Site;
+
+/// <summary>How a site node starts.</summary>
+/// <param name="DataFolder">Where the database and the logs are.</param>
+public sealed record SiteNodeOptions(string DataFolder)
+{
+    /// <summary>Explains the program.</summary>
+    public const string Usage =
+        """
+        App.Site [--data FOLDER] [--address http://127.0.0.1:5080]
+        App.Site --write-api-file FILE
+
+        Only this computer can connect, unless the address names another one of its own, such as http://0.0.0.0:5080.
+        """;
+
+    /// <summary>Where to listen. At first only for this computer. What other devices send over the network is not encrypted yet.</summary>
+    public string Address { get; init; } = "http://127.0.0.1:5080";
+
+    /// <summary>The modules that are shipped with the program.</summary>
+    public IReadOnlyList<IModule> Modules { get; init; } = [];
+
+    /// <summary>The clock.</summary>
+    public TimeProvider Time { get; init; } = TimeProvider.System;
+
+    /// <summary>Where to write the description of the API, instead of starting.</summary>
+    internal string? DescriptionFile { get; init; }
+
+    /// <summary>Reads what was typed after the name of the program.</summary>
+    /// <param name="args">The words.</param>
+    /// <returns>The options, or null if something is not understood.</returns>
+    public static SiteNodeOptions? Read(IReadOnlyList<string> args)
+    {
+        var options = new SiteNodeOptions(
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "BusinessEngine"));
+        if (args.Count % 2 != 0) return null;
+        for (var i = 0; i < args.Count; i += 2)
+        {
+            switch (args[i])
+            {
+                case "--data": options = options with { DataFolder = args[i + 1] }; break;
+                case "--address": options = options with { Address = args[i + 1] }; break;
+                case "--write-api-file": options = options with { DescriptionFile = args[i + 1] }; break;
+                default: return null;
+            }
+        }
+
+        return options;
+    }
+}

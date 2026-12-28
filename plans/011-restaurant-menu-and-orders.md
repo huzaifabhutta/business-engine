@@ -11,6 +11,7 @@ Waiters and cashiers lose orders and mix up tables when these are kept on paper 
 
 ## What to build
 
+- For the sign-in screen: the names of the staff for an approved device, and a way to give a new tablet the address and the IDs of business and site (plan 010 needs them in every request)
 - A check of the price of each variant. The engine's discount limit does not know it (plan 007)
 - `Modules.Restaurant` with areas, tables, menu groups, sizes and extras such as *extra cheese*
 - Dine-in, takeaway and phone orders

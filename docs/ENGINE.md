@@ -55,7 +55,9 @@ One engine holds the rules every business shares: items, billing, tax, payments,
 | `Engine.Tax` | One tax connector per authority | Core, Contracts |
 | `Engine.Sync` | Site-to-cloud exchange | Storage, Contracts |
 | `Modules.Restaurant`, `Modules.Delivery`, ... | One library per business type, sales channel or service | Contracts |
-| `App.Windows`, `App.Cloud` | Screens, web API, printing, charts, PDF and Excel files, start-up | Everything above |
+| `App.Web` | The API, the same for site and cloud, and live updates | Runtime, Core, Contracts |
+| `App.Site` | The site node: a class for the Windows app to start, and a program or Windows service | Everything above |
+| `App.Windows`, `App.Cloud` | Screens, printing, charts, PDF and Excel files, start-up | Everything above |
 
 An automated test fails the build if `Engine.*` refers to `Modules.*`, if one module refers to another, or if a domain word such as *kitchen*, *medicine* or *rider* appears in engine code.
 
@@ -728,6 +730,8 @@ public sealed record ReportInfo(string Name);
 - The engine checks permissions, not the screen. A command or query that names no permission cannot be built.
 - **Discount limit:** a setting, 10% of the full price at first. Discounts on the bill, on a line and a price below the item's price count together.
 - **Own closing** means the cash of the station where the operator is, and what they carried themselves.
+- **Over the network:** each request proves its device with a key and its person with the code from signing in. What a request only claims never reaches the engine. A site can only be set up on its own computer.
+- **Live updates** carry only the number and type of each event. A screen then asks for the content, so permissions are always checked.
 - **Devices:** each asks once and is approved by a manager. A blocked one is refused at once.
 - **PIN:** 4 to 8 digits. 5 wrong ones lock the person and the device for 5 minutes. A sign-in ends after 16 hours.
 - Every business's data is separated in the cloud by business ID, enforced by the database as well as the code.

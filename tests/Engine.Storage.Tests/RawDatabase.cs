@@ -19,6 +19,9 @@ internal sealed class RawDatabase : IAsyncDisposable
 
     public DatabaseKind Kind { get; }
 
+    /// <summary>Where the files of a SQLite database are.</summary>
+    public string Folder => _folder!.FullName;
+
     public string OwnerConnection { get; }
 
     public string AppConnection { get; }

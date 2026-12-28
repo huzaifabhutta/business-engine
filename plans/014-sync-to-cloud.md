@@ -11,6 +11,7 @@ The owner needs figures from every branch, while each branch must keep selling w
 
 ## What to build
 
+- The audit log goes to the cloud too. It holds the command ID, which links a command across screen, site and cloud (OPS-2)
 - Event sending in order, in compressed batches, with retries
 - Cloud receiver that ignores repeats and asks for gaps
 - Daily comparison of counts and totals

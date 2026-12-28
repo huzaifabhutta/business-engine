@@ -5,6 +5,7 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageVersion Include="Microsoft.Data.Sqlite" Version="[10.0.16]" />
+    <PackageVersion Include="Microsoft.Extensions.Hosting.WindowsServices" Version="[10.0.16]" />
     <PackageVersion Include="Npgsql" Version="[10.0.4]" />
   </ItemGroup>
   <ItemGroup Label="Tests only">
