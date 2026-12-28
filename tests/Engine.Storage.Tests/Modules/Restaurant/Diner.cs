@@ -44,9 +44,9 @@ internal sealed class Diner : IAsyncDisposable
 
     public Extra Spicy { get; private set; } = null!;
 
-    public Dish KarahiDish => new(Karahi.ItemId, Main.GroupId, 1, [Half, Full]);
+    public Dish KarahiDish => new(Karahi.ItemId, Main.GroupId, 1, true, [Half, Full]);
 
-    public Dish NaanDish => new(Naan.ItemId, Bread.GroupId, 1, [Plain]);
+    public Dish NaanDish => new(Naan.ItemId, Bread.GroupId, 1, true, [Plain]);
 
     public static async Task<Diner> OpenAsync(DatabaseKind kind, PostgresServer server, params IModule[] others)
     {

@@ -1,0 +1,181 @@
+// Talks to the engine. Every change has an ID, and a repeated ID never does anything twice, so sending again is always safe.
+
+export class Refused extends Error {
+  constructor(code, message) { super(message); this.code = code; }
+}
+
+export class NoConnection extends Error {}
+
+const unanswered = new Map();
+let identity = read("device");
+let session = read("session");
+let whenSignedOut = () => {};
+
+function read(name) {
+  try { return JSON.parse(localStorage.getItem(name)); } catch { return null; }
+}
+
+export const keep = (name, value) => value === null ? localStorage.removeItem(name) : localStorage.setItem(name, JSON.stringify(value));
+export const recall = read;
+
+const hex = bytes => Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("");
+
+// Time first, so that new records stay together in the database. The browser's own function does not work without encryption.
+export function newId() {
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  const time = Date.now().toString(16).padStart(12, "0");
+  bytes[6] = (bytes[6] & 0x0f) | 0x70;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const text = time + hex(bytes).slice(12);
+  return [text.slice(0, 8), text.slice(8, 12), text.slice(12, 16), text.slice(16, 20), text.slice(20)].join("-");
+}
+
+export const device = () => identity;
+export const person = () => session;
+export const onSignedOut = run => { whenSignedOut = run; };
+
+export async function findSite() {
+  const start = await (await reach("/screens/start.json", { cache: "no-store" })).json();
+  if (start && (identity?.businessId !== start.businessId || identity?.siteId !== start.siteId)) {
+    identity = { ...start, deviceId: newId(), key: hex(crypto.getRandomValues(new Uint8Array(32))), isKnown: false };
+    keep("device", identity);
+    leave();
+  }
+  return start;
+}
+
+export async function introduce(name) {
+  await send("RequestDevice", { name, key: identity.key });
+  identity.isKnown = true;
+  keep("device", identity);
+}
+
+export async function signIn(user, pin) {
+  session = { userId: user.userId, name: user.name, role: user.role, code: null };
+  const result = await send("SignIn", { pin });
+  if (result.status === "SignedIn") {
+    session.code = result.code;
+    keep("session", session);
+  } else {
+    session = null;
+  }
+  return result;
+}
+
+export async function signOut() {
+  try { await send("SignOut", {}); } finally { leave(); }
+}
+
+function leave() {
+  session = null;
+  keep("session", null);
+}
+
+export const readSite = language => get(`/v1/site?language=${language}`);
+
+export async function ask(name, query = {}) {
+  let answer = await call(`/v1/queries/${name}`, query, null);
+  if (!Array.isArray(answer.result)) return answer.result;
+  const all = answer.result;
+  while (answer.next) {
+    answer = await call(`/v1/pages/${answer.next}`, undefined, null);
+    all.push(...answer.result);
+  }
+  return all;
+}
+
+// If the answer got lost, the same content is sent again with the same ID, also when a person presses the button again.
+export async function send(name, command) {
+  const content = `${name} ${JSON.stringify(command)}`;
+  const id = unanswered.get(content) ?? newId();
+  unanswered.set(content, id);
+  try {
+    const answer = await call(`/v1/commands/${name}`, command, id);
+    unanswered.delete(content);
+    return answer.result;
+  } catch (problem) {
+    if (problem instanceof Refused) unanswered.delete(content);
+    throw problem;
+  }
+}
+
+async function get(path) {
+  return (await call(path, undefined, null)).result;
+}
+
+async function call(path, body, commandId) {
+  const response = await reach(path, {
+    method: body === undefined ? "GET" : "POST",
+    headers: headers(commandId, body !== undefined),
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const answer = await response.json();
+  if (response.ok) return answer;
+  if (answer.code === "staff.signed-out" && session?.code) {
+    leave();
+    whenSignedOut();
+  }
+  throw new Refused(answer.code, answer.message);
+}
+
+function headers(commandId, hasBody) {
+  const all = { "X-Business-Id": identity.businessId, "X-Site-Id": identity.siteId, "X-Device-Id": identity.deviceId, "X-Device-Key": identity.key };
+  if (hasBody) all["Content-Type"] = "application/json";
+  if (commandId) all["X-Command-Id"] = commandId;
+  if (session) all["X-User-Id"] = session.userId;
+  if (session?.code) all["X-Sign-In-Code"] = session.code;
+  return all;
+}
+
+async function reach(path, options) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await fetch(path, { ...options, signal: AbortSignal.timeout(10000) });
+    } catch {
+      if (attempt === 2) throw new NoConnection();
+      await new Promise(go => setTimeout(go, 400 * 2 ** attempt));
+    }
+  }
+}
+
+// Calls "changed" with the types of what happened, and "connected" with true or false. It goes on until it is stopped.
+export function listen(changed, connected) {
+  const stop = new AbortController();
+  run();
+  return () => stop.abort();
+
+  async function run() {
+    while (!stop.signal.aborted) {
+      try {
+        const response = await fetch("/v1/changes", { headers: { ...headers(null, false), Accept: "text/event-stream" }, signal: stop.signal });
+        if (response.ok) await readAll(response.body.getReader());
+        else if ((await response.json()).code === "staff.signed-out") { leave(); whenSignedOut(); return; }
+      } catch { /* The connection ended. The line below says so. */ }
+      if (stop.signal.aborted) return;
+      connected(false);
+      await new Promise(go => setTimeout(go, 1500));
+    }
+  }
+
+  async function readAll(reader) {
+    const decoder = new TextDecoder();
+    for (let text = ""; ;) {
+      // The engine says something at least every 15 seconds, so a longer silence means that the network is gone.
+      const { done, value } = await Promise.race([reader.read(), new Promise((_, fail) => setTimeout(() => fail(new NoConnection()), 40000))])
+        .catch(problem => { reader.cancel().catch(() => {}); throw problem; });
+      if (done) return;
+      text += decoder.decode(value, { stream: true });
+      const parts = text.split("\n\n");
+      text = parts.pop();
+      for (const part of parts) take(part);
+    }
+  }
+
+  function take(part) {
+    const event = /^event: (.*)$/m.exec(part)?.[1];
+    if (event === "refused") { leave(); whenSignedOut(); }
+    // Whatever was missed while there was no connection is read again.
+    if (event === "start") { connected(true); changed(null); }
+    if (event === "change") changed(JSON.parse(/^data: (.*)$/m.exec(part)[1]).type);
+  }
+}

@@ -1,0 +1,116 @@
+// The owner changes the menu here.
+
+import * as api from "../api.js";
+import { count, fromPaisa, rupees, toPaisa } from "../amounts.js";
+import { action, field, h, openSheet, say, show } from "../dom.js";
+import { explain, t } from "../words.js";
+import { data, refresh } from "./data.js";
+
+const problem = error => say(error.isWrongPrice ? t("price-wrong") : explain(error), "bad");
+const nextPosition = list => Math.max(0, ...list.map(one => one.position)) + 1;
+
+export const menuPage = {
+  name: "menu",
+  title: "menu",
+  roles: ["Owner"],
+  open(page) {
+    const render = () => show(page,
+      h("div", { class: "actions" },
+        h("button", { type: "button", onclick: () => editGroup() }, t("new-group")),
+        data.groups.length > 0 && h("button", { type: "button", class: "main", onclick: () => editDish() }, t("new-dish")),
+        data.groups.length > 0 && h("button", { type: "button", onclick: () => editExtra() }, t("new-extra"))),
+      data.groups.map(group => h("section", { class: group.isActive ? null : "off" },
+        h("h1", {}, group.name, " ", h("button", { type: "button", class: "quiet", onclick: () => editGroup(group) }, t("change")), !group.isActive && h("span", { class: "badge" }, t("hidden"))),
+        h("div", { class: "rows" }, data.dishes.filter(d => d.groupId === group.groupId).map(dish =>
+          h("button", { type: "button", class: dish.isActive ? "row" : "row off", onclick: () => editDish(dish) },
+            h("strong", {}, dish.name), h("span", { class: "prices" }, dish.sizes.map(s => h("span", {}, s.name && `${s.name} `, h("b", {}, rupees(toPaisa(s.price))))))))))),
+      data.extras.length > 0 && h("section", {}, h("h1", {}, t("extras")), h("div", { class: "rows" }, data.extras.map(extra =>
+        h("button", { type: "button", class: extra.isActive ? "row" : "row off", onclick: () => editExtra(extra) },
+          h("strong", {}, extra.name), h("span", { class: "prices" }, data.groups.filter(g => extra.groupIds.includes(g.groupId)).map(g => g.name).join(", "), " ", h("b", {}, rupees(toPaisa(extra.price)))))))));
+    render();
+    return { update: type => { if (type === null || !type.startsWith("order.")) render(); } };
+  },
+};
+
+function readPrice(input) {
+  const paisa = toPaisa(input.value.replaceAll(",", ""));
+  if (paisa === null || paisa < 0) {
+    input.focus();
+    throw Object.assign(new Error("price"), { isWrongPrice: true });
+  }
+  return fromPaisa(paisa);
+}
+
+const priceInput = price => h("input", { required: true, inputmode: "decimal", dir: "ltr", maxlength: 12, value: price ? count(price) : "", autocomplete: "off", "aria-label": t("price"), placeholder: "0" });
+
+async function saved(close) {
+  await refresh(null);
+  close();
+  say(t("saved"));
+}
+
+function editGroup(group) {
+  const name = h("input", { required: true, maxlength: 60, value: group?.name ?? "", autocomplete: "off" });
+  const isActive = h("input", { type: "checkbox", checked: group?.isActive ?? true });
+  openSheet(group?.name ?? t("new-group"), close => h("form", { onsubmit: action(async () => {
+    await api.send("restaurant.SaveMenuGroup", { group: { groupId: group?.groupId ?? api.newId(), name: name.value, position: group?.position ?? nextPosition(data.groups), isActive: isActive.checked } });
+    await saved(close);
+  }, problem) }, field(t("name"), name), h("label", { class: "check" }, isActive, t("is-shown")), h("button", { class: "main" }, t("save"))));
+}
+
+function editDish(dish) {
+  const itemId = dish?.itemId ?? api.newId();
+  const name = h("input", { required: true, maxlength: 60, value: dish?.name ?? "", autocomplete: "off" });
+  const usedCodes = [...data.items.values()].map(i => i.code);
+  const nextCode = String(Math.max(0, ...usedCodes.filter(c => /^\d{1,6}$/.test(c)).map(Number)) + 1);
+  const code = h("input", { required: true, maxlength: 20, value: dish?.code ?? nextCode, autocomplete: "off", dir: "ltr" });
+  const group = h("select", {}, data.groups.map(g => h("option", { value: g.groupId, selected: g.groupId === dish?.groupId }, g.name)));
+  const categories = [...new Set([...(dish ? [dish.taxCategory] : []), ...data.site.taxCategories])];
+  const category = h("select", {}, categories.map(c => h("option", { value: c, selected: c === dish?.taxCategory }, c)));
+  const includesTax = h("input", { type: "checkbox", checked: dish?.includesTax ?? false });
+  const isActive = h("input", { type: "checkbox", checked: dish?.isActive ?? true });
+  const sizes = h("div", { class: "sizes" });
+  const addSize = size => {
+    const row = h("div", { class: "size-row" },
+      h("input", { maxlength: 60, value: size?.name ?? "", placeholder: t("size"), "aria-label": t("size"), autocomplete: "off" }), priceInput(size?.price),
+      h("button", { type: "button", class: "quiet round", "aria-label": t("remove"), onclick: () => { if (sizes.children.length > 1) row.remove(); } }, "✕"));
+    row.sizeId = size?.sizeId ?? api.newId();
+    sizes.append(row);
+  };
+  (dish?.sizes ?? [null]).forEach(addSize);
+
+  openSheet(dish?.name ?? t("new-dish"), close => h("form", { onsubmit: action(async () => {
+    const all = [...sizes.children].map(row => ({ sizeId: row.sizeId, name: row.children[0].value.trim() || null, price: readPrice(row.children[1]) }));
+    const newItem = {
+      itemId, code: code.value.trim(), name: name.value.trim(), unit: dish?.unit ?? "piece", taxCategory: category.value,
+      // The engine treats a price below that of the item as a discount, so the item has the lowest of all sizes.
+      price: fromPaisa(Math.min(...all.map(s => toPaisa(s.price)))), priceBasis: includesTax.checked ? "IncludesTax" : "ExcludesTax",
+      isStockTracked: dish?.isStockTracked ?? false, isActive: true, attributes: dish?.attributes ?? {},
+    };
+    await api.send("SaveItem", { item: newItem });
+    const place = dish?.groupId === group.value ? dish.position : nextPosition(data.dishes.filter(d => d.groupId === group.value));
+    await api.send("restaurant.SaveDish", { dish: { itemId, groupId: group.value, position: place, isActive: isActive.checked, sizes: all } });
+    await saved(close);
+  }, problem) },
+  field(t("name"), name), h("div", { class: "pair" }, field(t("part"), group), field(t("code"), code)),
+  h("fieldset", {}, h("legend", {}, t("sizes")), sizes, h("small", {}, t("sizes-hint")), h("button", { type: "button", onclick: () => addSize(null) }, t("add-size"))),
+  h("div", { class: "pair" }, field(t("tax-category"), category), h("label", { class: "check" }, includesTax, t("includes-tax"))),
+  dish && h("label", { class: "check" }, isActive, t("is-shown")),
+  h("button", { class: "main" }, t("save"))));
+}
+
+function editExtra(extra) {
+  const name = h("input", { required: true, maxlength: 60, value: extra?.name ?? "", autocomplete: "off" });
+  const price = priceInput(extra?.price);
+  const isActive = h("input", { type: "checkbox", checked: extra?.isActive ?? true });
+  const groups = data.groups.map(g => ({ id: g.groupId, name: g.name, input: h("input", { type: "checkbox", checked: extra?.groupIds.includes(g.groupId) ?? false }) }));
+  openSheet(extra?.name ?? t("new-extra"), close => h("form", { onsubmit: action(async () => {
+    await api.send("restaurant.SaveExtra", { extra: {
+      extraId: extra?.extraId ?? api.newId(), name: name.value, price: readPrice(price), isActive: isActive.checked, groupIds: groups.filter(g => g.input.checked).map(g => g.id),
+    } });
+    await saved(close);
+  }, problem) },
+  field(t("name"), name), field(t("price"), price),
+  h("fieldset", {}, h("legend", {}, t("offered-with")), h("div", { class: "segments" }, groups.map(g => h("label", {}, g.input, h("span", {}, g.name))))),
+  h("label", { class: "check" }, isActive, t("is-shown")), h("button", { class: "main" }, t("save"))));
+}

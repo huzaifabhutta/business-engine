@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using Engine.Contracts.Devices;
+using Engine.Storage.Tests;
 using Modules.Clothing.Sample;
 
 namespace App.Site.Tests;
@@ -24,6 +25,19 @@ public sealed class SiteInfoTests
         Assert.Equal("Article", Text(site.GetProperty("labels"), "Item"));
         Assert.Equal(["clothing"], site.GetProperty("modules").EnumerateArray().Select(m => m.GetString()));
         Assert.DoesNotContain("pin", text, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Theory]
+    [InlineData("ur", "ڈش", "کیشیئر")]
+    [InlineData("en", "Dish", "Cashier")]
+    [InlineData("xx", "Dish", "Cashier")]
+    public async Task Each_person_reads_the_words_of_the_trade_in_the_language_they_chose(string language, string dish, string cashier)
+    {
+        await using var node = await TestNode.OpenAsync([.. ShippedModules.All]);
+        using var answer = await node.Counter.SendAsync(HttpMethod.Get, $"/v1/site?language={language}");
+        var site = JsonDocument.Parse(await answer.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).RootElement.GetProperty("result");
+        Assert.Equal((dish, cashier), (Text(site.GetProperty("labels"), "Item"), Text(site.GetProperty("labels"), "Operator")));
+        Assert.Equal(Sample.Settings(node.Staff).TaxRules.Select(r => r.Category).Distinct(), site.GetProperty("taxCategories").EnumerateArray().Select(c => c.GetString()));
     }
 
     [Fact]

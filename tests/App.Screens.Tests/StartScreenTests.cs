@@ -1,0 +1,66 @@
+using Microsoft.Playwright;
+
+namespace App.Screens.Tests;
+
+[Trait("Speed", "Slow")]
+public sealed class StartScreenTests(Browser browser)
+{
+    [Fact]
+    public async Task A_new_tablet_asks_a_manager_approves_it_by_its_code_and_staff_sign_in()
+    {
+        await using var node = await RestaurantNode.OpenAsync(browser);
+        var manager = await node.AddAsync("Hamza", RestaurantNode.StaffPin);
+        var tablet = await node.AddUnknownAsync(820, 1180);
+        await tablet.PictureAsync("start-1-connect");
+        await tablet.FillAsync("Name of this device", "Roof tablet");
+        await tablet.PressAsync("Ask for approval");
+        await tablet.SeesAsync("Waiting for approval");
+        var code = await tablet.Page.Locator(".device-code").TextContentAsync();
+        await tablet.PictureAsync("start-2-waiting");
+
+        await manager.GoToAsync("Settings");
+        await Assertions.Expect(manager.Page.Locator(".row.waiting")).ToContainTextAsync(code!);
+        await manager.PictureAsync("settings");
+        await manager.PressExactlyAsync("Approve");
+        await manager.Page.Locator("dialog button.main").ClickAsync();
+
+        await tablet.SeesAsync("Who are you?");
+        await tablet.PictureAsync("start-3-people");
+        await tablet.PressAsync("Sana");
+        foreach (var digit in "1111") await tablet.PressExactlyAsync($"{digit}");
+        await tablet.PressExactlyAsync("✓");
+        await tablet.SeesAsync("This PIN is not right.");
+        await tablet.PictureAsync("start-4-pin");
+        await tablet.PressExactlyAsync("Someone else");
+        await tablet.SignInAsync("Sana", RestaurantNode.StaffPin);
+
+        // A waiter cannot reach what is only for a manager, also not by its address.
+        await Assertions.Expect(tablet.Page.GetByRole(AriaRole.Link)).ToHaveTextAsync(["Tables", "Takeaway & phone"]);
+        await tablet.Page.GotoAsync("/#/menu");
+        await Assertions.Expect(tablet.TableCard("1")).ToBeVisibleAsync();
+        await tablet.PressAsync("Sign out");
+        await tablet.SeesAsync("Who are you?");
+    }
+
+    [Fact]
+    public async Task A_tablet_waits_until_the_site_is_set_up()
+    {
+        await using var node = await App.Site.Tests.TestNode.StartAsync();
+        await using var tablet = await browser.OpenAsync(node.Node.Address);
+        await tablet.Page.GotoAsync("/");
+        await tablet.SeesAsync("is not set up yet.");
+    }
+
+    [Fact]
+    public async Task A_blocked_tablet_shows_that_it_is_blocked()
+    {
+        await using var node = await RestaurantNode.OpenAsync(browser);
+        var manager = await node.AddAsync("Hamza", RestaurantNode.StaffPin);
+        var tablet = await node.AddAsync("Sana", RestaurantNode.StaffPin);
+        await manager.GoToAsync("Settings");
+        await manager.Page.Locator(".row", new() { HasText = "Tablet 2" }).GetByRole(AriaRole.Button, new() { Name = "Block" }).ClickAsync();
+        await manager.FillAsync("Why?", "Lost");
+        await manager.Page.Locator("dialog button.danger").ClickAsync();
+        await tablet.SeesAsync("This device was blocked.");
+    }
+}

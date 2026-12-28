@@ -13,8 +13,9 @@ public sealed class ApiAccessTests
     [Fact]
     public async Task Everything_except_starting_out_needs_a_person_who_is_signed_in()
     {
-        await using var node = await TestNode.OpenAsync();
+        await using var node = await TestNode.OpenAsync([.. ShippedModules.All]);
         var operations = SiteNode.DescribeOperations();
+        Assert.Contains(operations, o => o.Path == "/v1/commands/restaurant.SaveDish");
         Assert.Equal(
             ["RequestDevice Nothing", "SetUpSite ThisComputer", "SignIn Device"],
             operations.Where(o => o.Proof != ProofNeeded.Person).Select(o => $"{o.Name} {o.Proof}").Order());

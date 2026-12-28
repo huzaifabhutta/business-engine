@@ -1,0 +1,64 @@
+// The frame around every page: who is signed in, where to go, and whether there is a connection.
+
+import * as api from "./api.js";
+import { h, say, show } from "./dom.js";
+import { restaurant } from "./restaurant/restaurant.js";
+import { devicesPage } from "./settings.js";
+import { languageButton, start } from "./start.js";
+import { explain, speak, t } from "./words.js";
+
+const app = document.getElementById("app");
+let stopListening = () => {};
+let current = null;
+
+speak(api.recall("language") ?? "en");
+api.onSignedOut(begin);
+begin();
+
+function begin() {
+  stopListening();
+  window.onhashchange = null;
+  current = null;
+  start(app, work).catch(problem => say(explain(problem), "bad"));
+}
+
+async function work(site) {
+  const status = h("p", { class: "offline", hidden: true }, t("offline"));
+  const page = h("main", { class: "page" });
+  const tabs = h("nav", {});
+  const role = api.person().role;
+  const business = site.modules.includes("restaurant") ? restaurant(site) : { pages: [], refresh: async () => {} };
+  const pages = [...business.pages, devicesPage(site)].filter(p => !p.roles || p.roles.includes(role));
+
+  show(app,
+    h("header", {},
+      h("strong", { class: "business" }, site.businessName), tabs,
+      h("div", { class: "who" }, h("span", {}, api.person().name), languageButton(begin),
+        h("button", { type: "button", class: "quiet", onclick: () => api.signOut().catch(() => {}).then(begin) }, t("sign-out")))),
+    status, page);
+
+  await business.refresh(null).catch(problem => say(explain(problem), "bad"));
+  window.onhashchange = open;
+  open();
+  stopListening = api.listen(async type => {
+    try {
+      await business.refresh(type);
+      current?.update?.(type);
+    } catch { /* The next change, or the next connection, reads everything again. */ }
+  }, isConnected => { status.hidden = isConnected; });
+
+  function open() {
+    const [name, ...rest] = location.hash.slice(2).split("/");
+    const found = pages.find(p => p.name === name) ?? pages[0];
+    if (!found) return;
+    const args = rest.map(decodeURIComponent);
+    const tab = found.tabOf?.(args) ?? found.name;
+    show(tabs, pages.filter(p => p.title).map(p =>
+      h("a", { href: `#/${p.name}`, "aria-current": p.name === tab ? "page" : null }, t(p.title))));
+    current?.close?.();
+    page.replaceChildren();
+    page.className = `page page-${found.name}`;
+    current = found.open(page, args) ?? null;
+    page.scrollTop = 0;
+  }
+}

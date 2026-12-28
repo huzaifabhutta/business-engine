@@ -1,3 +1,4 @@
+using App.Screens;
 using App.Site.Logs;
 using App.Web;
 using App.Web.Operations;
@@ -67,6 +68,7 @@ public sealed class SiteNode : IAsyncDisposable
             var queries = new QueryEngine(database, options.Time, modules, EngineHandlers.CreateQueries());
             var api = new EngineApi(commands, queries, database, modules, options.Time, web.Services.GetRequiredService<ILogger<EngineApi>>());
             api.Map(web, web.Lifetime.ApplicationStopping);
+            ScreenPages.Map(web, async stop => await database.FindSiteAsync(stop) is { } site ? new StartInfo(site.BusinessId, site.SiteId) : null);
             await web.StartAsync(cancel).ConfigureAwait(false);
             return new SiteNode(folder, source, web, api, queries);
         }
@@ -94,10 +96,14 @@ public sealed class SiteNode : IAsyncDisposable
         _folder.Dispose();
     }
 
-    /// <summary>What the API of a node without modules offers.</summary>
-    internal static IReadOnlyList<Operation> DescribeOperations() => OperationList.Create(
-        CreateHandlers(new SystemIdSource(TimeProvider.System), new LoggedNotices(null), ModuleHost.None),
-        new QueryEngine(null!, TimeProvider.System, ModuleHost.None, EngineHandlers.CreateQueries()), null!);
+    /// <summary>What the API of the program offers, with all its modules.</summary>
+    internal static IReadOnlyList<Operation> DescribeOperations()
+    {
+        var modules = new ModuleHost(ShippedModules.All);
+        return OperationList.Create(
+            new CommandEngine(null!, TimeProvider.System, modules, CreateHandlers(new SystemIdSource(TimeProvider.System), new LoggedNotices(null), modules)).Handlers,
+            new QueryEngine(null!, TimeProvider.System, modules, EngineHandlers.CreateQueries()), null!);
+    }
 
     private static IReadOnlyList<ICommandHandler> CreateHandlers(IIdSource ids, LoggedNotices notices, ModuleHost modules)
     {

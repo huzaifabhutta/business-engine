@@ -42,6 +42,20 @@ public sealed class SqliteDatabase(string connectionString, Guid nodeId, TimePro
     public Task<IEngineTransaction> BeginReadAsync(Guid businessId, Guid siteId, CancellationToken cancel) =>
         BeginAsync(businessId, siteId, isReadOnly: true, cancel);
 
+    /// <summary>Finds the site whose settings are in this file. A file has only one.</summary>
+    /// <param name="cancel">Stops reading.</param>
+    /// <returns>The site, or null if it is not set up yet.</returns>
+    public async Task<(Guid BusinessId, Guid SiteId)?> FindSiteAsync(CancellationToken cancel)
+    {
+        var connection = await OpenAsync(cancel).ConfigureAwait(false);
+        await using (connection.ConfigureAwait(false))
+        {
+            var sites = await new SqlSession(connection, null).QueryAsync(
+                "SELECT business_id, site_id FROM site_settings ORDER BY applied_at DESC LIMIT 1", r => (r.GetGuid(0), r.GetGuid(1)), cancel).ConfigureAwait(false);
+            return sites.Count == 0 ? null : sites[0];
+        }
+    }
+
     internal async Task<(string Journal, string Synchronous)> ReadSafetySettingsAsync(CancellationToken cancel)
     {
         var connection = await OpenAsync(cancel).ConfigureAwait(false);

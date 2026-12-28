@@ -10,6 +10,12 @@ Test names say what must be true, in plain words, and contain no requirement cod
 | API-4 | Money_is_text_with_two_decimals_and_a_repeated_command_gives_the_same_answer, Money_and_secrets_are_described_as_text |
 | API-5 | Long_lists_come_in_pages_that_all_show_the_same_moment, A_long_report_comes_in_pages_with_its_columns |
 | API-6 | Two_screens_see_each_others_changes_within_a_second, A_screen_that_lost_its_connection_gets_every_change_it_missed_once_and_in_order, A_screen_without_a_stream_can_ask_every_few_seconds_instead |
+| API-1 | Every_command_and_query_of_the_engine_and_its_modules_has_an_address |
+| API-2 | The_api_file_matches_the_program |
+| API-3 | Every_address_has_a_version_and_every_reference_can_be_followed |
+| API-4 | Money_is_text_with_two_decimals_and_a_repeated_command_gives_the_same_answer, Money_and_secrets_are_described_as_text |
+| API-5 | Long_lists_come_in_pages_that_all_show_the_same_moment, A_long_report_comes_in_pages_with_its_columns |
+| API-6 | Two_screens_see_each_others_changes_within_a_second, A_screen_that_lost_its_connection_gets_every_change_it_missed_once_and_in_order, A_screen_without_a_stream_can_ask_every_few_seconds_instead |
 | ARC-1 | Engine_libraries_are_given_the_time_and_new_ids, Rules_do_not_touch_the_outside_world |
 | ARC-2 | Libraries_only_refer_to_what_they_may |
 | ARC-3 | Libraries_only_refer_to_what_they_may |

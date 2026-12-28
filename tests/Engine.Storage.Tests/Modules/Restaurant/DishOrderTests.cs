@@ -83,12 +83,14 @@ public sealed class DishOrderTests(PostgresServer server)
 
     [Theory]
     [OnEachDatabase]
-    public async Task A_dish_of_a_hidden_group_cannot_be_ordered(DatabaseKind kind)
+    public async Task A_hidden_dish_or_group_cannot_be_ordered(DatabaseKind kind)
     {
         await using var diner = await Diner.OpenAsync(kind, server);
         diner.Site.Role = StaffRole.Owner;
         await diner.Till.SendAsync(new SaveMenuGroup(diner.Bread with { IsActive = false }));
+        await diner.Till.SendAsync(new SaveDish(diner.KarahiDish with { IsActive = false }));
         Assert.Contains("not on the menu at the moment", await diner.ReasonAsync(diner.Order(diner.One, Diner.Line(diner.Naan, diner.Plain))), StringComparison.Ordinal);
+        Assert.Contains("not on the menu at the moment", await diner.ReasonAsync(diner.Order(diner.One, Diner.Line(diner.Karahi, diner.Half))), StringComparison.Ordinal);
     }
 
     [Theory]

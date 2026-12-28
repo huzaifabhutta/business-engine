@@ -44,7 +44,16 @@ Easy to expand does not mean built for everything. More code is more to break.
 - No separate network services inside the engine. It is one program with clear internal boundaries, which can be split later if size demands it.
 - Before adding a package, check that .NET does not already do it. Record the reason and licence.
 
-## 4. Tests
+## 4. Screens
+
+- Plain HTML, CSS and JavaScript modules in `src/App.Screens/Pages`. No framework, no build step, nothing loaded from another address.
+- Text goes into the page as text through `h()` in `dom.js`, never as HTML. A name typed by one person must not become code for another.
+- Every word is in a word list in English and Urdu. Names of the trade such as *Dish* come from the engine's labels.
+- Amounts are counted in paisa as whole numbers. The engine sends them as text.
+- What a person typed is kept until the engine has confirmed it, and only what was sent counts as confirmed.
+- A new or changed page is played in Chrome by a test, and its pictures are looked at in tablet and desktop width, in both languages. `SCREEN_PICTURES=folder` keeps them.
+
+## 5. Tests
 
 - A test name is a plain sentence that says what must be true: `Refuses_a_return_larger_than_the_sale`. Never a requirement code, a method name or a number.
 - Which test proves which requirement is written in `docs/TRACEABILITY.md`, not in the test.

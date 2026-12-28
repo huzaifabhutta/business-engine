@@ -19,7 +19,7 @@ public sealed record SiteNodeOptions(string DataFolder)
     public string Address { get; init; } = "http://127.0.0.1:5080";
 
     /// <summary>The modules that are shipped with the program.</summary>
-    public IReadOnlyList<IModule> Modules { get; init; } = [];
+    public IReadOnlyList<IModule> Modules { get; init; } = ShippedModules.All;
 
     /// <summary>The clock.</summary>
     public TimeProvider Time { get; init; } = TimeProvider.System;

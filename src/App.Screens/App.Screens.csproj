@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Inside the program, so that a page can never be of another version than the engine. -->
+    <EmbeddedResource Include="Pages/**" LogicalName="Pages/%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+</Project>

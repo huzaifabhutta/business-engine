@@ -90,7 +90,7 @@ public sealed partial class EngineApi : IDisposable
         Task.FromResult<Answer?>(_pages.Continue((string)http.Request.RouteValues["next"]!, context)));
 
     private Task SendSiteAsync(HttpContext http) => AnswerAsync(http, "site", ProofNeeded.DeviceAlone, isCommand: false, async context =>
-        new Answer(await _sites.ReadAsync(context.BusinessId, context.SiteId, http.RequestAborted), null));
+        new Answer(await _sites.ReadAsync(context.BusinessId, context.SiteId, http.Request.Query["language"], http.RequestAborted), null));
 
     private Task SendChangesAsync(HttpContext http, CancellationToken stopping)
     {

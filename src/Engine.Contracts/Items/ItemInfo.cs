@@ -8,7 +8,8 @@ namespace Engine.Contracts.Items;
 /// <param name="TaxCategory">Which tax rate it has.</param>
 /// <param name="Price">The price of one unit.</param>
 /// <param name="IncludesTax">Whether the price already contains the tax.</param>
+/// <param name="IsStockTracked">Whether stock is counted.</param>
 /// <param name="Attributes">What modules added.</param>
 public sealed record ItemInfo(
-    Guid ItemId, string Code, string Name, string Unit, string TaxCategory, decimal Price, bool IncludesTax,
+    Guid ItemId, string Code, string Name, string Unit, string TaxCategory, decimal Price, bool IncludesTax, bool IsStockTracked,
     IReadOnlyDictionary<string, string> Attributes);

@@ -26,5 +26,5 @@ public sealed class FindItemsHandler : QueryHandler<FindItems, IReadOnlyList<Ite
     }
 
     internal static ItemInfo ToInfo(Item item) => new(
-        item.ItemId, item.Code, item.Name, item.Unit, item.TaxCategory, item.Price.Amount, item.PriceBasis == PriceBasis.IncludesTax, item.Attributes);
+        item.ItemId, item.Code, item.Name, item.Unit, item.TaxCategory, item.Price.Amount, item.PriceBasis == PriceBasis.IncludesTax, item.IsStockTracked, item.Attributes);
 }

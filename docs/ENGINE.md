@@ -56,7 +56,8 @@ One engine holds the rules every business shares: items, billing, tax, payments,
 | `Engine.Sync` | Site-to-cloud exchange | Storage, Contracts |
 | `Modules.Restaurant`, `Modules.Delivery`, ... | One library per business type, sales channel or service | Contracts |
 | `App.Web` | The API, the same for site and cloud, and live updates | Runtime, Core, Contracts |
-| `App.Site` | The site node: a class for the Windows app to start, and a program or Windows service | Everything above |
+| `App.Screens` | The pages for browsers. They use only the API, like any other device | Nothing |
+| `App.Site` | The site node: a class for the Windows app to start, and a program or Windows service. It lists the modules that are shipped | Everything above |
 | `App.Windows`, `App.Cloud` | Screens, printing, charts, PDF and Excel files, start-up | Everything above |
 
 An automated test fails the build if `Engine.*` refers to `Modules.*`, if one module refers to another, or if a domain word such as *kitchen*, *medicine* or *rider* appears in engine code.

@@ -51,7 +51,7 @@ internal sealed class Screen(Uri address, Guid business, Guid site) : IDisposabl
     {
         var type = operation.GetType();
         var isCommand = type.GetInterfaces().Any(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(ICommand<>));
-        var module = type.Namespace!.StartsWith("Modules.Clothing", StringComparison.Ordinal) ? "clothing." : string.Empty;
+        var module = type.Namespace!.Split('.') is ["Modules", var name, ..] ? $"{name.ToLowerInvariant()}." : string.Empty;
         return SendAsync(
             HttpMethod.Post, $"/v1/{(isCommand ? "commands" : "queries")}/{module}{type.Name}", JsonContent.Create(operation, type, options: Json), commandId);
     }

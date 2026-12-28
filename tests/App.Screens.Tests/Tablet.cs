@@ -1,0 +1,71 @@
+using Microsoft.Playwright;
+
+namespace App.Screens.Tests;
+
+/// <summary>A browser, used the way a person uses it: by what is written on the screen.</summary>
+public sealed class Tablet : IAsyncDisposable
+{
+    private readonly List<string> _problems = [];
+
+    internal Tablet(IPage page)
+    {
+        Page = page;
+        page.PageError += (_, problem) => _problems.Add(problem);
+        page.Console += (_, message) =>
+        {
+            // The browser reports each refusal of the engine itself, also the expected ones.
+            if (message.Type == "error" && !message.Text.StartsWith("Failed to load resource", StringComparison.Ordinal)) _problems.Add(message.Text);
+        };
+    }
+
+    public IPage Page { get; }
+
+    /// <summary>Presses the button whose words contain this.</summary>
+    public Task PressAsync(string words) => Page.GetByRole(AriaRole.Button, new() { Name = words }).First.ClickAsync();
+
+    /// <summary>Presses the button with exactly these words.</summary>
+    public Task PressExactlyAsync(string words) => Page.GetByRole(AriaRole.Button, new() { Name = words, Exact = true }).First.ClickAsync();
+
+    public Task FillAsync(string label, string text) => Page.GetByLabel(label).First.FillAsync(text);
+
+    /// <summary>Opens a page, and waits until it is there.</summary>
+    public async Task GoToAsync(string tab)
+    {
+        var link = Page.GetByRole(AriaRole.Link, new() { Name = tab, Exact = true });
+        await link.ClickAsync();
+        await Assertions.Expect(link).ToHaveAttributeAsync("aria-current", "page");
+    }
+
+    /// <summary>Chooses a size or an extra.</summary>
+    public Task ChooseAsync(string words) => Page.Locator("dialog .segments label", new() { HasText = words }).First.ClickAsync();
+
+    public Task SeesAsync(string words) => Assertions.Expect(Page.GetByText(words).First).ToBeVisibleAsync();
+
+    public Task PressTableAsync(string name) => TableCard(name).ClickAsync();
+
+    public ILocator TableCard(string name) => Page.Locator($"[data-table='{name}']");
+
+    /// <summary>What was ordered, one text per line.</summary>
+    public ILocator Lines => Page.Locator(".lines li");
+
+    public async Task SignInAsync(string name, string pin)
+    {
+        await PressAsync(name);
+        foreach (var digit in pin) await PressExactlyAsync($"{digit}");
+        await PressExactlyAsync("✓");
+        await Assertions.Expect(Page.Locator("header nav")).ToBeVisibleAsync();
+    }
+
+    /// <summary>Keeps a picture for a person to look at.</summary>
+    public async Task PictureAsync(string name)
+    {
+        if (Environment.GetEnvironmentVariable("SCREEN_PICTURES") is { } folder)
+            await Page.ScreenshotAsync(new() { Path = Path.Combine(folder, $"{name}.png"), Animations = ScreenshotAnimations.Disabled });
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await Page.Context.DisposeAsync();
+        Assert.Empty(_problems);
+    }
+}

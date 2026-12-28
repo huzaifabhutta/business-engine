@@ -40,10 +40,10 @@ Waiters and cashiers lose orders and mix up tables when these are kept on paper 
 - [x] T2.3: The module passes the rules for every module
 
 ### T3 Screens
-- [ ] T3.1: A new tablet asks, is approved, and staff sign in
-- [ ] T3.2: Orders at a table, to take away and by phone can be placed and changed, moved and joined
-- [ ] T3.3: Two waiters change one order at the same time, and nothing is lost
-- [ ] T3.4: The owner manages menu and tables
+- [x] T3.1: A new tablet asks, is approved, and staff sign in
+- [x] T3.2: Orders at a table, to take away and by phone can be placed and changed, moved and joined
+- [x] T3.3: Two waiters change one order at the same time, and nothing is lost
+- [x] T3.4: The owner manages menu and tables
 
 ### T4 Real browser
 - [ ] T4.1: The path is played in Chrome at tablet and desktop width, and the pictures are checked by eye

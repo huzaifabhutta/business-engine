@@ -22,6 +22,7 @@ internal static class MenuStore
           item_id {id} NOT NULL,
           group_id {id} NOT NULL,
           position BIGINT NOT NULL,
+          is_active BIGINT NOT NULL,
           PRIMARY KEY (business_id, item_id)
         );
         --@ open restaurant_dishes
@@ -70,7 +71,7 @@ internal static class MenuStore
             r => (ItemId: r.Id("item_id"), Size: ReadSize(r)), cancel).ConfigureAwait(false)).ToLookup(s => s.ItemId, s => s.Size);
         return await tables.QueryAsync(
             "SELECT * FROM restaurant_dishes WHERE business_id = @business ORDER BY position, item_id",
-            r => new Dish(r.Id("item_id"), r.Id("group_id"), (int)r.Number("position"), [.. sizes[r.Id("item_id")]]), cancel).ConfigureAwait(false);
+            r => new Dish(r.Id("item_id"), r.Id("group_id"), (int)r.Number("position"), r.Number("is_active") == 1, [.. sizes[r.Id("item_id")]]), cancel).ConfigureAwait(false);
     }
 
     public static async Task<IReadOnlyList<Extra>> ReadExtrasAsync(IModuleTables tables, CancellationToken cancel)
@@ -90,11 +91,11 @@ internal static class MenuStore
     {
         var shown = await tables.QueryAsync(
             """
-            SELECT g.is_active FROM restaurant_dishes d
+            SELECT d.is_active * g.is_active AS is_shown FROM restaurant_dishes d
             JOIN restaurant_menu_groups g ON g.business_id = d.business_id AND g.group_id = d.group_id
             WHERE d.business_id = @business AND d.item_id = @item
             """,
-            r => r.Number("is_active") == 1, cancel, ("item", itemId)).ConfigureAwait(false);
+            r => r.Number("is_shown") == 1, cancel, ("item", itemId)).ConfigureAwait(false);
         if (shown.Count == 0) return null;
 
         var sizes = await tables.QueryAsync(
@@ -131,10 +132,10 @@ internal static class MenuStore
     {
         await tables.ExecuteAsync(
             """
-            INSERT INTO restaurant_dishes (business_id, item_id, group_id, position) VALUES (@business, @item, @group, @position)
-            ON CONFLICT (business_id, item_id) DO UPDATE SET group_id = excluded.group_id, position = excluded.position
+            INSERT INTO restaurant_dishes (business_id, item_id, group_id, position, is_active) VALUES (@business, @item, @group, @position, @active)
+            ON CONFLICT (business_id, item_id) DO UPDATE SET group_id = excluded.group_id, position = excluded.position, is_active = excluded.is_active
             """,
-            cancel, ("item", dish.ItemId), ("group", dish.GroupId), ("position", (long)dish.Position)).ConfigureAwait(false);
+            cancel, ("item", dish.ItemId), ("group", dish.GroupId), ("position", (long)dish.Position), ("active", dish.IsActive ? 1L : 0L)).ConfigureAwait(false);
         await tables.ExecuteAsync(
             "UPDATE restaurant_sizes SET is_active = 0 WHERE business_id = @business AND item_id = @item", cancel, ("item", dish.ItemId)).ConfigureAwait(false);
         for (var i = 0; i < dish.Sizes.Count; i++)
