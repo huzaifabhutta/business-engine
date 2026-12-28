@@ -35,9 +35,9 @@ Waiters and cashiers lose orders and mix up tables when these are kept on paper 
 - [x] T1.3: Screens can list items, find contacts, and see who can sign in
 
 ### T2 Restaurant module
-- [ ] T2.1: Areas, tables, menu groups, sizes and extras can be managed by those who may
-- [ ] T2.2: A wrong price, size, extra or table is refused, and a later change of the menu leaves open orders alone
-- [ ] T2.3: The module passes the rules for every module
+- [x] T2.1: Areas, tables, menu groups, sizes and extras can be managed by those who may
+- [x] T2.2: A wrong price, size, extra or table is refused, and a later change of the menu leaves open orders alone
+- [x] T2.3: The module passes the rules for every module
 
 ### T3 Screens
 - [ ] T3.1: A new tablet asks, is approved, and staff sign in

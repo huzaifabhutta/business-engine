@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
     <ProjectReference Include="../../src/Engine.Storage/Engine.Storage.csproj" />
+    <ProjectReference Include="../../src/Modules.Restaurant/Modules.Restaurant.csproj" />
     <ProjectReference Include="../Samples/Modules.Clothing.Sample/Modules.Clothing.Sample.csproj" />
     <!-- Started as separate programs. -->
     <ProjectReference Include="../../src/App.Site/App.Site.csproj" ReferenceOutputAssembly="false" />

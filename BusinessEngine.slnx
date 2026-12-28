@@ -6,6 +6,7 @@
     <Project Path="src/Engine.Core/Engine.Core.csproj" />
     <Project Path="src/Engine.Runtime/Engine.Runtime.csproj" />
     <Project Path="src/Engine.Storage/Engine.Storage.csproj" />
+    <Project Path="src/Modules.Restaurant/Modules.Restaurant.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/App.Site.Tests/App.Site.Tests.csproj" />

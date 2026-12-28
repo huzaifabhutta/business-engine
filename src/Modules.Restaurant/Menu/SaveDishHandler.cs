@@ -1,0 +1,38 @@
+using Engine.Contracts.Commands;
+using Engine.Contracts.Modules;
+
+namespace Modules.Restaurant.Menu;
+
+internal sealed class SaveDishHandler : IModuleCommandHandler<SaveDish, Guid>
+{
+    public string Permission => RestaurantModule.ManageMenu;
+
+    public async Task<Guid> HandleAsync(SaveDish command, ModuleContext context, CancellationToken cancel)
+    {
+        var dish = Check(command.Dish);
+        var groups = await MenuStore.ReadGroupsAsync(context.Tables, cancel).ConfigureAwait(false);
+        if (groups.All(g => g.GroupId != dish.GroupId)) throw new CommandRefusedException("restaurant.group-unknown", "This part of the menu does not exist.");
+        foreach (var size in dish.Sizes)
+        {
+            if (await MenuStore.FindOwnerAsync(size.SizeId, context.Tables, cancel).ConfigureAwait(false) is { } owner && owner != dish.ItemId)
+                throw new CommandRefusedException("restaurant.size-of-other-dish", "This size belongs to another dish.");
+        }
+
+        await MenuStore.SaveAsync(dish, context.Tables, cancel).ConfigureAwait(false);
+        return dish.ItemId;
+    }
+
+    private static Dish Check(Dish dish)
+    {
+        if (dish.Sizes.Count == 0) throw new CommandRefusedException("restaurant.size-missing", "A dish needs at least one price.");
+        if (dish.Sizes.DistinctBy(s => s.SizeId).Count() != dish.Sizes.Count)
+            throw new CommandRefusedException("restaurant.size-repeated", "Two sizes have the same ID.");
+        foreach (var size in dish.Sizes) Prices.Check(size.Price);
+        if (dish.Sizes.Count == 1 && string.IsNullOrWhiteSpace(dish.Sizes[0].Name)) return dish with { Sizes = [dish.Sizes[0] with { Name = null }] };
+
+        var sizes = dish.Sizes.Select(s => s with { Name = Names.Clean(s.Name ?? string.Empty) }).ToArray();
+        return sizes.DistinctBy(s => s.Name, StringComparer.OrdinalIgnoreCase).Count() == sizes.Length
+            ? dish with { Sizes = sizes }
+            : throw new CommandRefusedException("restaurant.name-used", "Two sizes have the same name.");
+    }
+}

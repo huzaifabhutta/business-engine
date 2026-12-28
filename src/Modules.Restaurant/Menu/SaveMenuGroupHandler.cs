@@ -1,0 +1,19 @@
+using Engine.Contracts.Commands;
+using Engine.Contracts.Modules;
+
+namespace Modules.Restaurant.Menu;
+
+internal sealed class SaveMenuGroupHandler : IModuleCommandHandler<SaveMenuGroup, Guid>
+{
+    public string Permission => RestaurantModule.ManageMenu;
+
+    public async Task<Guid> HandleAsync(SaveMenuGroup command, ModuleContext context, CancellationToken cancel)
+    {
+        var group = command.Group with { Name = Names.Clean(command.Group.Name) };
+        var others = await MenuStore.ReadGroupsAsync(context.Tables, cancel).ConfigureAwait(false);
+        if (others.Any(g => g.GroupId != group.GroupId && g.IsActive && group.IsActive && Names.AreSame(g.Name, group.Name)))
+            throw new CommandRefusedException("restaurant.name-used", $"The menu already has {group.Name}.");
+        await MenuStore.SaveAsync(group, context.Tables, cancel).ConfigureAwait(false);
+        return group.GroupId;
+    }
+}

@@ -1,0 +1,71 @@
+using Engine.Contracts.Modules;
+using Engine.Contracts.Security;
+using Modules.Restaurant.Menu;
+using Modules.Restaurant.Orders;
+using Modules.Restaurant.Tables;
+
+namespace Modules.Restaurant;
+
+/// <summary>Restaurants, cafes and fast food: tables, a menu with sizes and extras, and orders for them.</summary>
+public sealed class RestaurantModule : IModule
+{
+    /// <summary>The name in the settings of a business.</summary>
+    public const string ModuleName = "restaurant";
+
+    /// <summary>Change dishes, sizes, extras and their prices.</summary>
+    public const string ManageMenu = "restaurant.manage-menu";
+
+    /// <summary>Change areas and tables.</summary>
+    public const string ManageTables = "restaurant.manage-tables";
+
+    /// <inheritdoc/>
+    public string Name => ModuleName;
+
+    /// <inheritdoc/>
+    public int Version => 1;
+
+    /// <inheritdoc/>
+    public EngineVersionRange Engine { get; } = new(1, 1);
+
+    /// <inheritdoc/>
+    public void Register(IModuleRegistry registry)
+    {
+        registry.AddStructureStep("tables", TableStore.Structure);
+        registry.AddStructureStep("menu", MenuStore.Structure);
+
+        registry.AddPermission(ManageMenu, "Change the menu and its prices", StaffRole.Owner);
+        registry.AddPermission(ManageTables, "Change areas and tables", StaffRole.Manager);
+
+        registry.AddCommand(new SaveAreaHandler());
+        registry.AddCommand(new SaveTableHandler());
+        registry.AddCommand(new SaveMenuGroupHandler());
+        registry.AddCommand(new SaveDishHandler());
+        registry.AddCommand(new SaveExtraHandler());
+        registry.AddQuery(new ListTablesHandler());
+        registry.AddQuery(new ReadMenuHandler());
+
+        registry.AddAttribute(new AttributeDefinition(OrderAttributes.Table, AttributeKind.Text, null));
+        registry.AddAttribute(new AttributeDefinition(OrderAttributes.Waiter, AttributeKind.Text, null));
+        registry.AddAttribute(new AttributeDefinition(OrderAttributes.Guests, AttributeKind.Number, null));
+        registry.AddAttribute(new AttributeDefinition(LineAttributes.Extras, AttributeKind.Text, null));
+        registry.AddAttribute(new AttributeDefinition(LineAttributes.Note, AttributeKind.Text, null));
+        registry.AddOrderCheck(new DishOrderCheck());
+        registry.AddSaleCheck(new DishSaleCheck());
+
+        foreach (var (name, english, urdu) in Words)
+        {
+            registry.AddLabel(name, "en", english);
+            registry.AddLabel(name, "ur", urdu);
+        }
+    }
+
+    /// <summary>What guests and staff call the engine's things.</summary>
+    private static (string Name, string English, string Urdu)[] Words =>
+    [
+        ("Item", "Dish", "ڈش"),
+        ("Operator", "Cashier", "کیشیئر"),
+        ("Station", "Counter", "کاؤنٹر"),
+        ("Site", "Branch", "برانچ"),
+        ("Contact", "Customer", "گاہک"),
+    ];
+}
