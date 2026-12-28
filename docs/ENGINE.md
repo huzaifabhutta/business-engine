@@ -319,7 +319,7 @@ Nothing is edited in both places, so there are no conflicts to merge.
 
 ### 8.2 Site to cloud
 
-1. Every change writes an event, with the next sequence number, in the same transaction.
+1. Every change writes an event, with the next sequence number, in the same transaction. Each site has its own numbers on each node, so businesses in the cloud never wait for each other.
 2. The site sends events in order, in batches.
 3. The cloud saves each event once, using its ID, and confirms the last sequence received.
 4. If the connection fails, the site sends again. Repeated events have no effect.

@@ -11,7 +11,7 @@ public interface IEventLog
     /// <returns>The event as it was saved.</returns>
     Task<EventEnvelope> AddAsync(NewEvent newEvent, CancellationToken cancel);
 
-    /// <summary>Reads events of this node in order.</summary>
+    /// <summary>Reads events of this site and node in order.</summary>
     /// <param name="after">The last number that is already known, or 0.</param>
     /// <param name="limit">The most to read.</param>
     /// <param name="cancel">Stops reading.</param>

@@ -49,9 +49,9 @@ A power cut or a double click must never lose a sale, save half of one, or save 
 - [x] T4.2: Attributes nobody defined are kept
 
 ### T5 Separation and boundaries
-- [ ] T5.1: On PostgreSQL, a query without a filter sees only its own business, on every table
-- [ ] T5.2: Tests fail if a table with business data has no business ID, or a column has a domain word
-- [ ] T5.3: Only the command engine can start a transaction, and nothing inside it uses the network
+- [x] T5.1: On PostgreSQL, a query without a filter sees only its own business, on every table
+- [x] T5.2: Tests fail if a table with business data has no business ID, or a column has a domain word
+- [x] T5.3: Only the command engine can start a transaction, and nothing inside it uses the network
 
 ### T6 Hard tests
 - [ ] T6.1: 1,000 kills during sales leave no lost confirmed sale, no half sale and no gap

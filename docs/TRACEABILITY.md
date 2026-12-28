@@ -5,9 +5,10 @@ Test names say what must be true, in plain words, and contain no requirement cod
 | Requirement | Proven by |
 |---|---|
 | ARC-1 | Engine_libraries_are_given_the_time_and_new_ids, Rules_do_not_touch_the_outside_world |
-| ARC-2 | Libraries_only_refer_to_what_they_may |
+| ARC-2 | Libraries_only_refer_to_what_they_may, Engine_tables_have_no_word_that_belongs_to_one_business_type |
 | ARC-3 | Libraries_only_refer_to_what_they_may |
 | ARC-4 | Engine_has_no_word_that_belongs_to_one_business_type |
+| ARC-5 | Only_the_command_engine_starts_a_transaction, Modules_cannot_reach_the_engines_tables |
 | ARC-6 | Engine_projects_have_one_build_for_every_platform |
 | ARC-7 | Package_versions_are_exact_and_in_one_file |
 | CAL-1 | Rounds_halves_away_from_zero |
@@ -26,13 +27,15 @@ Test names say what must be true, in plain words, and contain no requirement cod
 | CMD-2 | A_repeated_command_returns_the_first_result_and_changes_nothing, The_same_command_sent_many_times_at_once_is_done_once |
 | CMD-3 | A_used_command_id_with_other_content_is_refused |
 | CMD-4 | Commands_sent_at_the_same_moment_are_done_one_at_a_time, Two_programs_on_one_database_also_take_turns |
-| CMD-5 | A_failed_command_leaves_no_record_and_no_gap |
+| CMD-5 | A_failed_command_leaves_no_record_and_no_gap, Sites_on_one_computer_have_their_own_event_numbers |
 | CMD-6 | Every_refusal_has_a_code_in_one_fixed_style |
+| CMD-8 | Nothing_inside_a_transaction_uses_the_network |
 | CMD-9 | A_clock_that_was_set_back_gives_a_warning_and_is_recorded |
 | DAT-1 | Rules_never_use_approximate_numbers, Refuses_more_than_two_decimal_places, Money_and_quantity_do_not_mix, Refuses_more_than_three_decimal_places_or_too_much |
 | DAT-2 | Amounts_are_whole_numbers_in_the_database_and_times_are_utc, Exact_numbers_survive_the_way_to_the_database_and_back |
 | DAT-3 | New_ids_are_version_7_and_sort_by_time |
 | DAT-4 | Night_sales_count_towards_the_evening_before |
+| DAT-5 | A_query_without_a_filter_sees_only_its_own_business, A_row_cannot_be_added_for_another_business, Every_table_belongs_to_a_business_and_has_a_protection_mark |
 | DAT-6 | Finished_records_cannot_be_changed_or_deleted, Every_table_with_finished_records_is_protected |
 | DAT-7 | Attributes_that_nobody_defined_are_kept |
 | DAT-8 | Reports_see_a_sale_exactly_as_it_was_saved |

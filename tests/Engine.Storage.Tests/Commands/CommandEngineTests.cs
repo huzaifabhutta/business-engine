@@ -89,6 +89,19 @@ public sealed class CommandEngineTests(PostgresServer server)
 
     [Theory]
     [OnEachDatabase]
+    public async Task Sites_on_one_computer_have_their_own_event_numbers(DatabaseKind kind)
+    {
+        await using var site = await TestSite.CreateAsync(kind, server, new TakeNumberHandler());
+        await site.SendAsync(new TakeNumber("one"));
+        var other = site.Context() with { BusinessId = Guid.NewGuid(), SiteId = Guid.NewGuid() };
+        await site.Engine.ExecuteAsync(new TakeNumber("two"), other, CancellationToken.None);
+        await site.SendAsync(new TakeNumber("three"));
+
+        Assert.Equal([1L, 2L], (await site.EventsAsync()).Select(e => e.Sequence));
+    }
+
+    [Theory]
+    [OnEachDatabase]
     public async Task Two_programs_on_one_database_also_take_turns(DatabaseKind kind)
     {
         await using var site = await TestSite.CreateAsync(kind, server, new TakeNumberHandler());

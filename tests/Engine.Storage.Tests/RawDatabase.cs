@@ -54,17 +54,12 @@ internal sealed class RawDatabase : IAsyncDisposable
     }
 
     /// <summary>Runs SQL as the program would, for one business.</summary>
-    public async Task<int> ExecuteAsync(string sql, Guid? business = null)
-    {
-        await using var connection = await OpenAsync();
-        await using var transaction = await connection.BeginTransactionAsync();
-        var session = new SqlSession(connection, transaction);
-        if (Kind == DatabaseKind.Postgres && business is not null)
-            await session.QueryAsync($"SELECT set_config('{PostgresDialect.BusinessSetting}', @id, true)", _ => 0, CancellationToken.None, ("id", business.ToString()));
-        var count = await session.ExecuteAsync(sql, CancellationToken.None);
-        await transaction.CommitAsync();
-        return count;
-    }
+    public Task<int> ExecuteAsync(string sql, Guid? business = null) =>
+        RunAsAppAsync(session => session.ExecuteAsync(sql, CancellationToken.None), business);
+
+    /// <summary>Reads one value as the program would, for one business.</summary>
+    public async Task<T> ReadAsAppAsync<T>(string sql, Guid? business) =>
+        (await RunAsAppAsync(session => session.QueryAsync(sql, r => r.GetFieldValue<T>(0), CancellationToken.None), business)).Single();
 
     /// <summary>Reads one value, past all separation.</summary>
     public async Task<T> ReadAsync<T>(string sql)
@@ -74,6 +69,18 @@ internal sealed class RawDatabase : IAsyncDisposable
         // The owner of the tables is separated too, so it steps aside for this one check.
         command.CommandText = Kind == DatabaseKind.Postgres ? $"SET row_security = off; {sql}" : sql;
         return (T)Convert.ChangeType((await command.ExecuteScalarAsync())!, typeof(T), System.Globalization.CultureInfo.InvariantCulture);
+    }
+
+    private async Task<T> RunAsAppAsync<T>(Func<SqlSession, Task<T>> work, Guid? business)
+    {
+        await using var connection = await OpenAsync();
+        await using var transaction = await connection.BeginTransactionAsync();
+        var session = new SqlSession(connection, transaction);
+        if (Kind == DatabaseKind.Postgres && business is not null)
+            await session.QueryAsync($"SELECT set_config('{PostgresDialect.BusinessSetting}', @id, true)", _ => 0, CancellationToken.None, ("id", business.ToString()));
+        var result = await work(session);
+        await transaction.CommitAsync();
+        return result;
     }
 
     public ValueTask DisposeAsync()

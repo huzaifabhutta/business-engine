@@ -28,9 +28,10 @@ internal sealed class SqlEventLog(SqlScope scope, ICounterStore counters) : IEve
         await scope.Session.QueryAsync(
             """
             SELECT event_id, business_id, site_id, node_id, sequence, type, version, occurred_at, business_date, payload_json
-            FROM events WHERE node_id = @node AND sequence > @after ORDER BY sequence LIMIT @limit
+            FROM events WHERE business_id = @business AND site_id = @site AND node_id = @node AND sequence > @after
+            ORDER BY sequence LIMIT @limit
             """,
-            Read, cancel, ("node", scope.NodeId), ("after", after), ("limit", (long)limit)).ConfigureAwait(false);
+            Read, cancel, ("business", scope.BusinessId), ("site", scope.SiteId), ("node", scope.NodeId), ("after", after), ("limit", (long)limit)).ConfigureAwait(false);
 
     private static EventEnvelope Read(DbDataReader r) => new(
         r.GetGuid(0), r.GetGuid(1), r.GetGuid(2), r.GetGuid(3), r.GetInt64(4), r.GetString(5), (int)r.GetInt64(6),

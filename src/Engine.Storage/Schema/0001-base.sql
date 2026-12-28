@@ -34,7 +34,7 @@ CREATE TABLE events (
   occurred_at TEXT NOT NULL,
   business_date TEXT NOT NULL,
   payload_json TEXT NOT NULL,
-  PRIMARY KEY (node_id, sequence)
+  PRIMARY KEY (business_id, site_id, node_id, sequence)
 );
 --@ protect events
 
