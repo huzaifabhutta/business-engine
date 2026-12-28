@@ -52,4 +52,48 @@ public interface IOnlineStore
     /// <param name="cancel">Stops reading.</param>
     /// <returns>One for each site that may send its records.</returns>
     Task<IReadOnlyList<SiteArrival>> ReadArrivalsAsync(CancellationToken cancel);
+
+    /// <summary>Finds the business of a code that an owner read out. Like a sign-in name, it is looked for in all businesses.</summary>
+    /// <param name="codeHash">The hash of the code.</param>
+    /// <param name="cancel">Stops reading.</param>
+    /// <returns>Null when nobody gave out this code.</returns>
+    Task<OnlineAddress?> FindPermissionAddressAsync(string codeHash, CancellationToken cancel);
+
+    /// <summary>Reads the permission that is valid now.</summary>
+    /// <param name="now">The time.</param>
+    /// <param name="cancel">Stops reading.</param>
+    /// <returns>Null when there is none.</returns>
+    Task<SupportConsent?> FindPermissionAsync(DateTimeOffset now, CancellationToken cancel);
+
+    /// <summary>Saves a new permission.</summary>
+    /// <param name="permission">The permission.</param>
+    /// <param name="cancel">Stops saving.</param>
+    /// <returns>When it is done.</returns>
+    Task AddPermissionAsync(SupportConsent permission, CancellationToken cancel);
+
+    /// <summary>Ends all permissions of the business.</summary>
+    /// <param name="cancel">Stops saving.</param>
+    /// <returns>When it is done.</returns>
+    Task EndPermissionsAsync(CancellationToken cancel);
+
+    /// <summary>Records a visit.</summary>
+    /// <param name="visitId">Its ID.</param>
+    /// <param name="permissionId">The permission that it stands on.</param>
+    /// <param name="codeHash">The hash of the code that the visitor uses from now on.</param>
+    /// <param name="visit">Who, why and when.</param>
+    /// <param name="cancel">Stops saving.</param>
+    /// <returns>When it is done.</returns>
+    Task AddVisitAsync(Guid visitId, Guid permissionId, string codeHash, SupportVisit visit, CancellationToken cancel);
+
+    /// <summary>Finds a visit whose permission is still valid.</summary>
+    /// <param name="codeHash">The hash of the visitor's code.</param>
+    /// <param name="now">The time.</param>
+    /// <param name="cancel">Stops reading.</param>
+    /// <returns>Null when there is none.</returns>
+    Task<OnlinePerson?> FindVisitorAsync(string codeHash, DateTimeOffset now, CancellationToken cancel);
+
+    /// <summary>Reads the last visits.</summary>
+    /// <param name="cancel">Stops reading.</param>
+    /// <returns>Up to 50, the newest first.</returns>
+    Task<IReadOnlyList<SupportVisit>> ReadVisitsAsync(CancellationToken cancel);
 }

@@ -24,7 +24,7 @@ public sealed class OnlineAccountTests(PostgresServer server)
         Assert.Null(await online.Reader.FindAddressAsync("ayesha@example.co", Cancel));
         var signedIn = await online.SignInAsync();
         Assert.Equal(SignInStatus.SignedIn, signedIn.Status);
-        Assert.Equal(site.User, (await online.FindSessionAsync(signedIn.Code!)).UserId);
+        Assert.Equal(site.User, (await online.FindPersonAsync(signedIn.Code!)).UserId);
 
         site.Time.Now += TimeSpan.FromDays(30);
         Assert.Equal("staff.signed-out", await SignedOutAsync(online, signedIn.Code!));
@@ -155,7 +155,7 @@ public sealed class OnlineAccountTests(PostgresServer server)
 
         await online.SendAsync(new SignOut(), phone);
         Assert.Equal("staff.signed-out", await SignedOutAsync(online, onPhone));
-        Assert.Equal(laptop, (await online.FindSessionAsync(onLaptop)).DeviceId);
+        Assert.Equal(laptop, (await online.FindPersonAsync(onLaptop)).BrowserId);
 
         await online.SendAsync(new InviteOwner(site.User));
         Assert.Equal("staff.signed-out", await SignedOutAsync(online, onLaptop));
@@ -183,5 +183,5 @@ public sealed class OnlineAccountTests(PostgresServer server)
     }
 
     private static async Task<string> SignedOutAsync(OnlineSite online, SecretText code) =>
-        (await Assert.ThrowsAsync<CommandRefusedException>(() => online.FindSessionAsync(code))).Code;
+        (await Assert.ThrowsAsync<CommandRefusedException>(() => online.FindPersonAsync(code))).Code;
 }

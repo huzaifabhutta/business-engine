@@ -50,6 +50,9 @@ internal sealed class OnlineBrowser(OnlineCloud cloud) : IDisposable
         return answer.GetProperty("isSignedIn").GetBoolean();
     }
 
+    /// <summary>Opens a business as support.</summary>
+    public async Task VisitAsync(object visit) => Keep(await SendAsync("commands/VisitAsSupport", visit));
+
     public Task<JsonElement> AskAsync(string query, object? content = null) => SendAsync($"queries/{query}", content ?? new { });
 
     public Task<JsonElement> DoAsync(string command, object content) => SendAsync($"commands/{command}", content);

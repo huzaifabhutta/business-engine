@@ -1,11 +1,14 @@
 using App.Cloud;
+using App.Cloud.Online;
 using Engine.Contracts.Security;
 using Engine.Runtime.Modules;
+using Engine.Runtime.Security;
 using Engine.Storage;
 
 var options = new CloudNodeOptions(Environment.GetEnvironmentVariable("ENGINE_DATABASE") ?? string.Empty)
 {
     SecretKey = Environment.GetEnvironmentVariable("ENGINE_SECRET_KEY") is { Length: > 0 } key ? new SecretText(key) : null,
+    Support = SupportMember.Read(Environment.GetEnvironmentVariable("ENGINE_SUPPORT")),
 };
 switch (args)
 {
@@ -17,6 +20,11 @@ switch (args)
         return 0;
     case ["--manage", var business] when options.Database.Length > 0 && Guid.TryParse(business, out var businessId):
         Console.WriteLine(await CloudNode.ManageAsync(options, businessId) ? "The settings are managed here now." : "They were already managed here.");
+        return 0;
+    case ["--support", var member] when member.IndexOfAny([';', '=']) < 0:
+        var secret = LongSecret.Create(new SystemSecretSource());
+        Console.WriteLine($"The key of {member}, which is shown only now: {secret.Reveal()}");
+        Console.WriteLine($"Add this to ENGINE_SUPPORT and start the cloud again: {member}={LongSecret.Hash(secret)}");
         return 0;
     case ["--invite", var business, var site, var owner] when options is { Database.Length: > 0, SecretKey: not null }
         && Guid.TryParse(business, out var businessId) && Guid.TryParse(site, out var siteId):

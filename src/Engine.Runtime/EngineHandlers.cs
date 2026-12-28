@@ -49,18 +49,20 @@ public static class EngineHandlers
     }
 
     /// <summary>What is only possible over the internet, in the cloud.</summary>
+    /// <param name="ids">Creates new IDs.</param>
     /// <param name="secrets">Gives chance.</param>
     /// <param name="hasher">Turns passwords into slow hashes.</param>
     /// <param name="box">Encrypts the secrets of the second step.</param>
     /// <param name="time">The clock.</param>
     /// <returns>One handler for each command.</returns>
-    public static IReadOnlyList<ICommandHandler> CreateOnline(ISecretSource secrets, PinHasher hasher, SecretBox box, TimeProvider time)
+    public static IReadOnlyList<ICommandHandler> CreateOnline(IIdSource ids, ISecretSource secrets, PinHasher hasher, SecretBox box, TimeProvider time)
     {
         var maker = new InvitationMaker(secrets, box, time);
         return
         [
             new InviteFirstOwnerHandler(maker), new InviteOwnerHandler(maker), new JoinOnlineHandler(secrets, hasher, box, time),
             new SignInOnlineHandler(secrets, box, time), new CopyReceiptHandler(),
+            new AllowSupportHandler(secrets, ids), new EndSupportHandler(), new VisitBusinessHandler(secrets, time),
         ];
     }
 
@@ -76,5 +78,5 @@ public static class EngineHandlers
 
     /// <summary>What can only be asked over the internet, in the cloud.</summary>
     /// <returns>One handler for each query.</returns>
-    public static IReadOnlyList<IQueryHandler> CreateOnlineQueries() => [new ListSitesHandler(), new ReadNightHandler()];
+    public static IReadOnlyList<IQueryHandler> CreateOnlineQueries() => [new ListSitesHandler(), new ReadNightHandler(), new ReadSupportHandler()];
 }

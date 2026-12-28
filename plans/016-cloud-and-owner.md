@@ -49,7 +49,7 @@ Owners with several branches want one clear answer each night without phoning ev
 - [x] T4.1: Always Duplicate, counted in the report, and never in the way of the site's own copies
 
 ### T5 Support
-- [ ] T5.1: Nobody opens a business without the owner's code. A visit can only look, is recorded, and ends with the permission
+- [x] T5.1: Nobody opens a business without the owner's code. A visit can only look, is recorded, and ends with the permission
 
 ### T6 The owner's pages
 - [ ] T6.1: On a phone, an owner joins, reads the report, changes a price and the staff, and allows support, in English and Urdu

@@ -8,17 +8,9 @@ namespace Engine.Storage.Stores;
 /// <summary>Only the cloud uses it, so the search for a name is written for PostgreSQL.</summary>
 internal sealed class SqlOnlineStore(SqlScope scope) : IOnlineStore
 {
-    public async Task<OnlineAddress?> FindAddressAsync(string signInName, CancellationToken cancel)
-    {
-        // Shows the one row with exactly this name, whatever its business is.
-        await scope.Session.QueryAsync(
-            $"SELECT set_config('{PostgresDialect.SoughtSetting}', @name, true)", _ => 0, cancel, ("name", signInName)).ConfigureAwait(false);
-        var found = await scope.Session.QueryAsync(
-            "SELECT business_id, site_id, user_id FROM online_accounts WHERE sign_in_name = @name",
-            r => new OnlineAddress(r.GetGuid(0), r.GetGuid(1), r.GetGuid(2)), cancel, ("name", signInName)).ConfigureAwait(false);
-        await scope.Session.QueryAsync($"SELECT set_config('{PostgresDialect.SoughtSetting}', '', true)", _ => 0, cancel).ConfigureAwait(false);
-        return found.SingleOrDefault();
-    }
+    private const string Valid = "is_ended = 0 AND ends_at > @now";
+
+    public Task<OnlineAddress?> FindAddressAsync(string signInName, CancellationToken cancel) => SeekAsync("online_accounts", "sign_in_name", signInName, cancel);
 
     public async Task<OnlineAccount?> FindAccountAsync(Guid userId, CancellationToken cancel) => (await scope.Session.QueryAsync(
         """
@@ -75,4 +67,55 @@ internal sealed class SqlOnlineStore(SqlScope scope) : IOnlineStore
             r.GetGuid(0), r.GetStringOrNull(1) is { } at ? SqlText.ToTime(at) : null, r.GetInt64(2) == 1, r.GetStringOrNull(3) is { } found && found != "[]",
             r.GetStringOrNull(4) is { } closed ? SqlText.ToDate(closed) : null, r.GetStringOrNull(5) is { } sold ? SqlText.ToDate(sold) : null),
         cancel, ("business", scope.BusinessId)).ConfigureAwait(false);
+
+    public Task<OnlineAddress?> FindPermissionAddressAsync(string codeHash, CancellationToken cancel) =>
+        SeekAsync("support_permissions", "code_hash", codeHash, cancel);
+
+    public async Task<SupportConsent?> FindPermissionAsync(DateTimeOffset now, CancellationToken cancel) => (await scope.Session.QueryAsync(
+        $"SELECT permission_id, user_id, code_hash, allowed_at, ends_at FROM support_permissions WHERE business_id = @business AND {Valid}",
+        r => new SupportConsent(r.GetGuid(0), r.GetGuid(1), r.GetString(2), SqlText.ToTime(r.GetString(3)), SqlText.ToTime(r.GetString(4))),
+        cancel, ("business", scope.BusinessId), ("now", SqlText.From(now))).ConfigureAwait(false)).SingleOrDefault();
+
+    public Task AddPermissionAsync(SupportConsent permission, CancellationToken cancel) => scope.Session.ExecuteAsync(
+        """
+        INSERT INTO support_permissions (permission_id, business_id, site_id, user_id, code_hash, allowed_at, ends_at, is_ended)
+        VALUES (@id, @business, @site, @user, @code, @at, @ends, 0)
+        """,
+        cancel, ("id", permission.PermissionId), ("business", scope.BusinessId), ("site", scope.SiteId), ("user", permission.UserId),
+        ("code", permission.CodeHash), ("at", SqlText.From(permission.AllowedAt)), ("ends", SqlText.From(permission.EndsAt)));
+
+    public Task EndPermissionsAsync(CancellationToken cancel) => scope.Session.ExecuteAsync(
+        "UPDATE support_permissions SET is_ended = 1 WHERE business_id = @business AND is_ended = 0", cancel, ("business", scope.BusinessId));
+
+    public Task AddVisitAsync(Guid visitId, Guid permissionId, string codeHash, SupportVisit visit, CancellationToken cancel) => scope.Session.ExecuteAsync(
+        """
+        INSERT INTO support_visits (visit_id, business_id, site_id, permission_id, code_hash, visitor, reason, started_at)
+        VALUES (@id, @business, @site, @permission, @code, @visitor, @reason, @at)
+        """,
+        cancel, ("id", visitId), ("business", scope.BusinessId), ("site", scope.SiteId), ("permission", permissionId), ("code", codeHash),
+        ("visitor", visit.Visitor), ("reason", visit.Reason), ("at", SqlText.From(visit.StartedAt)));
+
+    public async Task<OnlinePerson?> FindVisitorAsync(string codeHash, DateTimeOffset now, CancellationToken cancel) => (await scope.Session.QueryAsync(
+        $"""
+        SELECT p.user_id, v.visit_id FROM support_visits v JOIN support_permissions p ON p.permission_id = v.permission_id
+        WHERE v.business_id = @business AND v.code_hash = @code AND {Valid}
+        """,
+        r => new OnlinePerson(r.GetGuid(0), r.GetGuid(1), true),
+        cancel, ("business", scope.BusinessId), ("code", codeHash), ("now", SqlText.From(now))).ConfigureAwait(false)).SingleOrDefault();
+
+    public async Task<IReadOnlyList<SupportVisit>> ReadVisitsAsync(CancellationToken cancel) => await scope.Session.QueryAsync(
+        "SELECT visitor, reason, started_at FROM support_visits WHERE business_id = @business ORDER BY started_at DESC, visit_id LIMIT 50",
+        r => new SupportVisit(r.GetString(0), r.GetString(1), SqlText.ToTime(r.GetString(2))), cancel, ("business", scope.BusinessId)).ConfigureAwait(false);
+
+    /// <summary>Shows the one row with exactly this value, whatever its business is.</summary>
+    private async Task<OnlineAddress?> SeekAsync(string table, string column, string value, CancellationToken cancel)
+    {
+        const string Look = $"SELECT set_config('{PostgresDialect.SoughtSetting}', @value, true)";
+        await scope.Session.QueryAsync(Look, _ => 0, cancel, ("value", value)).ConfigureAwait(false);
+        var found = await scope.Session.QueryAsync(
+            $"SELECT business_id, site_id, user_id FROM {table} WHERE {column} = @value",
+            r => new OnlineAddress(r.GetGuid(0), r.GetGuid(1), r.GetGuid(2)), cancel, ("value", value)).ConfigureAwait(false);
+        await scope.Session.QueryAsync(Look, _ => 0, cancel, ("value", string.Empty)).ConfigureAwait(false);
+        return found.SingleOrDefault();
+    }
 }

@@ -12,7 +12,7 @@ public sealed record Refusal(string Code, string Message)
     {
         "request.not-identified" or "device.not-recognised" or "device.not-approved" or "device.blocked" or "staff.signed-out" or "staff.unknown" =>
             StatusCodes.Status401Unauthorized,
-        "permission.missing" or "online.owners-only" or "module.off" or "site.other-computer" => StatusCodes.Status403Forbidden,
+        "permission.missing" or "online.owners-only" or "support.not-allowed" or "support.only-looks" or "module.off" or "site.other-computer" => StatusCodes.Status403Forbidden,
         "request.invalid" or "request.header-missing" => StatusCodes.Status400BadRequest,
         "page.expired" => StatusCodes.Status410Gone,
         "request.too-many" => StatusCodes.Status429TooManyRequests,

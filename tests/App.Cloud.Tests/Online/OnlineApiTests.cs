@@ -19,8 +19,8 @@ public sealed class OnlineApiTests(PostgresServer server)
         await using var cloud = await OnlineCloud.StartAsync(server);
         Assert.Equal(
             [
-                "ApplySettings", "CopyReceipt", "InviteOwner", "Join", "RemoveStaffMember", "restaurant.SaveArea", "restaurant.SaveDish", "restaurant.SaveExtra",
-                "restaurant.SaveMenuGroup", "restaurant.SavePlace", "restaurant.SaveTable", "SaveItem", "SaveStaffMember", "SignInWithPassword", "SignOut",
+                "AllowSupport", "ApplySettings", "CopyReceipt", "EndSupport", "InviteOwner", "Join", "RemoveStaffMember", "restaurant.SaveArea", "restaurant.SaveDish", "restaurant.SaveExtra",
+                "restaurant.SaveMenuGroup", "restaurant.SavePlace", "restaurant.SaveTable", "SaveItem", "SaveStaffMember", "SignInWithPassword", "SignOut", "VisitAsSupport",
             ],
             cloud.Node.Operations.Where(o => o.IsCommand).Select(o => o.Name).Order(StringComparer.OrdinalIgnoreCase));
 
@@ -41,7 +41,7 @@ public sealed class OnlineApiTests(PostgresServer server)
         var otherSite = await cloud.AddSiteAsync(other, "Other");
 
         // These say nothing about any business, or ask for the password or the link itself.
-        string[] open = ["/v1/health", "/v1/openapi.json", "/v1/queries/ReadInvitation", "/v1/commands/Join", "/v1/commands/SignInWithPassword"];
+        string[] open = ["/v1/health", "/v1/openapi.json", "/v1/queries/ReadInvitation", "/v1/commands/Join", "/v1/commands/SignInWithPassword", "/v1/commands/VisitAsSupport"];
         var addresses = cloud.Node.Addresses;
 
         // Besides the operations: health, description, site, pages, and three for the programs of sites.

@@ -7,7 +7,7 @@ using Engine.Runtime.Security;
 namespace App.Cloud.Online;
 
 /// <summary>What exists only over the internet: joining, signing in, and inviting another owner.</summary>
-internal sealed class OnlineDoors(OnlineReader reader, PinHasher hasher)
+internal sealed class OnlineDoors(OnlineReader reader, PinHasher hasher, IReadOnlyList<SupportMember> support)
 {
     public IReadOnlyList<Operation> Create(IEngine engine) =>
     [
@@ -17,6 +17,8 @@ internal sealed class OnlineDoors(OnlineReader reader, PinHasher hasher)
             "SignInWithPassword", isCommand: true, ProofNeeded.Nothing, (command, context, cancel) => SignInAsync(engine, command, context, cancel)),
         Door<InviteOwner, InvitationLink>("InviteOwner", isCommand: true, ProofNeeded.Person, async (command, context, cancel) =>
             InvitationLink.Create(context.BusinessId, context.SiteId, await engine.ExecuteAsync(command, context, cancel).ConfigureAwait(false))),
+        Door<AllowSupport, SupportCodeAnswer>("AllowSupport", isCommand: true, ProofNeeded.Person, (command, context, cancel) => AllowAsync(engine, command, context, cancel)),
+        Door<VisitAsSupport, OnlineSignIn>("VisitAsSupport", isCommand: true, ProofNeeded.Nothing, (command, context, cancel) => VisitAsync(engine, command, context, cancel)),
     ];
 
     private static Operation Door<TInput, TResult>(
@@ -48,6 +50,20 @@ internal sealed class OnlineDoors(OnlineReader reader, PinHasher hasher)
         }
 
         var result = await engine.ExecuteAsync(new SignInOnline(command.Password, command.SecondStep), Move(context, address), cancel).ConfigureAwait(false);
+        return OnlineSignIn.From(result, address);
+    }
+
+    private static async Task<SupportCodeAnswer> AllowAsync(IEngine engine, AllowSupport command, CommandContext context, CancellationToken cancel)
+    {
+        var code = await engine.ExecuteAsync(command, context, cancel).ConfigureAwait(false);
+        return new SupportCodeAnswer(code.Code.Reveal(), code.EndsAt);
+    }
+
+    private async Task<OnlineSignIn> VisitAsync(IEngine engine, VisitAsSupport command, CommandContext context, CancellationToken cancel)
+    {
+        var member = SupportMember.Find(support, command.Key) ?? throw new CommandRefusedException("support.not-allowed", "The owner has not allowed this, or the key is wrong.");
+        var address = await reader.FindPermissionAsync(command.Code, cancel).ConfigureAwait(false);
+        var result = await engine.ExecuteAsync(new VisitBusiness(command.Code, member.Name, command.Reason), Move(context, address), cancel).ConfigureAwait(false);
         return OnlineSignIn.From(result, address);
     }
 

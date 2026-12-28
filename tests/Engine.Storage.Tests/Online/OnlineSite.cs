@@ -5,7 +5,6 @@ using Engine.Runtime;
 using Engine.Runtime.Commands;
 using Engine.Runtime.Online;
 using Engine.Runtime.Queries;
-using Engine.Runtime.Security;
 
 namespace Engine.Storage.Tests.Online;
 
@@ -46,7 +45,7 @@ internal sealed class OnlineSite(TestSite site)
         Site.Database, Site.Time, Site.Modules,
         [
             .. EngineHandlers.CreateAll(new SystemIdSource(Site.Time), Secrets, TestSite.FastHasher, Site.Notices, Site.Modules, Site.Time),
-            .. EngineHandlers.CreateOnline(Secrets, TestSite.FastHasher, Box, Site.Time),
+            .. EngineHandlers.CreateOnline(new SystemIdSource(Site.Time), Secrets, TestSite.FastHasher, Box, Site.Time),
         ],
         isOnline: true).ExecuteAsync(command, Site.Context(commandId) with { DeviceId = browser ?? Guid.NewGuid() }, Cancel);
 
@@ -70,5 +69,5 @@ internal sealed class OnlineSite(TestSite site)
     public Task<SignInResult> SignInAsync(SecretText? password = null, SecretText? code = null) =>
         SendAsync(new SignInOnline(password ?? Password, code ?? NextCode()));
 
-    public Task<SignInSession> FindSessionAsync(SecretText code) => Reader.FindSessionAsync(Site.Business, code, Cancel);
+    public Task<OnlinePerson> FindPersonAsync(SecretText code) => Reader.FindPersonAsync(Site.Business, code, Cancel);
 }

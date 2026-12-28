@@ -33,16 +33,34 @@ public sealed class OnlineReader(IEngineDatabase database, SecretBox box, TimePr
         },
         cancel);
 
-    /// <summary>Checks a sign-in. It counts for all sites of the business where the person is an owner, which the engine checks each time.</summary>
-    /// <param name="businessId">The business.</param>
-    /// <param name="code">The code that they got when they signed in.</param>
+    /// <summary>Finds the business whose owner read out a code.</summary>
+    /// <param name="code">What support typed.</param>
     /// <param name="cancel">Stops reading.</param>
-    /// <returns>The person and their browser.</returns>
-    public Task<SignInSession> FindSessionAsync(Guid businessId, SecretText code, CancellationToken cancel) => ReadAsync(
+    /// <returns>Where the visit is recorded.</returns>
+    public Task<OnlineAddress> FindPermissionAsync(SecretText code, CancellationToken cancel) => ReadAsync(
+        new OnlineAddress(Guid.Empty, Guid.Empty, Guid.Empty),
+        async transaction => await transaction.Online.FindPermissionAddressAsync(AllowSupportHandler.Hash(code), cancel).ConfigureAwait(false)
+            ?? throw VisitBusinessHandler.NotAllowed(),
+        cancel);
+
+    /// <summary>
+    /// Checks a sign-in or a visit. It counts for all sites of the business where the person is an owner, which the engine
+    /// checks each time.
+    /// </summary>
+    /// <param name="businessId">The business.</param>
+    /// <param name="code">The code that they got when they came in.</param>
+    /// <param name="cancel">Stops reading.</param>
+    /// <returns>Who it is.</returns>
+    public Task<OnlinePerson> FindPersonAsync(Guid businessId, SecretText code, CancellationToken cancel) => ReadAsync(
         new OnlineAddress(businessId, Guid.Empty, Guid.Empty),
-        async transaction => await transaction.Online.FindSessionAsync(LongSecret.Hash(code), cancel).ConfigureAwait(false) is { } session && session.EndsAt > time.GetUtcNow()
-            ? session
-            : throw new RefusedException("staff.signed-out", "Please sign in again."),
+        async transaction =>
+        {
+            var (hash, now) = (LongSecret.Hash(code), time.GetUtcNow());
+            if (await transaction.Online.FindSessionAsync(hash, cancel).ConfigureAwait(false) is { } session && session.EndsAt > now)
+                return new OnlinePerson(session.UserId, session.DeviceId, false);
+            return await transaction.Online.FindVisitorAsync(hash, now, cancel).ConfigureAwait(false)
+                ?? throw new RefusedException("staff.signed-out", "Please sign in again.");
+        },
         cancel);
 
     private async Task<T> ReadAsync<T>(OnlineAddress address, Func<IEngineTransaction, Task<T>> read, CancellationToken cancel)

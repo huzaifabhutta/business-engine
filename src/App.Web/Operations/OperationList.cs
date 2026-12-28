@@ -23,7 +23,7 @@ public static class OperationList
     };
 
     // Signing out ends only the browser that asks. A copy of a receipt changes nothing of the sale.
-    private static readonly HashSet<Type> OnlineToo = [typeof(SignOut), typeof(CopyReceipt)];
+    private static readonly HashSet<Type> OnlineToo = [typeof(SignOut), typeof(CopyReceipt), typeof(EndSupport)];
 
     // They are about the numbers and the connection of the site's own computer.
     private static readonly HashSet<Type> OnlyAtTheSite = [typeof(ListChanges), typeof(ReadSyncState)];

@@ -1,3 +1,4 @@
+using App.Cloud.Online;
 using Engine.Contracts.Commands;
 using Engine.Contracts.Security;
 using Engine.Runtime;
@@ -21,12 +22,12 @@ internal sealed class OnlineCloud(SyncPair pair, CloudNode node) : IAsyncDisposa
 
     private static CancellationToken Cancel => TestContext.Current.CancellationToken;
 
-    public static async Task<OnlineCloud> StartAsync(PostgresServer server)
+    public static async Task<OnlineCloud> StartAsync(PostgresServer server, IReadOnlyList<SupportMember>? support = null)
     {
         var pair = await SyncPair.OpenAsync(server);
         await pair.SendAllAsync();
         await CloudNode.ManageAsync(SyncSenderTests.Options(pair), pair.Sender.BusinessId, Cancel);
-        return new OnlineCloud(pair, await CloudNode.StartAsync(SyncSenderTests.Options(pair), Cancel));
+        return new OnlineCloud(pair, await CloudNode.StartAsync(SyncSenderTests.Options(pair) with { Support = support ?? [] }, Cancel));
     }
 
     /// <summary>A browser that nobody has signed in with yet.</summary>

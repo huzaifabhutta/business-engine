@@ -22,7 +22,7 @@ internal static class OnlineApi
             database, options.Time, modules, [.. EngineHandlers.CreateQueries(), .. EngineHandlers.CreateOnlineQueries()], isOnline: true);
         return new EngineApi(
             CreateEngine(options, database, modules, hasher, box, log), queries, database, modules, options.Time, log,
-            new OnlineAccess(new OnlineIdentifier(reader, options.Time), new OnlineDoors(reader, hasher).Create));
+            new OnlineAccess(new OnlineIdentifier(reader, options.Time), new OnlineDoors(reader, hasher, options.Support).Create));
     }
 
     /// <summary>Invites the first owner, for whoever runs the cloud.</summary>
@@ -59,7 +59,7 @@ internal static class OnlineApi
             database, options.Time, modules,
             [
                 .. EngineHandlers.CreateAll(new SystemIdSource(options.Time), secrets, hasher, new OnlineNotices(log), modules, options.Time),
-                .. EngineHandlers.CreateOnline(secrets, hasher, box, options.Time),
+                .. EngineHandlers.CreateOnline(new SystemIdSource(options.Time), secrets, hasher, box, options.Time),
             ],
             isOnline: true);
     }

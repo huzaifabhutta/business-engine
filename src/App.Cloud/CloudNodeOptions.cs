@@ -1,3 +1,4 @@
+using App.Cloud.Online;
 using Engine.Contracts.Modules;
 using Engine.Contracts.Security;
 using Modules.Restaurant;
@@ -16,15 +17,18 @@ public sealed record CloudNodeOptions(string Database)
         App.Cloud --allow BUSINESS-ID SITE-ID
         App.Cloud --manage BUSINESS-ID
         App.Cloud --invite BUSINESS-ID SITE-ID OWNER-NAME
+        App.Cloud --support NAME
 
         --prepare brings the database to the newest structure. It needs ENGINE_DATABASE_OWNER.
         --allow lets a site send its records, and prints its new key. An older key stops working.
         --manage moves the items, prices, staff and settings of a business here. Its sites cannot change them any more.
         --invite prints a link that lets an owner join once. It also helps an owner who lost their phone.
+        --support makes a key for a member of our support. They also need a code from the owner each time.
 
         The database is named by ENGINE_DATABASE, which must not be a user that owns the tables.
         ENGINE_SECRET_KEY encrypts the secrets of the second step. Make it once with "openssl rand -hex 32", and keep a copy elsewhere:
         without it, every owner has to be invited again.
+        ENGINE_SUPPORT names the members of support, such as Ayesha=HASH;Bilal=HASH. --support prints the entry.
         Sites only connect with https://, so a server for that belongs in front of this program.
         """;
 
@@ -36,6 +40,9 @@ public sealed record CloudNodeOptions(string Database)
 
     /// <summary>Encrypts what must be read again, such as the secrets of the second step. It has 64 digits from 0 to F.</summary>
     public SecretText? SecretKey { get; init; }
+
+    /// <summary>Who may visit a business when its owner allows it.</summary>
+    public IReadOnlyList<SupportMember> Support { get; init; } = [];
 
     /// <summary>The clock.</summary>
     public TimeProvider Time { get; init; } = TimeProvider.System;

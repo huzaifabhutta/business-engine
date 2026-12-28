@@ -19,7 +19,7 @@ public sealed class HandlerListTests
             new SystemIdSource(TimeProvider.System), new SystemSecretSource(), new PinHasher(new SystemSecretSource()), new NoticeList(), ModuleHost.None, TimeProvider.System);
 
         var online = EngineHandlers.CreateOnline(
-            new SystemSecretSource(), new PinHasher(new SystemSecretSource()), new SecretBox(new SecretText(new string('0', 64)), new SystemSecretSource()), TimeProvider.System);
+            new SystemIdSource(TimeProvider.System), new SystemSecretSource(), new PinHasher(new SystemSecretSource()), new SecretBox(new SecretText(new string('0', 64)), new SystemSecretSource()), TimeProvider.System);
 
         Assert.Equal(commands.Select(c => c.Name).Order(), handlers.Concat(online).Select(h => h.CommandType.Name).Order());
     }
