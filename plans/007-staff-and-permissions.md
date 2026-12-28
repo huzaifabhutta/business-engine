@@ -37,9 +37,9 @@ If anyone can give discounts, refunds or see all reports, the engine cannot prot
 - [x] T1.3: A site can be set up only once, by its owner
 
 ### T2 Devices
-- [ ] T2.1: A new device can do nothing until a manager approves it
-- [ ] T2.2: A blocked device is refused at once
-- [ ] T2.3: A device without a station code cannot take payments
+- [x] T2.1: A new device can do nothing until a manager approves it
+- [x] T2.2: A blocked device is refused at once
+- [x] T2.3: A device without a station code cannot take payments
 
 ### T3 Sign-in
 - [ ] T3.1: The right PIN signs in without internet. 5 wrong PINs lock for 5 minutes, also after a restart

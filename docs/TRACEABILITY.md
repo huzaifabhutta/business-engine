@@ -65,6 +65,7 @@ Test names say what must be true, in plain words, and contain no requirement cod
 | RPT-2 | Four_reports_agree_exactly_over_random_sales_and_returns |
 | RPT-3 | A_sale_after_midnight_is_reported_on_the_evening_before, Night_sales_count_towards_the_evening_before |
 | RPT-9 | Every_value_fits_its_column |
+| SEC-2 | A_new_device_can_do_nothing_until_a_manager_approves_it, A_blocked_device_is_refused_at_once, Nobody_can_take_over_a_known_device_with_another_key |
 | SEC-9 | Any_changed_or_removed_entry_is_found, A_command_that_writes_no_audit_entry_is_not_saved |
 | SEC-11 | Packages_are_checked_for_known_security_problems |
 | TAX-10 | Live_sales_need_a_confirmed_rate |
