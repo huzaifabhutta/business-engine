@@ -25,6 +25,12 @@ export function lineTotal(line) {
   return Math.round(toPaisa(line.unitPrice) * toThousandths(line.quantity) / 1000) - toPaisa(line.discount);
 }
 
+// The first ones pay a paisa more if it cannot be divided, so together it is always exactly the total.
+export function shareEqually(total, count) {
+  const [each, rest] = [Math.floor(total / count), total % count];
+  return Array.from({ length: count }, (_, i) => each + (i < rest ? 1 : 0));
+}
+
 export function rupees(paisa, before = "") {
   const text = fromPaisa(paisa);
   const [whole, rest] = text.split(".");

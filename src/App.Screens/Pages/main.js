@@ -2,6 +2,7 @@
 
 import * as api from "./api.js";
 import { h, say, show } from "./dom.js";
+import { receiptPage } from "./receipt.js";
 import { restaurant } from "./restaurant/restaurant.js";
 import { devicesPage } from "./settings.js";
 import { languageButton, start } from "./start.js";
@@ -27,8 +28,8 @@ async function work(site) {
   const page = h("main", { class: "page" });
   const tabs = h("nav", {});
   const role = api.person().role;
-  const business = site.modules.includes("restaurant") ? restaurant(site) : { pages: [], refresh: async () => {} };
-  const pages = [...business.pages, devicesPage(site)].filter(p => !p.roles || p.roles.includes(role));
+  const business = site.modules.includes("restaurant") ? restaurant(site) : { pages: [], home: "settings", refresh: async () => {} };
+  const pages = [...business.pages, receiptPage(business.home), devicesPage(site)].filter(p => !p.roles || p.roles.includes(role));
 
   show(app,
     h("header", {},
@@ -43,7 +44,7 @@ async function work(site) {
   stopListening = api.listen(async type => {
     try {
       await business.refresh(type);
-      current?.update?.(type);
+      await current?.update?.(type);
     } catch { /* The next change, or the next connection, reads everything again. */ }
   }, isConnected => { status.hidden = isConnected; });
 

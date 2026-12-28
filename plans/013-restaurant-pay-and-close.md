@@ -43,8 +43,8 @@ The owner's main question every night, *is any money missing?*, must be answered
 - [x] T3.2: Receipts show the table, and reports by table, waiter and dish agree with the engine's reports
 
 ### T4 Paying on the screen
-- [ ] T4.1: Both totals are shown first. Cash with change, one digital payment, and shares are paid
-- [ ] T4.2: Guests pay for their own items, and each gets a receipt
+- [x] T4.1: Both totals are shown first. Cash with change, one digital payment, and shares are paid
+- [x] T4.2: Guests pay for their own items, and each gets a receipt
 
 ### T5 Bills, cash and reports on the screen
 - [ ] T5.1: A bill is found, printed again and returned

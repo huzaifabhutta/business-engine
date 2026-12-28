@@ -3,6 +3,7 @@
 import * as api from "../api.js";
 import { count, lineTotal, rupees, toPaisa } from "../amounts.js";
 import { action, field, h, openSheet, say, show } from "../dom.js";
+import { stepper } from "../parts.js";
 import { explain, t } from "../words.js";
 import { askForApproval, needsApproval } from "./approval.js";
 import { data, extrasOf, findOrder, isShown, nameOf, ordersOfTable, readOrders, totalOf } from "./data.js";
@@ -120,11 +121,19 @@ export const orderPage = {
         lines.length === 0 && h("p", { class: "empty" }, t("order-empty")),
         h("div", { class: "ticket-foot" },
           h("p", { class: "total" }, h("span", {}, t("total")), h("strong", {}, rupees(totalOf(lines)))),
-          h("button", { type: "button", class: "main", disabled: lines.length === 0 || !hasChanges(draft), onclick: action(saveOrder, problem) }, t(isSent() ? "send-order" : "save-order")),
+          h("div", { class: draft.isNew ? null : "pair" },
+            h("button", { type: "button", class: hasChanges(draft) || draft.isNew ? "main" : null, disabled: lines.length === 0 || !hasChanges(draft), onclick: action(saveOrder, problem) },
+              t(isSent() ? "send-order" : "save-order")),
+            !draft.isNew && h("button", { type: "button", class: hasChanges(draft) ? null : "main", disabled: lines.length === 0, onclick: goToPay }, t("pay"))),
           !draft.isNew && h("div", { class: "pair" },
             h("button", { type: "button", onclick: moveOrJoin }, t("move")),
             h("button", { type: "button", onclick: cancelOrder }, t("cancel-order")))));
       show(toggle, page.classList.contains("ticket-open") ? t("show-menu") : `${t("show-order")} · ${rupees(totalOf(lines))}`);
+    }
+
+    function goToPay() {
+      if (hasChanges(draft)) return say(t("save-first"), "bad");
+      location.hash = `#/pay/${draft.orderId}`;
     }
 
     async function saveOrder() {
@@ -229,10 +238,4 @@ function priceOf(dish) {
   const prices = dish.sizes.map(s => toPaisa(s.price));
   const lowest = rupees(Math.min(...prices));
   return prices.length > 1 ? t("from", { price: lowest }) : lowest;
-}
-
-export function stepper(amount, less, more) {
-  return h("div", { class: "stepper", dir: "ltr" },
-    h("button", { type: "button", "aria-label": t("less"), onclick: less }, "−"), amount,
-    h("button", { type: "button", "aria-label": t("more"), onclick: more }, "+"));
 }

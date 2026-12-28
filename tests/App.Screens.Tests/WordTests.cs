@@ -42,7 +42,7 @@ public sealed partial class WordTests(Browser browser)
         await waiter.SeesAsync("Cashier");
         await CheckAsync(waiter);
 
-        var owner = await node.AddAsync("Ayesha", RestaurantNode.OwnerPin, width, height);
+        var owner = await node.AddAsync("Ayesha", RestaurantNode.OwnerPin, width, height, "2");
         foreach (var tab in new[] { "Tables", "Takeaway & phone", "Kitchen", "Menu", "Table plan", "Settings" })
         {
             await owner.GoToAsync(tab);
@@ -58,6 +58,16 @@ public sealed partial class WordTests(Browser browser)
         await owner.PressTableAsync("1");
         await Assertions.Expect(owner.Page.GetByPlaceholder("Find a dish")).ToBeVisibleAsync();
         await CheckAsync(owner);
+        await owner.PressExactlyAsync("Pay");
+        await owner.PressAsync("Share or mix");
+        await CheckAsync(owner);
+        await PayScreenTests.Totals(owner).First.ClickAsync();
+        await CheckAsync(owner);
+        await owner.PictureAsync($"{width}-Pay");
+        await owner.PressAsync("Take Rs");
+        await Assertions.Expect(PayScreenTests.Receipt(owner)).ToContainTextAsync("Before tax");
+        await CheckAsync(owner);
+        await owner.PictureAsync($"{width}-Receipt");
     }
 
     [Fact]
@@ -65,7 +75,7 @@ public sealed partial class WordTests(Browser browser)
     {
         await using var node = await RestaurantNode.OpenAsync(browser);
         await node.OpenKitchensAsync();
-        var tablet = await node.AddAsync("Sana", RestaurantNode.StaffPin, 820, 1180);
+        var tablet = await node.AddAsync("Sana", RestaurantNode.StaffPin, 820, 1180, "2");
         await tablet.PressExactlyAsync("اردو");
         await Assertions.Expect(tablet.Page.Locator("html")).ToHaveAttributeAsync("dir", "rtl");
         await tablet.PictureAsync("urdu-1-tables");
@@ -77,6 +87,10 @@ public sealed partial class WordTests(Browser browser)
         await tablet.PressAsync("آرڈر بھیجیں");
         await tablet.SeesAsync("آرڈر کچن کو بھیج دیا گیا");
         await tablet.PictureAsync("urdu-3-order");
+        await CheckAsync(tablet);
+        await tablet.PressExactlyAsync("ادائیگی");
+        await PayScreenTests.Totals(tablet).First.ClickAsync();
+        await tablet.PictureAsync("urdu-5-pay");
         await CheckAsync(tablet);
         await tablet.GoToAsync("کچن");
         await tablet.SeesAsync("Chicken Karahi");

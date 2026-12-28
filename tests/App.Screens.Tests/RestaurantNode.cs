@@ -40,15 +40,15 @@ internal sealed class RestaurantNode : IAsyncDisposable
         return tablet;
     }
 
-    /// <summary>An approved tablet with someone signed in.</summary>
-    public async Task<Tablet> AddAsync(string person, string pin, int width = 1280, int height = 800)
+    /// <summary>An approved tablet with someone signed in. With the code of a station, it has a drawer and takes payments.</summary>
+    public async Task<Tablet> AddAsync(string person, string pin, int width = 1280, int height = 800, string? station = null)
     {
         var tablet = await AddUnknownAsync(width, height);
         await tablet.FillAsync("Name of this device", $"Tablet {_tablets.Count}");
         await tablet.PressAsync("Ask for approval");
         await tablet.SeesAsync("Waiting for approval");
         foreach (var device in (await Node.Counter.AskAsync(new ListDevices())).Where(d => d.State == DeviceState.Waiting))
-            await Node.Counter.SendAsync(new ApproveDevice(device.DeviceId, null));
+            await Node.Counter.SendAsync(new ApproveDevice(device.DeviceId, station));
         await tablet.SeesAsync("Who are you?");
         await tablet.SignInAsync(person, pin);
         return tablet;

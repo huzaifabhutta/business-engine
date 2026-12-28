@@ -60,6 +60,41 @@ const words = {
   "staff.pin-hint": ["4 to 8 digits", "4 سے 8 ہندسے"],
   "settings": ["Settings", "ترتیبات"],
 
+  // Paying
+  "less": ["One less", "ایک کم"],
+  "more": ["One more", "ایک زیادہ"],
+  "pay": ["Pay", "ادائیگی"],
+  "pay.cash": ["Cash", "نقد"],
+  "pay.digital": ["Card or phone", "کارڈ یا فون"],
+  "pay.tax": ["with {amount} tax", "بشمول {amount} ٹیکس"],
+  "pay.shares": ["Share or mix payments", "ادائیگی بانٹیں یا ملائیں"],
+  "pay.not-here": ["Payments are taken at the counter.", "ادائیگی کاؤنٹر پر ہوتی ہے۔"],
+  "pay.received": ["Cash received", "وصول نقد"],
+  "pay.received-hint": ["Leave it empty if it is exact.", "پوری رقم ہو تو خالی چھوڑیں۔"],
+  "pay.change": ["Change", "بقایا واپس"],
+  "pay.take": ["Take {amount}", "{amount} وصول کریں"],
+  "pay.reference": ["Reference", "حوالہ نمبر"],
+  "pay.reference-hint": ["From the card slip or the app, if you have it", "کارڈ کی پرچی یا ایپ سے، اگر ہو"],
+  "pay.finish": ["Finish", "مکمل کریں"],
+  "pay.share": ["Share {number}", "حصہ {number}"],
+  "pay.share-method": ["How share {number} is paid", "حصہ {number} کی ادائیگی کا طریقہ"],
+  "pay.how-many": ["How many payments?", "کتنی ادائیگیاں؟"],
+  "pay.total": ["Total", "کل"],
+  "pay.mixed-hint": ["If one part is paid in cash, the tax for cash applies to the whole bill.", "اگر ایک حصہ نقد ہو تو پورے بل پر نقد والا ٹیکس لگے گا۔"],
+  "pay.order-changed": ["Someone changed this order. Please look at the new total.", "کسی نے یہ آرڈر بدلا ہے۔ نیا کل دیکھیں۔"],
+  "method.Cash": ["Cash", "نقد"],
+  "method.Card": ["Card", "کارڈ"],
+  "method.Raast": ["Raast", "راست"],
+  "method.Wallet": ["Wallet app", "والٹ ایپ"],
+  "method.BankTransfer": ["Bank transfer", "بینک ٹرانسفر"],
+  "method.Cheque": ["Cheque", "چیک"],
+  "method.CustomerCredit": ["On account", "ادھار"],
+
+  // Receipts
+  "receipt.print": ["Print", "پرنٹ کریں"],
+  "receipt.done": ["Done", "مکمل"],
+  "receipt.missing": ["The payment is saved. Press Print to get the receipt.", "ادائیگی محفوظ ہے۔ رسید کے لیے پرنٹ دبائیں۔"],
+
   // Refusals that people can meet. All others show the engine's own words.
   "refused:permission.missing": ["You may not do this. Please ask a manager.", "آپ کو اس کی اجازت نہیں۔ مینیجر سے کہیں۔"],
   "refused:order.finished": ["This order is already paid or cancelled.", "یہ آرڈر ادا یا منسوخ ہو چکا ہے۔"],
@@ -67,6 +102,8 @@ const words = {
   "refused:order.step-impossible": ["This is not possible any more.", "اب یہ ممکن نہیں۔"],
   "refused:pin.invalid": ["A PIN has 4 to 8 digits.", "پن میں 4 سے 8 ہندسے ہوتے ہیں۔"],
   "refused:item.code-used": ["This code is already used.", "یہ کوڈ پہلے سے استعمال میں ہے۔"],
+  "refused:sale.exists": ["This is already paid.", "یہ ادا ہو چکا ہے۔"],
+  "refused:document.not-paid": ["The total has changed. Please take the payment again.", "کل رقم بدل گئی ہے۔ ادائیگی دوبارہ لیں۔"],
   "refused:request.too-many": ["Too many attempts. Please wait a minute.", "بہت زیادہ کوششیں۔ ایک منٹ انتظار کریں۔"],
   "refused:device.name-missing": ["Please give a name.", "نام لکھیں۔"],
   "refused:device.station-used": ["This code belongs to another device.", "یہ کوڈ دوسری ڈیوائس کا ہے۔"],
@@ -87,12 +124,15 @@ export function speak(next, nextLabels) {
   document.documentElement.dir = next === "ur" ? "rtl" : "ltr";
 }
 
-export function t(key, values = {}) {
-  const text = words[key][language === "ur" ? 1 : 0];
+export const t = (key, values) => tell(language, labels, key, values);
+
+// In a certain language, such as that of a receipt.
+export function tell(spoken, names, key, values = {}) {
+  const text = words[key][spoken === "ur" ? 1 : 0];
   return text.replace(/\{([\w-]+)\}/g, (_, name) => {
     if (name in values) return values[name];
     const engineName = name[0].toUpperCase() + name.slice(1);
-    const label = labels[engineName] ?? fallback[engineName][language === "ur" ? 1 : 0];
+    const label = names[engineName] ?? fallback[engineName][spoken === "ur" ? 1 : 0];
     return name === engineName ? label : label.toLowerCase();
   });
 }

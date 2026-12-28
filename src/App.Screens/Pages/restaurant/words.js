@@ -42,8 +42,6 @@ addWords({
   "note": ["Wish for the kitchen", "کچن کے لیے ہدایت"],
   "note-example": ["Less spicy", "کم مرچ"],
   "quantity": ["Quantity", "تعداد"],
-  "less": ["One less", "ایک کم"],
-  "more": ["One more", "ایک زیادہ"],
   "order-empty": ["Tap a {item} to add it.", "شامل کرنے کے لیے {item} پر ٹیپ کریں۔"],
   "new-line": ["New", "نیا"],
   "total": ["Total before tax", "ٹیکس سے پہلے کل"],
@@ -67,6 +65,15 @@ addWords({
   "cancel-why": ["Why is it cancelled?", "کیوں منسوخ ہو رہا ہے؟"],
   "order-cancelled": ["Order cancelled", "آرڈر منسوخ ہو گیا"],
   "served-by": ["Served by {name}", "خدمت: {name}"],
+
+  "pay.by-dish": ["Each for their own {item}", "ہر کوئی اپنی {item} کا"],
+  "pay.by-dish-hint": ["Choose what this guest pays for. It gets a bill of its own, and the rest stays open.", "چنیں کہ یہ مہمان کس کی ادائیگی کرے گا۔ اس کا الگ بل بنے گا، باقی کھلا رہے گا۔"],
+  "pay.these": ["Pay for these", "ان کی ادائیگی"],
+  "pay.choose-dishes": ["Nothing chosen yet", "ابھی کچھ نہیں چنا"],
+  "pay.of": ["of {count}", "{count} میں سے"],
+  "pay.next-guest": ["Next guest", "اگلا مہمان"],
+  "receipt.Table": ["Table", "میز"],
+  "receipt.Contact": ["Customer", "گاہک"],
 
   "send-order": ["Send order", "آرڈر بھیجیں"],
   "order-sent": ["Order sent to the kitchen", "آرڈر کچن کو بھیج دیا گیا"],
@@ -114,6 +121,7 @@ addWords({
   "seats-count": ["Seats", "نشستیں"],
   "in-use": ["In use", "استعمال میں"],
 
+  "refused:order.split-inexact": ["This {item} cannot be divided exactly. Please take all of it, or none.", "یہ {item} برابر تقسیم نہیں ہو سکتی۔ پوری لیں یا بالکل نہیں۔"],
   "refused:restaurant.name-used": ["This name is already used.", "یہ نام پہلے سے استعمال میں ہے۔"],
   "refused:restaurant.name-invalid": ["Please give a name of at most 60 letters.", "نام لکھیں، زیادہ سے زیادہ 60 حروف۔"],
   "refused:restaurant.place-silent": ["Please choose a screen or a printer. Otherwise nobody there sees an order.", "سکرین یا پرنٹر چنیں۔ ورنہ وہاں کوئی آرڈر نہیں دیکھے گا۔"],

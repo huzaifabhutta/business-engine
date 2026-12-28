@@ -171,6 +171,49 @@ header :focus-visible { outline-color: var(--amber); outline-offset: -3px; }
 .total strong { font-size: 1.5rem; }
 .toggle { display: none; }
 
+/* Paying */
+.page-pay { padding: 0; grid-template-columns: minmax(280px, 2fr) minmax(0, 3fr); gap: 0; overflow: hidden; align-content: stretch; }
+.page-pay .ticket { border-inline-start: 0; border-inline-end: 1px solid var(--line); }
+.plain-lines li { display: flex; align-items: baseline; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.pay { align-content: start; padding: 20px; overflow-y: auto; }
+.pay-totals { display: grid; grid-template-columns: 1fr 1fr; gap: var(--gap); }
+.pay-totals button { display: grid; justify-items: start; gap: 4px; padding: 16px 18px; text-align: start; }
+.pay-totals strong { font-size: 1.8rem; line-height: 1.2; }
+.pay-totals small { font-weight: 500; }
+.pay-totals [aria-pressed=true] { border-color: var(--green); background: var(--green-soft); box-shadow: inset 0 0 0 1px var(--green); }
+.pay-panel, .pay-panel form { display: grid; gap: 16px; max-width: 34rem; }
+.pay-panel .main { min-height: 60px; font-size: 1.15rem; }
+.notes { display: flex; flex-wrap: wrap; gap: 8px; }
+.shares { display: grid; gap: 8px; }
+.share { display: grid; grid-template-columns: 1.5rem 1fr 1fr; gap: 8px; align-items: center; font-weight: 600; }
+.split { list-style: none; display: grid; }
+.split li { display: flex; align-items: center; gap: var(--gap); padding: 8px 0; border-bottom: 1px solid var(--line); font-weight: 500; }
+.split-total { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 20px; min-height: 1.6em; }
+
+body:has(.page-pay, .page-receipt) #messages { inset-inline: auto 16px; }
+
+/* Receipts. The screen shows them as they are on paper that is 80 mm wide. */
+.page-receipt { grid-template-columns: minmax(0, 20rem) minmax(0, 80mm); justify-content: center; gap: 32px; }
+.receipt-side { align-content: start; }
+.receipt-side button { min-height: 60px; }
+.change { display: grid; padding: 16px 18px; border-radius: var(--radius); background: var(--amber); font-weight: 600; }
+.change strong { font-size: 2.4rem; line-height: 1.2; }
+.receipt { background: #fff; color: #000; padding: 4mm; display: grid; gap: 4px; font-size: .85rem; text-align: center; box-shadow: 0 2px 12px #0002; overflow-wrap: anywhere; }
+.receipt h1 { font-size: 1.15rem; }
+.receipt .stamp { font-weight: 700; border: 1px solid #000; padding: 2px; }
+.receipt-rows { display: grid; gap: 3px; padding: 6px 0; border-top: 1px dashed #000; text-align: start; }
+.receipt-rows > div { display: flex; justify-content: space-between; gap: 10px; }
+.receipt-rows > div > :last-child { white-space: nowrap; }
+.receipt-lines small { color: #000; margin-bottom: 3px; }
+.receipt-total { font-size: 1.15rem; font-weight: 700; }
+@page { margin: 3mm; }
+@media print {
+  :root, body, #app { height: auto; display: block; background: #fff; }
+  header, .offline, .receipt-side, #messages, dialog { display: none !important; }
+  .page { display: block; padding: 0; overflow: visible; }
+  .receipt { width: 72mm; padding: 0; box-shadow: none; }
+}
+
 /* Sheets */
 .sheet { border: 0; border-radius: 16px; padding: 0; width: min(94vw, 30rem); max-height: 92vh; color: inherit; }
 .sheet.wide { width: min(94vw, 44rem); }
@@ -214,6 +257,9 @@ header :focus-visible { outline-color: var(--amber); outline-offset: -3px; }
   .page-order.ticket-open .menu-side { display: none; }
   .page-order.ticket-open .ticket { display: grid !important; }
   #messages { bottom: 76px; }
+  .page-pay, .page-receipt { grid-template-columns: minmax(0, 1fr); overflow: auto; align-content: start; }
+  .page-receipt { padding: 16px; }
+  .page-pay .ticket { border: 0; }
   .toggle { display: block; position: fixed; inset-inline: 12px; bottom: 12px; min-height: 52px; }
   .tables { grid-template-columns: repeat(2, 1fr); }
   .size-row { grid-template-columns: 1fr 6rem auto; }
