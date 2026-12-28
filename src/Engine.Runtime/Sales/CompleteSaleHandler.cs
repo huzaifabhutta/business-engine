@@ -34,7 +34,8 @@ public sealed class CompleteSaleHandler(DocumentRecorder recorder) : CommandHand
 
         foreach (var line in sale.Lines) moment.Modules.CheckAttributes(line.Attributes);
         var items = await SoldItems.FindAsync(sale.Lines, transaction, cancel).ConfigureAwait(false);
-        var bill = Calculate(sale, items, moment);
+        var kind = PaymentKinds.ForWholeBill([.. sale.Payments.Select(p => PaymentRules.KindOf(p.Method))]);
+        var bill = SaleBill.Calculate(sale.Lines, sale.BillDiscount, kind, items, moment);
         var discounts = Discounts.Of(sale, items, bill);
         discounts.CheckLimit(moment);
         await moment.Modules.CheckSaleAsync(sale, moment, transaction, cancel).ConfigureAwait(false);
@@ -57,15 +58,6 @@ public sealed class CompleteSaleHandler(DocumentRecorder recorder) : CommandHand
             moment.Context, "sale.completed", document.DocumentId,
             new { document.InvoiceNumber, document.Discount, document.Net, document.Tax, document.Total }, cancel).ConfigureAwait(false);
         return new CompletedSale(document.DocumentId, number, document.Net.Amount, document.Tax.Amount, document.Total.Amount);
-    }
-
-    private static Bill Calculate(SaleDraft sale, Dictionary<Guid, Item> items, SiteMoment moment)
-    {
-        var kind = PaymentKinds.ForWholeBill([.. sale.Payments.Select(p => PaymentRules.KindOf(p.Method))]);
-        var lines = sale.Lines.Select(l => new BillLineRequest(
-            l.Name, new Quantity(l.Quantity), new Money(l.UnitPrice), items[l.ItemId].PriceBasis, new Money(l.Discount), l.TaxCategory));
-        return new BillCalculator(new TaxRuleBook(moment.Settings.TaxRules)).Calculate(new BillRequest(
-            moment.Settings.Authority, moment.BusinessDate, kind, moment.Settings.Mode, [.. lines], new Money(sale.BillDiscount)));
     }
 
     private static FinishedDocument CreateDocument(

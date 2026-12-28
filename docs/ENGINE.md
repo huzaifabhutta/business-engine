@@ -185,6 +185,8 @@ Order (open) --> Sale (completed) --> tax number received
 
 A counter sale goes through the same steps in one action.
 
+- An unpaid order can be joined with another one, or split into two. The prices stay, and nothing is lost or added.
+- The total is known **for each way of paying** before the customer chooses one, because the tax rate can depend on it.
 - Completing a sale saves the sale, payments, stock movements and outgoing events in **one database transaction**. Either all are saved or none.
 - An order can take **advance payments** before it becomes a sale. They are counted as money held for the customer until then.
 - Payments, including advances, must equal the sale total. Selling on credit is a payment method that creates a customer balance.
@@ -511,6 +513,12 @@ public sealed record ChangeOrder(OrderDraft Order, int BasedOn) : ICommand<int>
 /// <summary>Moves everything from one unpaid order into another, completely or not at all.</summary>
 public sealed record JoinOrders(Guid IntoOrderId, int IntoVersion, Guid FromOrderId, int FromVersion) : ICommand<int>;
 
+/// <summary>A line that leaves completely keeps its ID. Otherwise the part that leaves gets the new one.</summary>
+public sealed record SplitLine(Guid LineId, decimal Quantity, Guid NewLineId);
+
+/// <summary>Moves lines or parts of them into a new order. Refused if both together would cost a paisa more or less than before.</summary>
+public sealed record SplitOrder(Guid OrderId, int BasedOn, Guid NewOrderId, IReadOnlyList<SplitLine> Lines) : ICommand<int>;
+
 public sealed record SaleDraft(
     Guid SaleId, Guid? OrderId, IReadOnlyList<SaleLine> Lines, decimal BillDiscount, IReadOnlyList<Payment> Payments)
 {
@@ -518,6 +526,14 @@ public sealed record SaleDraft(
 }
 
 public sealed record CompleteSale(SaleDraft Sale) : ICommand<CompletedSale>;
+
+public sealed record SaleTotal(decimal Discount, decimal Net, decimal Tax, decimal Total);
+
+/// <summary>Digital applies when everything is paid by card, Raast or wallet. Otherwise Cash does.</summary>
+public sealed record SalePrice(SaleTotal Cash, SaleTotal Digital);
+
+/// <summary>The totals before a sale is paid, from the same calculation that completes it.</summary>
+public sealed record PriceSale(IReadOnlyList<SaleLine> Lines, decimal BillDiscount) : IQuery<SalePrice>;
 
 public sealed record CompletedSale(Guid SaleId, string InvoiceNumber, decimal Net, decimal Tax, decimal Total);
 

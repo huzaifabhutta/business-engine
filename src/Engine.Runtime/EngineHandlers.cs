@@ -38,7 +38,7 @@ public static class EngineHandlers
             new SetUpSiteHandler(hasher, modules), new RequestDeviceHandler(), new ApproveDeviceHandler(), new BlockDeviceHandler(),
             new SignInHandler(secrets), new SignOutHandler(), new SetPinHandler(hasher),
             new ApplySettingsHandler(modules), new SaveItemHandler(), new SaveContactHandler(),
-            new PlaceOrderHandler(), new ChangeOrderHandler(), new JoinOrdersHandler(), new ChangeFulfilmentHandler(),
+            new PlaceOrderHandler(), new ChangeOrderHandler(), new JoinOrdersHandler(), new SplitOrderHandler(), new ChangeFulfilmentHandler(),
             new CompleteSaleHandler(recorder), new ReturnGoodsHandler(ids, recorder),
             new MoveCashHandler(), new ChangeStockHandler(), new ReceiveCustomerPaymentHandler(), new CloseDayHandler(),
             new IssueReceiptHandler(), new QueueJobHandler(), new MarkJobHandler(),
@@ -50,7 +50,7 @@ public static class EngineHandlers
     public static IReadOnlyList<IQueryHandler> CreateQueries() =>
     [
         new ReadClosingHandler(), new ListDevicesHandler(),
-        new RunReportHandler(), new ListReportsHandler(),
+        new RunReportHandler(), new ListReportsHandler(), new PriceSaleHandler(),
         new FindItemsHandler(), new ListItemsHandler(), new FindContactsHandler(), new ListOpenOrdersHandler(), new ListWaitingJobsHandler(), new ListChangesHandler(),
     ];
 }
