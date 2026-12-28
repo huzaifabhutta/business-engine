@@ -46,8 +46,8 @@ Calculations and storage are not useful until staff can actually sell, return go
 - [x] T3.3: Advance payments count once in the cash and are part of the sale's payments
 
 ### T4 Returns
-- [ ] T4.1: A return makes a credit note with its own number, and gives back money and stock
-- [ ] T4.2: All parts of a sale returned one by one give back exactly its total. More is refused
+- [x] T4.1: A return makes a credit note with its own number, and gives back money and stock
+- [x] T4.2: All parts of a sale returned one by one give back exactly its total. More is refused
 
 ### T5 Cash and closing
 - [ ] T5.1: Cash in, cash out, customer payments and stock changes are recorded with a reason

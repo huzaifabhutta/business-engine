@@ -58,7 +58,7 @@ internal sealed class TestSite : IAsyncDisposable
 
     /// <summary>Adds commands that only exist in tests to the engine's own.</summary>
     [MemberNotNull(nameof(Engine))]
-    public void Use(params ICommandHandler[] handlers) => Engine = new CommandEngine(Database, [.. EngineHandlers.CreateAll(Time, Notices, new LabelBook(ReceiptLabels.Standard)), .. handlers]);
+    public void Use(params ICommandHandler[] handlers) => Engine = new CommandEngine(Database, [.. EngineHandlers.CreateAll(Time, new SystemIdSource(Time), Notices, new LabelBook(ReceiptLabels.Standard)), .. handlers]);
 
     public CommandContext Context(Guid? commandId = null) => new(commandId ?? Guid.NewGuid(), Business, Site, Device, User, Time.Now);
 

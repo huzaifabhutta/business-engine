@@ -32,6 +32,10 @@ public sealed record SiteMoment(SiteSettings Settings, DateTimeOffset Time, Date
             ?? throw new RefusedException("staff.unknown", "This person does not work at the site.");
 
         var now = time.GetUtcNow();
-        return new SiteMoment(settings, now, settings.ToBusinessDay().DateOf(now), station, person);
+        var date = settings.ToBusinessDay().DateOf(now);
+
+        // After the closing, everything belongs to the next day, even on the same evening.
+        if (await transaction.Closings.FindLastDateAsync(cancel).ConfigureAwait(false) is { } closed && date <= closed) date = closed.AddDays(1);
+        return new SiteMoment(settings, now, date, station, person);
     }
 }

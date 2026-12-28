@@ -22,6 +22,16 @@ internal sealed class PostgresDialect : SqlDialect
 
     public override string Open(string table) => Separate(table, "SELECT, INSERT, UPDATE, DELETE");
 
+    public override string Dated(string table) =>
+        $"""
+        CREATE OR REPLACE FUNCTION refuse_closed_day() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
+          IF {DayIsClosed} THEN RAISE EXCEPTION 'this business day is closed'; END IF;
+          RETURN NEW;
+        END $$;
+        CREATE TRIGGER {table}_refuse_closed_day BEFORE INSERT ON {table} FOR EACH ROW EXECUTE FUNCTION refuse_closed_day();
+
+        """;
+
     private static string Separate(string table, string rights) =>
         $"""
         GRANT {rights} ON {table} TO {Role};

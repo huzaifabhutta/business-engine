@@ -104,6 +104,8 @@ CREATE TABLE customer_entries (
   contact_id {id} NOT NULL REFERENCES contacts (contact_id),
   kind TEXT NOT NULL,
   change_paisa BIGINT NOT NULL,
+  method TEXT NULL,
+  reference TEXT NULL,
   document_id {id} NULL REFERENCES documents (document_id),
   occurred_at TEXT NOT NULL,
   business_date TEXT NOT NULL,
@@ -124,3 +126,31 @@ CREATE TABLE document_tax (
   updated_at TEXT NOT NULL
 );
 --@ open document_tax
+
+CREATE TABLE day_closings (
+  business_id {id} NOT NULL,
+  site_id {id} NOT NULL,
+  business_date TEXT NOT NULL,
+  closed_at TEXT NOT NULL,
+  user_id {id} NOT NULL,
+  PRIMARY KEY (business_id, site_id, business_date)
+);
+--@ protect day_closings
+
+CREATE TABLE cash_closings (
+  business_id {id} NOT NULL,
+  site_id {id} NOT NULL,
+  business_date TEXT NOT NULL,
+  holder_id {id} NOT NULL,
+  expected_paisa BIGINT NOT NULL,
+  counted_paisa BIGINT NOT NULL,
+  PRIMARY KEY (business_id, site_id, business_date, holder_id),
+  FOREIGN KEY (business_id, site_id, business_date) REFERENCES day_closings (business_id, site_id, business_date)
+);
+--@ protect cash_closings
+
+-- These accept nothing more for a business day that is closed.
+--@ dated documents
+--@ dated cash_entries
+--@ dated stock_entries
+--@ dated customer_entries

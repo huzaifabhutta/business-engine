@@ -38,7 +38,7 @@ internal static class PaymentPoster
                 if (contactId is not { } debtor || await transaction.Customers.FindAsync(debtor, cancel).ConfigureAwait(false) is null)
                     throw new RefusedException("credit.customer-missing", "Credit needs a saved customer.");
                 var entry = new CustomerEntry(
-                    debtor, isSale ? CustomerEntryKind.Sale : CustomerEntryKind.Return, isSale ? amount : -amount, documentId, stamp);
+                    debtor, isSale ? CustomerEntryKind.Sale : CustomerEntryKind.Return, isSale ? amount : -amount, null, null, documentId, stamp);
                 await transaction.Customers.AddAsync(entry, cancel).ConfigureAwait(false);
             }
         }

@@ -14,4 +14,11 @@ internal sealed class SqliteDialect : SqlDialect
         """));
 
     public override string Open(string table) => string.Empty;
+
+    public override string Dated(string table) =>
+        $"""
+        CREATE TRIGGER {table}_refuse_closed_day BEFORE INSERT ON {table} WHEN {DayIsClosed}
+        BEGIN SELECT RAISE(ABORT, 'this business day is closed'); END;
+
+        """;
 }

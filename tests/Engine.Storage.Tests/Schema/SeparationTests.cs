@@ -1,3 +1,4 @@
+using Engine.Contracts.Cash;
 using Engine.Contracts.Orders;
 using Engine.Contracts.Sales;
 using Engine.Storage.Tests.Orders;
@@ -69,6 +70,7 @@ public sealed class SeparationTests(PostgresServer server)
         {
             await till.SendAsync(new PlaceOrder(OrderTests.Draft(till)));
             await till.SendAsync(new CompleteSale(till.Example(Till.Pay(PaymentMethod.Cash, 2_000), Till.Pay(PaymentMethod.CustomerCredit, 204))));
+            await till.SendAsync(new CloseDay(new DateOnly(2026, 12, 27 + i), [new(site.Device, 2_000)]));
         }
     }
 }

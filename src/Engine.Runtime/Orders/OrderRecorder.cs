@@ -1,11 +1,9 @@
-using System.Text.Json;
 using Engine.Contracts.Commands;
 using Engine.Contracts.Sales;
 using Engine.Core.Amounts;
 using Engine.Core.Closing;
 using Engine.Core.Refusals;
 using Engine.Runtime.Cash;
-using Engine.Runtime.Json;
 using Engine.Runtime.Settings;
 using Engine.Runtime.Storage;
 
@@ -18,8 +16,7 @@ internal static class OrderRecorder
         Order order, string eventType, SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel)
     {
         await transaction.Orders.SaveAsync(order, cancel).ConfigureAwait(false);
-        var payload = JsonSerializer.Serialize(order, EngineJson.Options);
-        await transaction.Events.AddAsync(new NewEvent(eventType, 1, moment.BusinessDate, payload), cancel).ConfigureAwait(false);
+        await transaction.Events.AddAsync(eventType, moment, order, cancel).ConfigureAwait(false);
     }
 
     public static async Task<Order> FindAsync(Guid orderId, IEngineTransaction transaction, CancellationToken cancel) =>

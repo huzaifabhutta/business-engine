@@ -20,6 +20,7 @@ internal sealed class SqlEngineTransaction : IEngineTransaction
         Orders = new SqlOrderStore(scope);
         Documents = new SqlDocumentStore(scope);
         Cash = new SqlCashStore(scope);
+        Closings = new SqlClosingStore(scope);
         Stock = new SqlStockStore(scope);
         Customers = new SqlCustomerStore(scope);
         Items = new SqlItemStore(scope);
@@ -39,6 +40,8 @@ internal sealed class SqlEngineTransaction : IEngineTransaction
     public IDocumentStore Documents { get; }
 
     public ICashStore Cash { get; }
+
+    public IClosingStore Closings { get; }
 
     public IStockStore Stock { get; }
 

@@ -92,6 +92,21 @@ internal sealed class RawDatabase : IAsyncDisposable
         Assert.True(await command.ExecuteNonQueryAsync() > 0, "Nothing was changed.");
     }
 
+    /// <summary>Tries to add a copy of an existing row to another business day, past the engine.</summary>
+    public async Task CopyToAsync(string table, DateOnly businessDate, Guid business)
+    {
+        await using var connection = await OpenAsync(asOwner: true);
+        await using var command = connection.CreateCommand();
+        var read = Kind == DatabaseKind.Sqlite ? $"SELECT name FROM pragma_table_info('{table}')" : $"SELECT column_name FROM information_schema.columns WHERE table_name = '{table}'";
+        var columns = await new SqlSession(connection, null).QueryAsync(read, r => r.GetString(0), CancellationToken.None);
+        var values = columns.Select(c => c == "business_date" ? $"'{businessDate:yyyy-MM-dd}'" : c);
+        command.CommandText = $"INSERT INTO {table} ({string.Join(", ", columns)}) SELECT {string.Join(", ", values)} FROM {table} WHERE business_id = '{Id(business)}' LIMIT 1";
+        await command.ExecuteNonQueryAsync();
+    }
+
+    /// <summary>An ID as this database writes it.</summary>
+    public string Id(Guid id) => Kind == DatabaseKind.Sqlite ? id.ToString().ToUpperInvariant() : id.ToString();
+
     public ValueTask DisposeAsync()
     {
         if (_folder is not null)

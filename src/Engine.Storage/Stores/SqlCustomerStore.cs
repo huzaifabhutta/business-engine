@@ -27,11 +27,13 @@ internal sealed class SqlCustomerStore(SqlScope scope) : ICustomerStore
 
     public Task AddAsync(CustomerEntry entry, CancellationToken cancel) => scope.Session.ExecuteAsync(
         """
-        INSERT INTO customer_entries (entry_id, business_id, site_id, contact_id, kind, change_paisa, document_id, occurred_at, business_date, user_id)
-        VALUES (@entry, @business, @site, @contact, @kind, @change, @document, @at, @date, @user)
+        INSERT INTO customer_entries (entry_id, business_id, site_id, contact_id, kind, change_paisa, method, reference,
+          document_id, occurred_at, business_date, user_id)
+        VALUES (@entry, @business, @site, @contact, @kind, @change, @method, @reference, @document, @at, @date, @user)
         """,
         cancel, [.. scope.NewEntry(entry.Stamp), ("contact", entry.ContactId), ("kind", entry.Kind.ToString()),
-        ("change", SqlAmounts.ToPaisa(entry.Change)), ("document", entry.DocumentId)]);
+        ("change", SqlAmounts.ToPaisa(entry.Change)), ("method", entry.Method?.ToString()),
+        ("reference", entry.Reference), ("document", entry.DocumentId)]);
 
     public async Task<Money> BalanceAsync(Guid contactId, CancellationToken cancel) => (await scope.Session.QueryAsync(
         $"SELECT {SqlAmounts.Sum("change_paisa")} FROM customer_entries WHERE business_id = @business AND contact_id = @contact",

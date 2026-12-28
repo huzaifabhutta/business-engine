@@ -36,7 +36,7 @@ public sealed class ProtectionTests(PostgresServer server)
         foreach (var table in ProtectedTables)
         {
             var sql = kind == DatabaseKind.Sqlite
-                ? $"SELECT COUNT(*) FROM sqlite_master WHERE type = 'trigger' AND tbl_name = '{table}'"
+                ? $"SELECT COUNT(*) FROM sqlite_master WHERE name IN ('{table}_refuse_update', '{table}_refuse_delete')"
                 : $"SELECT 4 - COUNT(*) FROM information_schema.role_table_grants WHERE grantee = 'engine_app' AND table_name = '{table}'";
             Assert.True(await database.ReadAsync<int>(sql) == 2, $"{table} can be changed.");
         }

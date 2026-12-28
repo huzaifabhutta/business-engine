@@ -24,6 +24,9 @@ public interface IEngineTransaction : IAsyncDisposable
     /// <summary>Movements of cash.</summary>
     ICashStore Cash { get; }
 
+    /// <summary>The business days that were closed.</summary>
+    IClosingStore Closings { get; }
+
     /// <summary>Movements of stock.</summary>
     IStockStore Stock { get; }
 

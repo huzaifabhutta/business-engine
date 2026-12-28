@@ -8,7 +8,7 @@ namespace Engine.Storage.Schema;
 /// <summary>One numbered change of the database structure.</summary>
 /// <param name="Number">1 for the first.</param>
 /// <param name="Name">What it does.</param>
-/// <param name="Sql">Standard SQL with {id} for the ID type, and the marks "--@ protect" and "--@ open" before table names.</param>
+/// <param name="Sql">Standard SQL with {id} for the ID type, and the marks "--@ protect", "--@ open" and "--@ dated" before table names.</param>
 internal sealed partial record StructureStep(int Number, string Name, string Sql)
 {
     /// <summary>Notices when a step is edited after it was used.</summary>
@@ -20,7 +20,12 @@ internal sealed partial record StructureStep(int Number, string Name, string Sql
     /// <summary>The SQL for one kind of database.</summary>
     public string For(SqlDialect dialect) => Mark().Replace(
         Sql.Replace("{id}", dialect.IdType, StringComparison.Ordinal),
-        m => m.Groups[1].Value == "protect" ? dialect.Protect(m.Groups[2].Value) : dialect.Open(m.Groups[2].Value));
+        m => m.Groups[1].Value switch
+        {
+            "protect" => dialect.Protect(m.Groups[2].Value),
+            "open" => dialect.Open(m.Groups[2].Value),
+            _ => dialect.Dated(m.Groups[2].Value),
+        });
 
     private static StructureStep[] ReadEmbedded()
     {
@@ -38,6 +43,6 @@ internal sealed partial record StructureStep(int Number, string Name, string Sql
         ];
     }
 
-    [GeneratedRegex(@"^--@ (protect|open) (\w+)\r?$", RegexOptions.Multiline)]
+    [GeneratedRegex(@"^--@ (protect|open|dated) (\w+)\r?$", RegexOptions.Multiline)]
     private static partial Regex Mark();
 }

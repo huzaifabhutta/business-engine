@@ -1,4 +1,5 @@
 using Engine.Contracts.Tax;
+using Engine.Core.Amounts;
 using Engine.Runtime.Documents;
 
 namespace Engine.Runtime.Storage;
@@ -17,6 +18,12 @@ public interface IDocumentStore
     /// <param name="cancel">Stops the search.</param>
     /// <returns>The document exactly as it was added, or null.</returns>
     Task<FinishedDocument?> FindAsync(Guid documentId, CancellationToken cancel);
+
+    /// <summary>Adds up what was returned of a sale.</summary>
+    /// <param name="saleId">The original sale.</param>
+    /// <param name="cancel">Stops the work.</param>
+    /// <returns>The quantity for each line of the sale that something was returned of.</returns>
+    Task<IReadOnlyDictionary<Guid, Quantity>> CountReturnedAsync(Guid saleId, CancellationToken cancel);
 
     /// <summary>Saves what the tax authority said. This is the only thing about a document that can change.</summary>
     /// <param name="documentId">The document.</param>

@@ -3,6 +3,7 @@ using System.Text.Json;
 using Engine.Contracts.Receipts;
 using Engine.Contracts.Sales;
 using Engine.Contracts.Tax;
+using Engine.Core.Amounts;
 using Engine.Core.Billing;
 using Engine.Core.Taxes;
 using Engine.Runtime.Documents;
@@ -59,6 +60,16 @@ internal sealed class SqlDocumentStore(SqlScope scope) : IDocumentStore
             r => ReadDocument(r, lines, payments), cancel, ("id", documentId)).ConfigureAwait(false);
         return documents.Single();
     }
+
+    public async Task<IReadOnlyDictionary<Guid, Quantity>> CountReturnedAsync(Guid saleId, CancellationToken cancel) =>
+        (await scope.Session.QueryAsync(
+            $"""
+            SELECT l.original_line_id, {SqlAmounts.Sum("l.quantity_thousandths")} FROM documents d
+            JOIN document_lines l ON l.document_id = d.document_id
+            WHERE d.original_document_id = @sale GROUP BY l.original_line_id
+            """,
+            r => (Line: r.GetGuid(0), Quantity: SqlAmounts.ToQuantity(r.GetInt64(1))), cancel, ("sale", saleId)).ConfigureAwait(false))
+        .ToDictionary(r => r.Line, r => r.Quantity);
 
     public Task SetTaxResultAsync(Guid documentId, TaxResult result, CancellationToken cancel) => scope.Session.ExecuteAsync(
         """
