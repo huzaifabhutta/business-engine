@@ -26,7 +26,7 @@ internal sealed class TestSite : IAsyncDisposable
 
     public ManualTime Time { get; }
 
-    public IEngine Engine { get; }
+    public IEngine Engine { get; private set; }
 
     public static async Task<TestSite> CreateAsync(DatabaseKind kind, PostgresServer server, params ICommandHandler[] handlers)
     {
@@ -37,6 +37,9 @@ internal sealed class TestSite : IAsyncDisposable
         IEngineDatabase database = postgres is null ? new SqliteDatabase(raw.AppConnection, Guid.NewGuid(), time, ids) : postgres;
         return new TestSite(raw, database, postgres, time, handlers);
     }
+
+    /// <summary>Changes what the engine can carry out.</summary>
+    public void Use(params ICommandHandler[] handlers) => Engine = new CommandEngine(Database, handlers);
 
     public CommandContext Context(Guid? commandId = null) => new(commandId ?? Guid.NewGuid(), Business, Site, Guid.NewGuid(), Guid.NewGuid(), Time.Now);
 

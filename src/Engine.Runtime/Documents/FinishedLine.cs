@@ -1,4 +1,5 @@
 using Engine.Core.Amounts;
+using Engine.Core.Billing;
 using Engine.Core.Taxes;
 
 namespace Engine.Runtime.Documents;
@@ -12,6 +13,7 @@ namespace Engine.Runtime.Documents;
 /// <param name="Name">The name that was shown.</param>
 /// <param name="Quantity">Always more than zero, also on a credit note.</param>
 /// <param name="UnitPrice">Price for one.</param>
+/// <param name="PriceBasis">Whether that price includes tax.</param>
 /// <param name="Discount">All discount on this line.</param>
 /// <param name="Net">After discount and without tax.</param>
 /// <param name="Tax">The tax.</param>
@@ -19,7 +21,7 @@ namespace Engine.Runtime.Documents;
 /// <param name="TaxRate">The rate that was used.</param>
 public sealed record FinishedLine(
     Guid LineId, Guid? OriginalLineId, Guid ItemId, Guid? VariantId, string? StockTag, string Name, Quantity Quantity,
-    Money UnitPrice, Money Discount, Money Net, Money Tax, string TaxCategory, TaxRate TaxRate)
+    Money UnitPrice, PriceBasis PriceBasis, Money Discount, Money Net, Money Tax, string TaxCategory, TaxRate TaxRate)
 {
     /// <summary>What was paid for this line.</summary>
     public Money Total => Net + Tax;

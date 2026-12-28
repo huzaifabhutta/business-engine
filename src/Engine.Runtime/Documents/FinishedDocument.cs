@@ -3,6 +3,7 @@ using Engine.Contracts.Reports;
 using Engine.Contracts.Sales;
 using Engine.Core.Amounts;
 using Engine.Core.Refusals;
+using Engine.Core.Taxes;
 
 namespace Engine.Runtime.Documents;
 
@@ -63,6 +64,9 @@ public sealed record FinishedDocument
 
     /// <summary>True if it is not a real invoice.</summary>
     public required bool IsTestMode { get; init; }
+
+    /// <summary>How the tax authority treated discounts that day.</summary>
+    public required DiscountBasis DiscountBasis { get; init; }
 
     /// <summary>The language of the receipt.</summary>
     public required string Language { get; init; }

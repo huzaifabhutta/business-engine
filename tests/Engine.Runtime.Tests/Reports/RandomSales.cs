@@ -45,7 +45,7 @@ internal static class RandomSales
         {
             var item = Items[random.Next(Items.Length)];
             return new FinishedLine(
-                Guid.NewGuid(), null, item, null, null, $"Item {item}", p.Second.Quantity, p.Second.UnitPrice, p.First.Discount,
+                Guid.NewGuid(), null, item, null, null, $"Item {item}", p.Second.Quantity, p.Second.UnitPrice, p.Second.PriceBasis, p.First.Discount,
                 p.First.Net, p.First.Tax, p.Second.TaxCategory, p.First.Rate);
         }).ToArray();
         return Finish(random, lines, DocumentKind.Sale, Start.AddDays(random.Next(5)), kind);

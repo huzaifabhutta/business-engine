@@ -40,9 +40,9 @@ A power cut or a double click must never lose a sale, save half of one, or save 
 - [x] T2.4: A refusal reaches the caller with its code
 
 ### T3 Finished documents
-- [ ] T3.1: A document is read back exactly as it was saved, from the tables and from its event
-- [ ] T3.2: A clock earlier than the last sale gives a warning and an event
-- [ ] T3.3: New IDs are version 7 and in order of time
+- [x] T3.1: A document is read back exactly as it was saved, from the tables and from its event
+- [x] T3.2: A clock earlier than the last sale gives a warning and an event
+- [x] T3.3: New IDs are version 7 and in order of time
 
 ### T4 Items
 - [ ] T4.1: Urdu names are saved and found, also when typed with Arabic letters or without vowel marks

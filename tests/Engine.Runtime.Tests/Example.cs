@@ -1,6 +1,7 @@
 using Engine.Contracts.Receipts;
 using Engine.Contracts.Sales;
 using Engine.Core.Amounts;
+using Engine.Core.Billing;
 using Engine.Core.Taxes;
 using Engine.Runtime.Documents;
 
@@ -15,7 +16,7 @@ internal static class Example
     public static readonly DateOnly Date = new(2026, 12, 27);
 
     public static FinishedLine Line(decimal quantity = 2, decimal price = 100, decimal net = 200, decimal tax = 32, decimal discount = 0) =>
-        new(Guid.NewGuid(), null, Item, null, null, "چائے", new Quantity(quantity), new Money(price), new Money(discount), new Money(net),
+        new(Guid.NewGuid(), null, Item, null, null, "چائے", new Quantity(quantity), new Money(price), PriceBasis.ExcludesTax, new Money(discount), new Money(net),
             new Money(tax), "standard", new TaxRate(16));
 
     public static FinishedPayment Paid(decimal amount, PaymentMethod method = PaymentMethod.Cash) => new(method, new Money(amount), null);
@@ -36,6 +37,7 @@ internal static class Example
             BusinessDate = Date,
             Header = new ReceiptHeader("Business", "Main site", "Lahore", "1234567-8", "Operator"),
             IsTestMode = false,
+            DiscountBasis = DiscountBasis.TaxAfterDiscount,
             Language = "en",
             Labels = new Dictionary<string, string>(),
         };

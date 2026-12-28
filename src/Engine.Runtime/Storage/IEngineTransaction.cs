@@ -9,6 +9,9 @@ public interface IEngineTransaction : IAsyncDisposable
     /// <summary>Numbers without gaps.</summary>
     ICounterStore Counters { get; }
 
+    /// <summary>Finished sales and credit notes.</summary>
+    IDocumentStore Documents { get; }
+
     /// <summary>What happened.</summary>
     IEventLog Events { get; }
 
