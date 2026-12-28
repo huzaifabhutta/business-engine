@@ -36,9 +36,9 @@ Owners cannot tell each night whether money is missing, and returns are the easi
 - [x] T2.2: Works for a time given in UTC or any other zone, and for a day that starts at midnight
 
 ### T3 Cash closing
-- [ ] T3.1: The example in specification section 7 gives 41,500 expected and 500 short
-- [ ] T3.2: Each holder is closed separately, and collecting 12,000 but handing in 11,000 gives 1,000 short
-- [ ] T3.3: A negative movement or count is refused
+- [x] T3.1: The example in specification section 7 gives 41,500 expected and 500 short
+- [x] T3.2: Each holder is closed separately, and collecting 12,000 but handing in 11,000 gives 1,000 short
+- [x] T3.3: A negative movement or count is refused
 
 ## Acceptance criteria
 
