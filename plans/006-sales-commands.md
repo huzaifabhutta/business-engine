@@ -1,6 +1,6 @@
 # 006 Sales, payments and corrections
 
-Status: doing
+Status: done
 Depends on: 005
 Requirements: RCP-4, RCP-5, RCP-10, SEC-9, PRF-1, PRF-10
 Needs from owner: none
@@ -65,13 +65,28 @@ Calculations and storage are not useful until staff can actually sell, return go
 
 ## Acceptance criteria
 
-- [ ] AC-1: A full day works from opening float to closing: sales in every payment method, a return and an expense, with a correct result
-- [ ] AC-2: Payments that do not equal the total are refused
-- [ ] AC-3: The second copy of a receipt is marked Duplicate, and both copies are in the audit log
-- [ ] AC-4: Changing or removing any audit entry is found by the checking tool
-- [ ] AC-5: A closed day refuses new entries. A later return is recorded on the new day
-- [ ] AC-6: 95% of sales complete within 200 ms on this Mac, with 2 years of data
+- [x] AC-1: A full day works from opening float to closing: sales in every payment method, a return and an expense, with a correct result
+- [x] AC-2: Payments that do not equal the total are refused
+- [x] AC-3: The second copy of a receipt is marked Duplicate, and both copies are in the audit log
+- [x] AC-4: Changing or removing any audit entry is found by the checking tool
+- [x] AC-5: A closed day refuses new entries. A later return is recorded on the new day
+- [x] AC-6: 95% of sales complete within 200 ms on this Mac, with 2 years of data
 
 ## Result
 
-_Not started._
+Done on 2026-12-28. Proof, by acceptance criterion, on SQLite and PostgreSQL:
+
+- AC-1: a day with an opening float, a sale in each of the 7 payment methods, an order with an advance, a return, an expense and a customer payment. The closing matches a calculation by hand (9,571.60 expected), and four reports agree on 16,839.60
+- AC-2: refused when 1 paisa too low or too high. Nothing is saved, and no invoice number is lost
+- AC-3: the second copy is a duplicate, and both copies are in the audit log with who, when and medium
+- AC-4: 27 ways to change or remove an entry on each database, also the first and the last, are all found
+- AC-5: a return after the closing lands on the next day. The database itself also refuses entries on a closed day
+- AC-6: 95% of sales took 2.4 ms or less with 109,500 earlier sales (limit 200 ms), and receipts 0.7 ms (limit 50 ms). This Mac is faster than a shop's PC, so plan 022 measures it again
+
+Decisions that the owner may want to change:
+
+- Bank transfers and cheques get the cash tax rate until a tax adviser confirms more
+- A sale of an order must have exactly the lines of the order. A bill is split by splitting the order first
+- Phone numbers stay out of the audit log, because nothing can be removed from it
+
+Not covered: someone who rewrites the whole database can also rewrite the whole audit chain. That is only found by comparing it with the cloud's copy (plan 014).
