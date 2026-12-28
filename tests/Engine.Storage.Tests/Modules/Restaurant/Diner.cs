@@ -5,6 +5,7 @@ using Engine.Contracts.Security;
 using Engine.Runtime.Items;
 using Engine.Storage.Tests.Sales;
 using Modules.Restaurant;
+using Modules.Restaurant.Kitchen;
 using Modules.Restaurant.Menu;
 using Modules.Restaurant.Orders;
 using Modules.Restaurant.Tables;
@@ -68,6 +69,19 @@ internal sealed class Diner : IAsyncDisposable
     public OrderDraft Order(Table table, params SaleLine[] lines) => new(
         Guid.NewGuid(), Channels.DineIn, lines, new Fulfilment(FulfilmentMethod.Immediate, null, null, null), [],
         new Dictionary<string, string> { [OrderAttributes.Table] = $"{table.TableId}", [OrderAttributes.Waiter] = $"{Site.User}" });
+
+    /// <summary>Opens a kitchen with a screen and a printer for the main dishes, and a tandoor with only a printer for bread.</summary>
+    public async Task<(Place Kitchen, Place Tandoor)> OpenKitchensAsync()
+    {
+        var kitchen = new Place(Guid.NewGuid(), "Kitchen", 1, true, true, true, [Main.GroupId]);
+        var tandoor = new Place(Guid.NewGuid(), "Tandoor", 2, false, true, true, [Bread.GroupId]);
+        var role = Site.Role;
+        Site.Role = StaffRole.Owner;
+        await Till.SendAsync(new SavePlace(kitchen));
+        await Till.SendAsync(new SavePlace(tandoor));
+        Site.Role = role;
+        return (kitchen, tandoor);
+    }
 
     /// <summary>The reason that the module gives, for the person at the screen.</summary>
     public async Task<string> ReasonAsync(OrderDraft order, int? basedOn = null)

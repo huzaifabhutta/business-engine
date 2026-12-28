@@ -35,9 +35,9 @@ Kitchens cook the wrong thing, or miss a change, when orders are shouted or hand
 - [x] T1.2: Started work is only taken off an order, or cancelled with it, with a reason and permission, and the owner's report shows it
 
 ### T2 Sending to places
-- [ ] T2.1: Kitchens and bars can be managed, and each part of the menu names one
-- [ ] T2.2: Only the difference is sent, one job for each place, also after moving and joining
-- [ ] T2.3: Jobs wait while the printer is off, survive a restart, and a possible repeat is marked
+- [x] T2.1: Kitchens and bars can be managed, and each part of the menu names one
+- [x] T2.2: Only the difference is sent, one job for each place, also after moving and joining
+- [x] T2.3: Jobs wait while the printer is off, survive a restart, and a possible repeat is marked
 
 ### T3 Screens
 - [ ] T3.1: The kitchen screen shows a new order within 1 second, and finished ones can be brought back

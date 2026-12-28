@@ -1,5 +1,6 @@
 using Engine.Contracts.Modules;
 using Engine.Contracts.Security;
+using Modules.Restaurant.Kitchen;
 using Modules.Restaurant.Menu;
 using Modules.Restaurant.Orders;
 using Modules.Restaurant.Tables;
@@ -15,7 +16,7 @@ public sealed class RestaurantModule : IModule
     /// <summary>Change dishes, sizes, extras and their prices.</summary>
     public const string ManageMenu = "restaurant.manage-menu";
 
-    /// <summary>Change areas and tables.</summary>
+    /// <summary>Change areas, tables, kitchens and bars.</summary>
     public const string ManageTables = "restaurant.manage-tables";
 
     /// <inheritdoc/>
@@ -32,17 +33,24 @@ public sealed class RestaurantModule : IModule
     {
         registry.AddStructureStep("tables", TableStore.Structure);
         registry.AddStructureStep("menu", MenuStore.Structure);
+        registry.AddStructureStep("places", PlaceStore.Structure);
+        registry.AddStructureStep("tickets", TicketStore.Structure);
+        registry.AddStructureStep("sent", SentStore.Structure);
 
         registry.AddPermission(ManageMenu, "Change the menu and its prices", StaffRole.Owner);
-        registry.AddPermission(ManageTables, "Change areas and tables", StaffRole.Manager);
+        registry.AddPermission(ManageTables, "Change areas, tables, kitchens and bars", StaffRole.Manager);
 
         registry.AddCommand(new SaveAreaHandler());
         registry.AddCommand(new SaveTableHandler());
         registry.AddCommand(new SaveMenuGroupHandler());
         registry.AddCommand(new SaveDishHandler());
         registry.AddCommand(new SaveExtraHandler());
+        registry.AddCommand(new SavePlaceHandler());
+        registry.AddCommand(new FinishKitchenTicketHandler());
         registry.AddQuery(new ListTablesHandler());
         registry.AddQuery(new ReadMenuHandler());
+        registry.AddQuery(new ListPlacesHandler());
+        registry.AddQuery(new ListKitchenTicketsHandler());
 
         registry.AddAttribute(new AttributeDefinition(OrderAttributes.Table, AttributeKind.Text, null));
         registry.AddAttribute(new AttributeDefinition(OrderAttributes.Waiter, AttributeKind.Text, null));
@@ -52,6 +60,8 @@ public sealed class RestaurantModule : IModule
         registry.AddAttribute(new AttributeDefinition(LineAttributes.Note, AttributeKind.Text, null));
         registry.AddOrderCheck(new DishOrderCheck());
         registry.AddSaleCheck(new DishSaleCheck());
+        registry.AddStartedWork(new SentWork());
+        foreach (var type in KitchenSender.Events) registry.AddEventReaction(type, new KitchenSender());
 
         foreach (var (name, english, urdu) in Words)
         {
