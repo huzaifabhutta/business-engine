@@ -50,4 +50,5 @@ Easy to expand does not mean built for everything. More code is more to break.
 - Mark the requirement: `[Trait("Requirement", "CAL-10")]`.
 - Test behaviour through public commands, not private methods.
 - Random tests print their seed, so a failure can be repeated.
+- Speed tests go in the `Speed` collection, so they run alone and measure the code, not a busy computer.
 - A bug is first reproduced by a failing test, then fixed.
