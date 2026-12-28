@@ -46,11 +46,11 @@ If anyone can give discounts, refunds or see all reports, the engine cannot prot
 - [x] T3.2: No PIN, device key or sign-in code can be found in the database
 
 ### T4 Queries and reports
-- [ ] T4.1: Queries check permissions like commands, and cannot write
-- [ ] T4.2: Operators see their own closing, managers their own site, and owners all sites
+- [x] T4.1: Queries check permissions like commands, and cannot write
+- [x] T4.2: Operators see their own closing, managers their own site, and owners all sites
 
 ### T5 The table of the specification
-- [ ] T5.1: Every row is tried by every role
+- [x] T5.1: Every row is tried by every role
 
 ## Acceptance criteria
 
