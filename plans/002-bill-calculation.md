@@ -44,10 +44,10 @@ A bill that is wrong by even one rupee, or uses a guessed tax rate, costs the ow
 - [x] T3.4: Tax-inclusive price with tax before discount is refused
 
 ### T4 Proof
-- [ ] T4.1: 100,000 random bills add up, with no line below zero
-- [ ] T4.2: Same result and same messages in English, Urdu and German settings
-- [ ] T4.3: 100 lines take less than 5 ms
-- [ ] T4.4: `./check.sh --full` fails below 95% branch coverage of `Engine.Core`
+- [x] T4.1: 100,000 random bills add up, with no line below zero
+- [x] T4.2: Same result and same messages in English, Urdu and German settings
+- [x] T4.3: 100 lines take less than 5 ms
+- [x] T4.4: `./check.sh --full` fails below 95% branch coverage of `Engine.Core`
 
 ## Acceptance criteria
 

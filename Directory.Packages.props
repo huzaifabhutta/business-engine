@@ -4,6 +4,7 @@
     <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
   </PropertyGroup>
   <ItemGroup Label="Tests only">
+    <PackageVersion Include="coverlet.MTP" Version="[10.1.1]" />
     <PackageVersion Include="xunit.v3" Version="[4.0.4]" />
   </ItemGroup>
 </Project>

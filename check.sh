@@ -1,5 +1,5 @@
 #!/bin/sh
-# Runs every check. Use --full to include the slow tests.
+# Runs every check. Use --full to include the slow tests and the coverage limit.
 set -e
 cd "$(dirname "$0")"
 export DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1
@@ -8,11 +8,39 @@ dotnet=$(command -v dotnet || echo "$HOME/.dotnet/dotnet")
 python3 plans/plan.py check
 python3 -m unittest discover -s plans -q 2>&1 | tail -1
 "$dotnet" build -v quiet -clp:NoSummary
-"$dotnet" format --verify-no-changes --no-restore
 
+# These do not depend on each other, so they run side by side.
+logs=$(mktemp -d)
+trap 'rm -rf "$logs"' EXIT
+names=""
+run() {
+  name=$1; shift
+  names="$names $name"
+  ( "$@" > "$logs/$name" 2>&1; echo $? > "$logs/$name.exit" ) &
+}
+# Coverage changes the compiled engine while it measures, so it has to wait for the tests.
+tests_then_coverage() {
+  "$dotnet" test --no-build --timeout 10m &&
+    "$dotnet" test --project tests/Engine.Core.Tests --no-build --timeout 10m --coverlet \
+      --coverlet-output-format cobertura --coverlet-include '[Engine.Core]*' --results-directory "$logs/coverage-report" &&
+    python3 tools/check_coverage.py "$logs/coverage-report"
+}
+
+run format "$dotnet" format --verify-no-changes --no-restore
 # The time limits are requirement QLT-5.
 if [ "$1" = "--full" ]; then
-  "$dotnet" test --no-build --timeout 10m
+  run tests tests_then_coverage
 else
-  "$dotnet" test --no-build --timeout 30s --filter-not-trait Speed=Slow
+  run tests "$dotnet" test --no-build --timeout 30s --filter-not-trait Speed=Slow
 fi
+wait
+
+failed=0
+for name in $names; do
+  if [ "$(cat "$logs/$name.exit")" = 0 ]; then
+    echo "ok: $name $(grep -hE '^  total:|branches tested' "$logs/$name" | sed 's/^ *//' | paste -sd, -)"
+  else
+    failed=1; echo "FAILED: $name"; cat "$logs/$name"
+  fi
+done
+exit $failed
