@@ -34,8 +34,8 @@ Without fixed boundaries from the first day, business-specific code leaks into t
 - [x] T1.3: Tests check that all projects target .NET 10, package versions are exact and in one file, and the security check of packages is on
 
 ### T2 Contracts
-- [ ] T2.1: Every type in specification section 10.4 exists, with one type per file and a comment on each
-- [ ] T2.2: A missing comment on a public contract breaks the build
+- [x] T2.1: Every type in specification section 10.4 exists, with one type per file and a comment on each
+- [x] T2.2: A missing comment on a public contract breaks the build
 
 ### T3 Architecture rules
 - [ ] T3.1: The broken samples are caught for: module reference, clock, random ID, file access, `double`, and a domain word in a name and in a text

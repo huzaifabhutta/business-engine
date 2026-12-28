@@ -471,7 +471,7 @@ public interface IModule
 public interface IModuleRegistry
 {
     void AddSaleCheck(ISaleCheck check);
-    void AddEventHandler(string eventType, IEventHandler handler);
+    void AddEventReaction(string eventType, IEventReaction reaction);
     void AddPermission(string name, string description);
     void AddAttribute(AttributeDefinition definition);
 
@@ -493,9 +493,9 @@ public interface ISaleCheck
 }
 
 /// <summary>Runs inside the transaction that recorded the event. Throwing cancels the whole change.</summary>
-public interface IEventHandler
+public interface IEventReaction
 {
-    Task HandleAsync(EventEnvelope engineEvent, CancellationToken cancel);
+    Task ReactAsync(EventEnvelope engineEvent, CancellationToken cancel);
 }
 
 public enum TaxStatus { NotRequired, Pending, Issued, Rejected, Uncertain }
