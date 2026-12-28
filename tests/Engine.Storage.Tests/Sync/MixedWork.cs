@@ -5,7 +5,11 @@ using Engine.Contracts.Receipts;
 using Engine.Contracts.Reports;
 using Engine.Contracts.Returns;
 using Engine.Contracts.Sales;
+using Engine.Runtime.Items;
 using Engine.Storage.Tests.Sales;
+using Modules.Restaurant.Kitchen;
+using Modules.Restaurant.Menu;
+using Modules.Restaurant.Tables;
 
 namespace Engine.Storage.Tests.Sync;
 
@@ -32,6 +36,36 @@ internal static class MixedWork
         await till.SendAsync(new CompleteSale(till.Example(Till.Pay(PaymentMethod.Card, (await till.Site.AskAsync(new PriceSale(till.Example().Lines, 100))).Digital.Total))));
         var open = await till.Site.AskAsync(new ReadOpenDay());
         await till.SendAsync(new CloseDay(open.BusinessDate, [.. open.Holders.Select(h => new CashCount(h.HolderId, 6_900))]));
+    }
+
+    /// <summary>Guests at a table, from the menu to the bill, so that a restaurant has something in each of its tables.</summary>
+    public static async Task DineAsync(Till till)
+    {
+        var (area, group, item) = (new Area(Guid.NewGuid(), "Hall", 1, true), new MenuGroup(Guid.NewGuid(), "Main", 1, true), Sample.Item("K", "Chicken Karahi", 950));
+        var (table, half) = (new Table(Guid.NewGuid(), area.AreaId, "1", 4, true), new DishSize(Guid.NewGuid(), "Half", 950));
+        var butter = new Extra(Guid.NewGuid(), "Butter", 50, true, [group.GroupId]);
+        await till.SendAsync(new SaveArea(area));
+        await till.SendAsync(new SaveTable(table));
+        await till.SendAsync(new SaveMenuGroup(group));
+        await till.SendAsync(new SaveItem(item));
+        await till.SendAsync(new SaveDish(new Dish(item.ItemId, group.GroupId, 1, true, [half])));
+        await till.SendAsync(new SaveExtra(butter));
+        await till.SendAsync(new SavePlace(new Place(Guid.NewGuid(), "Kitchen", 1, true, true, true, [group.GroupId])));
+
+        var line = Till.Line(item, 2) with
+        {
+            VariantId = half.SizeId,
+            UnitPrice = 1_000,
+            Attributes = new Dictionary<string, string> { ["extras"] = $"{butter.ExtraId}", ["note"] = "کم مرچ" },
+        };
+        OrderDraft Order() => new(
+            Guid.NewGuid(), "dine-in", [line with { LineId = Guid.NewGuid() }], new Fulfilment(FulfilmentMethod.Immediate, null, null, null), [],
+            new Dictionary<string, string> { ["table"] = $"{table.TableId}", ["waiter"] = $"{till.Site.User}" });
+        var (paid, open) = (Order(), Order());
+        await till.SendAsync(new PlaceOrder(paid));
+        await till.SendAsync(new FinishKitchenTicket(1, true));
+        await till.SendAsync(new CompleteSale(new SaleDraft(Guid.NewGuid(), paid.OrderId, paid.Lines, 0, [Till.Pay(PaymentMethod.Cash, 2_320)])));
+        await till.SendAsync(new PlaceOrder(open));
     }
 
     /// <summary>Asks for every report at the site and in the cloud.</summary>

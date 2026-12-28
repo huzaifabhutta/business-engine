@@ -10,11 +10,14 @@ namespace Engine.Storage.Tests;
 /// <summary>A new database for one test, which can also be reached around the engine to check its own protection.</summary>
 internal sealed class RawDatabase : IAsyncDisposable
 {
+    // Creating all tables takes much longer than copying them.
+    private static readonly Lazy<Task<byte[]>> Prepared = new(PrepareAsync);
     private readonly DirectoryInfo? _folder;
+    private readonly PostgresServer? _server;
 
-    private RawDatabase(DatabaseKind kind, string owner, string app, DirectoryInfo? folder)
+    private RawDatabase(DatabaseKind kind, string owner, string app, DirectoryInfo? folder, PostgresServer? server)
     {
-        (Kind, OwnerConnection, AppConnection, _folder) = (kind, owner, app, folder);
+        (Kind, OwnerConnection, AppConnection, _folder, _server) = (kind, owner, app, folder, server);
     }
 
     public DatabaseKind Kind { get; }
@@ -33,13 +36,13 @@ internal sealed class RawDatabase : IAsyncDisposable
         if (kind == DatabaseKind.Postgres)
         {
             var name = await server.CreateDatabaseAsync(withStructure);
-            return new RawDatabase(kind, server.ConnectionString(name, "owner"), server.ConnectionString(name, PostgresDialect.Role), null);
+            return new RawDatabase(kind, server.ConnectionString(name, "owner"), server.ConnectionString(name, PostgresDialect.Role), null, server);
         }
 
         var folder = Directory.CreateTempSubdirectory("engine-db");
         var connection = $"Data Source={Path.Combine(folder.FullName, "site.db")}";
-        var database = new RawDatabase(kind, connection, connection, folder);
-        if (withStructure) await database.UpdateAsync("engine", StructureStep.Engine);
+        var database = new RawDatabase(kind, connection, connection, folder, null);
+        if (withStructure) await File.WriteAllBytesAsync(Path.Combine(folder.FullName, "site.db"), await Prepared.Value);
         return database;
     }
 
@@ -49,6 +52,21 @@ internal sealed class RawDatabase : IAsyncDisposable
         DbConnection connection = Kind == DatabaseKind.Sqlite ? new SqliteConnection(text) : new NpgsqlConnection(text);
         await connection.OpenAsync();
         return connection;
+    }
+
+    private static async Task<byte[]> PrepareAsync()
+    {
+        var folder = Directory.CreateTempSubdirectory("engine-db");
+        var file = Path.Combine(folder.FullName, "site.db");
+        await using (var connection = new SqliteConnection($"Data Source={file};Pooling=False"))
+        {
+            await connection.OpenAsync();
+            await StructureUpdater.UpdateAsync(connection, new SqliteDialect(), "engine", StructureStep.Engine, CancellationToken.None);
+        }
+
+        var bytes = await File.ReadAllBytesAsync(file);
+        folder.Delete(recursive: true);
+        return bytes;
     }
 
     public async Task UpdateAsync(string component, IReadOnlyList<StructureStep> steps)
@@ -132,7 +150,7 @@ internal sealed class RawDatabase : IAsyncDisposable
     /// <summary>An ID as this database writes it.</summary>
     public string Id(Guid id) => Kind == DatabaseKind.Sqlite ? id.ToString().ToUpperInvariant() : id.ToString();
 
-    public ValueTask DisposeAsync()
+    public async ValueTask DisposeAsync()
     {
         if (_folder is not null)
         {
@@ -140,6 +158,6 @@ internal sealed class RawDatabase : IAsyncDisposable
             _folder.Delete(recursive: true);
         }
 
-        return ValueTask.CompletedTask;
+        if (_server is not null) await _server.DropDatabaseAsync(OwnerConnection);
     }
 }

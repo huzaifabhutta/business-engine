@@ -35,6 +35,7 @@ public sealed class PostgresServer : IAsyncLifetime
     {
         NpgsqlConnection.ClearAllPools();
         Run("pg_ctl", "-D", Path.Combine(_folder.FullName, "data"), "-m", "immediate", "stop");
+
         _folder.Delete(recursive: true);
         return ValueTask.CompletedTask;
     }
@@ -48,6 +49,13 @@ public sealed class PostgresServer : IAsyncLifetime
         var template = withStructure ? $" TEMPLATE {Template}" : string.Empty;
         await ExecuteAsync("postgres", $"CREATE DATABASE {name}{template} STRATEGY file_copy");
         return name;
+    }
+
+    /// <summary>Removes a database while other tests go on. At the end, all of them together would take longer than many tests.</summary>
+    internal async Task DropDatabaseAsync(string connection)
+    {
+        var name = new NpgsqlConnectionStringBuilder(connection).Database;
+        await ExecuteAsync("postgres", $"DROP DATABASE {name} WITH (FORCE)");
     }
 
     internal string ConnectionString(string database, string user) =>

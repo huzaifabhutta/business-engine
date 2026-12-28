@@ -42,7 +42,7 @@ Prices and staff must be managed in one place, and must never be half-updated at
 - [x] T4.1: Old bills and open orders keep their prices
 
 ### T5 Every earlier version
-- [ ] T5.1: Samples of every structure are accepted, and a changed structure without a sample fails the check
+- [x] T5.1: Samples of every structure are accepted, and a changed structure without a sample fails the check
 
 ## Acceptance criteria
 
