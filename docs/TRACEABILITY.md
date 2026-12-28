@@ -40,5 +40,8 @@ Test names say what must be true, in plain words, and contain no requirement cod
 | RCP-3 | Only_a_fully_paid_sale_can_exist |
 | RCP-7 | Each_tax_status_has_its_own_words |
 | RCP-9 | Notes_are_added_without_changing_any_amount |
+| RPT-2 | Four_reports_agree_exactly_over_random_sales_and_returns |
+| RPT-3 | A_sale_after_midnight_is_reported_on_the_evening_before, Night_sales_count_towards_the_evening_before |
+| RPT-9 | Every_value_fits_its_column |
 | SEC-11 | Packages_are_checked_for_known_security_problems |
 | TAX-10 | Live_sales_need_a_confirmed_rate |

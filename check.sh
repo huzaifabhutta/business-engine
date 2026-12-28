@@ -16,7 +16,7 @@ names=""
 run() {
   name=$1; shift
   names="$names $name"
-  ( "$@" > "$logs/$name" 2>&1; echo $? > "$logs/$name.exit" ) &
+  ( if "$@" > "$logs/$name" 2>&1; then echo 0; else echo 1; fi > "$logs/$name.exit" ) &
 }
 # Coverage changes the compiled engine while it measures, so it has to wait for the tests.
 tests_then_coverage() {

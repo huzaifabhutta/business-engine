@@ -43,9 +43,9 @@ If each screen or printer works out its own receipt and totals, they will disagr
 - [x] T3.3: The second copy is a duplicate, and test mode is visible
 
 ### T4 Reports
-- [ ] T4.1: Sales, items, payments and tax reports have typed columns, and each row fits them
-- [ ] T4.2: They agree exactly over 100,000 random sales and returns
-- [ ] T4.3: Days are business dates
+- [x] T4.1: Sales, items, payments and tax reports have typed columns, and each row fits them
+- [x] T4.2: They agree exactly over 100,000 random sales and returns
+- [x] T4.3: Days are business dates
 
 ## Acceptance criteria
 
