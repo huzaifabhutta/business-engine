@@ -9,5 +9,13 @@ import { planPage } from "./plan.js";
 
 export function restaurant(site) {
   data.site = site;
-  return { refresh, home: "tables", pages: [floorPage, othersPage, kitchenPage, orderPage, payPage, menuPage, planPage] };
+  return {
+    refresh,
+    home: "tables",
+    pages: [floorPage, othersPage, kitchenPage, orderPage, payPage],
+    setup: [menuPage, planPage],
+
+    // The report by dish says the same without the extras in the name. Nothing on this menu is counted in stock yet.
+    hiddenReports: ["SalesByItem", "Stock"],
+  };
 }

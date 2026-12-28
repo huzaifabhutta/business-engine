@@ -1,0 +1,116 @@
+// Finding a bill again, to print it once more or to pay something back.
+
+import * as api from "./api.js";
+import { count, rupees, toPaisa, toThousandths } from "./amounts.js";
+import { askForApproval, isManager, needsApproval } from "./approval.js";
+import { action, field, h, openSheet, say, show } from "./dom.js";
+import { dateAndTime, stepper } from "./parts.js";
+import { showReceipt } from "./receipt.js";
+import { explain, t } from "./words.js";
+
+const problem = error => say(explain(error), "bad");
+const isReturn = bill => bill.kind === "CreditNote";
+const amountOf = bill => rupees((isReturn(bill) ? -1 : 1) * toPaisa(bill.total));
+
+export function billsPage(site) {
+  const nameOf = id => site.staff.find(s => s.userId === id)?.name ?? "–";
+  const methodsOf = bill => [...new Set(bill.payments.map(p => t(`method.${p.method}`)))].join(", ");
+
+  return {
+    name: "bills",
+    title: "bills",
+    open(page) {
+      let bills = [];
+      const date = h("input", { type: "date", "aria-label": t("bills.day"), onchange: () => read().catch(problem) });
+      const search = h("input", { type: "search", placeholder: t("bills.find"), "aria-label": t("bills.find"), autocomplete: "off", dir: "auto", oninput: () => render() });
+      const list = h("div", { class: "rows" });
+      show(page, h("section", {}, h("div", { class: "filters" }, search, isManager(api.person()) && date), list));
+      read().catch(problem);
+      return { update: type => type === null || /^(sale|receipt)\./.test(type) ? read() : null };
+
+      async function read() {
+        const day = date.value || null;
+        const answer = await api.ask("ListSales", { businessDate: day });
+        if (day !== (date.value || null)) return;
+        bills = answer;
+        render();
+      }
+
+      function render() {
+        const text = search.value.trim().toLowerCase();
+        const found = bills.filter(b => [b.invoiceNumber, nameOf(b.operatorId), ...b.lines.map(l => l.name)].some(part => part.toLowerCase().includes(text)));
+        show(list, found.length === 0 && h("p", { class: "empty" }, t(bills.length ? "bills.not-found" : "bills.none")),
+          found.map(bill => h("button", { type: "button", class: "row bill", onclick: () => openBill(bill) },
+            h("div", {}, h("strong", { dir: "ltr" }, bill.invoiceNumber), isReturn(bill) && [" ", h("span", { class: "badge" }, t("bills.return"))],
+              h("small", {}, h("bdi", {}, dateAndTime(bill.completedAt)), " · ", nameOf(bill.operatorId), " · ", methodsOf(bill))),
+            h("strong", {}, amountOf(bill)))));
+      }
+
+      function openBill(bill) {
+        const canReturn = !isReturn(bill) && site.isStation && bill.lines.some(l => left(l) > 0);
+        openSheet(h("bdi", {}, bill.invoiceNumber), close => [
+          h("ul", { class: "plain bill-lines" }, bill.lines.map(line => h("li", {},
+            h("span", {}, `${count(line.quantity)} × ${line.name}`, toThousandths(line.returned) > 0 && h("small", {}, t("bills.returned", { count: count(line.returned) }))),
+            h("span", {}, rupees(toPaisa(line.total)))))),
+          h("p", { class: "total" }, h("span", {}, t("pay.total")), h("strong", {}, amountOf(bill))),
+          h("div", { class: "sheet-foot" },
+            canReturn && h("button", { type: "button", class: "danger", onclick: () => { close(); openReturn(bill); } }, t("bills.take-back")),
+            h("button", { type: "button", class: "main", onclick: () => { close(); showReceipt(bill.documentId, { home: "bills", isAgain: true }); } }, t("bills.receipt-again"))),
+        ]);
+      }
+
+      function openReturn(bill) {
+        const returnId = api.newId();
+        const parts = bill.lines.filter(l => left(l) > 0).map(line => ({ line, chosen: 0 }));
+        const total = h("strong", {}, "–");
+        const reason = h("input", { required: true, maxlength: 200, autocomplete: "off" });
+        const method = h("select", {}, ["Cash", "Card", "Raast", "Wallet"].map(m =>
+          h("option", { value: m, selected: m === bill.payments[0].method }, t(`method.${m}`))));
+        const button = h("button", { class: "danger", disabled: true }, t("bills.pay-back"));
+        const lines = () => parts.filter(p => p.chosen > 0).map(p => ({ saleLineId: p.line.lineId, quantity: String(p.chosen / 1000), isBackInStock: false }));
+        let price = null;
+        let asked = 0;
+        const update = async () => {
+          const turn = ++asked;
+          button.disabled = true;
+          if (lines().length === 0) { total.textContent = "–"; return; }
+          const answer = await api.ask("PriceReturn", { saleId: bill.documentId, lines: lines() });
+          if (turn !== asked) return;
+          price = answer;
+          total.textContent = rupees(toPaisa(price.total));
+          button.disabled = false;
+        };
+
+        openSheet(t("bills.take-back"), close => h("form", { onsubmit: action(async () => {
+          const chosen = { returnId, saleId: bill.documentId, lines: lines(), refunds: [{ method: method.value, amount: price.total, reference: null }] };
+          const isCash = method.value === "Cash";
+          const run = async (send, why) => {
+            await send("ReturnGoods", { return: { ...chosen, reason: why } });
+            showReceipt(returnId, { home: "bills", amount: isCash ? toPaisa(price.total) : 0, amountTitle: "bills.give" });
+          };
+          try { await run(api.send, reason.value.trim()); } catch (error) {
+            if (!needsApproval(error)) throw error;
+            askForApproval({
+              staff: site.staff, work: run, onProblem: problem, givenReason: reason.value.trim(),
+              words: { title: "bills.take-back", explain: "bills.approval", why: "bills.why", go: "bills.pay-back" },
+            });
+          }
+          close();
+        }, problem) },
+        h("ul", { class: "split" }, parts.map(part => {
+          const amount = h("output", { class: "amount" }, "0");
+          const step = by => () => {
+            part.chosen = Math.min(left(part.line), Math.max(0, part.chosen + by));
+            amount.textContent = count(part.chosen / 1000);
+            update().catch(problem);
+          };
+          return h("li", {}, h("span", { class: "line-name" }, part.line.name, h("small", {}, t("bills.of", { count: count(left(part.line) / 1000) }))), stepper(amount, step(-1000), step(1000)));
+        })),
+        field(t("bills.why"), reason), field(t("bills.how"), method),
+        h("p", { class: "total" }, h("span", {}, t("bills.pay-back")), total), button));
+      }
+    },
+  };
+}
+
+const left = line => toThousandths(line.quantity) - toThousandths(line.returned);

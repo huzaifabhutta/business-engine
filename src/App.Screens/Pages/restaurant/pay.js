@@ -47,7 +47,7 @@ export const payPage = {
         const isOurs = triedChange !== null && (await api.ask("ListSales", { businessDate: null })).some(sale => sale.documentId === saleId);
         if (isLeaving) return;
         isLeaving = true;
-        if (isOurs) return showReceipt(saleId, { change: triedChange, next: nextGuest() });
+        if (isOurs) return showReceipt(saleId, { amount: triedChange, next: nextGuest() });
         say(t("order-gone"), "bad");
         location.hash = "#/tables";
         return;
@@ -81,7 +81,7 @@ export const payPage = {
           triedChange = change;
           await api.send("CompleteSale", { sale: { saleId, orderId, lines, billDiscount: "0", payments, contactId: null } });
           await readOrders().catch(() => {});
-          showReceipt(saleId, { change, next: nextGuest() });
+          showReceipt(saleId, { amount: change, next: nextGuest() });
         } }));
     }
 

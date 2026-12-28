@@ -192,6 +192,28 @@ header :focus-visible { outline-color: var(--amber); outline-offset: -3px; }
 
 body:has(.page-pay, .page-receipt) #messages { inset-inline: auto 16px; }
 
+/* Bills, cash and reports */
+.filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.page-reports .groups { flex-wrap: wrap; }
+.filters > input { width: auto; flex: 0 1 11rem; }
+.filters > input[type=search] { flex: 1 1 16rem; }
+.bill-lines li, .split li { justify-content: space-between; }
+.bill-lines li { display: flex; gap: var(--gap); }
+.bill-lines small { display: block; }
+.warning { background: var(--amber-soft); border: 1px solid #d99d24; border-radius: var(--radius); padding: 12px 16px; font-weight: 600; }
+.count-notes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 20px; }
+.count-notes label { display: grid; grid-template-columns: 1fr 5.5rem; gap: 8px; align-items: center; font-weight: 600; text-align: end; }
+.result { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); }
+.result .result-amount { font-size: 1.6rem; }
+.result.exact .result-amount { color: var(--green); }
+.result.off-by .result-amount { color: var(--red); }
+.report { overflow-x: auto; background: var(--card); border-radius: var(--radius); }
+.report table { width: 100%; border-collapse: collapse; }
+.report th, .report td { padding: 11px 16px; text-align: start; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.report th { font-size: .875rem; color: var(--soft-ink); }
+.report .number { text-align: end; font-variant-numeric: tabular-nums; }
+.report tfoot td { font-weight: 700; border-bottom: 0; border-top: 2px solid var(--ink); }
+
 /* Receipts. The screen shows them as they are on paper that is 80 mm wide. */
 .page-receipt { grid-template-columns: minmax(0, 20rem) minmax(0, 80mm); justify-content: center; gap: 32px; }
 .receipt-side { align-content: start; }
@@ -243,6 +265,14 @@ body:has(.page-pay, .page-receipt) #messages { inset-inline: auto 16px; }
 .table-choices button { padding: 8px; overflow-wrap: anywhere; }
 .sizes { display: grid; gap: 8px; }
 .size-row { display: grid; grid-template-columns: 1fr 8rem auto; gap: 8px; }
+
+/* A manager has more pages than fit beside the name on a tablet */
+@media (max-width: 1250px) {
+  header.many { flex-wrap: wrap; column-gap: 16px; }
+  header.many nav { order: 3; flex: 1 0 100%; min-height: 48px; }
+  header.many .business { display: block; padding-block: 14px; }
+  header.many .who { margin-inline-start: auto; }
+}
 
 /* A tablet held upright, and a phone */
 @media (max-width: 900px) {

@@ -47,9 +47,9 @@ The owner's main question every night, *is any money missing?*, must be answered
 - [x] T4.2: Guests pay for their own items, and each gets a receipt
 
 ### T5 Bills, cash and reports on the screen
-- [ ] T5.1: A bill is found, printed again and returned
-- [ ] T5.2: Cash is moved, counted and closed without seeing the expected amount first
-- [ ] T5.3: Reports are shown for a day or a period
+- [x] T5.1: A bill is found, printed again and returned
+- [x] T5.2: Cash is moved, counted and closed without seeing the expected amount first
+- [x] T5.3: Reports are shown for a day or a period
 
 ### T6 Demonstration
 - [ ] T6.1: One command starts an invented restaurant with two weeks of sales

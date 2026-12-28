@@ -32,7 +32,7 @@ function card(table) {
     h("span", { class: "table-name" }, table.name),
     first
       ? [h("span", { class: "table-total" }, rupees(orders.reduce((sum, o) => sum + totalOf(o.content.lines), 0))),
-        h("span", { class: "table-more" }, orders.length > 1 ? t("bills", { count: orders.length }) : nameOf(first.content.attributes?.waiter), " · ",
+        h("span", { class: "table-more" }, orders.length > 1 ? t("order-count", { count: orders.length }) : nameOf(first.content.attributes?.waiter), " · ",
           t("minutes", { count: minutesSince(first.placedAt) }))]
       : h("span", { class: "table-more" }, t("free"), " · ", t("seats", { count: table.seats })),
     isUnsaved && h("span", { class: "badge" }, t("not-sent")));

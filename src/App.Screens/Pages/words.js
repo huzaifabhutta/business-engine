@@ -95,6 +95,111 @@ const words = {
   "receipt.done": ["Done", "مکمل"],
   "receipt.missing": ["The payment is saved. Press Print to get the receipt.", "ادائیگی محفوظ ہے۔ رسید کے لیے پرنٹ دبائیں۔"],
 
+  "approval-locked": ["Too many wrong PINs. Please wait a while.", "بہت زیادہ غلط پن۔ کچھ دیر انتظار کریں۔"],
+
+  // Bills
+  "bills": ["Bills", "بل"],
+  "bills.day": ["Day", "دن"],
+  "bills.find": ["Number, {item} or name", "نمبر، {item} یا نام"],
+  "bills.none": ["No bills on this day.", "اس دن کوئی بل نہیں۔"],
+  "bills.not-found": ["No bill like this.", "ایسا کوئی بل نہیں۔"],
+  "bills.return": ["Return", "واپسی"],
+  "bills.returned": ["{count} came back", "{count} واپس آئے"],
+  "bills.take-back": ["Take back", "واپس لیں"],
+  "bills.receipt-again": ["Receipt again", "رسید دوبارہ"],
+  "bills.of": ["at most {count}", "زیادہ سے زیادہ {count}"],
+  "bills.why": ["Why?", "وجہ؟"],
+  "bills.how": ["Paid back as", "واپسی کا طریقہ"],
+  "bills.pay-back": ["Pay back", "رقم واپس کریں"],
+  "bills.give": ["Give back in cash", "نقد واپس دیں"],
+  "bills.approval": ["Paying money back needs a manager. The owner sees it in a report.", "رقم واپس کرنے کے لیے مینیجر ضروری ہے۔ مالک اسے رپورٹ میں دیکھے گا۔"],
+
+  // Cash
+  "cash": ["Cash", "نقدی"],
+  "cash.day": ["Cash of {date}", "{date} کی نقدی"],
+  "cash.this-drawer": ["This drawer", "یہ دراز"],
+  "cash.OpeningFloat": ["Enter opening cash", "شروع کی نقدی لکھیں"],
+  "cash.OpeningFloat-hint": ["The change that is in the drawer before the first sale.", "پہلی فروخت سے پہلے دراز میں موجود رقم۔"],
+  "cash.PaidIn": ["Cash in", "نقدی ڈالیں"],
+  "cash.PaidIn-hint": ["Money that was put into the drawer, but not for a sale.", "وہ رقم جو فروخت کے علاوہ دراز میں ڈالی گئی۔"],
+  "cash.PaidOut": ["Cash out", "نقدی نکالیں"],
+  "cash.PaidOut-hint": ["Money that was taken out, for example for gas or vegetables.", "وہ رقم جو نکالی گئی، مثلاً گیس یا سبزی کے لیے۔"],
+  "cash.amount": ["Amount", "رقم"],
+  "cash.amount-wrong": ["Please type an amount such as 500 or 500.50.", "رقم یوں لکھیں: 500 یا 500.50"],
+  "cash.close": ["Close the day", "دن بند کریں"],
+  "cash.close-hint": ["Count first. The expected amount is shown afterwards.", "پہلے گنیں۔ متوقع رقم بعد میں دکھائی جائے گی۔"],
+  "cash.open-orders": ["Not paid yet: {count}. These orders stay open for the next day.", "ابھی ادا نہیں ہوئے: {count}۔ یہ آرڈر اگلے دن کے لیے کھلے رہیں گے۔"],
+  "cash.count": ["Count", "گنیں"],
+  "cash.not-counted": ["Not counted yet", "ابھی نہیں گنا"],
+  "cash.counted": ["Counted: {amount}", "گنا گیا: {amount}"],
+  "cash.count-hint": ["How many of each note, or type the total below.", "ہر نوٹ کی تعداد لکھیں، یا نیچے کل رقم لکھیں۔"],
+  "cash.counted-total": ["Counted altogether", "کل گنی گئی رقم"],
+  "cash.count-done": ["Counted", "گن لیا"],
+  "cash.close-sure": ["{date} is closed for good. New sales count for the next day, and the cash cannot be counted again.", "{date} ہمیشہ کے لیے بند ہو جائے گا۔ نئی فروخت اگلے دن میں شمار ہوگی، اور نقدی دوبارہ نہیں گنی جا سکے گی۔"],
+  "cash.closed": ["{date} is closed", "{date} بند ہو گیا"],
+  "cash.exact": ["Exactly right", "بالکل درست"],
+  "cash.missing": ["{amount} missing", "{amount} کم"],
+  "cash.too-much": ["{amount} too much", "{amount} زیادہ"],
+  "cash.expected": ["Expected: {amount}", "متوقع: {amount}"],
+  "cash.to-reports": ["Reports of this day", "اس دن کی رپورٹیں"],
+  "cash.next-day": ["Go on to the next day", "اگلے دن پر جائیں"],
+
+  // Reports
+  "reports": ["Reports", "رپورٹیں"],
+  "reports.from": ["From", "سے"],
+  "reports.to": ["To", "تک"],
+  "reports.today": ["Today", "آج"],
+  "reports.yesterday": ["Yesterday", "کل گزشتہ"],
+  "reports.week": ["7 days", "7 دن"],
+  "reports.month": ["This month", "یہ مہینہ"],
+  "reports.empty": ["Nothing in this time.", "اس عرصے میں کچھ نہیں۔"],
+  "report.SalesSummary": ["Sales of each day", "ہر دن کی فروخت"],
+  "report.Payments": ["Ways of paying", "ادائیگی کے طریقے"],
+  "report.Tax": ["Tax", "ٹیکس"],
+  "report.DailyClosing": ["Cash of each day", "ہر دن کی نقدی"],
+  "report.Exceptions": ["Discounts, returns, cancellations", "رعایت، واپسی، منسوخی"],
+  "report.SalesByItem": ["What was sold", "کیا بکا"],
+  "report.Stock": ["Stock", "اسٹاک"],
+  "column.BusinessDate": ["Day", "دن"],
+  "column.Sales": ["Sales", "فروخت"],
+  "column.Returns": ["Returns", "واپسی"],
+  "column.Discount": ["Discount", "رعایت"],
+  "column.Net": ["Before tax", "ٹیکس سے پہلے"],
+  "column.Tax": ["Tax", "ٹیکس"],
+  "column.Total": ["Total", "کل"],
+  "column.Bills": ["Bills", "بل"],
+  "column.Quantity": ["Quantity", "تعداد"],
+  "column.Item": ["Name", "نام"],
+  "column.PaymentMethod": ["Paid by", "ادائیگی"],
+  "column.Received": ["Received", "وصول"],
+  "column.GivenBack": ["Given back", "واپس دیا"],
+  "column.TaxRate": ["Rate", "شرح"],
+  "column.WithoutTaxNumber": ["Without a tax number", "ٹیکس نمبر کے بغیر"],
+  "column.Operator": ["Who", "کون"],
+  "column.Exception": ["What", "کیا"],
+  "column.Count": ["How often", "کتنی بار"],
+  "column.Amount": ["Amount", "رقم"],
+  "column.CashHolder": ["Drawer or person", "دراز یا فرد"],
+  "column.OpeningFloat": ["Opening cash", "شروع کی نقدی"],
+  "column.Refunds": ["Paid back", "واپس کی گئی رقم"],
+  "column.PaidIn": ["Cash in", "نقدی ڈالی"],
+  "column.PaidOut": ["Cash out", "نقدی نکالی"],
+  "column.Expected": ["Expected", "متوقع"],
+  "column.Counted": ["Counted", "گنا گیا"],
+  "column.Difference": ["Difference", "فرق"],
+  "column.StockTag": ["Batch or serial number", "بیچ یا سیریل نمبر"],
+  "column.Location": ["Where", "کہاں"],
+  "column.Unit": ["Unit", "اکائی"],
+  "column.Before": ["Before", "پہلے"],
+  "column.In": ["In", "آیا"],
+  "column.Out": ["Out", "گیا"],
+  "column.OnHand": ["Now", "اب"],
+  "exception.Discount": ["Discount", "رعایت"],
+  "exception.LowerPrice": ["Lower price", "کم قیمت"],
+  "exception.Return": ["Return", "واپسی"],
+  "exception.Cancellation": ["Cancelled", "منسوخ"],
+  "exception.DuplicateReceipt": ["Receipt given out again", "رسید دوبارہ دی گئی"],
+
   // Refusals that people can meet. All others show the engine's own words.
   "refused:permission.missing": ["You may not do this. Please ask a manager.", "آپ کو اس کی اجازت نہیں۔ مینیجر سے کہیں۔"],
   "refused:order.finished": ["This order is already paid or cancelled.", "یہ آرڈر ادا یا منسوخ ہو چکا ہے۔"],
@@ -103,6 +208,10 @@ const words = {
   "refused:pin.invalid": ["A PIN has 4 to 8 digits.", "پن میں 4 سے 8 ہندسے ہوتے ہیں۔"],
   "refused:item.code-used": ["This code is already used.", "یہ کوڈ پہلے سے استعمال میں ہے۔"],
   "refused:sale.exists": ["This is already paid.", "یہ ادا ہو چکا ہے۔"],
+  "refused:closing.day-closed": ["This day is already closed.", "یہ دن پہلے ہی بند ہو چکا ہے۔"],
+  "refused:closing.count-missing": ["Someone else has cash of this day too. Please count again.", "کسی اور کے پاس بھی اس دن کی نقدی ہے۔ دوبارہ گنیں۔"],
+  "refused:return.too-much": ["Some of this was already returned.", "اس میں سے کچھ پہلے ہی واپس ہو چکا ہے۔"],
+  "refused:report.dates-invalid": ["The first day is after the last day.", "پہلا دن آخری دن کے بعد ہے۔"],
   "refused:document.not-paid": ["The total has changed. Please take the payment again.", "کل رقم بدل گئی ہے۔ ادائیگی دوبارہ لیں۔"],
   "refused:request.too-many": ["Too many attempts. Please wait a minute.", "بہت زیادہ کوششیں۔ ایک منٹ انتظار کریں۔"],
   "refused:device.name-missing": ["Please give a name.", "نام لکھیں۔"],
@@ -113,8 +222,15 @@ const words = {
 let language = "en";
 let labels = {};
 
-export const addWords = more => Object.assign(words, more);
+// A part of the program adds its own words. One that is already there would silently change another page.
+export function addWords(more) {
+  const repeated = Object.keys(more).filter(key => key in words);
+  if (repeated.length) throw new Error(`These words exist already: ${repeated.join(", ")}`);
+  Object.assign(words, more);
+}
+
 export const allWords = () => words;
+export const isKnown = key => key in words;
 export const currentLanguage = () => language;
 
 export function speak(next, nextLabels) {

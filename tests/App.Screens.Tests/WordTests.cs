@@ -43,7 +43,7 @@ public sealed partial class WordTests(Browser browser)
         await CheckAsync(waiter);
 
         var owner = await node.AddAsync("Ayesha", RestaurantNode.OwnerPin, width, height, "2");
-        foreach (var tab in new[] { "Tables", "Takeaway & phone", "Kitchen", "Menu", "Table plan", "Settings" })
+        foreach (var tab in new[] { "Tables", "Takeaway & phone", "Kitchen", "Bills", "Cash", "Reports", "Menu", "Table plan", "Settings" })
         {
             await owner.GoToAsync(tab);
             await CheckAsync(owner);
@@ -96,6 +96,14 @@ public sealed partial class WordTests(Browser browser)
         await tablet.SeesAsync("Chicken Karahi");
         await tablet.PictureAsync("urdu-4-kitchen");
         await CheckAsync(tablet);
+        foreach (var (tab, name) in new[] { ("بل", "bills"), ("نقدی", "cash") })
+        {
+            await tablet.GoToAsync(tab);
+            await tablet.PictureAsync($"urdu-6-{name}");
+            await CheckAsync(tablet);
+        }
+
+        await tablet.GoToAsync("کچن");
         await tablet.PressAsync("تیار");
         await tablet.GoToAsync("میزیں");
         await tablet.PressTableAsync("1");

@@ -4,25 +4,27 @@
 import * as api from "./api.js";
 import { count, fromPaisa, rupees, toPaisa } from "./amounts.js";
 import { action, h, say, show } from "./dom.js";
+import { dateAndTime } from "./parts.js";
 import { explain, t, tell } from "./words.js";
 
 const problem = error => say(explain(error), "bad");
 const given = new Map();
 const afterwards = new Map();
 
-// What the next page says besides the receipt: the change to give back, and where to go from there.
-export function showReceipt(documentId, { change = 0, next = null, isAgain = false } = {}) {
-  afterwards.set(documentId, { change, next });
+// What the next page says besides the receipt: an amount to hand over, and where to go from there.
+export function showReceipt(documentId, { amount = 0, amountTitle = "pay.change", next = null, home = null, isAgain = false } = {}) {
+  afterwards.set(documentId, { amount, amountTitle, next, home });
   if (isAgain) given.delete(documentId);
   location.hash = `#/receipt/${documentId}`;
 }
 
-export function receiptPage(home) {
+export function receiptPage(start) {
+  const homeOf = documentId => afterwards.get(documentId)?.home ?? start;
   return {
     name: "receipt",
-    tabOf: () => home,
+    tabOf: ([documentId]) => homeOf(documentId),
     open(page, [documentId]) {
-      const { change = 0, next } = afterwards.get(documentId) ?? {};
+      const { amount = 0, amountTitle, next } = afterwards.get(documentId) ?? {};
       const place = h("div", {});
       const issue = async () => {
         given.set(documentId, { receipt: await api.send("IssueReceipt", { documentId, medium: "Paper" }), isPrinted: false });
@@ -36,10 +38,10 @@ export function receiptPage(home) {
       const go = hash => () => { location.hash = hash; };
       show(page,
         h("section", { class: "receipt-side" },
-          change > 0 && h("p", { class: "change" }, h("span", {}, t("pay.change")), h("strong", {}, rupees(change))),
+          amount > 0 && h("p", { class: "change" }, h("span", {}, t(amountTitle)), h("strong", {}, rupees(amount))),
           h("button", { type: "button", onclick: print }, t("receipt.print")),
           next && h("button", { type: "button", class: "main", onclick: go(next.hash) }, next.title),
-          h("button", { type: "button", class: next ? null : "main", onclick: go(`#/${home}`) }, t("receipt.done"))),
+          h("button", { type: "button", class: next ? null : "main", onclick: go(`#/${homeOf(documentId)}`) }, t("receipt.done"))),
         place);
       if (given.has(documentId)) show(place, draw(given.get(documentId).receipt));
       else issue().catch(error => { show(place, h("p", { class: "empty" }, t("receipt.missing"))); problem(error); });
@@ -77,11 +79,4 @@ function draw(receipt) {
       receipt.payments.map(p => row(word(`PaymentMethod.${p.method}`), fromPaisa(toPaisa(p.amount))))),
     receipt.taxResult.taxNumber && h("p", {}, word("TaxNumber"), " ", h("bdi", {}, receipt.taxResult.taxNumber)),
     h("p", {}, word(`TaxStatus.${receipt.taxResult.status}`)));
-}
-
-// Digits and order are the same in both languages, because people compare them with other papers.
-export function dateAndTime(time) {
-  const date = new Date(time);
-  const two = number => String(number).padStart(2, "0");
-  return `${two(date.getDate())}-${two(date.getMonth() + 1)}-${date.getFullYear()} ${two(date.getHours())}:${two(date.getMinutes())}`;
 }

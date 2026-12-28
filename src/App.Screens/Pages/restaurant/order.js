@@ -2,10 +2,10 @@
 
 import * as api from "../api.js";
 import { count, lineTotal, rupees, toPaisa } from "../amounts.js";
+import { askForApproval, needsApproval } from "../approval.js";
 import { action, field, h, openSheet, say, show } from "../dom.js";
 import { stepper } from "../parts.js";
 import { explain, t } from "../words.js";
-import { askForApproval, needsApproval } from "./approval.js";
 import { data, extrasOf, findOrder, isShown, nameOf, ordersOfTable, readOrders, totalOf } from "./data.js";
 import { addLine, attributesOf, changeLine, createLine, dropDraft, findDraft, Gone, hasChanges, keepDrafts, linesOf, removeLine, save, titleData } from "./draft.js";
 
@@ -144,7 +144,7 @@ export const orderPage = {
       };
       try { await run(); } catch (error) {
         if (!needsApproval(error)) throw error;
-        askForApproval(run, problem);
+        askToTakeOff(run, problem);
       }
     }
 
@@ -223,13 +223,19 @@ export const orderPage = {
         };
         try { await run(api.send, reason.value.trim()); } catch (error) {
           if (!needsApproval(error)) throw error;
-          askForApproval(run, problem, reason.value.trim());
+          askToTakeOff(run, problem, reason.value.trim());
         }
         close();
       }, problem) }, field(t("cancel-why"), reason), h("button", { class: "danger" }, t("cancel-order"))));
     }
   },
 };
+
+// What the kitchen has already started is only taken away with a reason and a manager.
+const askToTakeOff = (work, onProblem, givenReason) => askForApproval({
+  staff: data.site.staff, work, onProblem, givenReason,
+  words: { title: "approval", explain: "approval-explain", why: "approval-why", go: "approval-go" },
+});
 
 // Once there is a kitchen or a bar, saving an order also tells them.
 const isSent = () => data.places.some(p => p.isActive);

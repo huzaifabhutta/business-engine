@@ -66,6 +66,6 @@ public sealed class Tablet : IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         await Page.Context.DisposeAsync();
-        Assert.Empty(_problems);
+        Assert.True(_problems.Count == 0, string.Join('\n', _problems));
     }
 }

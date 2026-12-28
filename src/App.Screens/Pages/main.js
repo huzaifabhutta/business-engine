@@ -1,8 +1,11 @@
 // The frame around every page: who is signed in, where to go, and whether there is a connection.
 
 import * as api from "./api.js";
+import { billsPage } from "./bills.js";
+import { cashPage } from "./cash.js";
 import { h, say, show } from "./dom.js";
 import { receiptPage } from "./receipt.js";
+import { reportsPage } from "./reports.js";
 import { restaurant } from "./restaurant/restaurant.js";
 import { devicesPage } from "./settings.js";
 import { languageButton, start } from "./start.js";
@@ -28,11 +31,15 @@ async function work(site) {
   const page = h("main", { class: "page" });
   const tabs = h("nav", {});
   const role = api.person().role;
-  const business = site.modules.includes("restaurant") ? restaurant(site) : { pages: [], home: "settings", refresh: async () => {} };
-  const pages = [...business.pages, receiptPage(business.home), devicesPage(site)].filter(p => !p.roles || p.roles.includes(role));
+  const business = site.modules.includes("restaurant") ? restaurant(site) : { pages: [], setup: [], home: "settings", refresh: async () => {} };
+  const money = site.isStation || role !== "Operator" ? [billsPage(site)] : [];
+  const pages = [
+    ...business.pages, ...money, ...(site.isStation ? [cashPage(site)] : []), reportsPage(site, business.hiddenReports), receiptPage(business.home),
+    ...business.setup, devicesPage(site),
+  ].filter(p => !p.roles || p.roles.includes(role));
 
   show(app,
-    h("header", {},
+    h("header", { class: pages.filter(p => p.title).length > 6 ? "many" : null },
       h("strong", { class: "business" }, site.businessName), tabs,
       h("div", { class: "who" }, h("span", {}, api.person().name), languageButton(begin),
         h("button", { type: "button", class: "quiet", onclick: () => api.signOut().catch(() => {}).then(begin) }, t("sign-out")))),
