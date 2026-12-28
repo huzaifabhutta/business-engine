@@ -1,6 +1,6 @@
 # 011 Restaurant: menu, tables and orders
 
-Status: doing
+Status: done
 Depends on: 010
 Requirements: ARC-2, ARC-4, DAT-7
 Needs from owner: none
@@ -51,13 +51,36 @@ Waiters and cashiers lose orders and mix up tables when these are kept on paper 
 
 ## Acceptance criteria
 
-- [ ] AC-1: An order can be opened on a table, changed, moved to another table, and joined with another order
-- [ ] AC-2: Half and full sizes have their own prices, and extras add to the price
-- [ ] AC-3: Two waiters changing the same order do not lose each other's items
-- [ ] AC-4: Screens show *Dish* and *Cashier*, never *Item* and *Operator*
-- [ ] AC-5: The screens are tried in a real browser at tablet and desktop width, with screenshots checked
-- [ ] AC-6: No `Engine.*` file is changed for a restaurant reason. Any general change is written down with its reason
+- [x] AC-1: An order can be opened on a table, changed, moved to another table, and joined with another order
+- [x] AC-2: Half and full sizes have their own prices, and extras add to the price
+- [x] AC-3: Two waiters changing the same order do not lose each other's items
+- [x] AC-4: Screens show *Dish* and *Cashier*, never *Item* and *Operator*
+- [x] AC-5: The screens are tried in a real browser at tablet and desktop width, with screenshots checked
+- [x] AC-6: No `Engine.*` file is changed for a restaurant reason. Any general change is written down with its reason
 
 ## Result
 
-_Not started._
+Waiters and cashiers take orders at tables, to take away and by phone, in a browser on any device at the site, in English and Urdu.
+
+**Proof:** 23 tests play the screens in Chrome, and the pictures were looked at in tablet and desktop width. Sixteen protections were broken on purpose in a copy. Two breaks went unnoticed at first, so tests were added, and now all sixteen are noticed.
+
+**Found while testing:** a dish added while an order was being saved was lost, a late answer could replace a newer list, a new site showed an error instead of a message, and the API file left out the commands of modules. All are fixed and tested.
+
+**General changes to the engine, with a reason besides restaurants**
+
+| Change | Another user |
+|---|---|
+| Attributes on lines | Alteration note for clothing, dosage for a pharmacy |
+| `JoinOrders` | Two online orders in one delivery |
+| `IOrderCheck` | A pharmacy that wants a prescription before an order |
+| `ListItems`, `FindContacts`, and stock tracking in `ItemInfo` | Any catalogue screen and any phone order |
+| `/v1/site` with staff, labels and tax categories, and `FindSiteAsync` | Any sign-in screen |
+
+**Known limits**
+
+- The Urdu words were not checked by a native reader. Rare refusals from the engine are in English only.
+- The screens show the total before tax. The bill with tax belongs to plan 013.
+- Splitting a bill needs a new engine command, because moved lines must keep their old prices. Plan 013.
+- A dish is saved with two commands. If the second fails, saving again repairs it.
+- A new business is set up by a command, not on a screen. Demo data comes in plan 013, the Windows app in plan 020.
+- Tried only in Chrome on a Mac, not on a real tablet. Traffic inside the site is not encrypted yet (SEC-7).
