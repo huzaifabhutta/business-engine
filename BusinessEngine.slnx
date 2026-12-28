@@ -5,6 +5,7 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Architecture.Tests/Architecture.Tests.csproj" />
+    <Project Path="tests/Engine.Core.Tests/Engine.Core.Tests.csproj" />
   </Folder>
   <Folder Name="/tests/Samples/">
     <Project Path="tests/Samples/Engine.BrokenSample/Engine.BrokenSample.csproj" />

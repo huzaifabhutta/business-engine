@@ -45,7 +45,7 @@ Answer these for each task. If an answer is bad, change the design first.
 
 - [ ] Names are full words from specification 4.2. No domain words in `Engine.*`
 - [ ] Money and quantity use their own types. No `double`, `float`, clock or random ID in rules
-- [ ] Refusals return a coded error. No exception is caught and ignored
+- [ ] Refusals throw `RefusedException` with a fixed code. No exception is caught and ignored
 - [ ] Async methods end in `Async` and pass on the `CancellationToken`
 - [ ] Types are `sealed` and `internal` unless there is a reason
 - [ ] No unused code, no interface with a single implementation unless it is an outside boundary, no `Helper` or `Manager`

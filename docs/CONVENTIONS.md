@@ -14,7 +14,7 @@ These follow Microsoft's C# conventions. Where possible they are enforced by `.e
 | Nulls | Null checking on. `null` means *absent* and is never used for an error |
 | `var` | When the type is clear from the right side |
 | Visibility | `internal` unless another library needs it |
-| Errors | Expected refusals return a coded engine error. Exceptions are for faults. Never catch and ignore |
+| Errors | An expected refusal throws `RefusedException` with a fixed code and a readable message, which cancels the whole command. Other exceptions are faults. Never catch and ignore |
 | Time and IDs | From `TimeProvider` and an ID source that is passed in. Never `DateTime.Now` or `Guid.NewGuid()` in rules |
 | Money | `Money` and `Quantity` types. Never `double` or `float` |
 | Text | Compare codes with `StringComparison.Ordinal`. Format machine data with `InvariantCulture` |
