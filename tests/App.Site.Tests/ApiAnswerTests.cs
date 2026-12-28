@@ -93,6 +93,9 @@ public sealed class ApiAnswerTests
     public async Task A_request_that_is_too_large_is_refused()
     {
         await using var node = await TestNode.OpenAsync();
+
+        // The screen waits for permission to send. Otherwise the node may hang up while it is still sending.
+        node.Counter.Http.DefaultRequestHeaders.ExpectContinue = true;
         var body = new StringContent($$"""{"text":"{{new string('x', 1_000_001)}}"}""", Encoding.UTF8, "application/json");
         using var response = await node.Counter.SendAsync(HttpMethod.Post, "/v1/queries/FindItems", body);
         Assert.Equal((HttpStatusCode.BadRequest, "request.invalid"), await Screen.RefusalAsync(response));
