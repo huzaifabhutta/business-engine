@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Engine.Contracts.Security;
 using Engine.Core.Closing;
 using Engine.Core.Refusals;
 using Engine.Core.Taxes;
@@ -41,8 +42,8 @@ public sealed partial record SiteSettings
     /// <summary>All tax rates, with the date each one starts.</summary>
     public required IReadOnlyList<TaxRule> TaxRules { get; init; }
 
-    /// <summary>The devices that may sell.</summary>
-    public required IReadOnlyList<Station> Stations { get; init; }
+    /// <summary>The largest discount an operator can give alone, in percent of the full price.</summary>
+    public decimal OperatorDiscountPercent { get; init; } = 10;
 
     /// <summary>Everyone who works here.</summary>
     public required IReadOnlyList<StaffMember> Staff { get; init; }
@@ -57,18 +58,24 @@ public sealed partial record SiteSettings
         if (!TimeZoneInfo.TryFindSystemTimeZoneById(TimeZone, out _))
             throw new RefusedException("settings.time-zone-unknown", $"The time zone '{TimeZone}' does not exist.");
 
-        foreach (var code in Stations.Select(s => s.Code).Prepend(SiteCode))
-        {
-            if (!Code().IsMatch(code))
-                throw new RefusedException("settings.code-invalid", $"The code '{code}' must be 1 to 10 capital letters or digits.");
-        }
+        CheckCode(SiteCode);
+        if (OperatorDiscountPercent is < 0 or > 100)
+            throw new RefusedException("settings.discount-invalid", "The discount limit must be between 0 and 100 percent.");
 
-        if (Stations.DistinctBy(s => s.Code).Count() != Stations.Count || Stations.DistinctBy(s => s.DeviceId).Count() != Stations.Count)
-            throw new RefusedException("settings.station-repeated", "Two stations have the same code or device.");
+        // Without an owner, nobody could ever change the settings again.
+        if (Staff.All(s => s.Role != StaffRole.Owner)) throw new RefusedException("settings.owner-missing", "The site needs an owner.");
         if (Staff.DistinctBy(s => s.UserId).Count() != Staff.Count)
             throw new RefusedException("settings.staff-repeated", "Someone is in the staff list twice.");
 
         _ = new TaxRuleBook(TaxRules);
+    }
+
+    /// <summary>Refuses codes that cannot be part of an invoice number.</summary>
+    /// <param name="code">The code of a site or station.</param>
+    public static void CheckCode(string code)
+    {
+        if (!Code().IsMatch(code))
+            throw new RefusedException("settings.code-invalid", $"The code '{code}' must be 1 to 10 capital letters or digits.");
     }
 
     [GeneratedRegex("^[A-Z0-9]{1,10}$")]

@@ -1,7 +1,8 @@
-using Engine.Contracts.Commands;
+using Engine.Contracts.Security;
 using Engine.Contracts.Tickets;
 using Engine.Core.Refusals;
 using Engine.Runtime.Commands;
+using Engine.Runtime.Settings;
 using Engine.Runtime.Storage;
 
 namespace Engine.Runtime.Tickets;
@@ -10,8 +11,11 @@ namespace Engine.Runtime.Tickets;
 public sealed class MarkTicketHandler : CommandHandler<MarkTicket, TicketState>
 {
     /// <inheritdoc/>
+    public override string Permission => EnginePermissions.Sell;
+
+    /// <inheritdoc/>
     protected override async Task<TicketState> HandleAsync(
-        MarkTicket command, CommandContext context, IEngineTransaction transaction, CancellationToken cancel)
+        MarkTicket command, SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel)
     {
         var ticket = await transaction.Tickets.FindAsync(command.TicketId, cancel).ConfigureAwait(false)
             ?? throw new RefusedException("ticket.unknown", "This ticket does not exist.");
@@ -21,7 +25,7 @@ public sealed class MarkTicketHandler : CommandHandler<MarkTicket, TicketState>
             throw new RefusedException("ticket.state-impossible", $"A ticket cannot go from {ticket.State} to {command.State}.");
 
         await transaction.Tickets.SaveAsync(ticket with { State = command.State }, cancel).ConfigureAwait(false);
-        await transaction.Audit.AddAsync(context, "ticket.marked", ticket.TicketId, new { command.State }, cancel).ConfigureAwait(false);
+        await transaction.Audit.AddAsync(moment.Context, "ticket.marked", ticket.TicketId, new { command.State }, cancel).ConfigureAwait(false);
         return command.State;
     }
 }

@@ -1,5 +1,5 @@
-using Engine.Contracts.Commands;
 using Engine.Contracts.Orders;
+using Engine.Contracts.Security;
 using Engine.Core.Closing;
 using Engine.Core.Refusals;
 using Engine.Runtime.Commands;
@@ -9,14 +9,15 @@ using Engine.Runtime.Storage;
 namespace Engine.Runtime.Orders;
 
 /// <summary>Carries out <see cref="ChangeFulfilment"/>.</summary>
-/// <param name="time">The clock.</param>
-public sealed class ChangeFulfilmentHandler(TimeProvider time) : CommandHandler<ChangeFulfilment, FulfilmentStatus>
+public sealed class ChangeFulfilmentHandler : CommandHandler<ChangeFulfilment, FulfilmentStatus>
 {
     /// <inheritdoc/>
+    public override string Permission => EnginePermissions.Sell;
+
+    /// <inheritdoc/>
     protected override async Task<FulfilmentStatus> HandleAsync(
-        ChangeFulfilment command, CommandContext context, IEngineTransaction transaction, CancellationToken cancel)
+        ChangeFulfilment command, SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel)
     {
-        var moment = await SiteMoment.ReadAsync(time, context, transaction, cancel).ConfigureAwait(false);
         var before = await OrderRecorder.FindAsync(command.OrderId, transaction, cancel).ConfigureAwait(false);
         FulfilmentSteps.Check(before.Status, command.Status, command.Reason);
 
@@ -25,6 +26,8 @@ public sealed class ChangeFulfilmentHandler(TimeProvider time) : CommandHandler<
 
         if (command.Status == FulfilmentStatus.Cancelled)
         {
+            if (before.Status is not (FulfilmentStatus.Requested or FulfilmentStatus.Accepted)) moment.Require(EnginePermissions.CancelStarted);
+
             // After a failed delivery the goods are back, and the return of the sale is a command of its own.
             if (before.SaleId is not null && before.Status != FulfilmentStatus.Failed)
                 throw new RefusedException("order.already-sold", "This order is paid. Please make a return instead.");
@@ -38,7 +41,7 @@ public sealed class ChangeFulfilmentHandler(TimeProvider time) : CommandHandler<
         var order = before with { Status = command.Status, CashHolderId = command.CashHolderId ?? before.CashHolderId, Version = before.Version + 1 };
         await OrderRecorder.SaveAsync(order, "order.moved", moment, transaction, cancel).ConfigureAwait(false);
         await OrderRecorder.AuditAsync(
-            context, "order.moved", order, new { from = before.Status, to = order.Status, command.Reason }, transaction, cancel).ConfigureAwait(false);
+            moment.Context, "order.moved", order, new { from = before.Status, to = order.Status, command.Reason }, transaction, cancel).ConfigureAwait(false);
         return order.Status;
     }
 }

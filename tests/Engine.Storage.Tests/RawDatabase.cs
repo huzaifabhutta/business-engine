@@ -1,4 +1,5 @@
 using System.Data.Common;
+using System.Text;
 using Engine.Storage.Schema;
 using Engine.Storage.Sql;
 using Microsoft.Data.Sqlite;
@@ -69,6 +70,27 @@ internal sealed class RawDatabase : IAsyncDisposable
         // The owner of the tables is separated too, so it steps aside for this one check.
         command.CommandText = Kind == DatabaseKind.Postgres ? $"SET row_security = off; {sql}" : sql;
         return (T)Convert.ChangeType((await command.ExecuteScalarAsync())!, typeof(T), System.Globalization.CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>All that someone finds who steals the database, as one text.</summary>
+    public async Task<string> ReadEverythingAsync()
+    {
+        if (_folder is not null)
+        {
+            var text = new StringBuilder();
+            foreach (var file in _folder.GetFiles())
+            {
+                // The database is still open, so it must be shared.
+                await using var stream = new FileStream(file.FullName, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+                using var reader = new StreamReader(stream, Encoding.Latin1);
+                text.Append(await reader.ReadToEndAsync());
+            }
+
+            return text.ToString();
+        }
+
+        var tables = (await ReadAsync<string>("SELECT string_agg(tablename, ',') FROM pg_tables WHERE schemaname = 'public'")).Split(',');
+        return string.Concat(await Task.WhenAll(tables.Select(t => ReadAsync<string>($"SELECT COALESCE(string_agg(t::text, ' '), '') FROM {t} t"))));
     }
 
     private async Task<T> RunAsAppAsync<T>(Func<SqlSession, Task<T>> work, Guid? business)

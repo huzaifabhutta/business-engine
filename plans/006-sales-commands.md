@@ -79,7 +79,7 @@ Done on 2026-12-28. Proof, by acceptance criterion, on SQLite and PostgreSQL:
 - AC-1: a day with an opening float, a sale in each of the 7 payment methods, an order with an advance, a return, an expense and a customer payment. The closing matches a calculation by hand (9,571.60 expected), and four reports agree on 16,839.60
 - AC-2: refused when 1 paisa too low or too high. Nothing is saved, and no invoice number is lost
 - AC-3: the second copy is a duplicate, and both copies are in the audit log with who, when and medium
-- AC-4: 27 ways to change or remove an entry on each database, also the first and the last, are all found
+- AC-4: 28 ways to change or remove an entry on each database, also the first and the last, are all found
 - AC-5: a return after the closing lands on the next day. The database itself also refuses entries on a closed day
 - AC-6: 95% of sales took 2.4 ms or less with 109,500 earlier sales (limit 200 ms), and receipts 0.7 ms (limit 50 ms). This Mac is faster than a shop's PC, so plan 022 measures it again
 

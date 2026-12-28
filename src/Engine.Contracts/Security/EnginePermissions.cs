@@ -1,0 +1,38 @@
+namespace Engine.Contracts.Security;
+
+/// <summary>The names of the engine's permissions. Modules add their own.</summary>
+public static class EnginePermissions
+{
+    /// <summary>Everyone who works at the site, on an approved device.</summary>
+    public const string Everyone = "everyone";
+
+    /// <summary>Take orders and payments, issue today's receipts, move and count cash.</summary>
+    public const string Sell = "sales.sell";
+
+    /// <summary>Give a discount above the limit of the settings.</summary>
+    public const string LargeDiscount = "sales.large-discount";
+
+    /// <summary>Take goods back.</summary>
+    public const string Return = "sales.return";
+
+    /// <summary>Cancel an order after the work on it was done.</summary>
+    public const string CancelStarted = "orders.cancel-started";
+
+    /// <summary>Issue a receipt of an earlier day.</summary>
+    public const string OldReceipts = "receipts.old";
+
+    /// <summary>Change stock by hand.</summary>
+    public const string ChangeStock = "stock.change";
+
+    /// <summary>Approve and block devices.</summary>
+    public const string ManageDevices = "devices.manage";
+
+    /// <summary>See the reports of the own site.</summary>
+    public const string ViewReports = "reports.view";
+
+    /// <summary>See the reports of every site.</summary>
+    public const string ViewAllSites = "reports.all-sites";
+
+    /// <summary>Change prices, staff and settings.</summary>
+    public const string ChangeSettings = "settings.change";
+}

@@ -1,5 +1,5 @@
 using Engine.Contracts.Cash;
-using Engine.Contracts.Commands;
+using Engine.Contracts.Security;
 using Engine.Core.Amounts;
 using Engine.Core.Closing;
 using Engine.Core.Refusals;
@@ -10,14 +10,15 @@ using Engine.Runtime.Storage;
 namespace Engine.Runtime.Cash;
 
 /// <summary>Carries out <see cref="CloseDay"/>.</summary>
-/// <param name="time">The clock.</param>
-public sealed class CloseDayHandler(TimeProvider time) : CommandHandler<CloseDay, DayClosing>
+public sealed class CloseDayHandler : CommandHandler<CloseDay, DayClosing>
 {
     /// <inheritdoc/>
+    public override string Permission => EnginePermissions.Sell;
+
+    /// <inheritdoc/>
     protected override async Task<DayClosing> HandleAsync(
-        CloseDay command, CommandContext context, IEngineTransaction transaction, CancellationToken cancel)
+        CloseDay command, SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel)
     {
-        var moment = await SiteMoment.ReadAsync(time, context, transaction, cancel).ConfigureAwait(false);
         await CheckDateAsync(command.BusinessDate, moment, transaction, cancel).ConfigureAwait(false);
 
         var entries = await transaction.Cash.ReadAsync(command.BusinessDate, cancel).ConfigureAwait(false);
@@ -32,7 +33,7 @@ public sealed class CloseDayHandler(TimeProvider time) : CommandHandler<CloseDay
 
         await transaction.Closings.AddAsync(closing, moment.Stamp, cancel).ConfigureAwait(false);
         await transaction.Events.AddAsync("day.closed", moment, closing, cancel).ConfigureAwait(false);
-        await transaction.Audit.AddAsync(context, "day.closed", null, closing, cancel).ConfigureAwait(false);
+        await transaction.Audit.AddAsync(moment.Context, "day.closed", null, closing, cancel).ConfigureAwait(false);
         return closing;
     }
 

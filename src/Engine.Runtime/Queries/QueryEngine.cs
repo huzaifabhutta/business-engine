@@ -1,0 +1,40 @@
+using Engine.Contracts.Commands;
+using Engine.Contracts.Queries;
+using Engine.Core.Refusals;
+using Engine.Runtime.Settings;
+using Engine.Runtime.Storage;
+
+namespace Engine.Runtime.Queries;
+
+/// <summary>Checks who asks, and then lets the right handler answer.</summary>
+/// <param name="database">Where the data is.</param>
+/// <param name="time">The clock.</param>
+/// <param name="handlers">One for each type of query.</param>
+public sealed class QueryEngine(IEngineDatabase database, TimeProvider time, IEnumerable<IQueryHandler> handlers) : IEngineQueries
+{
+    private readonly Dictionary<Type, IQueryHandler> _handlers = handlers.ToDictionary(h => h.QueryType);
+
+    /// <inheritdoc/>
+    public async Task<TResult> AskAsync<TResult>(IQuery<TResult> query, QueryContext context, CancellationToken cancel = default)
+    {
+        var type = query.GetType();
+        if (!_handlers.TryGetValue(type, out var handler)) throw new InvalidOperationException($"Nothing answers {type.Name}.");
+
+        // A query has no ID of its own, because asking twice does no harm.
+        var sender = new CommandContext(Guid.Empty, context.BusinessId, context.SiteId, context.DeviceId, context.UserId, time.GetUtcNow());
+        try
+        {
+            var transaction = await database.BeginReadAsync(context.BusinessId, context.SiteId, cancel).ConfigureAwait(false);
+            await using (transaction.ConfigureAwait(false))
+            {
+                var moment = await SiteMoment.ReadAsync(time, sender, transaction, cancel).ConfigureAwait(false);
+                moment.Require(handler.Permission);
+                return (TResult)await handler.HandleAsync(query, moment, transaction, cancel).ConfigureAwait(false);
+            }
+        }
+        catch (RefusedException refusal)
+        {
+            throw new CommandRefusedException(refusal.Code, refusal.Message, refusal);
+        }
+    }
+}

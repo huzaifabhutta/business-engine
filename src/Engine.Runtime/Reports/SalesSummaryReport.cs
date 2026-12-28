@@ -1,5 +1,6 @@
 using Engine.Contracts.Reports;
 using Engine.Contracts.Sales;
+using Engine.Contracts.Security;
 
 namespace Engine.Runtime.Reports;
 
@@ -17,7 +18,7 @@ public sealed class SalesSummaryReport : IReport
     public string Name => "SalesSummary";
 
     /// <inheritdoc/>
-    public string RequiredPermission => ReportPermissions.ViewSales;
+    public string RequiredPermission => EnginePermissions.ViewReports;
 
     /// <inheritdoc/>
     public async Task<ReportTable> RunAsync(ReportRequest request, IReportReader reader, CancellationToken cancel)

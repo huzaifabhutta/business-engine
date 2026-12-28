@@ -1,4 +1,5 @@
 using System.Data.Common;
+using Engine.Contracts.Reports;
 using Engine.Runtime.Storage;
 
 namespace Engine.Storage.Stores;
@@ -17,8 +18,11 @@ internal sealed class SqlEngineTransaction : IEngineTransaction
         Counters = new SqlCounterStore(scope);
         Audit = new SqlAuditLog(scope);
         Settings = new SqlSettingsStore(scope, Counters);
+        Devices = new SqlDeviceStore(scope);
+        Staff = new SqlStaffStore(scope);
         Orders = new SqlOrderStore(scope);
         Documents = new SqlDocumentStore(scope);
+        Reports = new SqlReportReader(scope);
         Receipts = new SqlReceiptStore(scope);
         Tickets = new SqlTicketStore(scope);
         Cash = new SqlCashStore(scope);
@@ -37,9 +41,15 @@ internal sealed class SqlEngineTransaction : IEngineTransaction
 
     public ICounterStore Counters { get; }
 
+    public IDeviceStore Devices { get; }
+
+    public IStaffStore Staff { get; }
+
     public IOrderStore Orders { get; }
 
     public IDocumentStore Documents { get; }
+
+    public IReportReader Reports { get; }
 
     public IReceiptStore Receipts { get; }
 

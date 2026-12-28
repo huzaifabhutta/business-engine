@@ -42,7 +42,7 @@ internal static class OrderRecorder
     {
         foreach (var advance in advances.Where(p => p.Method == PaymentMethod.Cash))
         {
-            var entry = new CashEntry(moment.Station.DeviceId, kind, new Money(advance.Amount), "Advance payment", null, orderId, moment.Stamp);
+            var entry = new CashEntry(moment.Drawer, kind, new Money(advance.Amount), "Advance payment", null, orderId, moment.Stamp);
             await transaction.Cash.AddAsync(entry, cancel).ConfigureAwait(false);
         }
     }

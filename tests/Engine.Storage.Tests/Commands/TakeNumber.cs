@@ -10,7 +10,7 @@ internal sealed record TakeNumber(string Note, decimal Amount = 1.50m, string? F
 
 internal sealed record TakenNumber(long Number, string Note, decimal Amount);
 
-internal sealed class TakeNumberHandler : CommandHandler<TakeNumber, TakenNumber>
+internal sealed class TakeNumberHandler : OpenCommandHandler<TakeNumber, TakenNumber>
 {
     private int _running;
 
@@ -24,7 +24,7 @@ internal sealed class TakeNumberHandler : CommandHandler<TakeNumber, TakenNumber
         {
             var number = await transaction.Counters.NextAsync("sample", cancel);
             await transaction.Events.AddAsync(new NewEvent("sample.taken", 1, new DateOnly(2026, 12, 28), $"{{\"number\":{number}}}"), cancel);
-            await transaction.Audit.AddAsync(context, "sample.taken", null, new { number }, cancel);
+            await transaction.Audit.AddAsync(context, "sample.taken", null, new { number, command.Note }, cancel);
             await Task.Yield();
             return command.Failure switch
             {

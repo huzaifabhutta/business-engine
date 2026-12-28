@@ -7,7 +7,7 @@ using Engine.Storage.Tests.Documents;
 // Arguments: connection string, business ID, site ID, node ID.
 var ids = new SystemIdSource(TimeProvider.System);
 var database = new SqliteDatabase(args[0], Guid.Parse(args[3]), TimeProvider.System, ids);
-var engine = new CommandEngine(database, [new RecordSaleHandler(TimeProvider.System, new NoticeList())]);
+var engine = new CommandEngine(database, TimeProvider.System, [new RecordSaleHandler(TimeProvider.System, new NoticeList())]);
 var output = new StreamWriter(Console.OpenStandardOutput()) { AutoFlush = true };
 
 while (true)

@@ -1,9 +1,14 @@
 using System.Diagnostics.CodeAnalysis;
 using Engine.Contracts.Commands;
 using Engine.Contracts.Events;
+using Engine.Contracts.Queries;
+using Engine.Contracts.Security;
 using Engine.Runtime;
 using Engine.Runtime.Commands;
 using Engine.Runtime.Labels;
+using Engine.Runtime.Queries;
+using Engine.Runtime.Security;
+using Engine.Runtime.Settings;
 using Engine.Runtime.Storage;
 using Engine.Storage.Tests.Documents;
 
@@ -12,6 +17,11 @@ namespace Engine.Storage.Tests;
 /// <summary>An engine with one site, on a new database.</summary>
 internal sealed class TestSite : IAsyncDisposable
 {
+    public static readonly SecretText OwnerPin = new("48291537");
+    private static readonly SystemSecretSource Secrets = new();
+
+    // The real number of rounds has its own test. Here it would only make everything slow.
+    private static readonly PinHasher FastHasher = new(Secrets, rounds: 10);
     private readonly PostgresDatabase? _postgres;
 
     private TestSite(RawDatabase raw, IEngineDatabase database, PostgresDatabase? postgres, ManualTime time, IEnumerable<ICommandHandler> handlers)
@@ -32,13 +42,30 @@ internal sealed class TestSite : IAsyncDisposable
 
     public NoticeList Notices { get; } = new();
 
-    /// <summary>The person who sends every command.</summary>
-    public Guid User { get; } = Guid.NewGuid();
+    /// <summary>One person for each role.</summary>
+    public IReadOnlyDictionary<StaffRole, Guid> Staff { get; } = Enum.GetValues<StaffRole>().ToDictionary(r => r, _ => Guid.NewGuid());
+
+    /// <summary>The role of the person who sends the next commands.</summary>
+    public StaffRole Role { get; set; } = StaffRole.Owner;
+
+    public Guid User => Staff[Role];
 
     /// <summary>The device that sends every command.</summary>
-    public Guid Device { get; } = Guid.NewGuid();
+    public Guid Device { get; set; } = Guid.NewGuid();
+
+    /// <summary>The key of that device.</summary>
+    public SecretText DeviceKey { get; } = new(new string('k', 40));
 
     public IEngine Engine { get; private set; }
+
+    public QueryEngine Queries => new(Database, Time, EngineHandlers.CreateQueries());
+
+    public Task<TResult> AskAsync<TResult>(IQuery<TResult> query) =>
+        Queries.AskAsync(query, new QueryContext(Business, Site, Device, User), TestContext.Current.CancellationToken);
+
+    /// <summary>The code of the refusal.</summary>
+    public async Task<string> RefusalAsync<TResult>(ICommand<TResult> command) =>
+        (await Assert.ThrowsAsync<CommandRefusedException>(() => SendAsync(command))).Code;
 
     public static async Task<TestSite> CreateAsync(DatabaseKind kind, PostgresServer server, params ICommandHandler[] handlers) =>
         On(await RawDatabase.CreateAsync(kind, server), handlers);
@@ -58,7 +85,14 @@ internal sealed class TestSite : IAsyncDisposable
 
     /// <summary>Adds commands that only exist in tests to the engine's own.</summary>
     [MemberNotNull(nameof(Engine))]
-    public void Use(params ICommandHandler[] handlers) => Engine = new CommandEngine(Database, [.. EngineHandlers.CreateAll(Time, new SystemIdSource(Time), Notices, new LabelBook(ReceiptLabels.Standard)), .. handlers]);
+    public void Use(params ICommandHandler[] handlers) => Engine = new CommandEngine(
+        Database, Time,
+        [
+            .. EngineHandlers.CreateAll(new SystemIdSource(Time), Secrets, FastHasher, Notices, new LabelBook(ReceiptLabels.Standard)), .. handlers,
+        ]);
+
+    /// <summary>Sets the site up, as an owner does on the first day.</summary>
+    public Task SetUpAsync() => SendAsync(new SetUpSite(Sample.Settings(Staff), OwnerPin, "Counter", DeviceKey, "1"));
 
     public CommandContext Context(Guid? commandId = null) => new(commandId ?? Guid.NewGuid(), Business, Site, Device, User, Time.Now);
 

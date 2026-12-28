@@ -427,6 +427,42 @@ public interface IEngine
         ICommand<TResult> command, CommandContext context, CancellationToken cancel = default);
 }
 
+public interface IQuery<TResult>;
+
+public sealed record QueryContext(Guid BusinessId, Guid SiteId, Guid DeviceId, Guid UserId);
+
+/// <summary>The way to ask something. It cannot change anything, never waits for a sale, and a sale never waits for it.</summary>
+public interface IEngineQueries
+{
+    Task<TResult> AskAsync<TResult>(IQuery<TResult> query, QueryContext context, CancellationToken cancel = default);
+}
+
+public enum StaffRole { Operator, Manager, Owner }
+
+public enum DeviceState { Waiting, Approved, Blocked }
+
+public enum SignInStatus { SignedIn, WrongPin, Locked }
+
+/// <summary>SecretText shows only stars wherever it is written.</summary>
+public sealed record SignIn(SecretText Pin) : ICommand<SignInResult>;
+
+public sealed record SignInResult(SignInStatus Status, SecretText? Code, DateTimeOffset? Until);
+
+public sealed record SignOut : ICommand<bool>;
+
+public sealed record SetPin(Guid UserId, SecretText Pin) : ICommand<bool>;
+
+public sealed record RequestDevice(string Name, SecretText Key) : ICommand<DeviceState>;
+
+/// <summary>Without a station code, a device cannot take payments.</summary>
+public sealed record ApproveDevice(Guid DeviceId, string? StationCode) : ICommand<DeviceState>;
+
+public sealed record BlockDevice(Guid DeviceId, string Reason) : ICommand<DeviceState>;
+
+public sealed record DeviceInfo(Guid DeviceId, string Name, string? StationCode, DeviceState State);
+
+public sealed record ListDevices : IQuery<IReadOnlyList<DeviceInfo>>;
+
 public sealed record EventEnvelope(
     Guid EventId, Guid BusinessId, Guid SiteId, Guid NodeId, long Sequence,
     string Type, int Version, DateTimeOffset OccurredAt, DateOnly BusinessDate, string PayloadJson);
@@ -566,6 +602,10 @@ public sealed record QueueTicket(string Destination, string Title, IReadOnlyList
 
 public sealed record MarkTicket(Guid TicketId, TicketState State) : ICommand<TicketState>;
 
+public sealed record ReadClosing(DateOnly BusinessDate) : IQuery<DayClosing>;
+
+public sealed record RunReport(string Name, IReadOnlyList<Guid> SiteIds, DateOnly From, DateOnly To) : IQuery<ReportTable>;
+
 public enum ColumnKind { Text, Quantity, Money, Percent, Date }
 
 public sealed record ReportColumn(string Name, ColumnKind Kind);
@@ -611,7 +651,11 @@ public interface IReport
 | Change prices, staff, settings | No | No | Yes |
 | Delete a sale | No | No | No |
 
-- The engine checks permissions, not the screen.
+- The engine checks permissions, not the screen. A command or query that names no permission cannot be built.
+- **Discount limit:** a setting, 10% of the full price at first. Discounts on the bill, on a line and a price below the item's price count together.
+- **Own closing** means the cash of the station where the operator is, and what they carried themselves.
+- **Devices:** each asks once and is approved by a manager. A blocked one is refused at once.
+- **PIN:** 4 to 8 digits. 5 wrong ones lock the person and the device for 5 minutes. A sign-in ends after 16 hours.
 - Every business's data is separated in the cloud by business ID, enforced by the database as well as the code.
 - Tax and bank credentials are encrypted and never sent to screens or logs.
 - Card numbers are never received or stored.

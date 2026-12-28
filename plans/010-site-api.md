@@ -13,6 +13,7 @@ Counters, tablets and kitchen screens must share one set of records at the branc
 
 - Site node program with a versioned HTTP API and an OpenAPI file
 - Live updates to screens
+- Every request identified by `Authenticator` (plan 007), because the engine trusts the person and device it is told. The sign-in code is a `SecretText`, which JSON hides, so that one answer needs a writer of its own
 - Structured logs with one ID per command
 
 ## Acceptance criteria

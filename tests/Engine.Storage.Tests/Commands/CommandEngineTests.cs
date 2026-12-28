@@ -105,7 +105,7 @@ public sealed class CommandEngineTests(PostgresServer server)
     public async Task Two_programs_on_one_database_also_take_turns(DatabaseKind kind)
     {
         await using var site = await TestSite.CreateAsync(kind, server, new TakeNumberHandler());
-        var second = new Runtime.Commands.CommandEngine(site.Database, [new TakeNumberHandler()]);
+        var second = new Runtime.Commands.CommandEngine(site.Database, site.Time, [new TakeNumberHandler()]);
 
         var results = await Task.WhenAll(Enumerable.Range(1, 20).Select(i =>
             i % 2 == 0 ? site.SendAsync(new TakeNumber($"{i}")) : second.ExecuteAsync(new TakeNumber($"{i}"), site.Context(), CancellationToken.None)));

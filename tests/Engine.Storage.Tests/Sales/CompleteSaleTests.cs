@@ -92,7 +92,7 @@ public sealed class CompleteSaleTests(PostgresServer server)
 
         foreach (var (code, wrong) in new[]
         {
-            ("station.unknown", context with { DeviceId = Guid.NewGuid() }), ("staff.unknown", context with { UserId = Guid.NewGuid() }),
+            ("device.not-approved", context with { DeviceId = Guid.NewGuid() }), ("staff.unknown", context with { UserId = Guid.NewGuid() }),
             ("settings.missing", context with { SiteId = Guid.NewGuid() }),
         })
         {

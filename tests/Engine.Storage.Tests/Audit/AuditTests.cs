@@ -1,8 +1,8 @@
 using Engine.Contracts.Commands;
 using Engine.Runtime.Audit;
 using Engine.Runtime.Commands;
-using Engine.Runtime.Items;
 using Engine.Runtime.Storage;
+using Engine.Storage.Tests.Commands;
 
 namespace Engine.Storage.Tests.Audit;
 
@@ -44,7 +44,7 @@ public sealed class AuditTests(PostgresServer server)
 
         Assert.Null(await AuditChecker.CheckAsync(transaction.Audit, CancellationToken.None));
         Assert.Equal([1L, 2L, 3L, 4L, 5L], entries.Select(e => e.Sequence));
-        Assert.All(entries, e => Assert.Equal(("item.saved", site.User), (e.Action, e.UserId)));
+        Assert.All(entries, e => Assert.Equal(("sample.taken", site.User), (e.Action, e.UserId)));
         Assert.Contains("چائے", entries[1].DetailsJson, StringComparison.Ordinal);
     }
 
@@ -70,10 +70,10 @@ public sealed class AuditTests(PostgresServer server)
 
     private async Task<TestSite> FiveEntriesAsync(DatabaseKind kind)
     {
-        var site = await TestSite.CreateAsync(kind, server);
+        var site = await TestSite.CreateAsync(kind, server, new TakeNumberHandler());
         foreach (var name in new[] { "One", "چائے", "Three", "Four", "Five" })
         {
-            await site.SendAsync(new SaveItem(Sample.Item(name, name)));
+            await site.SendAsync(new TakeNumber(name));
             site.Time.Now += TimeSpan.FromSeconds(1);
         }
 
@@ -82,7 +82,7 @@ public sealed class AuditTests(PostgresServer server)
 
     private sealed record Silent : ICommand<bool>;
 
-    private sealed class SilentHandler : CommandHandler<Silent, bool>
+    private sealed class SilentHandler : OpenCommandHandler<Silent, bool>
     {
         protected override async Task<bool> HandleAsync(Silent command, CommandContext context, IEngineTransaction transaction, CancellationToken cancel)
         {

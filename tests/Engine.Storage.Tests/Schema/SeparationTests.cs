@@ -2,6 +2,7 @@ using Engine.Contracts.Cash;
 using Engine.Contracts.Orders;
 using Engine.Contracts.Receipts;
 using Engine.Contracts.Sales;
+using Engine.Contracts.Security;
 using Engine.Contracts.Tickets;
 using Engine.Storage.Tests.Orders;
 using Engine.Storage.Tests.Sales;
@@ -68,6 +69,7 @@ public sealed class SeparationTests(PostgresServer server)
     {
         site.SwitchTo(business);
         var till = await Till.OpenAsync(site);
+        await till.SendAsync(new SignIn(TestSite.OwnerPin));
         for (var i = 1; i <= sales; i++)
         {
             await till.SendAsync(new PlaceOrder(OrderTests.Draft(till)));

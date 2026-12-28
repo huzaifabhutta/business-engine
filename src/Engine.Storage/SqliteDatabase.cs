@@ -1,4 +1,3 @@
-using System.Data.Common;
 using Engine.Runtime;
 using Engine.Runtime.Storage;
 using Engine.Storage.Schema;
@@ -16,7 +15,8 @@ namespace Engine.Storage;
 public sealed class SqliteDatabase(string connectionString, Guid nodeId, TimeProvider time, IIdSource ids) : IEngineDatabase
 {
     // A confirmed sale must survive a power cut, so every commit waits until the disk has it.
-    private const string Safety = "PRAGMA journal_mode = WAL; PRAGMA synchronous = FULL; PRAGMA foreign_keys = ON;";
+    // Connections are used again, so one that was only for reading must be opened up first.
+    private const string Safety = "PRAGMA query_only = OFF; PRAGMA journal_mode = WAL; PRAGMA synchronous = FULL; PRAGMA foreign_keys = ON;";
 
     /// <summary>Creates the file if needed, and brings it to the newest structure.</summary>
     /// <param name="cancel">Stops between steps.</param>
@@ -29,22 +29,12 @@ public sealed class SqliteDatabase(string connectionString, Guid nodeId, TimePro
     }
 
     /// <inheritdoc/>
-    public async Task<IEngineTransaction> BeginAsync(Guid businessId, Guid siteId, CancellationToken cancel)
-    {
-        var connection = await OpenAsync(cancel).ConfigureAwait(false);
-        try
-        {
-            // SQLite lets only one transaction write at a time, and this one claims that place at once.
-            var transaction = await connection.BeginTransactionAsync(cancel).ConfigureAwait(false);
-            var session = new SqlSession(connection, transaction);
-            return new SqlEngineTransaction(connection, transaction, new SqlScope(session, businessId, siteId, nodeId, time, ids));
-        }
-        catch
-        {
-            await connection.DisposeAsync().ConfigureAwait(false);
-            throw;
-        }
-    }
+    public Task<IEngineTransaction> BeginAsync(Guid businessId, Guid siteId, CancellationToken cancel) =>
+        BeginAsync(businessId, siteId, isReadOnly: false, cancel);
+
+    /// <inheritdoc/>
+    public Task<IEngineTransaction> BeginReadAsync(Guid businessId, Guid siteId, CancellationToken cancel) =>
+        BeginAsync(businessId, siteId, isReadOnly: true, cancel);
 
     internal async Task<(string Journal, string Synchronous)> ReadSafetySettingsAsync(CancellationToken cancel)
     {
@@ -58,7 +48,26 @@ public sealed class SqliteDatabase(string connectionString, Guid nodeId, TimePro
         }
     }
 
-    private async Task<DbConnection> OpenAsync(CancellationToken cancel)
+    private async Task<IEngineTransaction> BeginAsync(Guid businessId, Guid siteId, bool isReadOnly, CancellationToken cancel)
+    {
+        var connection = await OpenAsync(cancel).ConfigureAwait(false);
+        try
+        {
+            if (isReadOnly) await new SqlSession(connection, null).ExecuteAsync("PRAGMA query_only = ON", cancel).ConfigureAwait(false);
+
+            // SQLite lets only one transaction write at a time. A writing one claims that place at once, and a reading one never does.
+            var transaction = connection.BeginTransaction(deferred: isReadOnly);
+            var session = new SqlSession(connection, transaction);
+            return new SqlEngineTransaction(connection, transaction, new SqlScope(session, businessId, siteId, nodeId, time, ids));
+        }
+        catch
+        {
+            await connection.DisposeAsync().ConfigureAwait(false);
+            throw;
+        }
+    }
+
+    private async Task<SqliteConnection> OpenAsync(CancellationToken cancel)
     {
         var connection = new SqliteConnection(connectionString);
         await connection.OpenAsync(cancel).ConfigureAwait(false);

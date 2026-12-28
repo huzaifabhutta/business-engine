@@ -63,7 +63,7 @@ public sealed class TicketTests(PostgresServer server)
 
     private sealed record TicketThenFailure : ICommand<bool>;
 
-    private sealed class TicketThenFailureHandler : CommandHandler<TicketThenFailure, bool>
+    private sealed class TicketThenFailureHandler : OpenCommandHandler<TicketThenFailure, bool>
     {
         protected override async Task<bool> HandleAsync(
             TicketThenFailure command, CommandContext context, IEngineTransaction transaction, CancellationToken cancel)

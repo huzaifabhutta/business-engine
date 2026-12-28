@@ -73,6 +73,8 @@ public sealed class FullDayTests(PostgresServer server)
         return await Task.WhenAll(reports.Select(async report =>
         {
             var table = await report.RunAsync(request, new ListReader(documents), CancellationToken.None);
+            var stored = await till.Site.AskAsync(new RunReport(report.Name, request.SiteIds, Today, Today));
+            Assert.Equal(table.Rows.SelectMany(r => r), stored.Rows.SelectMany(r => r));
             var column = table.Columns.ToList().FindIndex(c => c.Name == "Total");
             return table.Rows.Sum(r => (decimal)r[column]!);
         }));

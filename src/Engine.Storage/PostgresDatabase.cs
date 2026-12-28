@@ -1,3 +1,4 @@
+using System.Data;
 using Engine.Runtime;
 using Engine.Runtime.Storage;
 using Engine.Storage.Schema;
@@ -31,20 +32,38 @@ public sealed class PostgresDatabase(string connectionString, Guid nodeId, TimeP
     }
 
     /// <inheritdoc/>
-    public async Task<IEngineTransaction> BeginAsync(Guid businessId, Guid siteId, CancellationToken cancel)
+    public Task<IEngineTransaction> BeginAsync(Guid businessId, Guid siteId, CancellationToken cancel) =>
+        BeginAsync(businessId, siteId, isReadOnly: false, cancel);
+
+    /// <inheritdoc/>
+    public Task<IEngineTransaction> BeginReadAsync(Guid businessId, Guid siteId, CancellationToken cancel) =>
+        BeginAsync(businessId, siteId, isReadOnly: true, cancel);
+
+    /// <inheritdoc/>
+    public ValueTask DisposeAsync() => _source.DisposeAsync();
+
+    private async Task<IEngineTransaction> BeginAsync(Guid businessId, Guid siteId, bool isReadOnly, CancellationToken cancel)
     {
         var connection = await _source.OpenConnectionAsync(cancel).ConfigureAwait(false);
         try
         {
-            var transaction = await connection.BeginTransactionAsync(cancel).ConfigureAwait(false);
+            // While reading, all questions must see the same moment, or the figures of one report would not agree.
+            var level = isReadOnly ? IsolationLevel.RepeatableRead : IsolationLevel.ReadCommitted;
+            var transaction = await connection.BeginTransactionAsync(level, cancel).ConfigureAwait(false);
             var session = new SqlSession(connection, transaction);
+            if (isReadOnly) await session.ExecuteAsync("SET TRANSACTION READ ONLY", cancel).ConfigureAwait(false);
 
-            // Shows only this business until the transaction ends, and waits until no other transaction of the site is running.
+            // Shows only this business until the transaction ends.
             await session.QueryAsync(
                 $"SELECT set_config('{PostgresDialect.BusinessSetting}', @business, true)", _ => 0, cancel, ("business", businessId.ToString()))
                 .ConfigureAwait(false);
-            await session.QueryAsync("SELECT pg_advisory_xact_lock(hashtextextended(@site, 0))", _ => 0, cancel, ("site", siteId.ToString()))
-                .ConfigureAwait(false);
+
+            // Waits until no other transaction of the site is writing.
+            if (!isReadOnly)
+            {
+                await session.QueryAsync("SELECT pg_advisory_xact_lock(hashtextextended(@site, 0))", _ => 0, cancel, ("site", siteId.ToString()))
+                    .ConfigureAwait(false);
+            }
 
             return new SqlEngineTransaction(connection, transaction, new SqlScope(session, businessId, siteId, nodeId, time, ids));
         }
@@ -54,7 +73,4 @@ public sealed class PostgresDatabase(string connectionString, Guid nodeId, TimeP
             throw;
         }
     }
-
-    /// <inheritdoc/>
-    public ValueTask DisposeAsync() => _source.DisposeAsync();
 }

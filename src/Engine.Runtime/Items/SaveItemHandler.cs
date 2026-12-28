@@ -1,7 +1,8 @@
-using Engine.Contracts.Commands;
+using Engine.Contracts.Security;
 using Engine.Core.Amounts;
 using Engine.Core.Refusals;
 using Engine.Runtime.Commands;
+using Engine.Runtime.Settings;
 using Engine.Runtime.Storage;
 
 namespace Engine.Runtime.Items;
@@ -10,8 +11,11 @@ namespace Engine.Runtime.Items;
 public sealed class SaveItemHandler : CommandHandler<SaveItem, Guid>
 {
     /// <inheritdoc/>
+    public override string Permission => EnginePermissions.ChangeSettings;
+
+    /// <inheritdoc/>
     protected override async Task<Guid> HandleAsync(
-        SaveItem command, CommandContext context, IEngineTransaction transaction, CancellationToken cancel)
+        SaveItem command, SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel)
     {
         var item = command.Item;
         if (string.IsNullOrWhiteSpace(item.Code) || string.IsNullOrWhiteSpace(item.Name))
@@ -24,7 +28,7 @@ public sealed class SaveItemHandler : CommandHandler<SaveItem, Guid>
 
         var before = await transaction.Items.FindAsync(item.ItemId, cancel).ConfigureAwait(false);
         await transaction.Items.SaveAsync(item, cancel).ConfigureAwait(false);
-        await transaction.Audit.AddAsync(context, "item.saved", item.ItemId, new { before, after = item }, cancel).ConfigureAwait(false);
+        await transaction.Audit.AddAsync(moment.Context, "item.saved", item.ItemId, new { before, after = item }, cancel).ConfigureAwait(false);
         return item.ItemId;
     }
 }

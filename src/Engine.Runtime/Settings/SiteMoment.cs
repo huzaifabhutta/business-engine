@@ -1,19 +1,31 @@
 using Engine.Contracts.Commands;
+using Engine.Contracts.Devices;
 using Engine.Core.Refusals;
+using Engine.Runtime.Devices;
+using Engine.Runtime.Security;
 using Engine.Runtime.Storage;
 
 namespace Engine.Runtime.Settings;
 
-/// <summary>What every command at a site needs to know: the settings, the time, the business day, and who is where.</summary>
+/// <summary>What the engine found out before a command or query: the settings, the time, the business day, and who is where.</summary>
+/// <param name="Context">What the sender said. Its device and person were checked.</param>
 /// <param name="Settings">The latest settings.</param>
 /// <param name="Time">The time on the site's own computer.</param>
 /// <param name="BusinessDate">The business day that new entries belong to.</param>
-/// <param name="Station">The device that sent the command.</param>
-/// <param name="Operator">The person who sent it.</param>
-public sealed record SiteMoment(SiteSettings Settings, DateTimeOffset Time, DateOnly BusinessDate, Station Station, StaffMember Operator)
+/// <param name="Device">The approved device.</param>
+/// <param name="Operator">The person.</param>
+public sealed record SiteMoment(
+    CommandContext Context, SiteSettings Settings, DateTimeOffset Time, DateOnly BusinessDate, Device Device, StaffMember Operator)
 {
     /// <summary>Marks new entries with this moment.</summary>
     public EntryStamp Stamp => new(Time, BusinessDate, Operator.UserId);
+
+    /// <summary>The station's part of the invoice number. Refused on a device that is no station.</summary>
+    public string StationCode =>
+        Device.StationCode ?? throw new RefusedException("device.no-station", "This device cannot take payments.");
+
+    /// <summary>The cash drawer of this station. Refused on a device that is no station.</summary>
+    public Guid Drawer => StationCode.Length > 0 ? Device.DeviceId : Guid.Empty;
 
     /// <summary>Finds everything out, and refuses devices and people that the site does not know.</summary>
     /// <param name="time">The clock.</param>
@@ -25,9 +37,15 @@ public sealed record SiteMoment(SiteSettings Settings, DateTimeOffset Time, Date
         TimeProvider time, CommandContext context, IEngineTransaction transaction, CancellationToken cancel)
     {
         var settings = await transaction.Settings.FindLatestAsync(cancel).ConfigureAwait(false)
-            ?? throw new RefusedException("settings.missing", "This site has no settings yet.");
-        var station = settings.Stations.FirstOrDefault(s => s.DeviceId == context.DeviceId)
-            ?? throw new RefusedException("station.unknown", "This device is not a station of the site.");
+            ?? throw new RefusedException("settings.missing", "This site is not set up yet.");
+        var device = await transaction.Devices.FindAsync(context.DeviceId, cancel).ConfigureAwait(false);
+        if (device is not { State: DeviceState.Approved })
+        {
+            throw device?.State == DeviceState.Blocked
+                ? new RefusedException("device.blocked", "This device was blocked.")
+                : new RefusedException("device.not-approved", "A manager has to approve this device first.");
+        }
+
         var person = settings.Staff.FirstOrDefault(s => s.UserId == context.UserId)
             ?? throw new RefusedException("staff.unknown", "This person does not work at the site.");
 
@@ -36,6 +54,18 @@ public sealed record SiteMoment(SiteSettings Settings, DateTimeOffset Time, Date
 
         // After the closing, everything belongs to the next day, even on the same evening.
         if (await transaction.Closings.FindLastDateAsync(cancel).ConfigureAwait(false) is { } closed && date <= closed) date = closed.AddDays(1);
-        return new SiteMoment(settings, now, date, station, person);
+        return new SiteMoment(context, settings, now, date, device, person);
+    }
+
+    /// <summary>Tells whether the person has a permission.</summary>
+    /// <param name="permission">The name of the permission.</param>
+    /// <returns>True when it is allowed.</returns>
+    public bool Allows(string permission) => RolePermissions.Has(Operator.Role, permission);
+
+    /// <summary>Refuses a person who does not have a permission.</summary>
+    /// <param name="permission">The name of the permission.</param>
+    public void Require(string permission)
+    {
+        if (!Allows(permission)) throw new RefusedException("permission.missing", $"{Operator.Name} is not allowed to do this ({permission}).");
     }
 }

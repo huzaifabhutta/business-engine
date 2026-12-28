@@ -1,6 +1,6 @@
-using Engine.Contracts.Commands;
 using Engine.Contracts.Receipts;
 using Engine.Contracts.Sales;
+using Engine.Contracts.Security;
 using Engine.Contracts.Tax;
 using Engine.Core.Amounts;
 using Engine.Core.Billing;
@@ -18,25 +18,27 @@ using Engine.Runtime.Storage;
 namespace Engine.Runtime.Sales;
 
 /// <summary>Carries out <see cref="CompleteSale"/>: the document, payments, cash and stock are saved together.</summary>
-/// <param name="time">The clock.</param>
 /// <param name="recorder">Saves documents with their events.</param>
 /// <param name="labels">The words on receipts.</param>
-public sealed class CompleteSaleHandler(TimeProvider time, DocumentRecorder recorder, LabelBook labels) : CommandHandler<CompleteSale, CompletedSale>
+public sealed class CompleteSaleHandler(DocumentRecorder recorder, LabelBook labels) : CommandHandler<CompleteSale, CompletedSale>
 {
     /// <inheritdoc/>
+    public override string Permission => EnginePermissions.Sell;
+
+    /// <inheritdoc/>
     protected override async Task<CompletedSale> HandleAsync(
-        CompleteSale command, CommandContext context, IEngineTransaction transaction, CancellationToken cancel)
+        CompleteSale command, SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel)
     {
         var sale = command.Sale;
-        var moment = await SiteMoment.ReadAsync(time, context, transaction, cancel).ConfigureAwait(false);
         if (await transaction.Documents.FindAsync(sale.SaleId, cancel).ConfigureAwait(false) is { } earlier)
             throw new RefusedException("sale.exists", $"This sale was already completed as {earlier.InvoiceNumber}.");
         var order = sale.OrderId is { } orderId ? await OrderPayment.CheckAsync(sale, orderId, transaction, cancel).ConfigureAwait(false) : null;
 
         var items = await SoldItems.FindAsync(sale.Lines, transaction, cancel).ConfigureAwait(false);
         var bill = Calculate(sale, items, moment);
+        DiscountLimit.Check(sale, items, bill, moment);
         var number = await InvoiceNumbers.NextAsync(moment, transaction, cancel).ConfigureAwait(false);
-        var document = CreateDocument(sale, items, bill, number, moment, context);
+        var document = CreateDocument(sale, items, bill, number, moment);
 
         await recorder.RecordAsync(document, transaction, cancel).ConfigureAwait(false);
         await transaction.Documents.SetTaxResultAsync(
@@ -44,13 +46,13 @@ public sealed class CompleteSaleHandler(TimeProvider time, DocumentRecorder reco
 
         var payments = order is null ? sale.Payments : OrderPayment.NewPayments(sale, order);
         await PaymentPoster.PostAsync(
-            document.DocumentId, DocumentKind.Sale, payments, order?.CashHolderId ?? context.DeviceId, sale.ContactId, moment.Stamp, transaction, cancel)
+            document.DocumentId, DocumentKind.Sale, payments, order?.CashHolderId ?? moment.Drawer, sale.ContactId, moment.Stamp, transaction, cancel)
             .ConfigureAwait(false);
         if (order is not null) await OrderPayment.FinishAsync(order, sale.SaleId, moment, transaction, cancel).ConfigureAwait(false);
         await TakeFromStockAsync(document, items, moment.Stamp, transaction, cancel).ConfigureAwait(false);
 
         await transaction.Audit.AddAsync(
-            context, "sale.completed", document.DocumentId,
+            moment.Context, "sale.completed", document.DocumentId,
             new { document.InvoiceNumber, document.Discount, document.Net, document.Tax, document.Total }, cancel).ConfigureAwait(false);
         return new CompletedSale(document.DocumentId, number, document.Net.Amount, document.Tax.Amount, document.Total.Amount);
     }
@@ -65,7 +67,7 @@ public sealed class CompleteSaleHandler(TimeProvider time, DocumentRecorder reco
     }
 
     private FinishedDocument CreateDocument(
-        SaleDraft sale, Dictionary<Guid, Item> items, Bill bill, string number, SiteMoment moment, CommandContext context)
+        SaleDraft sale, Dictionary<Guid, Item> items, Bill bill, string number, SiteMoment moment)
     {
         var settings = moment.Settings;
         var lines = sale.Lines.Zip(bill.Lines, (line, result) => new FinishedLine(
@@ -76,8 +78,8 @@ public sealed class CompleteSaleHandler(TimeProvider time, DocumentRecorder reco
             DocumentId = sale.SaleId,
             Kind = DocumentKind.Sale,
             OrderId = sale.OrderId,
-            SiteId = context.SiteId,
-            OperatorId = context.UserId,
+            SiteId = moment.Context.SiteId,
+            OperatorId = moment.Operator.UserId,
             InvoiceNumber = number,
             CompletedAt = moment.Time,
             BusinessDate = moment.BusinessDate,

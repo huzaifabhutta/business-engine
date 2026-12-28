@@ -12,6 +12,7 @@ public sealed class ItemStoreTests(PostgresServer server)
     public async Task Urdu_names_are_saved_and_found_however_they_are_typed(DatabaseKind kind)
     {
         await using var site = await TestSite.CreateAsync(kind, server);
+        await site.SetUpAsync();
         await site.SendAsync(new SaveItem(Sample.Item("B1", Biryani)));
         await site.SendAsync(new SaveItem(Sample.Item("T1", Tea)));
 
@@ -29,6 +30,7 @@ public sealed class ItemStoreTests(PostgresServer server)
     public async Task Signs_with_a_meaning_in_sql_are_searched_as_they_are(DatabaseKind kind)
     {
         await using var site = await TestSite.CreateAsync(kind, server);
+        await site.SetUpAsync();
         await site.SendAsync(new SaveItem(Sample.Item("A1", "Juice 100%")));
         await site.SendAsync(new SaveItem(Sample.Item("A2", "Juice 1000")));
 
@@ -42,6 +44,7 @@ public sealed class ItemStoreTests(PostgresServer server)
     public async Task Attributes_that_nobody_defined_are_kept(DatabaseKind kind)
     {
         await using var site = await TestSite.CreateAsync(kind, server);
+        await site.SetUpAsync();
         var item = Sample.Item("A1", "Sample") with { Attributes = new Dictionary<string, string> { ["not-defined"] = "\u0644\u0627\u0644", ["empty"] = "" } };
         await site.SendAsync(new SaveItem(item));
 
@@ -58,6 +61,7 @@ public sealed class ItemStoreTests(PostgresServer server)
     public async Task An_item_can_be_renamed_and_taken_off_sale(DatabaseKind kind)
     {
         await using var site = await TestSite.CreateAsync(kind, server);
+        await site.SetUpAsync();
         var item = Sample.Item("A1", "Old name");
         await site.SendAsync(new SaveItem(item));
 

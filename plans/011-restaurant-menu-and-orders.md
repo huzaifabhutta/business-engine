@@ -11,6 +11,7 @@ Waiters and cashiers lose orders and mix up tables when these are kept on paper 
 
 ## What to build
 
+- A check of the price of each variant. The engine's discount limit does not know it (plan 007)
 - `Modules.Restaurant` with areas, tables, menu groups, sizes and extras such as *extra cheese*
 - Dine-in, takeaway and phone orders
 - Browser screens for the menu, table plan and order taking

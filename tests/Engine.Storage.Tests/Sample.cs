@@ -1,3 +1,4 @@
+using Engine.Contracts.Security;
 using Engine.Core.Amounts;
 using Engine.Core.Billing;
 using Engine.Core.Taxes;
@@ -9,7 +10,7 @@ namespace Engine.Storage.Tests;
 /// <summary>A made-up business. Its tax rates are only for tests.</summary>
 internal static class Sample
 {
-    public static SiteSettings Settings(Guid device, Guid user) => new()
+    public static SiteSettings Settings(IReadOnlyDictionary<StaffRole, Guid> staff) => new()
     {
         BusinessName = "Sample Business",
         SiteName = "Main site",
@@ -24,8 +25,11 @@ internal static class Sample
             new("SAMPLE", "standard", PaymentKind.Cash, new TaxRate(16), new DateOnly(2020, 1, 1), null),
             new("SAMPLE", "standard", PaymentKind.Digital, new TaxRate(8), new DateOnly(2020, 1, 1), null),
         ],
-        Stations = [new(device, "1")],
-        Staff = [new(user, "Ayesha")],
+        Staff =
+        [
+            new(staff[StaffRole.Owner], "Ayesha", StaffRole.Owner), new(staff[StaffRole.Manager], "Hamza", StaffRole.Manager),
+            new(staff[StaffRole.Operator], "Sana", StaffRole.Operator),
+        ],
     };
 
     public static Item Item(string code, string name, decimal price = 250.50m) => new(

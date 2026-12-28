@@ -9,4 +9,11 @@ public interface IEngineDatabase
     /// <param name="cancel">Stops waiting.</param>
     /// <returns>The transaction. Without a commit, everything in it disappears.</returns>
     Task<IEngineTransaction> BeginAsync(Guid businessId, Guid siteId, CancellationToken cancel);
+
+    /// <summary>Starts reading. It shows the data of one moment, waits for nobody, and the database refuses to write through it.</summary>
+    /// <param name="businessId">The only business that can be seen.</param>
+    /// <param name="siteId">The site.</param>
+    /// <param name="cancel">Stops waiting.</param>
+    /// <returns>The transaction. Dispose it to end it.</returns>
+    Task<IEngineTransaction> BeginReadAsync(Guid businessId, Guid siteId, CancellationToken cancel);
 }

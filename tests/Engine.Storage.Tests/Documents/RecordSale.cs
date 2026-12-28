@@ -14,7 +14,7 @@ namespace Engine.Storage.Tests.Documents;
 /// <summary>Records a ready-made sale, until the real command exists.</summary>
 internal sealed record RecordSale(Guid SaleId, int Lines = 2) : ICommand<string>;
 
-internal sealed class RecordSaleHandler(TimeProvider time, INoticeReceiver notices) : CommandHandler<RecordSale, string>
+internal sealed class RecordSaleHandler(TimeProvider time, INoticeReceiver notices) : OpenCommandHandler<RecordSale, string>
 {
     private readonly DocumentRecorder _recorder = new(notices);
 

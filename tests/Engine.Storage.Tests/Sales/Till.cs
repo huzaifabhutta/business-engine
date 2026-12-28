@@ -4,7 +4,6 @@ using Engine.Contracts.Sales;
 using Engine.Core.Amounts;
 using Engine.Runtime.Documents;
 using Engine.Runtime.Items;
-using Engine.Runtime.Settings;
 using Engine.Runtime.Storage;
 
 namespace Engine.Storage.Tests.Sales;
@@ -27,7 +26,7 @@ internal sealed class Till : IAsyncDisposable
     public static async Task<Till> OpenAsync(TestSite site)
     {
         var till = new Till(site);
-        await till.SendAsync(new ApplySettings(Sample.Settings(till.Site.Device, till.Site.User)));
+        await site.SetUpAsync();
         await till.SendAsync(new SaveItem(till.Large));
         await till.SendAsync(new SaveItem(till.Small));
         await till.SendAsync(new SaveContact(till.Customer, "Bilal", "0300 0000000"));
@@ -36,8 +35,7 @@ internal sealed class Till : IAsyncDisposable
 
     public Task<TResult> SendAsync<TResult>(ICommand<TResult> command) => Site.SendAsync(command);
 
-    public async Task<string> RefusalAsync<TResult>(ICommand<TResult> command) =>
-        (await Assert.ThrowsAsync<CommandRefusedException>(() => SendAsync(command))).Code;
+    public Task<string> RefusalAsync<TResult>(ICommand<TResult> command) => Site.RefusalAsync(command);
 
     /// <summary>1 large and 4 small with 100 off: 1,900 before tax.</summary>
     public SaleDraft Example(params Payment[] payments) =>

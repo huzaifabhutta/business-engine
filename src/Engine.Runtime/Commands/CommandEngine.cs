@@ -5,14 +5,16 @@ using System.Text.Json;
 using Engine.Contracts.Commands;
 using Engine.Core.Refusals;
 using Engine.Runtime.Json;
+using Engine.Runtime.Settings;
 using Engine.Runtime.Storage;
 
 namespace Engine.Runtime.Commands;
 
 /// <summary>Carries out commands: one at a time for each site, each in one transaction, and never the same one twice.</summary>
 /// <param name="database">Where records are kept.</param>
+/// <param name="time">The clock.</param>
 /// <param name="handlers">One for each type of command.</param>
-public sealed class CommandEngine(IEngineDatabase database, IEnumerable<ICommandHandler> handlers) : IEngine
+public sealed class CommandEngine(IEngineDatabase database, TimeProvider time, IEnumerable<ICommandHandler> handlers) : IEngine
 {
     private readonly Dictionary<Type, ICommandHandler> _handlers = handlers.ToDictionary(h => h.CommandType);
     private readonly ConcurrentDictionary<Guid, SemaphoreSlim> _turns = new();
@@ -48,6 +50,8 @@ public sealed class CommandEngine(IEngineDatabase database, IEnumerable<ICommand
         var transaction = await database.BeginAsync(context.BusinessId, context.SiteId, cancel).ConfigureAwait(false);
         await using (transaction.ConfigureAwait(false))
         {
+            var moment = handler is ISiteCommandHandler site
+                ? await CheckAccessAsync(site.Permission, context, transaction, cancel).ConfigureAwait(false) : null;
             if (await transaction.Commands.FindAsync(context.CommandId, cancel).ConfigureAwait(false) is { } first)
             {
                 return first.Fingerprint == fingerprint
@@ -55,13 +59,26 @@ public sealed class CommandEngine(IEngineDatabase database, IEnumerable<ICommand
                     : throw new RefusedException("command.id-reused", "This command ID was already used for something else.");
             }
 
-            var result = (TResult)await handler.HandleAsync(command, context, transaction, cancel).ConfigureAwait(false);
+            var result = (TResult)await (handler switch
+            {
+                ISiteCommandHandler inside => inside.HandleAsync(command, moment!, transaction, cancel),
+                IOpenCommandHandler open => open.HandleAsync(command, context, transaction, cancel),
+                _ => throw new InvalidOperationException($"{handler.GetType().Name} is neither for the site nor open."),
+            }).ConfigureAwait(false);
             if (transaction.Audit.AddedCount == 0) throw new InvalidOperationException($"{handler.GetType().Name} wrote no audit entry.");
             var record = new CommandRecord(context, type, fingerprint, JsonSerializer.Serialize(result, EngineJson.Options));
             await transaction.Commands.AddAsync(record, cancel).ConfigureAwait(false);
             await transaction.CommitAsync().ConfigureAwait(false);
             return result;
         }
+    }
+
+    private async Task<SiteMoment> CheckAccessAsync(
+        string permission, CommandContext context, IEngineTransaction transaction, CancellationToken cancel)
+    {
+        var moment = await SiteMoment.ReadAsync(time, context, transaction, cancel).ConfigureAwait(false);
+        moment.Require(permission);
+        return moment;
     }
 
     private static string Fingerprint(string type, string json) =>

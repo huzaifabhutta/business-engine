@@ -1,4 +1,5 @@
-using Engine.Contracts.Commands;
+using Engine.Contracts.Security;
+using Engine.Core.Refusals;
 using Engine.Runtime.Commands;
 using Engine.Runtime.Storage;
 
@@ -8,14 +9,22 @@ namespace Engine.Runtime.Settings;
 public sealed class ApplySettingsHandler : CommandHandler<ApplySettings, int>
 {
     /// <inheritdoc/>
+    public override string Permission => EnginePermissions.ChangeSettings;
+
+    /// <inheritdoc/>
     protected override async Task<int> HandleAsync(
-        ApplySettings command, CommandContext context, IEngineTransaction transaction, CancellationToken cancel)
+        ApplySettings command, SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel)
     {
         command.Settings.Check();
+
+        // Someone else may have no PIN yet. Then nobody could sign in as an owner any more.
+        if (!command.Settings.Staff.Any(s => s.UserId == moment.Operator.UserId && s.Role == StaffRole.Owner))
+            throw new RefusedException("settings.own-role", "You cannot take away your own role as an owner.");
+
         var version = await transaction.Settings.AddAsync(command.Settings, cancel).ConfigureAwait(false);
 
         // Every version is kept, so the number is enough to see what changed.
-        await transaction.Audit.AddAsync(context, "settings.applied", null, new { version }, cancel).ConfigureAwait(false);
+        await transaction.Audit.AddAsync(moment.Context, "settings.applied", null, new { version }, cancel).ConfigureAwait(false);
         return version;
     }
 }

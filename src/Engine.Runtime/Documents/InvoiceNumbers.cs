@@ -9,7 +9,7 @@ internal static class InvoiceNumbers
 {
     public static async Task<string> NextAsync(SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel)
     {
-        var number = await transaction.Counters.NextAsync($"invoice:{moment.Station.Code}", cancel).ConfigureAwait(false);
-        return string.Create(CultureInfo.InvariantCulture, $"{moment.Settings.SiteCode}-{moment.Station.Code}-{number:000000}");
+        var number = await transaction.Counters.NextAsync($"invoice:{moment.StationCode}", cancel).ConfigureAwait(false);
+        return string.Create(CultureInfo.InvariantCulture, $"{moment.Settings.SiteCode}-{moment.StationCode}-{number:000000}");
     }
 }

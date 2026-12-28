@@ -1,3 +1,5 @@
+using Engine.Contracts.Reports;
+
 namespace Engine.Runtime.Storage;
 
 /// <summary>One unit of work. All of it is saved, or none.</summary>
@@ -12,6 +14,12 @@ public interface IEngineTransaction : IAsyncDisposable
     /// <summary>What the site knows about itself.</summary>
     ISettingsStore Settings { get; }
 
+    /// <summary>The devices of the site.</summary>
+    IDeviceStore Devices { get; }
+
+    /// <summary>PINs, locks and who is signed in.</summary>
+    IStaffStore Staff { get; }
+
     /// <summary>Numbers without gaps.</summary>
     ICounterStore Counters { get; }
 
@@ -20,6 +28,9 @@ public interface IEngineTransaction : IAsyncDisposable
 
     /// <summary>Finished sales and credit notes.</summary>
     IDocumentStore Documents { get; }
+
+    /// <summary>The figures for reports, of every site of the business that this database has.</summary>
+    IReportReader Reports { get; }
 
     /// <summary>Copies of receipts.</summary>
     IReceiptStore Receipts { get; }
