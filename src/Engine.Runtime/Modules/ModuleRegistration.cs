@@ -1,0 +1,90 @@
+using System.Text.RegularExpressions;
+using Engine.Contracts.Commands;
+using Engine.Contracts.Events;
+using Engine.Contracts.Modules;
+using Engine.Contracts.Queries;
+using Engine.Contracts.Receipts;
+using Engine.Contracts.Reports;
+using Engine.Contracts.Sales;
+using Engine.Contracts.Security;
+using Engine.Runtime.Commands;
+using Engine.Runtime.Labels;
+using Engine.Runtime.Queries;
+
+namespace Engine.Runtime.Modules;
+
+/// <summary>Everything that one module added when the program started.</summary>
+internal sealed partial class ModuleRegistration : IModuleRegistry
+{
+    private readonly List<(string Name, string Sql)> _steps = [];
+
+    public ModuleRegistration(IModule module)
+    {
+        Name = module.Name;
+        if (!ModuleName().IsMatch(Name) || Name == "engine")
+            throw new InvalidOperationException($"The module name '{Name}' must be small letters and digits, and not 'engine'.");
+        if (EngineVersion.Current < module.Engine.From || EngineVersion.Current > module.Engine.To)
+        {
+            throw new InvalidOperationException(
+                $"The module '{Name}' version {module.Version} works with engine versions {module.Engine.From} to {module.Engine.To}, "
+                + $"but this program has engine version {EngineVersion.Current}. Please install versions that belong together.");
+        }
+
+        Structure = new ModuleStructure(Name, _steps);
+        module.Register(this);
+    }
+
+    public string Name { get; }
+
+    public ModuleStructure Structure { get; }
+
+    public List<ISaleCheck> SaleChecks { get; } = [];
+
+    public List<(string EventType, IEventReaction Reaction)> Reactions { get; } = [];
+
+    public Dictionary<string, StaffRole> Permissions { get; } = [];
+
+    public Dictionary<string, AttributeDefinition> Attributes { get; } = [];
+
+    public List<Label> Labels { get; } = [];
+
+    public List<IReceiptNoteSource> NoteSources { get; } = [];
+
+    public Dictionary<string, IReport> Reports { get; } = [];
+
+    public List<ICommandHandler> Commands { get; } = [];
+
+    public List<IQueryHandler> Queries { get; } = [];
+
+    public void AddStructureStep(string name, string sql) => _steps.Add((name, sql));
+
+    public void AddCommand<TCommand, TResult>(IModuleCommandHandler<TCommand, TResult> handler)
+        where TCommand : ICommand<TResult>
+        where TResult : notnull => Commands.Add(new ModuleCommandAdapter<TCommand, TResult>(Name, handler));
+
+    public void AddQuery<TQuery, TResult>(IModuleQueryHandler<TQuery, TResult> handler)
+        where TQuery : IQuery<TResult>
+        where TResult : notnull => Queries.Add(new ModuleQueryAdapter<TQuery, TResult>(Name, handler));
+
+    public void AddSaleCheck(ISaleCheck check) => SaleChecks.Add(check);
+
+    public void AddEventReaction(string eventType, IEventReaction reaction) => Reactions.Add((eventType, reaction));
+
+    public void AddPermission(string name, string description, StaffRole lowestRole) => Permissions.Add(OwnName(name), lowestRole);
+
+    public void AddAttribute(AttributeDefinition definition) => Attributes.Add(definition.Name, definition);
+
+    public void AddLabel(string engineName, string language, string label) => Labels.Add(new Label(engineName, language, label));
+
+    public void AddReceiptNotes(IReceiptNoteSource source) => NoteSources.Add(source);
+
+    public void AddReport(IReport report) => Reports.Add(OwnName(report.Name), report);
+
+    /// <summary>With the module's name in front, two modules can never add the same.</summary>
+    private string OwnName(string name) => name.StartsWith($"{Name}.", StringComparison.Ordinal)
+        ? name
+        : throw new InvalidOperationException($"'{name}' must start with '{Name}.', because the module '{Name}' adds it.");
+
+    [GeneratedRegex("^[a-z][a-z0-9]{1,29}$")]
+    private static partial Regex ModuleName();
+}

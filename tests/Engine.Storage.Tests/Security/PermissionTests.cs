@@ -3,7 +3,7 @@ using Engine.Contracts.Security;
 using Engine.Runtime;
 using Engine.Runtime.Commands;
 using Engine.Runtime.Items;
-using Engine.Runtime.Labels;
+using Engine.Runtime.Modules;
 using Engine.Runtime.Security;
 using Engine.Runtime.Settings;
 using Engine.Storage.Tests.Documents;
@@ -15,7 +15,7 @@ public sealed class PermissionTests(PostgresServer server)
     private static readonly SystemSecretSource Secrets = new();
 
     private static IReadOnlyList<ICommandHandler> Commands => EngineHandlers.CreateAll(
-        new SystemIdSource(TimeProvider.System), Secrets, new PinHasher(Secrets), new NoticeList(), new LabelBook(ReceiptLabels.Standard));
+        new SystemIdSource(TimeProvider.System), Secrets, new PinHasher(Secrets), new NoticeList(), ModuleHost.None);
 
     [Fact]
     public void Every_command_and_query_needs_a_permission_that_an_owner_has()

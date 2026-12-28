@@ -1,11 +1,12 @@
 using System.Diagnostics.CodeAnalysis;
 using Engine.Contracts.Commands;
 using Engine.Contracts.Events;
+using Engine.Contracts.Modules;
 using Engine.Contracts.Queries;
 using Engine.Contracts.Security;
 using Engine.Runtime;
 using Engine.Runtime.Commands;
-using Engine.Runtime.Labels;
+using Engine.Runtime.Modules;
 using Engine.Runtime.Queries;
 using Engine.Runtime.Security;
 using Engine.Runtime.Settings;
@@ -40,6 +41,9 @@ internal sealed class TestSite : IAsyncDisposable
 
     public ManualTime Time { get; }
 
+    /// <summary>The modules of the program. Set up the site with their names to switch them on.</summary>
+    public ModuleHost Modules { get; private set; } = ModuleHost.None;
+
     public NoticeList Notices { get; } = new();
 
     /// <summary>One person for each role.</summary>
@@ -58,7 +62,7 @@ internal sealed class TestSite : IAsyncDisposable
 
     public IEngine Engine { get; private set; }
 
-    public QueryEngine Queries => new(Database, Time, EngineHandlers.CreateQueries());
+    public QueryEngine Queries => new(Database, Time, Modules, EngineHandlers.CreateQueries());
 
     public Task<TResult> AskAsync<TResult>(IQuery<TResult> query) =>
         Queries.AskAsync(query, new QueryContext(Business, Site, Device, User), TestContext.Current.CancellationToken);
@@ -86,13 +90,26 @@ internal sealed class TestSite : IAsyncDisposable
     /// <summary>Adds commands that only exist in tests to the engine's own.</summary>
     [MemberNotNull(nameof(Engine))]
     public void Use(params ICommandHandler[] handlers) => Engine = new CommandEngine(
-        Database, Time,
+        Database, Time, Modules,
         [
-            .. EngineHandlers.CreateAll(new SystemIdSource(Time), Secrets, FastHasher, Notices, new LabelBook(ReceiptLabels.Standard)), .. handlers,
+            .. EngineHandlers.CreateAll(new SystemIdSource(Time), Secrets, FastHasher, Notices, Modules), .. handlers,
         ]);
 
+    /// <summary>Starts a program with these modules on the same database, and creates their tables.</summary>
+    public async Task InstallAsync(params IModule[] modules)
+    {
+        Modules = new ModuleHost(modules);
+        if (Raw.Kind == DatabaseKind.Sqlite) await ((SqliteDatabase)Database).PrepareAsync(Modules.Structures, CancellationToken.None);
+        else await PostgresDatabase.PrepareAsync(Raw.OwnerConnection, Modules.Structures, CancellationToken.None);
+        Use();
+    }
+
     /// <summary>Sets the site up, as an owner does on the first day.</summary>
-    public Task SetUpAsync() => SendAsync(new SetUpSite(Sample.Settings(Staff), OwnerPin, "Counter", DeviceKey, "1"));
+    public Task SetUpAsync(params string[] modules) =>
+        SendAsync(new SetUpSite(Sample.Settings(Staff) with { Modules = modules }, OwnerPin, "Counter", DeviceKey, "1"));
+
+    /// <summary>Changes which modules are switched on.</summary>
+    public Task SwitchAsync(params string[] modules) => SendAsync(new ApplySettings(Sample.Settings(Staff) with { Modules = modules }));
 
     public CommandContext Context(Guid? commandId = null) => new(commandId ?? Guid.NewGuid(), Business, Site, Device, User, Time.Now);
 

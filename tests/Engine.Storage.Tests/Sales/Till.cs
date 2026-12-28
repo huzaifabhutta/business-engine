@@ -23,10 +23,10 @@ internal sealed class Till : IAsyncDisposable
 
     public static async Task<Till> OpenAsync(DatabaseKind kind, PostgresServer server) => await OpenAsync(await TestSite.CreateAsync(kind, server));
 
-    public static async Task<Till> OpenAsync(TestSite site)
+    public static async Task<Till> OpenAsync(TestSite site, params string[] modules)
     {
         var till = new Till(site);
-        await site.SetUpAsync();
+        await site.SetUpAsync(modules);
         await till.SendAsync(new SaveItem(till.Large));
         await till.SendAsync(new SaveItem(till.Small));
         await till.SendAsync(new SaveContact(till.Customer, "Bilal", "0300 0000000"));

@@ -385,9 +385,11 @@ A business switches on the modules it needs, in any combination:
 - **Check a sale before it completes** and refuse with a reason.
 - **React to engine events**, in the same transaction.
 - **Send engine commands**, such as placing an order.
-- **Store its own tables**, linked to engine records by ID.
+- **Store its own tables**, linked to engine records by ID, and add commands and queries for them.
 - **Add notes to receipts** and queue its own tickets for printing.
 - **Add reports** that read engine records.
+
+A module has 2 seconds each time. If it fails or takes longer, the whole command is undone. A business whose settings name a module that the program does not have is refused, because going on would skip that module's checks.
 
 It may not change engine tables, change how a bill is calculated, or call another module. Modules affect each other only through engine records and events. Calls to outside services, such as a courier company, happen **after** the transaction, so a slow website never blocks a sale.
 
@@ -517,18 +519,62 @@ public sealed record SaveContact(Guid ContactId, string Name, string? Phone) : I
 
 public sealed record ReceiveCustomerPayment(Guid ContactId, Payment Payment) : ICommand<decimal>;
 
+public sealed record EngineVersionRange(int From, int To);
+
+/// <summary>The program does not start with a module made for another engine version.</summary>
 public interface IModule
 {
     string Name { get; }
     int Version { get; }
+    EngineVersionRange Engine { get; }
     void Register(IModuleRegistry registry);
+}
+
+public interface IModuleRow
+{
+    Guid Id(string column);
+    string Text(string column);
+    string? TextOrNull(string column);
+    long Number(string column);
+}
+
+/// <summary>Only the module's own tables, inside the engine's transaction. SQL without @business is refused.</summary>
+public interface IModuleTables
+{
+    Task<int> ExecuteAsync(string sql, CancellationToken cancel, params (string Name, object? Value)[] values);
+    Task<IReadOnlyList<T>> QueryAsync<T>(
+        string sql, Func<IModuleRow, T> read, CancellationToken cancel, params (string Name, object? Value)[] values);
+}
+
+public sealed record ModuleContext(
+    Guid BusinessId, Guid SiteId, Guid UserId, DateTimeOffset Time, DateOnly BusinessDate, IModuleTables Tables);
+
+public interface IModuleCommandHandler<in TCommand, TResult>
+    where TCommand : ICommand<TResult>
+    where TResult : notnull
+{
+    string Permission { get; }
+    Task<TResult> HandleAsync(TCommand command, ModuleContext context, CancellationToken cancel);
+}
+
+public interface IModuleQueryHandler<in TQuery, TResult>
+    where TQuery : IQuery<TResult>
+    where TResult : notnull
+{
+    string Permission { get; }
+    Task<TResult> HandleAsync(TQuery query, ModuleContext context, CancellationToken cancel);
 }
 
 public interface IModuleRegistry
 {
+    void AddStructureStep(string name, string sql);
+    void AddCommand<TCommand, TResult>(IModuleCommandHandler<TCommand, TResult> handler)
+        where TCommand : ICommand<TResult> where TResult : notnull;
+    void AddQuery<TQuery, TResult>(IModuleQueryHandler<TQuery, TResult> handler)
+        where TQuery : IQuery<TResult> where TResult : notnull;
     void AddSaleCheck(ISaleCheck check);
     void AddEventReaction(string eventType, IEventReaction reaction);
-    void AddPermission(string name, string description);
+    void AddPermission(string name, string description, StaffRole lowestRole);
     void AddAttribute(AttributeDefinition definition);
 
     /// <summary>For example: AddLabel("Item", "en", "Dish").</summary>
@@ -545,13 +591,13 @@ public sealed record AttributeDefinition(string Name, AttributeKind Kind, IReadO
 /// <summary>Returns null to allow the sale, or a reason the operator can read.</summary>
 public interface ISaleCheck
 {
-    ValueTask<string?> CheckAsync(SaleDraft sale, CancellationToken cancel);
+    ValueTask<string?> CheckAsync(SaleDraft sale, ModuleContext context, CancellationToken cancel);
 }
 
 /// <summary>Runs inside the transaction that recorded the event. Throwing cancels the whole change.</summary>
 public interface IEventReaction
 {
-    Task ReactAsync(EventEnvelope engineEvent, CancellationToken cancel);
+    Task ReactAsync(EventEnvelope engineEvent, ModuleContext context, CancellationToken cancel);
 }
 
 public enum TaxStatus { NotRequired, Pending, Issued, Rejected, Uncertain }
@@ -592,7 +638,7 @@ public sealed record Receipt(
 
 public interface IReceiptNoteSource
 {
-    ValueTask<IReadOnlyList<ReceiptNote>> GetNotesAsync(Guid documentId, CancellationToken cancel);
+    ValueTask<IReadOnlyList<ReceiptNote>> GetNotesAsync(Guid documentId, ModuleContext context, CancellationToken cancel);
 }
 
 public sealed record TicketLine(decimal? Quantity, string Text, string? Note);
@@ -626,6 +672,8 @@ public sealed record SaleRecordLine(
 /// <summary>Read-only, and already limited to what the user may see.</summary>
 public interface IReportReader
 {
+    /// <summary>The module's own tables, which can only be read here.</summary>
+    IModuleTables OwnTables { get; }
     IAsyncEnumerable<SaleRecord> ReadSalesAsync(ReportRequest request, CancellationToken cancel);
 }
 

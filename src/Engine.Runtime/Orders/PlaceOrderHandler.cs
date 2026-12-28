@@ -21,6 +21,7 @@ public sealed class PlaceOrderHandler : CommandHandler<PlaceOrder, Guid>
         var content = command.Order;
         if (await transaction.Orders.FindAsync(content.OrderId, cancel).ConfigureAwait(false) is not null)
             throw new RefusedException("order.exists", "This order was already placed.");
+        moment.Modules.CheckAttributes(content.Attributes);
         await OrderRecorder.CheckAsync(content, transaction, cancel).ConfigureAwait(false);
 
         // Staff placed it at the site, so nobody has to accept it any more.

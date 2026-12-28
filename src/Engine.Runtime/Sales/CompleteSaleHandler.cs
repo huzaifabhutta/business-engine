@@ -9,7 +9,6 @@ using Engine.Core.Taxes;
 using Engine.Runtime.Commands;
 using Engine.Runtime.Documents;
 using Engine.Runtime.Items;
-using Engine.Runtime.Labels;
 using Engine.Runtime.Orders;
 using Engine.Runtime.Settings;
 using Engine.Runtime.Stock;
@@ -19,8 +18,7 @@ namespace Engine.Runtime.Sales;
 
 /// <summary>Carries out <see cref="CompleteSale"/>: the document, payments, cash and stock are saved together.</summary>
 /// <param name="recorder">Saves documents with their events.</param>
-/// <param name="labels">The words on receipts.</param>
-public sealed class CompleteSaleHandler(DocumentRecorder recorder, LabelBook labels) : CommandHandler<CompleteSale, CompletedSale>
+public sealed class CompleteSaleHandler(DocumentRecorder recorder) : CommandHandler<CompleteSale, CompletedSale>
 {
     /// <inheritdoc/>
     public override string Permission => EnginePermissions.Sell;
@@ -37,6 +35,7 @@ public sealed class CompleteSaleHandler(DocumentRecorder recorder, LabelBook lab
         var items = await SoldItems.FindAsync(sale.Lines, transaction, cancel).ConfigureAwait(false);
         var bill = Calculate(sale, items, moment);
         DiscountLimit.Check(sale, items, bill, moment);
+        await moment.Modules.CheckSaleAsync(sale, moment, transaction, cancel).ConfigureAwait(false);
         var number = await InvoiceNumbers.NextAsync(moment, transaction, cancel).ConfigureAwait(false);
         var document = CreateDocument(sale, items, bill, number, moment);
 
@@ -66,7 +65,7 @@ public sealed class CompleteSaleHandler(DocumentRecorder recorder, LabelBook lab
             moment.Settings.Authority, moment.BusinessDate, kind, moment.Settings.Mode, [.. lines], new Money(sale.BillDiscount)));
     }
 
-    private FinishedDocument CreateDocument(
+    private static FinishedDocument CreateDocument(
         SaleDraft sale, Dictionary<Guid, Item> items, Bill bill, string number, SiteMoment moment)
     {
         var settings = moment.Settings;
@@ -87,7 +86,7 @@ public sealed class CompleteSaleHandler(DocumentRecorder recorder, LabelBook lab
             IsTestMode = settings.Mode == OperatingMode.Test,
             DiscountBasis = settings.Authority.DiscountBasis,
             Language = settings.Language,
-            Labels = labels.ForReceipt(settings.Language),
+            Labels = moment.Modules.Labels.ForReceipt(settings.Language),
         };
     }
 

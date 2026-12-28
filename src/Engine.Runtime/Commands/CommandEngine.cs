@@ -5,6 +5,7 @@ using System.Text.Json;
 using Engine.Contracts.Commands;
 using Engine.Core.Refusals;
 using Engine.Runtime.Json;
+using Engine.Runtime.Modules;
 using Engine.Runtime.Settings;
 using Engine.Runtime.Storage;
 
@@ -13,10 +14,11 @@ namespace Engine.Runtime.Commands;
 /// <summary>Carries out commands: one at a time for each site, each in one transaction, and never the same one twice.</summary>
 /// <param name="database">Where records are kept.</param>
 /// <param name="time">The clock.</param>
+/// <param name="modules">The modules of the program, with their commands.</param>
 /// <param name="handlers">One for each type of command.</param>
-public sealed class CommandEngine(IEngineDatabase database, TimeProvider time, IEnumerable<ICommandHandler> handlers) : IEngine
+public sealed class CommandEngine(IEngineDatabase database, TimeProvider time, ModuleHost modules, IEnumerable<ICommandHandler> handlers) : IEngine
 {
-    private readonly Dictionary<Type, ICommandHandler> _handlers = handlers.ToDictionary(h => h.CommandType);
+    private readonly Dictionary<Type, ICommandHandler> _handlers = handlers.Concat(modules.Commands).ToDictionary(h => h.CommandType);
     private readonly ConcurrentDictionary<Guid, SemaphoreSlim> _turns = new();
 
     /// <inheritdoc/>
@@ -65,6 +67,12 @@ public sealed class CommandEngine(IEngineDatabase database, TimeProvider time, I
                 IOpenCommandHandler open => open.HandleAsync(command, context, transaction, cancel),
                 _ => throw new InvalidOperationException($"{handler.GetType().Name} is neither for the site nor open."),
             }).ConfigureAwait(false);
+            if (moment is not null)
+            {
+                foreach (var added in transaction.Events.Added)
+                    await moment.Modules.ReactAsync(added, moment, transaction, cancel).ConfigureAwait(false);
+            }
+
             if (transaction.Audit.AddedCount == 0) throw new InvalidOperationException($"{handler.GetType().Name} wrote no audit entry.");
             var record = new CommandRecord(context, type, fingerprint, JsonSerializer.Serialize(result, EngineJson.Options));
             await transaction.Commands.AddAsync(record, cancel).ConfigureAwait(false);
@@ -76,7 +84,7 @@ public sealed class CommandEngine(IEngineDatabase database, TimeProvider time, I
     private async Task<SiteMoment> CheckAccessAsync(
         string permission, CommandContext context, IEngineTransaction transaction, CancellationToken cancel)
     {
-        var moment = await SiteMoment.ReadAsync(time, context, transaction, cancel).ConfigureAwait(false);
+        var moment = await SiteMoment.ReadAsync(time, modules, context, transaction, cancel).ConfigureAwait(false);
         moment.Require(permission);
         return moment;
     }

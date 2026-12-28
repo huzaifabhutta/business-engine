@@ -1,4 +1,5 @@
-using Engine.Contracts.Reports;
+using Engine.Contracts.Modules;
+using Engine.Runtime.Modules;
 
 namespace Engine.Runtime.Storage;
 
@@ -29,8 +30,8 @@ public interface IEngineTransaction : IAsyncDisposable
     /// <summary>Finished sales and credit notes.</summary>
     IDocumentStore Documents { get; }
 
-    /// <summary>The figures for reports, of every site of the business that this database has.</summary>
-    IReportReader Reports { get; }
+    /// <summary>Finished documents as reports see them.</summary>
+    ISaleRecordStore SaleRecords { get; }
 
     /// <summary>Copies of receipts.</summary>
     IReceiptStore Receipts { get; }
@@ -59,4 +60,9 @@ public interface IEngineTransaction : IAsyncDisposable
     /// <summary>Saves everything.</summary>
     /// <returns>A task that ends when the disk has it.</returns>
     Task CommitAsync();
+
+    /// <summary>Opens the own tables of a module.</summary>
+    /// <param name="owner">The module's structure.</param>
+    /// <returns>Its tables, and no others.</returns>
+    IModuleTables OpenTables(ModuleStructure owner);
 }

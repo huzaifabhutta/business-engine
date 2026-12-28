@@ -42,6 +42,7 @@ Test names say what must be true, in plain words, and contain no requirement cod
 | DAT-9 | Urdu_names_are_saved_and_found_however_they_are_typed, Different_ways_to_type_a_word_become_the_same |
 | DAT-10 | Structure_changes_work_on_two_years_of_sales, Each_step_runs_once_and_in_order, A_step_changed_after_use_is_noticed |
 | MOD-4 | A_missing_label_falls_back_to_english_and_then_to_the_engine_name, A_module_label_replaces_the_standard_one |
+| MOD-6 | A_module_for_another_engine_version_stops_the_start_with_a_clear_message |
 | PLT-1 | Every_project_targets_dotnet_10 |
 | PLT-2 | Engine_projects_have_one_build_for_every_platform |
 | PLT-3 | Each_step_runs_once_and_in_order, Finished_records_cannot_be_changed_or_deleted |

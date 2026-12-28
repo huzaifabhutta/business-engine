@@ -2,6 +2,7 @@ using Engine.Contracts.Commands;
 using Engine.Contracts.Devices;
 using Engine.Core.Refusals;
 using Engine.Runtime.Devices;
+using Engine.Runtime.Modules;
 using Engine.Runtime.Security;
 using Engine.Runtime.Storage;
 
@@ -14,8 +15,10 @@ namespace Engine.Runtime.Settings;
 /// <param name="BusinessDate">The business day that new entries belong to.</param>
 /// <param name="Device">The approved device.</param>
 /// <param name="Operator">The person.</param>
+/// <param name="Modules">The modules that the business has switched on.</param>
 public sealed record SiteMoment(
-    CommandContext Context, SiteSettings Settings, DateTimeOffset Time, DateOnly BusinessDate, Device Device, StaffMember Operator)
+    CommandContext Context, SiteSettings Settings, DateTimeOffset Time, DateOnly BusinessDate, Device Device, StaffMember Operator,
+    ActiveModules Modules)
 {
     /// <summary>Marks new entries with this moment.</summary>
     public EntryStamp Stamp => new(Time, BusinessDate, Operator.UserId);
@@ -29,12 +32,13 @@ public sealed record SiteMoment(
 
     /// <summary>Finds everything out, and refuses devices and people that the site does not know.</summary>
     /// <param name="time">The clock.</param>
+    /// <param name="modules">The modules of the program.</param>
     /// <param name="context">Who sent the command, and from where.</param>
     /// <param name="transaction">The transaction of the command.</param>
     /// <param name="cancel">Stops the work.</param>
     /// <returns>The moment of this command.</returns>
     public static async Task<SiteMoment> ReadAsync(
-        TimeProvider time, CommandContext context, IEngineTransaction transaction, CancellationToken cancel)
+        TimeProvider time, ModuleHost modules, CommandContext context, IEngineTransaction transaction, CancellationToken cancel)
     {
         var settings = await transaction.Settings.FindLatestAsync(cancel).ConfigureAwait(false)
             ?? throw new RefusedException("settings.missing", "This site is not set up yet.");
@@ -54,18 +58,20 @@ public sealed record SiteMoment(
 
         // After the closing, everything belongs to the next day, even on the same evening.
         if (await transaction.Closings.FindLastDateAsync(cancel).ConfigureAwait(false) is { } closed && date <= closed) date = closed.AddDays(1);
-        return new SiteMoment(context, settings, now, date, device, person);
+        return new SiteMoment(context, settings, now, date, device, person, modules.For(settings));
     }
 
     /// <summary>Tells whether the person has a permission.</summary>
     /// <param name="permission">The name of the permission.</param>
     /// <returns>True when it is allowed.</returns>
-    public bool Allows(string permission) => RolePermissions.Has(Operator.Role, permission);
+    public bool Allows(string permission) =>
+        RolePermissions.Has(Operator.Role, permission) || Modules.Allows(Operator.Role, permission);
 
     /// <summary>Refuses a person who does not have a permission.</summary>
     /// <param name="permission">The name of the permission.</param>
     public void Require(string permission)
     {
+        if (Modules.IsSwitchedOff(permission)) throw new RefusedException("module.off", "The module for this is switched off.");
         if (!Allows(permission)) throw new RefusedException("permission.missing", $"{Operator.Name} is not allowed to do this ({permission}).");
     }
 }

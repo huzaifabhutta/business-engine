@@ -1,5 +1,6 @@
 using System.Data;
 using Engine.Runtime;
+using Engine.Runtime.Modules;
 using Engine.Runtime.Storage;
 using Engine.Storage.Schema;
 using Engine.Storage.Sql;
@@ -19,15 +20,18 @@ public sealed class PostgresDatabase(string connectionString, Guid nodeId, TimeP
 
     /// <summary>Brings a database to the newest structure. Needs a user that owns the tables.</summary>
     /// <param name="ownerConnectionString">Signs in as the owner.</param>
+    /// <param name="modules">The own tables of the modules.</param>
     /// <param name="cancel">Stops between steps.</param>
     /// <returns>A task that ends when the database can be used.</returns>
-    public static async Task PrepareAsync(string ownerConnectionString, CancellationToken cancel)
+    public static async Task PrepareAsync(string ownerConnectionString, IReadOnlyList<ModuleStructure> modules, CancellationToken cancel)
     {
         var connection = new NpgsqlConnection(ownerConnectionString);
         await using (connection.ConfigureAwait(false))
         {
             await connection.OpenAsync(cancel).ConfigureAwait(false);
             await StructureUpdater.UpdateAsync(connection, new PostgresDialect(), "engine", StructureStep.Engine, cancel).ConfigureAwait(false);
+            foreach (var module in modules)
+                await StructureUpdater.UpdateAsync(connection, new PostgresDialect(), module.Module, ModuleTableRules.Check(module), cancel).ConfigureAwait(false);
         }
     }
 

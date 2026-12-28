@@ -6,6 +6,9 @@ public sealed class LabelBook
     /// <summary>Used when a language has no word of its own.</summary>
     public const string FallbackLanguage = "en";
 
+    /// <summary>The engine's own words.</summary>
+    public static LabelBook Standard { get; } = new(ReceiptLabels.Standard);
+
     private readonly Dictionary<(string EngineName, string Language), string> _texts = [];
 
     /// <summary>Creates a label book.</summary>

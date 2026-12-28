@@ -30,6 +30,7 @@ public sealed class IssueReceiptHandler : CommandHandler<IssueReceipt, Receipt>
         var details = new { documentId = command.DocumentId, document.InvoiceNumber, copy = number, command.Medium };
         await transaction.Events.AddAsync("receipt.issued", moment, details, cancel).ConfigureAwait(false);
         await transaction.Audit.AddAsync(moment.Context, "receipt.issued", command.DocumentId, details, cancel).ConfigureAwait(false);
-        return ReceiptBuilder.Build(document, tax, [], new ReceiptCopy(number, moment.Time, moment.Operator.Name));
+        var notes = await moment.Modules.ReadNotesAsync(command.DocumentId, moment, transaction, cancel).ConfigureAwait(false);
+        return ReceiptBuilder.Build(document, tax, notes, new ReceiptCopy(number, moment.Time, moment.Operator.Name));
     }
 }

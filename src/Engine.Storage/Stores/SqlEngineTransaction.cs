@@ -1,5 +1,6 @@
 using System.Data.Common;
-using Engine.Contracts.Reports;
+using Engine.Contracts.Modules;
+using Engine.Runtime.Modules;
 using Engine.Runtime.Storage;
 
 namespace Engine.Storage.Stores;
@@ -9,11 +10,13 @@ internal sealed class SqlEngineTransaction : IEngineTransaction
 {
     private readonly DbConnection _connection;
     private readonly DbTransaction _transaction;
+    private readonly SqlScope _scope;
 
     public SqlEngineTransaction(DbConnection connection, DbTransaction transaction, SqlScope scope)
     {
         _connection = connection;
         _transaction = transaction;
+        _scope = scope;
         Commands = new SqlCommandLog(scope);
         Counters = new SqlCounterStore(scope);
         Audit = new SqlAuditLog(scope);
@@ -22,7 +25,7 @@ internal sealed class SqlEngineTransaction : IEngineTransaction
         Staff = new SqlStaffStore(scope);
         Orders = new SqlOrderStore(scope);
         Documents = new SqlDocumentStore(scope);
-        Reports = new SqlReportReader(scope);
+        SaleRecords = new SqlSaleRecordStore(scope);
         Receipts = new SqlReceiptStore(scope);
         Tickets = new SqlTicketStore(scope);
         Cash = new SqlCashStore(scope);
@@ -49,7 +52,7 @@ internal sealed class SqlEngineTransaction : IEngineTransaction
 
     public IDocumentStore Documents { get; }
 
-    public IReportReader Reports { get; }
+    public ISaleRecordStore SaleRecords { get; }
 
     public IReceiptStore Receipts { get; }
 
@@ -66,6 +69,8 @@ internal sealed class SqlEngineTransaction : IEngineTransaction
     public IItemStore Items { get; }
 
     public IEventLog Events { get; }
+
+    public IModuleTables OpenTables(ModuleStructure owner) => new SqlModuleTables(_scope, owner.Module);
 
     // From here on it cannot be cancelled. Otherwise nobody would know whether it was saved.
     public Task CommitAsync() => _transaction.CommitAsync(CancellationToken.None);

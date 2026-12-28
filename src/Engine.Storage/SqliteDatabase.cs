@@ -1,4 +1,5 @@
 using Engine.Runtime;
+using Engine.Runtime.Modules;
 using Engine.Runtime.Storage;
 using Engine.Storage.Schema;
 using Engine.Storage.Sql;
@@ -19,13 +20,18 @@ public sealed class SqliteDatabase(string connectionString, Guid nodeId, TimePro
     private const string Safety = "PRAGMA query_only = OFF; PRAGMA journal_mode = WAL; PRAGMA synchronous = FULL; PRAGMA foreign_keys = ON;";
 
     /// <summary>Creates the file if needed, and brings it to the newest structure.</summary>
+    /// <param name="modules">The own tables of the modules.</param>
     /// <param name="cancel">Stops between steps.</param>
     /// <returns>A task that ends when the database can be used.</returns>
-    public async Task PrepareAsync(CancellationToken cancel)
+    public async Task PrepareAsync(IReadOnlyList<ModuleStructure> modules, CancellationToken cancel)
     {
         var connection = await OpenAsync(cancel).ConfigureAwait(false);
         await using (connection.ConfigureAwait(false))
+        {
             await StructureUpdater.UpdateAsync(connection, new SqliteDialect(), "engine", StructureStep.Engine, cancel).ConfigureAwait(false);
+            foreach (var module in modules)
+                await StructureUpdater.UpdateAsync(connection, new SqliteDialect(), module.Module, ModuleTableRules.Check(module), cancel).ConfigureAwait(false);
+        }
     }
 
     /// <inheritdoc/>

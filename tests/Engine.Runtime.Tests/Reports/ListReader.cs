@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using Engine.Contracts.Modules;
 using Engine.Contracts.Reports;
 using Engine.Runtime.Documents;
 
@@ -7,6 +8,8 @@ namespace Engine.Runtime.Tests.Reports;
 /// <summary>Reads finished documents from a list instead of a database.</summary>
 internal sealed class ListReader(IReadOnlyList<FinishedDocument> documents) : IReportReader
 {
+    public IModuleTables OwnTables => throw new NotSupportedException();
+
     public async IAsyncEnumerable<SaleRecord> ReadSalesAsync(
         ReportRequest request, [EnumeratorCancellation] CancellationToken cancel)
     {

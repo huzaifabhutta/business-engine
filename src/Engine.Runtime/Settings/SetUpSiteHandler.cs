@@ -4,6 +4,7 @@ using Engine.Contracts.Security;
 using Engine.Core.Refusals;
 using Engine.Runtime.Commands;
 using Engine.Runtime.Devices;
+using Engine.Runtime.Modules;
 using Engine.Runtime.Security;
 using Engine.Runtime.Storage;
 
@@ -11,7 +12,8 @@ namespace Engine.Runtime.Settings;
 
 /// <summary>Carries out <see cref="SetUpSite"/>.</summary>
 /// <param name="hasher">Makes the hash of the owner's PIN.</param>
-public sealed class SetUpSiteHandler(PinHasher hasher) : OpenCommandHandler<SetUpSite, int>
+/// <param name="modules">The modules that can be switched on.</param>
+public sealed class SetUpSiteHandler(PinHasher hasher, ModuleHost modules) : OpenCommandHandler<SetUpSite, int>
 {
     /// <inheritdoc/>
     protected override async Task<int> HandleAsync(
@@ -21,6 +23,7 @@ public sealed class SetUpSiteHandler(PinHasher hasher) : OpenCommandHandler<SetU
             throw new RefusedException("settings.exist", "This site was already set up.");
 
         command.Settings.Check();
+        _ = modules.For(command.Settings);
         SiteSettings.CheckCode(command.StationCode);
         if (!command.Settings.Staff.Any(s => s.UserId == context.UserId && s.Role == StaffRole.Owner))
             throw new RefusedException("settings.owner-missing", "The person who sets up the site must be one of its owners.");

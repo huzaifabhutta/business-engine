@@ -1,13 +1,37 @@
+using Engine.Contracts.Commands;
 using Engine.Contracts.Events;
+using Engine.Contracts.Queries;
 using Engine.Contracts.Receipts;
 using Engine.Contracts.Reports;
 using Engine.Contracts.Sales;
+using Engine.Contracts.Security;
 
 namespace Engine.Contracts.Modules;
 
 /// <summary>Everything a module can add. It cannot remove or replace anything.</summary>
 public interface IModuleRegistry
 {
+    /// <summary>Creates or changes the module's own tables. Steps run once, in the order they are added.</summary>
+    /// <param name="name">What the step does.</param>
+    /// <param name="sql">Its tables start with the module's name, and each needs a line "--@ open table" or "--@ protect table" (add only).</param>
+    void AddStructureStep(string name, string sql);
+
+    /// <summary>Adds a command of the module.</summary>
+    /// <typeparam name="TCommand">The type of command.</typeparam>
+    /// <typeparam name="TResult">What it returns.</typeparam>
+    /// <param name="handler">Carries it out.</param>
+    void AddCommand<TCommand, TResult>(IModuleCommandHandler<TCommand, TResult> handler)
+        where TCommand : ICommand<TResult>
+        where TResult : notnull;
+
+    /// <summary>Adds a query of the module.</summary>
+    /// <typeparam name="TQuery">The type of query.</typeparam>
+    /// <typeparam name="TResult">The answer.</typeparam>
+    /// <param name="handler">Answers it.</param>
+    void AddQuery<TQuery, TResult>(IModuleQueryHandler<TQuery, TResult> handler)
+        where TQuery : IQuery<TResult>
+        where TResult : notnull;
+
     /// <summary>Checks every sale before it is completed.</summary>
     /// <param name="check">The check.</param>
     void AddSaleCheck(ISaleCheck check);
@@ -17,10 +41,11 @@ public interface IModuleRegistry
     /// <param name="reaction">What to do.</param>
     void AddEventReaction(string eventType, IEventReaction reaction);
 
-    /// <summary>Adds a permission that roles can be given.</summary>
-    /// <param name="name">The permission's name.</param>
+    /// <summary>Adds a permission.</summary>
+    /// <param name="name">The permission's name, which starts with the module's name and a dot.</param>
     /// <param name="description">Shown to the owner.</param>
-    void AddPermission(string name, string description);
+    /// <param name="lowestRole">This role has it, and every role above it.</param>
+    void AddPermission(string name, string description, StaffRole lowestRole);
 
     /// <summary>Adds an attribute that items and orders can have.</summary>
     /// <param name="definition">The attribute.</param>

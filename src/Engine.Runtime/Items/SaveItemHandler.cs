@@ -20,6 +20,7 @@ public sealed class SaveItemHandler : CommandHandler<SaveItem, Guid>
         var item = command.Item;
         if (string.IsNullOrWhiteSpace(item.Code) || string.IsNullOrWhiteSpace(item.Name))
             throw new RefusedException("item.name-missing", "An item needs a code and a name.");
+        moment.Modules.CheckAttributes(item.Attributes);
         if (item.Price < Money.Zero) throw new RefusedException("item.price-invalid", $"The price of {item.Name} is below zero.");
 
         var sameCode = await transaction.Items.FindByCodeAsync(item.Code, cancel).ConfigureAwait(false);

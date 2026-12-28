@@ -5,7 +5,7 @@ using Engine.Runtime.Customers;
 using Engine.Runtime.Devices;
 using Engine.Runtime.Documents;
 using Engine.Runtime.Items;
-using Engine.Runtime.Labels;
+using Engine.Runtime.Modules;
 using Engine.Runtime.Orders;
 using Engine.Runtime.Queries;
 using Engine.Runtime.Receipts;
@@ -27,18 +27,18 @@ public static class EngineHandlers
     /// <param name="secrets">Gives random keys.</param>
     /// <param name="hasher">Makes the hashes of PINs.</param>
     /// <param name="notices">Where warnings go.</param>
-    /// <param name="labels">The words on receipts.</param>
+    /// <param name="modules">The modules that can be switched on.</param>
     /// <returns>All handlers.</returns>
-    public static IReadOnlyList<ICommandHandler> CreateAll(IIdSource ids, ISecretSource secrets, PinHasher hasher, INoticeReceiver notices, LabelBook labels)
+    public static IReadOnlyList<ICommandHandler> CreateAll(IIdSource ids, ISecretSource secrets, PinHasher hasher, INoticeReceiver notices, ModuleHost modules)
     {
         var recorder = new DocumentRecorder(notices);
         return
         [
-            new SetUpSiteHandler(hasher), new RequestDeviceHandler(), new ApproveDeviceHandler(), new BlockDeviceHandler(),
+            new SetUpSiteHandler(hasher, modules), new RequestDeviceHandler(), new ApproveDeviceHandler(), new BlockDeviceHandler(),
             new SignInHandler(secrets), new SignOutHandler(), new SetPinHandler(hasher),
-            new ApplySettingsHandler(), new SaveItemHandler(), new SaveContactHandler(),
+            new ApplySettingsHandler(modules), new SaveItemHandler(), new SaveContactHandler(),
             new PlaceOrderHandler(), new ChangeOrderHandler(), new ChangeFulfilmentHandler(),
-            new CompleteSaleHandler(recorder, labels), new ReturnGoodsHandler(ids, recorder, labels),
+            new CompleteSaleHandler(recorder), new ReturnGoodsHandler(ids, recorder),
             new MoveCashHandler(), new ChangeStockHandler(), new ReceiveCustomerPaymentHandler(), new CloseDayHandler(),
             new IssueReceiptHandler(), new QueueTicketHandler(ids), new MarkTicketHandler(),
         ];

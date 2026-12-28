@@ -9,7 +9,6 @@ using Engine.Core.Returns;
 using Engine.Core.Taxes;
 using Engine.Runtime.Commands;
 using Engine.Runtime.Documents;
-using Engine.Runtime.Labels;
 using Engine.Runtime.Sales;
 using Engine.Runtime.Settings;
 using Engine.Runtime.Stock;
@@ -20,8 +19,7 @@ namespace Engine.Runtime.Returns;
 /// <summary>Carries out <see cref="ReturnGoods"/>.</summary>
 /// <param name="ids">Gives new IDs.</param>
 /// <param name="recorder">Saves documents with their events.</param>
-/// <param name="labels">The words on receipts.</param>
-public sealed class ReturnGoodsHandler(IIdSource ids, DocumentRecorder recorder, LabelBook labels)
+public sealed class ReturnGoodsHandler(IIdSource ids, DocumentRecorder recorder)
     : CommandHandler<ReturnGoods, CompletedSale>
 {
     /// <inheritdoc/>
@@ -84,7 +82,7 @@ public sealed class ReturnGoodsHandler(IIdSource ids, DocumentRecorder recorder,
         };
     }
 
-    private FinishedDocument CreateDocument(
+    private static FinishedDocument CreateDocument(
         ReturnDraft draft, FinishedDocument sale, FinishedLine[] lines, string number, SiteMoment moment)
     {
         var settings = moment.Settings;
@@ -102,7 +100,7 @@ public sealed class ReturnGoodsHandler(IIdSource ids, DocumentRecorder recorder,
             IsTestMode = settings.Mode == OperatingMode.Test,
             DiscountBasis = sale.DiscountBasis,
             Language = settings.Language,
-            Labels = labels.ForReceipt(settings.Language),
+            Labels = moment.Modules.Labels.ForReceipt(settings.Language),
         };
     }
 

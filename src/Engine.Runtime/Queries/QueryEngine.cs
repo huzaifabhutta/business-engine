@@ -1,6 +1,7 @@
 using Engine.Contracts.Commands;
 using Engine.Contracts.Queries;
 using Engine.Core.Refusals;
+using Engine.Runtime.Modules;
 using Engine.Runtime.Settings;
 using Engine.Runtime.Storage;
 
@@ -9,10 +10,11 @@ namespace Engine.Runtime.Queries;
 /// <summary>Checks who asks, and then lets the right handler answer.</summary>
 /// <param name="database">Where the data is.</param>
 /// <param name="time">The clock.</param>
+/// <param name="modules">The modules of the program, with their queries.</param>
 /// <param name="handlers">One for each type of query.</param>
-public sealed class QueryEngine(IEngineDatabase database, TimeProvider time, IEnumerable<IQueryHandler> handlers) : IEngineQueries
+public sealed class QueryEngine(IEngineDatabase database, TimeProvider time, ModuleHost modules, IEnumerable<IQueryHandler> handlers) : IEngineQueries
 {
-    private readonly Dictionary<Type, IQueryHandler> _handlers = handlers.ToDictionary(h => h.QueryType);
+    private readonly Dictionary<Type, IQueryHandler> _handlers = handlers.Concat(modules.Queries).ToDictionary(h => h.QueryType);
 
     /// <inheritdoc/>
     public async Task<TResult> AskAsync<TResult>(IQuery<TResult> query, QueryContext context, CancellationToken cancel = default)
@@ -27,7 +29,7 @@ public sealed class QueryEngine(IEngineDatabase database, TimeProvider time, IEn
             var transaction = await database.BeginReadAsync(context.BusinessId, context.SiteId, cancel).ConfigureAwait(false);
             await using (transaction.ConfigureAwait(false))
             {
-                var moment = await SiteMoment.ReadAsync(time, sender, transaction, cancel).ConfigureAwait(false);
+                var moment = await SiteMoment.ReadAsync(time, modules, sender, transaction, cancel).ConfigureAwait(false);
                 moment.Require(handler.Permission);
                 return (TResult)await handler.HandleAsync(query, moment, transaction, cancel).ConfigureAwait(false);
             }

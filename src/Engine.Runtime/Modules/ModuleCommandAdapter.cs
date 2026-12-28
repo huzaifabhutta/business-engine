@@ -1,0 +1,34 @@
+using System.Text.Json;
+using Engine.Contracts.Commands;
+using Engine.Contracts.Modules;
+using Engine.Runtime.Commands;
+using Engine.Runtime.Settings;
+using Engine.Runtime.Storage;
+
+namespace Engine.Runtime.Modules;
+
+/// <summary>Lets the engine carry out a command of a module, and records it.</summary>
+/// <typeparam name="TCommand">The type of command.</typeparam>
+/// <typeparam name="TResult">What it returns.</typeparam>
+/// <param name="module">The name of the module.</param>
+/// <param name="handler">The module's own handler.</param>
+internal sealed class ModuleCommandAdapter<TCommand, TResult>(string module, IModuleCommandHandler<TCommand, TResult> handler)
+    : CommandHandler<TCommand, TResult>
+    where TCommand : ICommand<TResult>
+    where TResult : notnull
+{
+    /// <inheritdoc/>
+    public override string Permission => handler.Permission;
+
+    /// <inheritdoc/>
+    protected override async Task<TResult> HandleAsync(
+        TCommand command, SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel)
+    {
+        var result = await ModuleRunner.RunAsync(
+            moment.Modules.Find(module), (context, limit) => handler.HandleAsync(command, context, limit), moment, transaction, cancel)
+            .ConfigureAwait(false);
+        var action = $"{module}.{JsonNamingPolicy.KebabCaseLower.ConvertName(typeof(TCommand).Name)}";
+        await transaction.Audit.AddAsync(moment.Context, action, null, command, cancel).ConfigureAwait(false);
+        return result;
+    }
+}

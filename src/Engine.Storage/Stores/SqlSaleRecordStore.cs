@@ -1,12 +1,13 @@
 using System.Runtime.CompilerServices;
 using Engine.Contracts.Reports;
 using Engine.Contracts.Sales;
+using Engine.Runtime.Storage;
 using Engine.Storage.Sql;
 
 namespace Engine.Storage.Stores;
 
 /// <summary>Reads finished documents day by day, so a long period does not fill the memory.</summary>
-internal sealed class SqlReportReader(SqlScope scope) : IReportReader
+internal sealed class SqlSaleRecordStore(SqlScope scope) : ISaleRecordStore
 {
     private const string OfThisDay = "d.business_id = @business AND d.site_id = @site AND d.business_date = @date";
 

@@ -1,12 +1,14 @@
 using Engine.Contracts.Security;
 using Engine.Core.Refusals;
 using Engine.Runtime.Commands;
+using Engine.Runtime.Modules;
 using Engine.Runtime.Storage;
 
 namespace Engine.Runtime.Settings;
 
 /// <summary>Carries out <see cref="ApplySettings"/>.</summary>
-public sealed class ApplySettingsHandler : CommandHandler<ApplySettings, int>
+/// <param name="modules">The modules that can be switched on.</param>
+public sealed class ApplySettingsHandler(ModuleHost modules) : CommandHandler<ApplySettings, int>
 {
     /// <inheritdoc/>
     public override string Permission => EnginePermissions.ChangeSettings;
@@ -16,6 +18,7 @@ public sealed class ApplySettingsHandler : CommandHandler<ApplySettings, int>
         ApplySettings command, SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel)
     {
         command.Settings.Check();
+        _ = modules.For(command.Settings);
 
         // Someone else may have no PIN yet. Then nobody could sign in as an owner any more.
         if (!command.Settings.Staff.Any(s => s.UserId == moment.Operator.UserId && s.Role == StaffRole.Owner))

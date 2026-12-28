@@ -42,6 +42,9 @@ public sealed partial record SiteSettings
     /// <summary>All tax rates, with the date each one starts.</summary>
     public required IReadOnlyList<TaxRule> TaxRules { get; init; }
 
+    /// <summary>The modules that are switched on. The words of later ones win.</summary>
+    public IReadOnlyList<string> Modules { get; init; } = [];
+
     /// <summary>The largest discount an operator can give alone, in percent of the full price.</summary>
     public decimal OperatorDiscountPercent { get; init; } = 10;
 

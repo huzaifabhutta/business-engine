@@ -23,6 +23,7 @@ public sealed class ChangeOrderHandler : CommandHandler<ChangeOrder, int>
         if (!before.IsOpen) throw new RefusedException("order.finished", "This order can no longer be changed.");
         if (before.Version != command.BasedOn)
             throw new RefusedException("order.changed-meanwhile", "Someone else changed this order. Please look at it again.");
+        moment.Modules.CheckAttributes(content.Attributes);
         await OrderRecorder.CheckAsync(content, transaction, cancel).ConfigureAwait(false);
 
         var paid = before.Content.Advances;

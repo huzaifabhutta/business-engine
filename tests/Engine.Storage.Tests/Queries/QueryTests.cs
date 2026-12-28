@@ -51,9 +51,9 @@ public sealed class QueryTests(PostgresServer server)
         var request = new ReportRequest(till.Site.Business, [till.Site.Site], Today, Today);
 
         await using var reading = await till.Site.Database.BeginReadAsync(till.Site.Business, till.Site.Site, Cancel);
-        Assert.Equal(1, await reading.Reports.ReadSalesAsync(request, Cancel).CountAsync(Cancel));
+        Assert.Equal(1, await reading.SaleRecords.ReadSalesAsync(request, Cancel).CountAsync(Cancel));
         await SellAsync(till).WaitAsync(TimeSpan.FromSeconds(5), Cancel);
-        Assert.Equal(1, await reading.Reports.ReadSalesAsync(request, Cancel).CountAsync(Cancel));
+        Assert.Equal(1, await reading.SaleRecords.ReadSalesAsync(request, Cancel).CountAsync(Cancel));
 
         await using var writing = await till.Site.Database.BeginAsync(till.Site.Business, till.Site.Site, Cancel);
         Assert.Equal(2, (await till.Site.AskAsync(new ListDevices()).WaitAsync(TimeSpan.FromSeconds(5), Cancel)).Count + 1);

@@ -47,7 +47,7 @@ public sealed class ProtectionTests(PostgresServer server)
     {
         await using var database = await RawDatabase.CreateAsync(DatabaseKind.Sqlite, server);
         var opened = new SqliteDatabase(database.AppConnection, Guid.NewGuid(), TimeProvider.System, new SystemIdSource(TimeProvider.System));
-        await opened.PrepareAsync(CancellationToken.None);
+        await opened.PrepareAsync([], CancellationToken.None);
         Assert.Equal(("wal", "2"), await opened.ReadSafetySettingsAsync(CancellationToken.None));
     }
 

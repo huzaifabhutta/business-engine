@@ -7,6 +7,10 @@ namespace Engine.Storage.Stores;
 
 internal sealed class SqlEventLog(SqlScope scope, ICounterStore counters) : IEventLog
 {
+    private readonly List<EventEnvelope> _added = [];
+
+    public IReadOnlyList<EventEnvelope> Added => _added;
+
     public async Task<EventEnvelope> AddAsync(NewEvent newEvent, CancellationToken cancel)
     {
         var sequence = await counters.NextAsync($"events:{scope.NodeId}", cancel).ConfigureAwait(false);
@@ -21,6 +25,7 @@ internal sealed class SqlEventLog(SqlScope scope, ICounterStore counters) : IEve
             cancel, ("node", saved.NodeId), ("sequence", saved.Sequence), ("id", saved.EventId), ("business", saved.BusinessId),
             ("site", saved.SiteId), ("type", saved.Type), ("version", (long)saved.Version), ("at", SqlText.From(saved.OccurredAt)),
             ("date", SqlText.From(saved.BusinessDate)), ("payload", saved.PayloadJson)).ConfigureAwait(false);
+        _added.Add(saved);
         return saved;
     }
 

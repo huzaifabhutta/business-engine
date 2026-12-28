@@ -5,6 +5,9 @@ namespace Engine.Runtime.Storage;
 /// <summary>Everything that happened, in order.</summary>
 public interface IEventLog
 {
+    /// <summary>What was added in this transaction, in order.</summary>
+    IReadOnlyList<EventEnvelope> Added { get; }
+
     /// <summary>Adds an event with the next number.</summary>
     /// <param name="newEvent">What happened.</param>
     /// <param name="cancel">Stops the work.</param>
