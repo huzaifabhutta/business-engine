@@ -1,6 +1,6 @@
 using Engine.Core.Refusals;
 
-namespace Engine.Core.Tests;
+namespace Engine.TestSupport;
 
 internal static class Refused
 {

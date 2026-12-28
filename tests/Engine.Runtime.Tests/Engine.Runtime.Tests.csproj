@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../../src/Engine.Runtime/Engine.Runtime.csproj" />
+  </ItemGroup>
+</Project>

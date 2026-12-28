@@ -5,7 +5,6 @@ namespace Engine.Core.Tests.Amounts;
 public sealed class QuantityTests
 {
     [Fact]
-    [Trait("Requirement", "DAT-1")]
     public void Refuses_more_than_three_decimal_places_or_too_much()
     {
         Assert.Equal("0.25", new Quantity(0.250m).ToString());

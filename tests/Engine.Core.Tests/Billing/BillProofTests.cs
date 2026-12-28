@@ -9,8 +9,6 @@ namespace Engine.Core.Tests.Billing;
 public sealed class BillProofTests
 {
     [Fact]
-    [Trait("Requirement", "CAL-2")]
-    [Trait("Requirement", "CAL-3")]
     public void Random_bills_always_add_up() => RandomCases.Run(100_000, random =>
     {
         var authority = random.Next(2) == 0 ? Punjab : Sindh;
@@ -33,7 +31,6 @@ public sealed class BillProofTests
     });
 
     [Theory]
-    [Trait("Requirement", "CAL-11")]
     [InlineData("en-US")]
     [InlineData("ur-PK")]
     [InlineData("de-DE")]

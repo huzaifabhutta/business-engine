@@ -9,4 +9,8 @@
     <PackageReference Include="xunit.v3" />
     <Using Include="Xunit" />
   </ItemGroup>
+  <ItemGroup Condition="$(MSBuildProjectName.EndsWith('.Tests')) And !$(MSBuildProjectName.StartsWith('Architecture'))">
+    <Compile Include="$(MSBuildThisFileDirectory)Shared/*.cs" LinkBase="Shared" />
+    <Using Include="Engine.TestSupport" />
+  </ItemGroup>
 </Project>

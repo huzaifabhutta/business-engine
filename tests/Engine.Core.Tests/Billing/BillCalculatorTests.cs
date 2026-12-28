@@ -11,24 +11,20 @@ public sealed class BillCalculatorTests
     private static readonly BillLineRequest[] SpecificationOrder = [Line(1, 1800), Line(4, 50)];
 
     [Theory]
-    [Trait("Requirement", "CAL-4")]
     [InlineData(PaymentKind.Cash, "1900.00", "304.00", "2204.00")]
     [InlineData(PaymentKind.Digital, "1900.00", "152.00", "2052.00")]
     public void Punjab_example_is_exact(PaymentKind kind, string net, string tax, string total) =>
         AssertBill(net, tax, total, Calculate(SpecificationOrder, 100, Punjab, kind));
 
     [Fact]
-    [Trait("Requirement", "CAL-6")]
     public void Sindh_example_taxes_the_amount_before_discount() =>
         AssertBill("1900.00", "300.00", "2200.00", Calculate(SpecificationOrder, 100, Sindh));
 
     [Fact]
-    [Trait("Requirement", "CAL-6")]
     public void Tax_before_discount_also_ignores_the_line_discount() =>
         AssertBill("90.00", "15.00", "105.00", Calculate([Line(1, 100, discount: 10)], authority: Sindh));
 
     [Fact]
-    [Trait("Requirement", "CAL-5")]
     public void Price_including_tax_is_split_without_changing_what_the_customer_pays()
     {
         AssertBill("100.00", "18.00", "118.00", Calculate([Line(1, 118, category: "goods", basis: PriceBasis.IncludesTax)]));
@@ -36,7 +32,6 @@ public sealed class BillCalculatorTests
     }
 
     [Fact]
-    [Trait("Requirement", "CAL-3")]
     public void Bill_discount_is_shared_exactly()
     {
         var bill = Calculate([Line(1, 100), Line(1, 100), Line(1, 100)], 100);
@@ -44,7 +39,6 @@ public sealed class BillCalculatorTests
     }
 
     [Fact]
-    [Trait("Requirement", "CAL-8")]
     public void One_bill_can_mix_categories_and_price_types()
     {
         var bill = Calculate([Line(2, 100), Line(1, 118, category: "goods", basis: PriceBasis.IncludesTax), Line(1, 50, category: "exempt")]);
@@ -55,7 +49,6 @@ public sealed class BillCalculatorTests
     }
 
     [Fact]
-    [Trait("Requirement", "CAL-7")]
     public void Price_including_tax_is_refused_when_tax_comes_before_the_discount() =>
         Refused.With("bill.price-basis-unsupported", () => Calculate([Line(1, 118, basis: PriceBasis.IncludesTax)], authority: Sindh));
 

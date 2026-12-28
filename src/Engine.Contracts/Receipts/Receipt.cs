@@ -21,11 +21,14 @@ namespace Engine.Contracts.Receipts;
 /// <param name="IssuedAt">When this copy was made.</param>
 /// <param name="IssuedBy">Who made this copy.</param>
 /// <param name="IsTestMode">True if it is not a real tax invoice, because the site is in test mode.</param>
+/// <param name="Language">The language of the labels.</param>
+/// <param name="Labels">The words to print, by engine name, as they were at the time of sale.</param>
 public sealed record Receipt(
     Guid DocumentId, DocumentKind Kind, string InvoiceNumber, DateTimeOffset CompletedAt, ReceiptHeader Header,
     IReadOnlyList<ReceiptLine> Lines, decimal Discount, decimal Net, decimal Tax, decimal Total,
     IReadOnlyList<Payment> Payments, TaxResult TaxResult, IReadOnlyList<ReceiptNote> Notes,
-    int CopyNumber, DateTimeOffset IssuedAt, string IssuedBy, bool IsTestMode)
+    int CopyNumber, DateTimeOffset IssuedAt, string IssuedBy, bool IsTestMode,
+    string Language, IReadOnlyDictionary<string, string> Labels)
 {
     /// <summary>True for every copy after the first. The copy must then be marked "Duplicate".</summary>
     public bool IsDuplicate => CopyNumber > 1;

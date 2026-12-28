@@ -7,7 +7,6 @@ namespace Engine.Core.Tests.Billing;
 public sealed class BillSpeedTests
 {
     [Fact]
-    [Trait("Requirement", "PRF-3")]
     public void A_bill_of_100_lines_takes_less_than_5_milliseconds()
     {
         var lines = Enumerable.Range(1, 100).Select(i => Line(i, i * 1.25m)).ToArray();

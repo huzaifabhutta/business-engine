@@ -46,8 +46,8 @@ Easy to expand does not mean built for everything. More code is more to break.
 
 ## 4. Tests
 
-- Name: `Refuses_a_return_larger_than_the_sale`. It says what must be true.
-- Mark the requirement: `[Trait("Requirement", "CAL-10")]`.
+- A test name is a plain sentence that says what must be true: `Refuses_a_return_larger_than_the_sale`. Never a requirement code, a method name or a number.
+- Which test proves which requirement is written in `docs/TRACEABILITY.md`, not in the test.
 - Test behaviour through public commands, not private methods.
 - Random tests print their seed, so a failure can be repeated.
 - Speed tests go in the `Speed` collection, so they run alone and measure the code, not a busy computer.

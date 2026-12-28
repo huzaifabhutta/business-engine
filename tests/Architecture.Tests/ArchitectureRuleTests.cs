@@ -8,40 +8,35 @@ public sealed class ArchitectureRuleTests
 
     public static TheoryData<string> OurLibraries => [.. Libraries("Engine.*.dll"), .. Libraries("Modules.*.dll")];
 
-    public static TheoryData<string> PureLibraries => ["Engine.Core.dll", "Engine.Contracts.dll"];
+    public static TheoryData<string> PureLibraries => ["Engine.Core.dll", "Engine.Contracts.dll", "Engine.Runtime.dll"];
 
     [Theory]
     [MemberData(nameof(OurLibraries))]
-    [Trait("Requirement", "ARC-2")]
-    [Trait("Requirement", "ARC-3")]
     public void Libraries_only_refer_to_what_they_may(string file) =>
         Assert.Empty(ArchitectureRules.ForbiddenReferences(Read(file)));
 
     [Theory]
     [MemberData(nameof(EngineLibraries))]
-    [Trait("Requirement", "ARC-1")]
     public void Engine_libraries_are_given_the_time_and_new_ids(string file) =>
         Assert.Empty(ArchitectureRules.UsesOfClockOrRandom(Read(file)));
 
     [Theory]
     [MemberData(nameof(PureLibraries))]
-    [Trait("Requirement", "ARC-1")]
     public void Rules_do_not_touch_the_outside_world(string file)
     {
         var library = Read(file);
         Assert.Empty(ArchitectureRules.UsesOfOutsideWorld(library));
-        Assert.DoesNotContain(library.References, r => r.StartsWith("Engine.", StringComparison.Ordinal));
+        var others = library.References.Where(r => r.StartsWith("Engine.", StringComparison.Ordinal));
+        Assert.Equal(file == "Engine.Runtime.dll" ? ["Engine.Contracts", "Engine.Core"] : [], others.Order());
     }
 
     [Theory]
     [MemberData(nameof(PureLibraries))]
-    [Trait("Requirement", "DAT-1")]
     public void Rules_never_use_approximate_numbers(string file) =>
         Assert.Empty(ArchitectureRules.ApproximateNumbers(Read(file)));
 
     [Theory]
     [MemberData(nameof(EngineLibraries))]
-    [Trait("Requirement", "ARC-4")]
     public void Engine_has_no_word_that_belongs_to_one_business_type(string file) =>
         Assert.Empty(ArchitectureRules.DomainWordsIn(Read(file)));
 

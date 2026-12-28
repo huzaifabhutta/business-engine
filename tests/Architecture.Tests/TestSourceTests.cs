@@ -7,7 +7,6 @@ public sealed class TestSourceTests
         ["pral" + ".com.pk", "pra.punjab" + ".gov.pk", "kpra" + ".gov.pk", "srb" + ".gos.pk", "fbr" + ".gov.pk", "bra" + ".gob.pk"];
 
     [Fact]
-    [Trait("Requirement", "QLT-6")]
     public void No_test_contains_the_address_of_a_tax_authority()
     {
         var sources = Repository.Files("tests", "*.cs").ToArray();

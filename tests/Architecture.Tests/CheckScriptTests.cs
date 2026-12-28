@@ -3,7 +3,6 @@ namespace Architecture.Tests;
 public sealed class CheckScriptTests
 {
     [Fact]
-    [Trait("Requirement", "QLT-5")]
     public void Test_runs_have_a_time_limit()
     {
         var script = Repository.Read("check.sh");
@@ -12,7 +11,6 @@ public sealed class CheckScriptTests
     }
 
     [Fact]
-    [Trait("Requirement", "QLT-4")]
     public void The_full_check_has_a_coverage_limit()
     {
         Assert.Contains("tools/check_coverage.py", Repository.Read("check.sh"), StringComparison.Ordinal);
@@ -20,7 +18,6 @@ public sealed class CheckScriptTests
     }
 
     [Fact]
-    [Trait("Requirement", "QLT-3")]
     public void Commits_are_checked_and_plans_cannot_close_without_tests()
     {
         Assert.Contains("./check.sh", Repository.Read(".githooks/pre-commit"), StringComparison.Ordinal);

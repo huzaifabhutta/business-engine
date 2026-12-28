@@ -35,7 +35,7 @@ Answer these for each task. If an answer is bad, change the design first.
 
 ## 3. For each task
 
-1. Write the tests first, from the ACs. Mark them `[Trait("Requirement", "CAL-10")]`. Slow ones also get `[Trait("Speed", "Slow")]`.
+1. Write the tests first, from the ACs. The name is a plain sentence that says what must be true, such as `Refuses_a_return_larger_than_the_sale`. No requirement codes in tests: add the test to `docs/TRACEABILITY.md` instead. Slow tests get `[Trait("Speed", "Slow")]`.
 2. See them fail for the right reason. Then write the code.
 3. Review the full diff as if someone else wrote it, using section 4.
 4. Tick a task AC only after it was checked.
@@ -51,6 +51,7 @@ Answer these for each task. If an answer is bad, change the design first.
 - [ ] No unused code, no interface with a single implementation unless it is an outside boundary, no `Helper` or `Manager`
 - [ ] Tests would fail if the rule were broken. Edge cases: zero, negative, very large, empty, repeated, Urdu text
 - [ ] No secret, personal data or real tax address
+- [ ] Test names describe behaviour in plain words, and new proofs are in `docs/TRACEABILITY.md`
 - [ ] Documents still match the code
 
 ## 5. Closing a plan

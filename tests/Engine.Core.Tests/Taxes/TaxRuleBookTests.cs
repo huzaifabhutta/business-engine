@@ -28,7 +28,6 @@ public sealed class TaxRuleBookTests
     }
 
     [Theory]
-    [Trait("Requirement", "CAL-9")]
     [InlineData("SRB", "standard", 0)]
     [InlineData("PRA", "exempt", 0)]
     [InlineData("PRA", "standard", -1)]
@@ -47,7 +46,6 @@ public sealed class TaxRuleBookTests
     }
 
     [Fact]
-    [Trait("Requirement", "TAX-10")]
     public void Live_sales_need_a_confirmed_rate()
     {
         var unconfirmed = new TaxRuleBook([Rule(16, Start)]);

@@ -1,4 +1,4 @@
-namespace Engine.Core.Tests;
+namespace Engine.TestSupport;
 
 /// <summary>Runs a test on many random cases. A failure names the seed that repeats it.</summary>
 internal static class RandomCases

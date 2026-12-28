@@ -5,7 +5,6 @@ namespace Engine.Core.Tests.Amounts;
 public sealed class MoneyTests
 {
     [Fact]
-    [Trait("Requirement", "DAT-1")]
     public void Refuses_more_than_two_decimal_places()
     {
         Assert.Equal(1.25m, new Money(1.25m).Amount);
@@ -23,7 +22,6 @@ public sealed class MoneyTests
     }
 
     [Theory]
-    [Trait("Requirement", "CAL-1")]
     [InlineData("0.005", "0.01")]
     [InlineData("-0.005", "-0.01")]
     [InlineData("2.345", "2.35")]
@@ -46,7 +44,6 @@ public sealed class MoneyTests
     }
 
     [Fact]
-    [Trait("Requirement", "DAT-1")]
     public void Money_and_quantity_do_not_mix()
     {
         var operators = typeof(Money).GetMethods().Concat(typeof(Quantity).GetMethods())

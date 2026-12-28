@@ -17,7 +17,6 @@ public sealed class CashClosingTests
     ];
 
     [Fact]
-    [Trait("Requirement", "CAL-12")]
     public void Specification_example_is_500_short()
     {
         var closing = CashClosing.Close(Drawer, Movements, new Money(41_000));
@@ -29,7 +28,6 @@ public sealed class CashClosingTests
     }
 
     [Fact]
-    [Trait("Requirement", "CAL-12")]
     public void Every_holder_is_closed_separately() =>
         Assert.Equal(new Money(-1_000), CashClosing.Close(Person, Movements, new Money(11_000)).Difference);
 

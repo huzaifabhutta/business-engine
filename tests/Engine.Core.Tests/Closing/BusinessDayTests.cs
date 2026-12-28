@@ -9,7 +9,6 @@ public sealed class BusinessDayTests
     private static readonly BusinessDay FromFive = new(Pakistan, new TimeOnly(5, 0));
 
     [Theory]
-    [Trait("Requirement", "DAT-4")]
     [InlineData("2026-12-28T01:00:00+05:00", "2026-12-27")]
     [InlineData("2026-12-28T04:59:59+05:00", "2026-12-27")]
     [InlineData("2026-12-28T05:00:00+05:00", "2026-12-28")]

@@ -7,12 +7,14 @@ namespace Engine.Contracts.Reports;
 /// <param name="Kind">Sale or credit note.</param>
 /// <param name="OrderId">The order it came from, if any.</param>
 /// <param name="SiteId">The site.</param>
+/// <param name="OperatorId">Who made it.</param>
 /// <param name="BusinessDate">The business day it counts towards.</param>
 /// <param name="InvoiceNumber">The document's number.</param>
 /// <param name="Lines">What was sold or returned.</param>
+/// <param name="Payments">How it was paid, or paid back.</param>
 /// <param name="Net">Before tax.</param>
 /// <param name="Tax">The tax.</param>
 /// <param name="Total">Net and tax together.</param>
 public sealed record SaleRecord(
-    Guid DocumentId, DocumentKind Kind, Guid? OrderId, Guid SiteId, DateOnly BusinessDate, string InvoiceNumber,
-    IReadOnlyList<SaleRecordLine> Lines, decimal Net, decimal Tax, decimal Total);
+    Guid DocumentId, DocumentKind Kind, Guid? OrderId, Guid SiteId, Guid OperatorId, DateOnly BusinessDate, string InvoiceNumber,
+    IReadOnlyList<SaleRecordLine> Lines, IReadOnlyList<Payment> Payments, decimal Net, decimal Tax, decimal Total);

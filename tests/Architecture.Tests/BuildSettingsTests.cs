@@ -11,7 +11,6 @@ public sealed class BuildSettingsTests
         [.. Repository.Files("src", "*.csproj"), .. Repository.Files("tests", "*.csproj")];
 
     [Fact]
-    [Trait("Requirement", "PLT-1")]
     public void Every_project_targets_dotnet_10()
     {
         Assert.Equal("net10.0", Setting("TargetFramework"));
@@ -20,8 +19,6 @@ public sealed class BuildSettingsTests
     }
 
     [Fact]
-    [Trait("Requirement", "ARC-6")]
-    [Trait("Requirement", "PLT-2")]
     public void Engine_projects_have_one_build_for_every_platform()
     {
         var engine = Projects.Where(p => Path.GetFileName(p).StartsWith("Engine.", StringComparison.Ordinal));
@@ -32,7 +29,6 @@ public sealed class BuildSettingsTests
     }
 
     [Fact]
-    [Trait("Requirement", "ARC-7")]
     public void Package_versions_are_exact_and_in_one_file()
     {
         var versions = XDocument.Parse(Repository.Read("Directory.Packages.props")).Descendants("PackageVersion").ToArray();
@@ -42,7 +38,6 @@ public sealed class BuildSettingsTests
     }
 
     [Fact]
-    [Trait("Requirement", "QLT-2")]
     public void Warnings_are_errors_and_null_checking_is_on()
     {
         Assert.Equal("true", Setting("TreatWarningsAsErrors"));
@@ -52,7 +47,6 @@ public sealed class BuildSettingsTests
     }
 
     [Fact]
-    [Trait("Requirement", "SEC-11")]
     public void Packages_are_checked_for_known_security_problems()
     {
         Assert.Equal("true", Setting("NuGetAudit"));

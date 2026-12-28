@@ -8,6 +8,7 @@ import sys
 HERE = pathlib.Path(__file__).resolve().parent
 ROOT = HERE.parent
 REQUIREMENTS = ROOT / "docs" / "TECHNICAL-REQUIREMENTS.md"
+TRACEABILITY = ROOT / "docs" / "TRACEABILITY.md"
 STATUSES = {"todo", "doing", "waiting", "done"}
 NOT_PLANNED = set()  # Requirement IDs left out on purpose
 
@@ -97,12 +98,28 @@ def problems(plans):
     planned = set().union(*(p.requirements for p in plans.values()))
     found += [f"{r}: in no plan" for r in sorted(known - planned - NOT_PLANNED)]
     found += [f"{r}: in a plan, but not in the requirements" for r in sorted(planned - known)]
+    found += [f"{r}: in the traceability table, but not in the requirements" for r in sorted(set(proofs()) - known)]
+    found += traceability_problems(proofs(), *test_names())
     return found
 
 
-def tested_requirements():
-    sources = [f.read_text() for f in (ROOT / "tests").rglob("*.cs") if not {"bin", "obj"} & set(f.parts)]
-    return set(re.findall(r'Trait\("Requirement", "([A-Z]{3}-\d+)"\)', "\n".join(sources)))
+def proofs():
+    """The tests that prove each requirement, from the traceability table."""
+    rows = re.findall(r"^\| ([A-Z]{3}-\d+) \| (.+) \|$", TRACEABILITY.read_text(), re.M)
+    return {requirement: tests.split(", ") for requirement, tests in rows}
+
+
+def test_names():
+    sources = "\n".join(f.read_text() for f in (ROOT / "tests").rglob("*.cs"))
+    return set(re.findall(r"^\s*public (?:async Task|void) (\w+)\(", sources, re.M)), sources
+
+
+def traceability_problems(table, names, sources):
+    found = [f"{r}: test '{t}' does not exist" for r, tests in table.items() for t in tests if t not in names]
+    codes = {code[:3] for code in table}
+    if codes and (match := re.search(rf"\b(?:{'|'.join(sorted(codes))})[-_]\d+\b", sources)):
+        found.append(f"a test contains the requirement code {match[0]}. Describe it in words, and use docs/TRACEABILITY.md")
+    return found
 
 
 def checked_by_hand(plans):
@@ -111,7 +128,7 @@ def checked_by_hand(plans):
 
 
 def untested(ids, plans):
-    missing = set(ids) - tested_requirements() - checked_by_hand(plans)
+    missing = set(ids) - set(proofs()) - checked_by_hand(plans)
     return sorted(missing, key=lambda i: (i[:3], int(i[4:])))
 
 

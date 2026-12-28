@@ -1,0 +1,39 @@
+# Which test proves which requirement
+
+Test names say what must be true, in plain words, and contain no requirement codes. This table is the only link between the two. `python3 plans/plan.py check` fails if a test named here does not exist.
+
+| Requirement | Proven by |
+|---|---|
+| ARC-1 | Engine_libraries_are_given_the_time_and_new_ids, Rules_do_not_touch_the_outside_world |
+| ARC-2 | Libraries_only_refer_to_what_they_may |
+| ARC-3 | Libraries_only_refer_to_what_they_may |
+| ARC-4 | Engine_has_no_word_that_belongs_to_one_business_type |
+| ARC-6 | Engine_projects_have_one_build_for_every_platform |
+| ARC-7 | Package_versions_are_exact_and_in_one_file |
+| CAL-1 | Rounds_halves_away_from_zero |
+| CAL-2 | Random_bills_always_add_up |
+| CAL-3 | Bill_discount_is_shared_exactly, Random_bills_always_add_up |
+| CAL-4 | Punjab_example_is_exact |
+| CAL-5 | Price_including_tax_is_split_without_changing_what_the_customer_pays |
+| CAL-6 | Sindh_example_taxes_the_amount_before_discount, Tax_before_discount_also_ignores_the_line_discount |
+| CAL-7 | Price_including_tax_is_refused_when_tax_comes_before_the_discount |
+| CAL-8 | One_bill_can_mix_categories_and_price_types |
+| CAL-9 | A_missing_rate_is_refused_and_described |
+| CAL-10 | Single_returns_add_up_to_the_original, Any_sequence_of_returns_adds_up_to_the_original |
+| CAL-11 | The_language_of_the_computer_changes_nothing |
+| CAL-12 | Specification_example_is_500_short, Every_holder_is_closed_separately |
+| CMD-6 | Every_refusal_has_a_code_in_one_fixed_style |
+| DAT-1 | Rules_never_use_approximate_numbers, Refuses_more_than_two_decimal_places, Money_and_quantity_do_not_mix, Refuses_more_than_three_decimal_places_or_too_much |
+| DAT-4 | Night_sales_count_towards_the_evening_before |
+| DAT-8 | Reports_see_a_sale_exactly_as_it_was_saved |
+| PLT-1 | Every_project_targets_dotnet_10 |
+| PLT-2 | Engine_projects_have_one_build_for_every_platform |
+| PRF-3 | A_bill_of_100_lines_takes_less_than_5_milliseconds |
+| QLT-2 | Warnings_are_errors_and_null_checking_is_on |
+| QLT-3 | Commits_are_checked_and_plans_cannot_close_without_tests |
+| QLT-4 | The_full_check_has_a_coverage_limit |
+| QLT-5 | Test_runs_have_a_time_limit |
+| QLT-6 | No_test_contains_the_address_of_a_tax_authority |
+| RCP-3 | Only_a_fully_paid_sale_can_exist |
+| SEC-11 | Packages_are_checked_for_known_security_problems |
+| TAX-10 | Live_sales_need_a_confirmed_rate |

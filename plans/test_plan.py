@@ -83,6 +83,17 @@ class CommitRules(unittest.TestCase):
             self.assertIsNotNone(self.refused(message), message)
 
 
+class TestNames(unittest.TestCase):
+    def test_a_proof_must_exist(self):
+        self.assertEqual(
+            ["CAL-1: test 'Gone' does not exist"],
+            subject.traceability_problems({"CAL-1": ["Rounds_up", "Gone"]}, {"Rounds_up"}, "Rounds_up"))
+
+    def test_requirement_codes_are_not_allowed_in_tests(self):
+        for source in ("public void CAL_1()", '[Trait("Requirement", "CAL-1")]'):
+            self.assertEqual(1, len(subject.traceability_problems({"CAL-1": ["A"]}, {"A"}, source)), source)
+
+
 class ClosingRules(unittest.TestCase):
     def test_open_tasks_block_closing(self):
         found = plans()

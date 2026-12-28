@@ -8,7 +8,6 @@ public sealed class ReturnCalculatorTests
     private static readonly SoldLine ThreeForTen = new("Item", new Quantity(3), new Money(1), new Money(10), new Money(1.60m));
 
     [Fact]
-    [Trait("Requirement", "CAL-10")]
     public void Single_returns_add_up_to_the_original()
     {
         var parts = Enumerable.Range(0, 3)
@@ -20,7 +19,6 @@ public sealed class ReturnCalculatorTests
     }
 
     [Fact]
-    [Trait("Requirement", "CAL-10")]
     public void Any_sequence_of_returns_adds_up_to_the_original() => RandomCases.Run(100_000, random =>
     {
         var thousandths = random.Next(1, 20_000);

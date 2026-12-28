@@ -48,9 +48,10 @@ One engine holds the rules every business shares: items, billing, tax, payments,
 
 | Library | Contains | May depend on |
 |---|---|---|
-| `Engine.Core` | All rules and calculations, receipt content and report figures. No database, network or clock access | Nothing |
+| `Engine.Core` | All rules and calculations. No database, network or clock access | Nothing |
 | `Engine.Contracts` | Commands, events and module interfaces | Nothing |
-| `Engine.Storage` | Saving and loading, for SQLite and PostgreSQL | Core, Contracts |
+| `Engine.Runtime` | Carries out commands, builds receipts, runs reports. Says what storage must do, but not how | Core, Contracts |
+| `Engine.Storage` | Saving and loading, for SQLite and PostgreSQL | Runtime, Core, Contracts |
 | `Engine.Tax` | One tax connector per authority | Core, Contracts |
 | `Engine.Sync` | Site-to-cloud exchange | Storage, Contracts |
 | `Modules.Restaurant`, `Modules.Delivery`, ... | One library per business type, sales channel or service | Contracts |
@@ -528,7 +529,8 @@ public sealed record Receipt(
     Guid DocumentId, DocumentKind Kind, string InvoiceNumber, DateTimeOffset CompletedAt, ReceiptHeader Header,
     IReadOnlyList<ReceiptLine> Lines, decimal Discount, decimal Net, decimal Tax, decimal Total,
     IReadOnlyList<Payment> Payments, TaxResult TaxResult, IReadOnlyList<ReceiptNote> Notes,
-    int CopyNumber, DateTimeOffset IssuedAt, string IssuedBy, bool IsTestMode)
+    int CopyNumber, DateTimeOffset IssuedAt, string IssuedBy, bool IsTestMode,
+    string Language, IReadOnlyDictionary<string, string> Labels)
 {
     public bool IsDuplicate => CopyNumber > 1;
 }
@@ -553,11 +555,12 @@ public sealed record ReportRequest(Guid BusinessId, IReadOnlyList<Guid> SiteIds,
 
 /// <summary>Credit notes have negative quantities and amounts, so adding records up gives the net figures.</summary>
 public sealed record SaleRecord(
-    Guid DocumentId, DocumentKind Kind, Guid? OrderId, Guid SiteId, DateOnly BusinessDate, string InvoiceNumber,
-    IReadOnlyList<SaleRecordLine> Lines, decimal Net, decimal Tax, decimal Total);
+    Guid DocumentId, DocumentKind Kind, Guid? OrderId, Guid SiteId, Guid OperatorId, DateOnly BusinessDate, string InvoiceNumber,
+    IReadOnlyList<SaleRecordLine> Lines, IReadOnlyList<Payment> Payments, decimal Net, decimal Tax, decimal Total);
 
 public sealed record SaleRecordLine(
-    Guid LineId, Guid ItemId, Guid? VariantId, string? StockTag, string Name, decimal Quantity, decimal Net, decimal Tax);
+    Guid LineId, Guid ItemId, Guid? VariantId, string? StockTag, string Name, decimal Quantity,
+    decimal Discount, decimal Net, decimal Tax, decimal TaxRatePercent);
 
 /// <summary>Read-only, and already limited to what the user may see.</summary>
 public interface IReportReader
