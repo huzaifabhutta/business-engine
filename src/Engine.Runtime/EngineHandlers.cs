@@ -60,7 +60,7 @@ public static class EngineHandlers
         return
         [
             new InviteFirstOwnerHandler(maker), new InviteOwnerHandler(maker), new JoinOnlineHandler(secrets, hasher, box, time),
-            new SignInOnlineHandler(secrets, box, time),
+            new SignInOnlineHandler(secrets, box, time), new CopyReceiptHandler(),
         ];
     }
 

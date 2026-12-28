@@ -19,4 +19,18 @@ public interface IReceiptStore
     /// <param name="cancel">Stops the work.</param>
     /// <returns>A task that ends when it is added.</returns>
     Task AddAsync(Guid documentId, int copyNumber, ReceiptMedium medium, EntryStamp stamp, CancellationToken cancel);
+
+    /// <summary>Counts the copies that were taken from the cloud.</summary>
+    /// <param name="documentId">The sale or return.</param>
+    /// <param name="cancel">Stops reading.</param>
+    /// <returns>How many. At a site there are none.</returns>
+    Task<int> CountOnlineAsync(Guid documentId, CancellationToken cancel);
+
+    /// <summary>Records a copy that was taken from the cloud.</summary>
+    /// <param name="documentId">The sale or return.</param>
+    /// <param name="stamp">When, and by whom.</param>
+    /// <param name="userName">Their name.</param>
+    /// <param name="cancel">Stops saving.</param>
+    /// <returns>When it is done.</returns>
+    Task AddOnlineAsync(Guid documentId, EntryStamp stamp, string userName, CancellationToken cancel);
 }

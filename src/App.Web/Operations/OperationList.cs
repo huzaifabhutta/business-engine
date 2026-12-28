@@ -5,6 +5,7 @@ using Engine.Contracts.Queries;
 using Engine.Contracts.Security;
 using Engine.Contracts.Sync;
 using Engine.Runtime.Commands;
+using Engine.Runtime.Online;
 using Engine.Runtime.Queries;
 using Engine.Runtime.Settings;
 
@@ -21,8 +22,8 @@ public static class OperationList
         [typeof(SignIn)] = ProofNeeded.Device,
     };
 
-    // Signing out ends only the browser that asks.
-    private static readonly HashSet<Type> OnlineToo = [typeof(SignOut)];
+    // Signing out ends only the browser that asks. A copy of a receipt changes nothing of the sale.
+    private static readonly HashSet<Type> OnlineToo = [typeof(SignOut), typeof(CopyReceipt)];
 
     // They are about the numbers and the connection of the site's own computer.
     private static readonly HashSet<Type> OnlyAtTheSite = [typeof(ListChanges), typeof(ReadSyncState)];

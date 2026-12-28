@@ -92,8 +92,10 @@ internal sealed class SqlReportStore(SqlScope scope) : IReportStore
         {
             exceptions.AddRange(await scope.Session.QueryAsync(
                 $"""
-                SELECT business_date, user_id, user_name, kind, amount_paisa, subject_id, reason FROM exception_entries
-                WHERE {InPeriod} ORDER BY occurred_at, entry_id
+                SELECT business_date, user_id, user_name, kind, amount_paisa, subject_id, reason, occurred_at, entry_id FROM exception_entries WHERE {InPeriod}
+                UNION ALL
+                SELECT business_date, user_id, user_name, '{ExceptionKind.DuplicateReceipt}', 0, document_id, NULL, issued_at, copy_id FROM online_receipts WHERE {InPeriod}
+                ORDER BY 8, 9
                 """,
                 r => new ExceptionRecord(
                     site, SqlText.ToDate(r.GetString(0)), r.GetGuid(1), r.GetString(2), r.GetEnum<ExceptionKind>(3), SqlAmounts.ToMoney(r.GetInt64(4)).Amount,

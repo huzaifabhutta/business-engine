@@ -26,6 +26,7 @@ internal static class SyncedTables
         ["settings_changes"] = "It belongs to the cloud.",
         ["online_accounts"] = "It belongs to the cloud.",
         ["online_invitations"] = "It belongs to the cloud.",
+        ["online_receipts"] = "It belongs to the cloud.",
         ["structure_steps"] = "It is about the program.",
     };
 }

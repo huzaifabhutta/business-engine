@@ -46,7 +46,7 @@ Owners with several branches want one clear answer each night without phoning ev
 - [x] T3.2: Each reason for an incomplete day is shown. 10 sites take less than 2 seconds
 
 ### T4 Receipts from the cloud
-- [ ] T4.1: Always Duplicate, counted in the report, and never in the way of the site's own copies
+- [x] T4.1: Always Duplicate, counted in the report, and never in the way of the site's own copies
 
 ### T5 Support
 - [ ] T5.1: Nobody opens a business without the owner's code. A visit can only look, is recorded, and ends with the permission
