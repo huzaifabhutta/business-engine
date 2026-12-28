@@ -31,18 +31,19 @@ public sealed partial class WordTests(Browser browser)
     public async Task No_screen_shows_a_word_of_the_engine_or_is_wider_than_the_device(int width, int height)
     {
         await using var node = await RestaurantNode.OpenAsync(browser);
+        await node.OpenKitchensAsync();
         var waiter = await node.AddAsync("Sana", RestaurantNode.StaffPin);
         await waiter.PressTableAsync("1");
         await waiter.PressExactlyAsync("Drinks");
         await waiter.PressAsync("Mint Margarita");
-        await waiter.PressAsync("Save order");
-        await waiter.SeesAsync("Order saved");
+        await waiter.PressAsync("Send order");
+        await waiter.SeesAsync("Order sent");
         await waiter.PressAsync("Sign out");
         await waiter.SeesAsync("Cashier");
         await CheckAsync(waiter);
 
         var owner = await node.AddAsync("Ayesha", RestaurantNode.OwnerPin, width, height);
-        foreach (var tab in new[] { "Tables", "Takeaway & phone", "Menu", "Table plan", "Settings" })
+        foreach (var tab in new[] { "Tables", "Takeaway & phone", "Kitchen", "Menu", "Table plan", "Settings" })
         {
             await owner.GoToAsync(tab);
             await CheckAsync(owner);
@@ -63,6 +64,7 @@ public sealed partial class WordTests(Browser browser)
     public async Task A_waiter_can_read_everything_in_urdu_from_right_to_left()
     {
         await using var node = await RestaurantNode.OpenAsync(browser);
+        await node.OpenKitchensAsync();
         var tablet = await node.AddAsync("Sana", RestaurantNode.StaffPin, 820, 1180);
         await tablet.PressExactlyAsync("اردو");
         await Assertions.Expect(tablet.Page.Locator("html")).ToHaveAttributeAsync("dir", "rtl");
@@ -72,10 +74,17 @@ public sealed partial class WordTests(Browser browser)
         await tablet.PressAsync("Chicken Karahi");
         await tablet.PictureAsync("urdu-2-dish");
         await tablet.PressAsync("شامل کریں");
-        await tablet.PressAsync("آرڈر محفوظ کریں");
-        await tablet.SeesAsync("آرڈر محفوظ ہو گیا");
+        await tablet.PressAsync("آرڈر بھیجیں");
+        await tablet.SeesAsync("آرڈر کچن کو بھیج دیا گیا");
         await tablet.PictureAsync("urdu-3-order");
         await CheckAsync(tablet);
+        await tablet.GoToAsync("کچن");
+        await tablet.SeesAsync("Chicken Karahi");
+        await tablet.PictureAsync("urdu-4-kitchen");
+        await CheckAsync(tablet);
+        await tablet.PressAsync("تیار");
+        await tablet.GoToAsync("میزیں");
+        await tablet.PressTableAsync("1");
 
         // The tablet remembers it.
         await tablet.Page.ReloadAsync();

@@ -85,12 +85,12 @@ export async function ask(name, query = {}) {
 }
 
 // If the answer got lost, the same content is sent again with the same ID, also when a person presses the button again.
-export async function send(name, command) {
+export async function send(name, command, as = session) {
   const content = `${name} ${JSON.stringify(command)}`;
   const id = unanswered.get(content) ?? newId();
   unanswered.set(content, id);
   try {
-    const answer = await call(`/v1/commands/${name}`, command, id);
+    const answer = await call(`/v1/commands/${name}`, command, id, as);
     unanswered.delete(content);
     return answer.result;
   } catch (problem) {
@@ -99,31 +99,45 @@ export async function send(name, command) {
   }
 }
 
+// Someone else approves one change on this device. The person who is signed in stays signed in.
+export async function withHelpOf(userId, pin, work) {
+  const helper = { userId, code: null };
+  const result = (await call("/v1/commands/SignIn", { pin }, newId(), helper)).result;
+  if (result.status !== "SignedIn") return result;
+  helper.code = result.code;
+  try {
+    await work((name, command) => send(name, command, helper));
+  } finally {
+    await call("/v1/commands/SignOut", {}, newId(), helper).catch(() => {});
+  }
+  return result;
+}
+
 async function get(path) {
   return (await call(path, undefined, null)).result;
 }
 
-async function call(path, body, commandId) {
+async function call(path, body, commandId, as = session) {
   const response = await reach(path, {
     method: body === undefined ? "GET" : "POST",
-    headers: headers(commandId, body !== undefined),
+    headers: headers(commandId, body !== undefined, as),
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   const answer = await response.json();
   if (response.ok) return answer;
-  if (answer.code === "staff.signed-out" && session?.code) {
+  if (answer.code === "staff.signed-out" && as === session && session?.code) {
     leave();
     whenSignedOut();
   }
   throw new Refused(answer.code, answer.message);
 }
 
-function headers(commandId, hasBody) {
+function headers(commandId, hasBody, as = session) {
   const all = { "X-Business-Id": identity.businessId, "X-Site-Id": identity.siteId, "X-Device-Id": identity.deviceId, "X-Device-Key": identity.key };
   if (hasBody) all["Content-Type"] = "application/json";
   if (commandId) all["X-Command-Id"] = commandId;
-  if (session) all["X-User-Id"] = session.userId;
-  if (session?.code) all["X-Sign-In-Code"] = session.code;
+  if (as) all["X-User-Id"] = as.userId;
+  if (as?.code) all["X-Sign-In-Code"] = as.code;
   return all;
 }
 

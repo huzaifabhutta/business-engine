@@ -40,8 +40,8 @@ Kitchens cook the wrong thing, or miss a change, when orders are shouted or hand
 - [x] T2.3: Jobs wait while the printer is off, survive a restart, and a possible repeat is marked
 
 ### T3 Screens
-- [ ] T3.1: The kitchen screen shows a new order within 1 second, and finished ones can be brought back
-- [ ] T3.2: A waiter can take a sent dish off with a manager's PIN and a reason, and the kitchen sees it
+- [x] T3.1: The kitchen screen shows a new order within 1 second, and finished ones can be brought back
+- [x] T3.2: A waiter can take a sent dish off with a manager's PIN and a reason, and the kitchen sees it
 
 ## Acceptance criteria
 

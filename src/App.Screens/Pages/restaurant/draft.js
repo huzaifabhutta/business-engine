@@ -89,15 +89,15 @@ export function removeLine(draft, lineId) {
   keepDrafts();
 }
 
-// Returns whether someone else had changed the order in the meantime.
-export async function save(draft) {
+// Returns whether someone else had changed the order in the meantime. The reason is for taking off what was already started.
+export async function save(draft, send = api.send, reason = null) {
   for (let isMerged = false, attempt = 0; ; attempt++) {
     const saved = findOrder(draft.orderId);
     if (!saved && !draft.isNew) throw new Gone();
     const sent = structuredClone({ added: draft.added, edited: draft.edited, attributes: draft.attributes });
     try {
-      if (saved) await api.send("ChangeOrder", { order: contentOf(draft, saved), basedOn: saved.version });
-      else await api.send("PlaceOrder", { order: contentOf(draft, null) });
+      if (saved) await send("ChangeOrder", { order: contentOf(draft, saved), basedOn: saved.version, reason });
+      else await send("PlaceOrder", { order: contentOf(draft, null) });
 
       // The list comes first, so that a saved order is never missing from it. If it does not come, saving again is safe.
       await readOrders();

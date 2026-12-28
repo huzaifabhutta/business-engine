@@ -4,7 +4,7 @@ import * as api from "../api.js";
 import { count, fromPaisa, rupees, toPaisa } from "../amounts.js";
 import { action, field, h, openSheet, say, show } from "../dom.js";
 import { explain, t } from "../words.js";
-import { data, refresh } from "./data.js";
+import { data, placeOf, refresh } from "./data.js";
 
 const problem = error => say(error.isWrongPrice ? t("price-wrong") : explain(error), "bad");
 const nextPosition = list => Math.max(0, ...list.map(one => one.position)) + 1;
@@ -20,7 +20,8 @@ export const menuPage = {
         data.groups.length > 0 && h("button", { type: "button", class: "main", onclick: () => editDish() }, t("new-dish")),
         data.groups.length > 0 && h("button", { type: "button", onclick: () => editExtra() }, t("new-extra"))),
       data.groups.map(group => h("section", { class: group.isActive ? null : "off" },
-        h("h1", {}, group.name, " ", h("button", { type: "button", class: "quiet", onclick: () => editGroup(group) }, t("change")), !group.isActive && h("span", { class: "badge" }, t("hidden"))),
+        h("h1", {}, group.name, " ", h("button", { type: "button", class: "quiet", onclick: () => editGroup(group) }, t("change")), !group.isActive && h("span", { class: "badge" }, t("hidden")),
+          group.isActive && data.places.length > 0 && !placeOf(group.groupId) && h("span", { class: "badge" }, t("no-place"))),
         h("div", { class: "rows" }, data.dishes.filter(d => d.groupId === group.groupId).map(dish =>
           h("button", { type: "button", class: dish.isActive ? "row" : "row off", onclick: () => editDish(dish) },
             h("strong", {}, dish.name), h("span", { class: "prices" }, dish.sizes.map(s => h("span", {}, s.name && `${s.name} `, h("b", {}, rupees(toPaisa(s.price))))))))))),

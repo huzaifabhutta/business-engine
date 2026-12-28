@@ -3,7 +3,7 @@
 import * as api from "../api.js";
 import { lineTotal } from "../amounts.js";
 
-export const data = { site: null, orders: [], areas: [], tables: [], groups: [], dishes: [], extras: [], items: new Map() };
+export const data = { site: null, orders: [], areas: [], tables: [], groups: [], dishes: [], extras: [], places: [], items: new Map() };
 
 export async function refresh(type) {
   const everything = type === null;
@@ -11,11 +11,12 @@ export async function refresh(type) {
   if (everything || type.startsWith("order.")) work.push(readOrders());
   if (everything || type === "restaurant.save-area" || type === "restaurant.save-table") work.push(readTables());
   if (everything || type === "item.saved" || /^restaurant\.save-(dish|extra|menu-group)$/.test(type)) work.push(readMenu());
+  if (everything || type === "restaurant.save-place") work.push(readPlaces());
   await Promise.all(work);
 }
 
 // Answers can overtake each other. One that was asked for earlier must not replace a newer one.
-function newestOnly(ask, use) {
+export function newestOnly(ask, use) {
   let [asked, used] = [0, 0];
   return async () => {
     const turn = ++asked;
@@ -30,6 +31,8 @@ export const readOrders = newestOnly(() => api.ask("ListOpenOrders"), orders => 
 
 const readTables = newestOnly(() => api.ask("restaurant.ListTables"), plan => { ({ areas: data.areas, tables: data.tables } = plan); });
 
+const readPlaces = newestOnly(() => api.ask("restaurant.ListPlaces"), places => { data.places = places; });
+
 const readMenu = newestOnly(() => Promise.all([api.ask("restaurant.ReadMenu"), api.ask("ListItems")]), ([menu, items]) => {
   data.items = new Map(items.map(i => [i.itemId, i]));
   data.groups = menu.groups;
@@ -39,6 +42,7 @@ const readMenu = newestOnly(() => Promise.all([api.ask("restaurant.ReadMenu"), a
 });
 
 export const findOrder = id => data.orders.find(o => o.content.orderId === id);
+export const placeOf = groupId => data.places.find(p => p.groupIds.includes(groupId));
 export const ordersOfTable = id => data.orders.filter(o => o.content.attributes?.table === id);
 export const totalOf = lines => lines.reduce((sum, line) => sum + lineTotal(line), 0);
 export const nameOf = userId => data.site.staff.find(s => s.userId === userId)?.name;

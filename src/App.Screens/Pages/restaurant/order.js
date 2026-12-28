@@ -4,6 +4,7 @@ import * as api from "../api.js";
 import { count, lineTotal, rupees, toPaisa } from "../amounts.js";
 import { action, field, h, openSheet, say, show } from "../dom.js";
 import { explain, t } from "../words.js";
+import { askForApproval, needsApproval } from "./approval.js";
 import { data, extrasOf, findOrder, isShown, nameOf, ordersOfTable, readOrders, totalOf } from "./data.js";
 import { addLine, attributesOf, changeLine, createLine, dropDraft, findDraft, Gone, hasChanges, keepDrafts, linesOf, removeLine, save, titleData } from "./draft.js";
 
@@ -119,7 +120,7 @@ export const orderPage = {
         lines.length === 0 && h("p", { class: "empty" }, t("order-empty")),
         h("div", { class: "ticket-foot" },
           h("p", { class: "total" }, h("span", {}, t("total")), h("strong", {}, rupees(totalOf(lines)))),
-          h("button", { type: "button", class: "main", disabled: lines.length === 0 || !hasChanges(draft), onclick: action(saveOrder, problem) }, t("save-order")),
+          h("button", { type: "button", class: "main", disabled: lines.length === 0 || !hasChanges(draft), onclick: action(saveOrder, problem) }, t(isSent() ? "send-order" : "save-order")),
           !draft.isNew && h("div", { class: "pair" },
             h("button", { type: "button", onclick: moveOrJoin }, t("move")),
             h("button", { type: "button", onclick: cancelOrder }, t("cancel-order")))));
@@ -127,9 +128,15 @@ export const orderPage = {
     }
 
     async function saveOrder() {
-      const isMerged = await save(draft);
-      say(isMerged ? t("order-merged") : t("order-saved"));
-      renderTicket();
+      const run = async (send, reason) => {
+        const isMerged = await save(draft, send, reason);
+        say(t(isMerged ? "order-merged" : isSent() ? "order-sent" : "order-saved"));
+        renderTicket();
+      };
+      try { await run(); } catch (error) {
+        if (!needsApproval(error)) throw error;
+        askForApproval(run, problem);
+      }
     }
 
     function openLine(line) {
@@ -195,17 +202,28 @@ export const orderPage = {
     function cancelOrder() {
       const reason = h("input", { required: true, maxlength: 200, autocomplete: "off" });
       openSheet(t("cancel-order"), close => h("form", { onsubmit: action(async () => {
-        draft.isLeaving = true;
-        await api.send("ChangeFulfilment", { orderId: draft.orderId, status: "Cancelled", cashHolderId: null, reason: reason.value.trim() });
+        const run = async (send, why) => {
+          draft.isLeaving = true;
+          try {
+            await send("ChangeFulfilment", { orderId: draft.orderId, status: "Cancelled", cashHolderId: null, reason: why });
+          } catch (error) { draft.isLeaving = false; throw error; }
+          await readOrders();
+          goBack();
+          dropDraft(draft);
+          say(t("order-cancelled"));
+        };
+        try { await run(api.send, reason.value.trim()); } catch (error) {
+          if (!needsApproval(error)) throw error;
+          askForApproval(run, problem, reason.value.trim());
+        }
         close();
-        await readOrders();
-        goBack();
-        dropDraft(draft);
-        say(t("order-cancelled"));
       }, problem) }, field(t("cancel-why"), reason), h("button", { class: "danger" }, t("cancel-order"))));
     }
   },
 };
+
+// Once there is a kitchen or a bar, saving an order also tells them.
+const isSent = () => data.places.some(p => p.isActive);
 
 function priceOf(dish) {
   const prices = dish.sizes.map(s => toPaisa(s.price));

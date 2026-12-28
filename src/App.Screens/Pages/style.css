@@ -122,6 +122,24 @@ header :focus-visible { outline-color: var(--amber); outline-offset: -3px; }
 .prices { display: flex; flex-wrap: wrap; justify-content: end; gap: 4px 18px; color: var(--soft-ink); }
 .prices b { color: var(--ink); }
 
+/* The kitchen. It is read from a few steps away. */
+.jobs { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: var(--gap); align-items: start; }
+.job { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.job-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 10px 14px; background: var(--amber); font-weight: 700; }
+.job-head h2 { font-size: 1.5rem; overflow-wrap: anywhere; }
+.job-head span { white-space: nowrap; }
+.job ul { list-style: none; padding: 6px 14px; }
+.job li { display: flex; gap: 10px; padding: 8px 0; font-size: 1.3rem; border-bottom: 1px solid var(--line); }
+.job li:last-child { border-bottom: 0; }
+.job li b { min-width: 1.75rem; }
+.job li span { overflow-wrap: anywhere; }
+.job em { display: block; font-style: normal; font-weight: 700; color: var(--red); }
+.job-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 0 14px 14px; }
+.job.cancelled { border-color: var(--red); }
+.job.cancelled .job-head { background: var(--red); color: #fff; }
+.job.cancelled li span { text-decoration: line-through; }
+.job-stop { padding: 10px 14px 0; font-weight: 700; color: var(--red); }
+
 /* Taking an order */
 .page-order { padding: 0; grid-template-columns: minmax(0, 1fr) minmax(300px, 380px); gap: 0; overflow: hidden; align-content: stretch; }
 .menu-side { display: grid; grid-template-rows: auto auto 1fr; align-content: start; padding: 16px; min-height: 0; overflow: hidden; }

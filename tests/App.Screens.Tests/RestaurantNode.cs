@@ -4,6 +4,7 @@ using Engine.Contracts.Security;
 using Engine.Runtime.Items;
 using Engine.Storage.Tests;
 using Modules.Restaurant;
+using Modules.Restaurant.Kitchen;
 using Modules.Restaurant.Menu;
 using Modules.Restaurant.Tables;
 
@@ -51,6 +52,15 @@ internal sealed class RestaurantNode : IAsyncDisposable
         await tablet.SeesAsync("Who are you?");
         await tablet.SignInAsync(person, pin);
         return tablet;
+    }
+
+    /// <summary>A kitchen for food and a bar for drinks, both with a screen.</summary>
+    public async Task OpenKitchensAsync()
+    {
+        var groups = (await Node.Counter.AskAsync(new ReadMenu())).Groups;
+        var drinks = groups.Single(g => g.Name == "Drinks").GroupId;
+        await Node.Counter.SendAsync(new SavePlace(new Place(Guid.NewGuid(), "Main kitchen", 1, true, false, true, [.. groups.Select(g => g.GroupId).Where(g => g != drinks)])));
+        await Node.Counter.SendAsync(new SavePlace(new Place(Guid.NewGuid(), "Bar", 2, true, false, true, [drinks])));
     }
 
     public async ValueTask DisposeAsync()

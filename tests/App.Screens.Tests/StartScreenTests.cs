@@ -35,7 +35,7 @@ public sealed class StartScreenTests(Browser browser)
         await tablet.SignInAsync("Sana", RestaurantNode.StaffPin);
 
         // A waiter cannot reach what is only for a manager, also not by its address.
-        await Assertions.Expect(tablet.Page.GetByRole(AriaRole.Link)).ToHaveTextAsync(["Tables", "Takeaway & phone"]);
+        await Assertions.Expect(tablet.Page.GetByRole(AriaRole.Link)).ToHaveTextAsync(["Tables", "Takeaway & phone", "Kitchen"]);
         await tablet.Page.GotoAsync("/#/menu");
         await Assertions.Expect(tablet.TableCard("1")).ToBeVisibleAsync();
         await tablet.PressAsync("Sign out");
