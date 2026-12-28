@@ -1,0 +1,81 @@
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Net.Security;
+using System.Security.Authentication;
+using System.Text.Json;
+using Engine.Storage.Sync;
+
+namespace Engine.Sync;
+
+/// <summary>Reaches the cloud over the internet.</summary>
+public sealed class CloudConnection : IDisposable
+{
+    private readonly HttpClient _http;
+    private readonly SyncIdentity _sender;
+
+    /// <summary>Prepares a connection. Nothing is sent yet.</summary>
+    /// <param name="address">The cloud. Without encryption it can only be on this computer.</param>
+    /// <param name="sender">Who sends.</param>
+    /// <param name="handler">Carries the messages, or null for the internet.</param>
+    /// <exception cref="ArgumentException">Others could read what is sent to this address.</exception>
+    public CloudConnection(Uri address, SyncIdentity sender, HttpMessageHandler? handler = null)
+    {
+        if (!IsSafe(address)) throw new ArgumentException($"The address of the cloud must begin with https://, but it is {address}.", nameof(address));
+        _sender = sender;
+
+        // A cloud that sends its callers elsewhere would also send them the key.
+        _http = new HttpClient(handler ?? new SocketsHttpHandler
+        {
+            AllowAutoRedirect = false,
+            ConnectTimeout = TimeSpan.FromSeconds(15),
+            PooledConnectionLifetime = TimeSpan.FromMinutes(5),
+
+            // Some versions of Windows still offer older ones.
+            SslOptions = new SslClientAuthenticationOptions { EnabledSslProtocols = SslProtocols.Tls12 | SslProtocols.Tls13 },
+        })
+        {
+            BaseAddress = address,
+            Timeout = TimeSpan.FromSeconds(100),
+        };
+    }
+
+    /// <summary>Whether records and keys may be sent to an address.</summary>
+    /// <param name="address">The address.</param>
+    /// <returns>True if they are encrypted, or never leave this computer.</returns>
+    public static bool IsSafe(Uri address) =>
+        address.IsAbsoluteUri && (address.Scheme == Uri.UriSchemeHttps || (address.Scheme == Uri.UriSchemeHttp && address.IsLoopback));
+
+    /// <summary>Sends a batch.</summary>
+    /// <param name="batch">The records.</param>
+    /// <param name="cancel">Stops waiting. The cloud may still have saved them.</param>
+    /// <returns>What the cloud has now.</returns>
+    /// <exception cref="CloudRefusedException">The cloud does not accept them.</exception>
+    /// <exception cref="HttpRequestException">The cloud could not be reached, or has a problem of its own.</exception>
+    public async Task<SyncAnswer> SendAsync(SyncBatch batch, CancellationToken cancel)
+    {
+        using var content = new ByteArrayContent(SyncMessage.Pack(batch));
+        content.Headers.ContentType = new MediaTypeHeaderValue("application/json");
+        content.Headers.ContentEncoding.Add("gzip");
+        using var request = new HttpRequestMessage(HttpMethod.Post, SyncHeaders.BatchPath) { Content = content };
+        request.Headers.Add(SyncHeaders.BusinessId, $"{_sender.BusinessId}");
+        request.Headers.Add(SyncHeaders.SiteId, $"{_sender.SiteId}");
+        request.Headers.Add(SyncHeaders.NodeId, $"{_sender.NodeId}");
+        request.Headers.Add(SyncHeaders.SiteKey, _sender.Key.Reveal());
+
+        using var response = await _http.SendAsync(request, cancel).ConfigureAwait(false);
+        if (response.IsSuccessStatusCode)
+            return await response.Content.ReadFromJsonAsync<SyncAnswer>(cancel).ConfigureAwait(false) ?? throw new JsonException("The cloud answered nothing.");
+        if ((int)response.StatusCode is >= 400 and < 500 && response.Content.Headers.ContentType?.MediaType == "application/json"
+            && await response.Content.ReadFromJsonAsync<Refusal>(cancel).ConfigureAwait(false) is { Code: not null, Message: not null } refusal)
+        {
+            throw new CloudRefusedException(refusal.Code, refusal.Message);
+        }
+
+        throw new HttpRequestException($"The cloud answered with status {(int)response.StatusCode}.", null, response.StatusCode);
+    }
+
+    /// <inheritdoc/>
+    public void Dispose() => _http.Dispose();
+
+    private sealed record Refusal(string? Code, string? Message);
+}

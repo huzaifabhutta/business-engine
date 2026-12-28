@@ -39,8 +39,8 @@ The owner needs figures from every branch, while each branch must keep selling w
 - [x] T2.2: Another business, an unknown table and a swapped database are refused
 
 ### T3 Sending over the internet
-- [ ] T3.1: The site program sends to the cloud program with its key, compressed, and only over a safe connection
-- [ ] T3.2: After a failure it waits longer each time, up to 5 minutes, and never exactly as long as other sites
+- [x] T3.1: The site program sends to the cloud program with its key, compressed, and only over a safe connection
+- [x] T3.2: After a failure it waits longer each time, up to 5 minutes, and never exactly as long as other sites
 
 ### T4 Daily comparison
 - [ ] T4.1: A missing or changed record in the cloud is found, with its table and business date

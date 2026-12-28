@@ -33,9 +33,10 @@ public sealed class SiteNode : IAsyncDisposable
     private readonly WebApplication _web;
     private readonly EngineApi _api;
     private readonly string _source;
+    private readonly CloudSending? _sending;
 
-    private SiteNode(DataFolder folder, string source, WebApplication web, EngineApi api, QueryEngine queries) =>
-        (_folder, _source, _web, _api, Queries) = (folder, source, web, api, queries);
+    private SiteNode(DataFolder folder, string source, WebApplication web, EngineApi api, QueryEngine queries, CloudSending? sending) =>
+        (_folder, _source, _web, _api, Queries, _sending) = (folder, source, web, api, queries, sending);
 
     /// <summary>Carries out commands. Screens learn about each one.</summary>
     public IEngine Engine => _api.Engine;
@@ -76,8 +77,11 @@ public sealed class SiteNode : IAsyncDisposable
             ScreenPages.Map(web, async stop => await database.FindSiteAsync(stop) is { } site
                 ? new StartInfo(site.BusinessId, site.SiteId, NetworkAddress.Find(new Uri(listening.Urls.First()), NetworkAddress.ReadOwn()))
                 : null);
+            var key = options.Cloud is null ? null : folder.ReadCloudKey();
             await web.StartAsync(cancel).ConfigureAwait(false);
-            return new SiteNode(folder, source, web, api, queries);
+            var sending = options.Cloud is { } cloud && key is not null
+                ? new CloudSending(database, cloud, nodeId, key, options.Time, web.Services.GetRequiredService<ILogger<CloudSending>>()) : null;
+            return new SiteNode(folder, source, web, api, queries, sending);
         }
         catch (IOException problem) when (problem.InnerException is AddressInUseException)
         {
@@ -105,6 +109,7 @@ public sealed class SiteNode : IAsyncDisposable
     /// <inheritdoc/>
     public async ValueTask DisposeAsync()
     {
+        if (_sending is not null) await _sending.DisposeAsync().ConfigureAwait(false);
         await _web.StopAsync().ConfigureAwait(false);
         await _web.DisposeAsync().ConfigureAwait(false);
         _api.Dispose();

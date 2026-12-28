@@ -33,6 +33,14 @@ public sealed class CloudInbox(PostgresDatabase database, IReadOnlyList<ModuleSt
             cancel, ("business", businessId), ("site", siteId), ("key", LongSecret.Hash(key))),
         cancel);
 
+    /// <summary>Checks who sends, before anything else about a message is looked at.</summary>
+    /// <param name="sender">Who claims to send.</param>
+    /// <param name="cancel">Stops the check.</param>
+    /// <returns>A task that ends when the sender is known.</returns>
+    /// <exception cref="RefusedException">The sender is unknown.</exception>
+    public Task CheckSenderAsync(SyncIdentity sender, CancellationToken cancel) => database.ReadAsync(
+        sender.BusinessId, sender.SiteId, session => ReadAsync(session, sender, cancel), cancel);
+
     /// <summary>Saves what is new in a batch. Repeats are skipped, and nothing is saved while something before it is missing.</summary>
     /// <param name="sender">Who sends.</param>
     /// <param name="batch">What was sent.</param>
@@ -53,6 +61,13 @@ public sealed class CloudInbox(PostgresDatabase database, IReadOnlyList<ModuleSt
                 : batch.Entries[(int)(known.LastNumber - batch.First)].CalculateFingerprint(known.LastNumber);
             if (!isNewCopy && before != known.LastFingerprint)
                 throw new RefusedException("sync.records-differ", "The records of this computer do not continue those in the cloud.");
+            if (batch.Entries.Count == 0)
+            {
+                await session.ExecuteAsync(
+                    $"UPDATE sync_sites SET received_at = @now WHERE {OfThisSite}", cancel, ("business", sender.BusinessId), ("site", sender.SiteId),
+                    ("now", SqlText.From(time.GetUtcNow()))).ConfigureAwait(false);
+            }
+
             if (batch.Last <= known.LastNumber) return known;
 
             _tables ??= await CloudTable.ReadAsync(session, _names, cancel).ConfigureAwait(false);
@@ -72,19 +87,30 @@ public sealed class CloudInbox(PostgresDatabase database, IReadOnlyList<ModuleSt
         },
         cancel);
 
-    /// <summary>Checks the key, and ties the site to the first computer that uses it.</summary>
+    /// <summary>Ties the site to the first computer that uses its key.</summary>
     private static async Task<SyncAnswer> CheckAsync(SqlSession session, SyncIdentity sender, CancellationToken cancel)
     {
-        (string, object?)[] site = [("business", sender.BusinessId), ("site", sender.SiteId)];
+        var (node, known) = await ReadAsync(session, sender, cancel).ConfigureAwait(false);
+        if (node is null)
+        {
+            await session.ExecuteAsync(
+                $"UPDATE sync_sites SET node_id = @node WHERE {OfThisSite}", cancel, ("business", sender.BusinessId), ("site", sender.SiteId),
+                ("node", sender.NodeId)).ConfigureAwait(false);
+        }
+
+        return known;
+    }
+
+    private static async Task<(Guid? Node, SyncAnswer Known)> ReadAsync(SqlSession session, SyncIdentity sender, CancellationToken cancel)
+    {
         var found = await session.QueryAsync(
             $"SELECT key_hash, node_id, last_number, last_fingerprint FROM sync_sites WHERE {OfThisSite}",
-            r => (KeyHash: r.GetString(0), Node: r.GetGuidOrNull(1), Known: new SyncAnswer(r.GetInt64(2), r.GetString(3))), cancel, site).ConfigureAwait(false);
+            r => (KeyHash: r.GetString(0), Node: r.GetGuidOrNull(1), Known: new SyncAnswer(r.GetInt64(2), r.GetString(3))), cancel,
+            ("business", sender.BusinessId), ("site", sender.SiteId)).ConfigureAwait(false);
         if (found.Count == 0 || !LongSecret.Matches(sender.Key, found[0].KeyHash))
             throw new RefusedException("sync.unknown-site", "The cloud does not know this site or its key.");
         if (found[0].Node is { } node && node != sender.NodeId)
             throw new RefusedException("sync.other-computer", "Another computer already sends the records of this site.");
-        if (found[0].Node is null)
-            await session.ExecuteAsync($"UPDATE sync_sites SET node_id = @node WHERE {OfThisSite}", cancel, [.. site, ("node", sender.NodeId)]).ConfigureAwait(false);
-        return found[0].Known;
+        return (found[0].Node, found[0].Known);
     }
 }

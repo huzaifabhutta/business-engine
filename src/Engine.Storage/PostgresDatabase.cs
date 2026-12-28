@@ -46,6 +46,16 @@ public sealed class PostgresDatabase(string connectionString, Guid nodeId, TimeP
     /// <inheritdoc/>
     public ValueTask DisposeAsync() => _source.DisposeAsync();
 
+    /// <summary>Reads the data of one moment.</summary>
+    internal async Task<T> ReadAsync<T>(Guid businessId, Guid siteId, Func<SqlSession, Task<T>> work, CancellationToken cancel)
+    {
+        var (connection, transaction, session) = await OpenAsync(businessId, siteId, isReadOnly: true, cancel).ConfigureAwait(false);
+        await using (connection.ConfigureAwait(false))
+        {
+            await using (transaction.ConfigureAwait(false)) return await work(session).ConfigureAwait(false);
+        }
+    }
+
     /// <summary>Saves what a site has sent. Everything else in this database only changes by commands.</summary>
     internal async Task<T> WriteAsync<T>(Guid businessId, Guid siteId, Func<SqlSession, Task<T>> work, CancellationToken cancel)
     {

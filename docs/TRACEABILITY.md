@@ -97,7 +97,11 @@ Test names say what must be true, in plain words, and contain no requirement cod
 | SEC-2 | A_new_device_can_do_nothing_until_a_manager_approves_it, A_blocked_device_is_refused_at_once, Nobody_can_take_over_a_known_device_with_another_key, A_new_tablet_asks_a_manager_approves_it_by_its_code_and_staff_sign_in |
 | SEC-3 | The_right_pin_signs_in_on_this_device_until_the_code_ends, Five_wrong_pins_lock_for_five_minutes_even_after_a_restart |
 | SEC-5 | Pins_are_stored_as_slow_hashes_that_differ_each_time, No_pin_key_or_code_can_be_read_in_the_database |
+| SEC-6 | Nothing_is_sent_where_others_could_read_it, A_cloud_with_a_certificate_that_nobody_vouches_for_gets_nothing |
 | SEC-9 | Any_changed_or_removed_entry_is_found, A_command_that_writes_no_audit_entry_is_not_saved |
 | SEC-10 | The_logs_of_a_full_day_contain_every_command_but_no_pin_key_code_or_phone_number, Long_numbers_are_hidden_but_ids_stay |
 | SEC-11 | Packages_are_checked_for_known_security_problems |
+| SYN-2 | Records_arrive_compressed_and_both_sides_are_the_same |
+| SYN-4 | The_site_program_sends_a_sale_to_the_cloud_program_within_ten_seconds |
+| SYN-5 | Each_failure_makes_it_wait_longer_and_one_success_is_enough_to_recover, It_never_waits_longer_than_five_minutes_and_not_exactly_as_long_as_others |
 | TAX-10 | Live_sales_need_a_confirmed_rate |

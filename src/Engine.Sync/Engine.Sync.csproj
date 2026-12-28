@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../Engine.Storage/Engine.Storage.csproj" />
+  </ItemGroup>
+</Project>

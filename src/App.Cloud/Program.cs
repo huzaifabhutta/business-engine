@@ -1,0 +1,25 @@
+using App.Cloud;
+using Engine.Runtime.Modules;
+using Engine.Storage;
+
+var options = new CloudNodeOptions(Environment.GetEnvironmentVariable("ENGINE_DATABASE") ?? string.Empty);
+switch (args)
+{
+    case ["--prepare"] when Environment.GetEnvironmentVariable("ENGINE_DATABASE_OWNER") is { Length: > 0 } owner:
+        await PostgresDatabase.PrepareAsync(owner, new ModuleHost(options.Modules).Structures, CancellationToken.None);
+        return 0;
+    case ["--allow", var business, var site] when options.Database.Length > 0 && Guid.TryParse(business, out var businessId) && Guid.TryParse(site, out var siteId):
+        Console.WriteLine((await CloudNode.AllowAsync(options, businessId, siteId)).Reveal());
+        return 0;
+    case [] or ["--address", _] when options.Database.Length > 0:
+        await using (var node = await CloudNode.StartAsync(args.Length == 0 ? options : options with { Address = args[1] }))
+        {
+            Console.WriteLine($"Ready at {node.Address}");
+            await node.WaitForStopAsync();
+        }
+
+        return 0;
+    default:
+        await Console.Error.WriteLineAsync(CloudNodeOptions.Usage);
+        return 2;
+}

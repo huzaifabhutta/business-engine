@@ -1,4 +1,6 @@
+using Engine.Contracts.Security;
 using Engine.Runtime;
+using Engine.Runtime.Security;
 
 namespace App.Site;
 
@@ -55,6 +57,18 @@ internal sealed class DataFolder : IDisposable
 
         File.Move(unfinished, file);
         return id;
+    }
+
+    /// <summary>The key that proves to the cloud which site this is.</summary>
+    public SecretText ReadCloudKey()
+    {
+        var file = Path.Combine(_path, "cloud-key");
+        if (!File.Exists(file)) throw new IOException($"The file {file} is missing. The cloud program makes a key for each site.");
+
+        // Nobody else on this computer needs to read it. On Windows, the folder itself is closed to others.
+        if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(file, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+        var key = File.ReadAllText(file).Trim();
+        return key.Length >= LongSecret.MinimumLength ? new SecretText(key) : throw new IOException($"The file {file} holds no complete key.");
     }
 
     public void Dispose() => _claim.Dispose();

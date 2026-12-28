@@ -1,4 +1,5 @@
 using System.Text;
+using Engine.Core.Refusals;
 using Engine.Storage.Sql;
 
 namespace Engine.Storage.Sync;
@@ -50,10 +51,22 @@ public sealed class SiteOutbox(SqliteDatabase database, Guid businessId, Guid si
         },
         cancel);
 
+    /// <summary>Finds out whether a copy was ever begun.</summary>
+    /// <param name="cancel">Stops reading.</param>
+    /// <returns>True if changes are kept for the cloud.</returns>
+    public Task<bool> IsStartedAsync(CancellationToken cancel) =>
+        database.ReadAsync(async session => await ReadStateAsync(session, cancel).ConfigureAwait(false) is not null, cancel);
+
     /// <summary>Reads what comes next.</summary>
     /// <param name="cancel">Stops reading.</param>
     /// <returns>The next entries, or null if the cloud has everything.</returns>
-    public Task<SyncBatch?> ReadNextAsync(CancellationToken cancel) => database.ReadAsync<SyncBatch?>(
+    public async Task<SyncBatch?> ReadNextAsync(CancellationToken cancel) =>
+        await ReadPositionAsync(cancel).ConfigureAwait(false) is { Entries.Count: > 0 } batch ? batch : null;
+
+    /// <summary>Reads what comes next, also when it is nothing. The cloud can then still tell what it has.</summary>
+    /// <param name="cancel">Stops reading.</param>
+    /// <returns>The next entries, perhaps none, or null if no copy was ever begun.</returns>
+    public Task<SyncBatch?> ReadPositionAsync(CancellationToken cancel) => database.ReadAsync<SyncBatch?>(
         async session =>
         {
             if (await ReadStateAsync(session, cancel).ConfigureAwait(false) is not { } state) return null;
@@ -69,18 +82,45 @@ public sealed class SiteOutbox(SqliteDatabase database, Guid businessId, Guid si
             var startsCopy = state.CopyStartsAt == state.Confirmed + 1;
             var previous = startsCopy || state.Confirmed == 0 ? string.Empty : rows[0].Entry.CalculateFingerprint(state.Confirmed);
             if (previous.Length > 0) rows.RemoveAt(0);
-            if (rows.Count == 0) return null;
 
             var (count, isComplete) = Cut(rows);
             return new SyncBatch(state.Confirmed + 1, previous, startsCopy, isComplete, [.. rows.Take(count).Select(r => r.Entry)]);
         },
         cancel);
 
-    /// <summary>Notes that the cloud has saved everything up to a number.</summary>
-    /// <param name="number">The last number that it has.</param>
+    /// <summary>Compares what the cloud has with this site, and removes what does not have to be sent any more.</summary>
+    /// <param name="answer">What the cloud has.</param>
+    /// <param name="cancel">Stops the work.</param>
+    /// <returns>True if the site can go on from there. False if the cloud lost records that it had confirmed, so that it needs a complete copy.</returns>
+    /// <exception cref="RefusedException">The cloud has something that this site never sent.</exception>
+    public async Task<bool> AcceptAsync(SyncAnswer answer, CancellationToken cancel)
+    {
+        var (confirmed, fingerprint) = await database.ReadAsync(
+            async session =>
+            {
+                var state = await ReadStateAsync(session, cancel).ConfigureAwait(false);
+                var entries = await session.QueryAsync(
+                    $"SELECT table_name, is_removed, row_json FROM outbox WHERE {OfThisSite} AND number = @number",
+                    r => new SyncEntry(r.GetString(0), r.GetInt64(1) == 1, r.GetString(2)), cancel, [.. Site, ("number", answer.LastNumber)]).ConfigureAwait(false);
+                return (state!.Value.Confirmed, entries.Count == 0 ? null : entries[0].CalculateFingerprint(answer.LastNumber));
+            },
+            cancel).ConfigureAwait(false);
+        if (answer.LastNumber < confirmed) return false;
+        if (answer.LastNumber > 0 && fingerprint != answer.LastFingerprint)
+            throw new RefusedException("sync.records-differ", "The cloud has newer records than this computer. Please ask for support.");
+        await ConfirmAsync(answer.LastNumber, cancel).ConfigureAwait(false);
+        return true;
+    }
+
+    /// <summary>Keeps the reason why sending does not work, for the people at the site.</summary>
+    /// <param name="code">The fixed code of the problem.</param>
     /// <param name="cancel">Stops the work.</param>
     /// <returns>A task that ends when it was noted.</returns>
-    public Task ConfirmAsync(long number, CancellationToken cancel) => database.WriteAsync(
+    public Task NoteProblemAsync(string code, CancellationToken cancel) => database.WriteAsync(
+        session => session.ExecuteAsync($"UPDATE sync_state SET problem = @code WHERE {OfThisSite}", cancel, [.. Site, ("code", code)]), cancel);
+
+    /// <summary>Notes that the cloud has saved everything up to a number.</summary>
+    internal Task ConfirmAsync(long number, CancellationToken cancel) => database.WriteAsync(
         async session =>
         {
             await session.ExecuteAsync(
@@ -115,7 +155,7 @@ public sealed class SiteOutbox(SqliteDatabase database, Guid businessId, Guid si
             if (isEnd) end = fitting;
         }
 
-        return end > 0 ? (end, true) : (fitting, false);
+        return end > 0 || rows.Count == 0 ? (end, true) : (fitting, false);
     }
 
     private (string Name, object? Value)[] Site => [("business", businessId), ("site", siteId)];

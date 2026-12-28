@@ -1,4 +1,5 @@
 using Engine.Contracts.Modules;
+using Engine.Sync;
 
 namespace App.Site;
 
@@ -10,9 +11,11 @@ public sealed record SiteNodeOptions(string DataFolder)
     public const string Usage =
         """
         App.Site [--data FOLDER] [--address http://127.0.0.1:5080]
+        App.Site --cloud https://ADDRESS [--data FOLDER] [--address http://127.0.0.1:5080]
         App.Site --demo [--data FOLDER] [--address http://127.0.0.1:5080]
         App.Site --write-api-file FILE
 
+        --cloud sends a copy of all records there. The key of the site must be in the file cloud-key in the data folder.
         --demo makes an invented restaurant with two weeks of sales, in a folder of its own.
 
         Only this computer can connect, unless the address names another one of its own, such as http://0.0.0.0:5080.
@@ -23,6 +26,9 @@ public sealed record SiteNodeOptions(string DataFolder)
 
     /// <summary>The modules that are shipped with the program.</summary>
     public IReadOnlyList<IModule> Modules { get; init; } = ShippedModules.All;
+
+    /// <summary>Where a copy of all records is sent, or null for nowhere.</summary>
+    public Uri? Cloud { get; init; }
 
     /// <summary>The clock.</summary>
     public TimeProvider Time { get; init; } = TimeProvider.System;
@@ -53,6 +59,9 @@ public sealed record SiteNodeOptions(string DataFolder)
             {
                 case "--data": options = options with { DataFolder = args[i + 1] }; break;
                 case "--address": options = options with { Address = args[i + 1] }; break;
+                case "--cloud" when Uri.TryCreate(args[i + 1], UriKind.Absolute, out var cloud) && CloudConnection.IsSafe(cloud):
+                    options = options with { Cloud = cloud };
+                    break;
                 case "--write-api-file": options = options with { DescriptionFile = args[i + 1] }; break;
                 default: return null;
             }

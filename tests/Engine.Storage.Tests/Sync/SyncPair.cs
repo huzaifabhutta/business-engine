@@ -19,7 +19,7 @@ internal sealed class SyncPair : IAsyncDisposable
         (Till, Cloud) = (till, cloud);
         CloudDatabase = new PostgresDatabase(cloud.AppConnection, Guid.NewGuid(), till.Site.Time, new SystemIdSource(till.Site.Time));
         Inbox = new CloudInbox(CloudDatabase, till.Site.Modules.Structures, till.Site.Time);
-        Outbox = SiteOutboxTests.Outbox(till);
+        Outbox = new SiteOutbox((SqliteDatabase)till.Site.Database, till.Site.Business, till.Site.Site, till.Site.Time);
     }
 
     public Till Till { get; }
@@ -94,7 +94,7 @@ internal sealed class SyncPair : IAsyncDisposable
     {
         await using var connection = await raw.OpenAsync(asOwner: true);
         var session = new SqlSession(connection, null);
-        if (raw.Kind == DatabaseKind.Postgres) await session.ExecuteAsync("ALTER ROLE owner BYPASSRLS; SET row_security = off", Cancel);
+        if (raw.Kind == DatabaseKind.Postgres) await session.ExecuteAsync("SET row_security = off", Cancel);
         var row = raw.Kind == DatabaseKind.Sqlite
             ? OutboxTriggers.RowAsJson(await OutboxTriggers.ReadColumnsAsync(session, table, Cancel), string.Empty) : "row_to_json(t)::text";
         var rows = await session.QueryAsync($"SELECT {row} FROM {table} t", r => Normalize(r.GetString(0)), Cancel);

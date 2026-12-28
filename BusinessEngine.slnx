@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/App.Cloud/App.Cloud.csproj" />
     <Project Path="src/App.Screens/App.Screens.csproj" />
     <Project Path="src/App.Site/App.Site.csproj" />
     <Project Path="src/App.Web/App.Web.csproj" />
@@ -7,9 +8,11 @@
     <Project Path="src/Engine.Core/Engine.Core.csproj" />
     <Project Path="src/Engine.Runtime/Engine.Runtime.csproj" />
     <Project Path="src/Engine.Storage/Engine.Storage.csproj" />
+    <Project Path="src/Engine.Sync/Engine.Sync.csproj" />
     <Project Path="src/Modules.Restaurant/Modules.Restaurant.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/App.Cloud.Tests/App.Cloud.Tests.csproj" />
     <Project Path="tests/App.Screens.Tests/App.Screens.Tests.csproj" />
     <Project Path="tests/App.Site.Tests/App.Site.Tests.csproj" />
     <Project Path="tests/Architecture.Tests/Architecture.Tests.csproj" />

@@ -9,5 +9,6 @@
   <ItemGroup>
     <EmbeddedResource Include="Schema/*.sql" LogicalName="%(Filename)" />
     <InternalsVisibleTo Include="Engine.Storage.Tests" />
+    <InternalsVisibleTo Include="App.Cloud.Tests" />
   </ItemGroup>
 </Project>
