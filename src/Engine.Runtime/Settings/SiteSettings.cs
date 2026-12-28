@@ -73,6 +73,11 @@ public sealed partial record SiteSettings
         _ = new TaxRuleBook(TaxRules);
     }
 
+    /// <summary>Whether someone is an owner of this site.</summary>
+    /// <param name="userId">The person.</param>
+    /// <returns>False also when they do not work here.</returns>
+    public bool IsOwner(Guid userId) => Staff.Any(s => s.UserId == userId && s.Role == StaffRole.Owner);
+
     /// <summary>Refuses codes that cannot be part of an invoice number.</summary>
     /// <param name="code">The code of a site or station.</param>
     public static void CheckCode(string code)

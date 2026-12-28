@@ -17,7 +17,8 @@ namespace Engine.Runtime.Commands;
 /// <param name="time">The clock.</param>
 /// <param name="modules">The modules of the program, with their commands.</param>
 /// <param name="handlers">One for each type of command.</param>
-public sealed partial class CommandEngine(IEngineDatabase database, TimeProvider time, ModuleHost modules, IEnumerable<ICommandHandler> handlers) : IEngine
+/// <param name="isOnline">True in the cloud, where owners come over the internet and there are no devices of a site.</param>
+public sealed partial class CommandEngine(IEngineDatabase database, TimeProvider time, ModuleHost modules, IEnumerable<ICommandHandler> handlers, bool isOnline = false) : IEngine
 {
     private readonly Dictionary<Type, ICommandHandler> _handlers = handlers.Concat(modules.Commands).ToDictionary(h => h.CommandType);
     private readonly ConcurrentDictionary<Guid, SemaphoreSlim> _turns = new();
@@ -93,7 +94,7 @@ public sealed partial class CommandEngine(IEngineDatabase database, TimeProvider
     private async Task<SiteMoment> CheckAccessAsync(
         string permission, CommandContext context, IEngineTransaction transaction, CancellationToken cancel)
     {
-        var moment = await SiteMoment.ReadAsync(time, modules, context, transaction, cancel).ConfigureAwait(false);
+        var moment = await SiteMoment.ReadAsync(time, modules, isOnline, context, transaction, cancel).ConfigureAwait(false);
         moment.Require(permission);
         return moment;
     }

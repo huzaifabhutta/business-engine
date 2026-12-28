@@ -9,6 +9,9 @@ internal sealed class PostgresDialect : SqlDialect
     public const string Role = "engine_app";
     public const string BusinessSetting = "engine.business_id";
 
+    /// <summary>The value that is looked for in all businesses.</summary>
+    public const string SoughtSetting = "engine.sought";
+
     public override string IdType => "uuid";
 
     public override string Prepare =>
@@ -29,6 +32,12 @@ internal sealed class PostgresDialect : SqlDialect
           RETURN NEW;
         END $$;
         CREATE TRIGGER {table}_refuse_closed_day BEFORE INSERT ON {table} FOR EACH ROW EXECUTE FUNCTION refuse_closed_day();
+
+        """;
+
+    public override string Sought(string table, string column) =>
+        $"""
+        CREATE POLICY {table}_sought ON {table} FOR SELECT USING ({column} = NULLIF(current_setting('{SoughtSetting}', true), ''));
 
         """;
 

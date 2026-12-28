@@ -1,6 +1,8 @@
 using Engine.Contracts.Commands;
+using Engine.Contracts.Security;
 using Engine.Runtime;
 using Engine.Runtime.Modules;
+using Engine.Runtime.Online;
 using Engine.Runtime.Security;
 using Engine.Storage.Tests.Documents;
 
@@ -16,6 +18,9 @@ public sealed class HandlerListTests
         var handlers = EngineHandlers.CreateAll(
             new SystemIdSource(TimeProvider.System), new SystemSecretSource(), new PinHasher(new SystemSecretSource()), new NoticeList(), ModuleHost.None, TimeProvider.System);
 
-        Assert.Equal(commands.Select(c => c.Name).Order(), handlers.Select(h => h.CommandType.Name).Order());
+        var online = EngineHandlers.CreateOnline(
+            new SystemSecretSource(), new PinHasher(new SystemSecretSource()), new SecretBox(new SecretText(new string('0', 64)), new SystemSecretSource()), TimeProvider.System);
+
+        Assert.Equal(commands.Select(c => c.Name).Order(), handlers.Concat(online).Select(h => h.CommandType.Name).Order());
     }
 }

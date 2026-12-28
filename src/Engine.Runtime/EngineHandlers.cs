@@ -8,6 +8,7 @@ using Engine.Runtime.Documents;
 using Engine.Runtime.Items;
 using Engine.Runtime.Jobs;
 using Engine.Runtime.Modules;
+using Engine.Runtime.Online;
 using Engine.Runtime.Orders;
 using Engine.Runtime.Queries;
 using Engine.Runtime.Receipts;
@@ -44,6 +45,22 @@ public static class EngineHandlers
             new CompleteSaleHandler(recorder), new ReturnGoodsHandler(ids, recorder),
             new MoveCashHandler(), new ChangeStockHandler(), new ReceiveCustomerPaymentHandler(), new CloseDayHandler(),
             new IssueReceiptHandler(), new QueueJobHandler(), new MarkJobHandler(),
+        ];
+    }
+
+    /// <summary>What is only possible over the internet, in the cloud.</summary>
+    /// <param name="secrets">Gives chance.</param>
+    /// <param name="hasher">Turns passwords into slow hashes.</param>
+    /// <param name="box">Encrypts the secrets of the second step.</param>
+    /// <param name="time">The clock.</param>
+    /// <returns>One handler for each command.</returns>
+    public static IReadOnlyList<ICommandHandler> CreateOnline(ISecretSource secrets, PinHasher hasher, SecretBox box, TimeProvider time)
+    {
+        var maker = new InvitationMaker(secrets, box, time);
+        return
+        [
+            new InviteFirstOwnerHandler(maker), new InviteOwnerHandler(maker), new JoinOnlineHandler(secrets, hasher, box, time),
+            new SignInOnlineHandler(secrets, box, time),
         ];
     }
 

@@ -4,6 +4,7 @@ using Engine.Contracts.Orders;
 using Engine.Contracts.Receipts;
 using Engine.Contracts.Sales;
 using Engine.Contracts.Security;
+using Engine.Storage.Sql;
 using Engine.Storage.Tests.Orders;
 using Engine.Storage.Tests.Sales;
 using Npgsql;
@@ -32,6 +33,28 @@ public sealed class SeparationTests(PostgresServer server)
             Assert.True(await site.Raw.ReadAsAppAsync<long>($"{count} WHERE business_id = '{other}'", own) == 0, $"{table} can be asked for another business.");
             Assert.True(await site.Raw.ReadAsAppAsync<long>(count, null) == 0, $"{table} shows rows when no business was chosen.");
         }
+    }
+
+    [Fact]
+    public async Task Whoever_knows_a_sign_in_name_finds_that_one_row_and_nothing_else()
+    {
+        await using var site = await TestSite.CreateAsync(DatabaseKind.Postgres, server);
+        foreach (var name in new[] { "first", "second" })
+            await site.Raw.ExecuteAsync($"INSERT INTO online_accounts VALUES ('{site.Business}', '{Guid.NewGuid()}', '{site.Site}', '{name}', '', '', 0, '')", site.Business);
+
+        await using var connection = await site.Raw.OpenAsync();
+        await using var transaction = await connection.BeginTransactionAsync(CancellationToken.None);
+        var session = new SqlSession(connection, transaction);
+        async Task<List<string>> FindAsync(string name)
+        {
+            await session.QueryAsync("SELECT set_config('engine.sought', @name, true)", _ => 0, CancellationToken.None, ("name", name));
+            return await session.QueryAsync("SELECT sign_in_name FROM online_accounts", r => r.GetString(0), CancellationToken.None);
+        }
+
+        Assert.Equal(["first"], await FindAsync("first"));
+        Assert.Equal(0, await session.ExecuteAsync("UPDATE online_accounts SET password_hash = 'x'", CancellationToken.None));
+        Assert.Empty(await FindAsync("fir%"));
+        Assert.Empty(await FindAsync(string.Empty));
     }
 
     [Fact]
@@ -80,13 +103,15 @@ public sealed class SeparationTests(PostgresServer server)
             await till.SendAsync(new CloseDay(new DateOnly(2026, 12, 27 + i), [new(site.Device, 2_000)]));
         }
 
-        // No command fills these. They belong to sending records to the cloud.
+        // No command of a site fills these. They belong to the cloud and to sending records there.
         await site.Raw.ExecuteAsync(
             $"""
             INSERT INTO outbox VALUES ('{business}', '{business}', 1, 'items', 0, '', 1);
             INSERT INTO sync_state (business_id, site_id, confirmed_number, difference_count) VALUES ('{business}', '{business}', 0, 0);
             INSERT INTO settings_versions VALUES ('{business}', 0);
             INSERT INTO settings_changes VALUES ('{business}', 'items', '1', NULL, 1, 0, '');
+            INSERT INTO online_accounts VALUES ('{business}', '{business}', '{business}', '{business}', '', '', 0, '');
+            INSERT INTO online_invitations VALUES ('{business}', '{business}', '{business}', '', '', '');
             INSERT INTO sync_sites (business_id, site_id, key_hash, last_number, last_fingerprint, is_complete) VALUES ('{business}', '{business}', '', 0, '', 1);
             """,
             business);

@@ -1,5 +1,6 @@
 using Engine.Contracts.Commands;
 using Engine.Contracts.Devices;
+using Engine.Contracts.Security;
 using Engine.Core.Refusals;
 using Engine.Runtime.Devices;
 using Engine.Runtime.Modules;
@@ -33,16 +34,20 @@ public sealed record SiteMoment(
     /// <summary>Finds everything out, and refuses devices and people that the site does not know.</summary>
     /// <param name="time">The clock.</param>
     /// <param name="modules">The modules of the program.</param>
+    /// <param name="isOnline">Whether this is the cloud, where the sign-in was checked and only owners may come in.</param>
     /// <param name="context">Who sent the command, and from where.</param>
     /// <param name="transaction">The transaction of the command.</param>
     /// <param name="cancel">Stops the work.</param>
     /// <returns>The moment of this command.</returns>
     public static async Task<SiteMoment> ReadAsync(
-        TimeProvider time, ModuleHost modules, CommandContext context, IEngineTransaction transaction, CancellationToken cancel)
+        TimeProvider time, ModuleHost modules, bool isOnline, CommandContext context, IEngineTransaction transaction, CancellationToken cancel)
     {
         var settings = await transaction.Settings.FindLatestAsync(cancel).ConfigureAwait(false)
             ?? throw new RefusedException("settings.missing", "This site is not set up yet.");
-        var device = await transaction.Devices.FindAsync(context.DeviceId, cancel).ConfigureAwait(false);
+        // Over the internet, there is no device of the site. The sign-in of that browser was checked instead.
+        var device = isOnline
+            ? new Device(context.DeviceId, "Internet", null, DeviceState.Approved, string.Empty)
+            : await transaction.Devices.FindAsync(context.DeviceId, cancel).ConfigureAwait(false);
         if (device is not { State: DeviceState.Approved })
         {
             throw device?.State == DeviceState.Blocked
@@ -52,6 +57,8 @@ public sealed record SiteMoment(
 
         var person = settings.Staff.FirstOrDefault(s => s.UserId == context.UserId)
             ?? throw new RefusedException("staff.unknown", "This person does not work at the site.");
+
+        if (isOnline && person.Role != StaffRole.Owner) throw new RefusedException("online.owners-only", "Only owners can sign in over the internet.");
 
         var now = time.GetUtcNow();
         var date = await FindDateAsync(settings, now, transaction, cancel).ConfigureAwait(false);

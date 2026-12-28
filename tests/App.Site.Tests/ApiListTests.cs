@@ -24,11 +24,11 @@ public sealed class ApiListTests
         var described = await screen.Http.GetFromJsonAsync<JsonObject>("/v1/openapi.json", TestContext.Current.CancellationToken);
         var addresses = ((JsonObject)described!["paths"]!).Select(p => p.Key).ToArray();
 
-        // Settings from the cloud are applied by the program itself, so this command must have no address.
-        const string Internal = "/v1/commands/ReceiveSettings";
+        // Settings from the cloud are applied by the program itself. The others only exist in the cloud. None may have an address here.
+        string[] missing = [.. new[] { "ReceiveSettings", "InviteFirstOwner", "InviteOwner", "JoinOnline", "SignInOnline" }.Select(n => $"/v1/commands/{n}")];
         var all = Find(typeof(ICommand<>), "commands").Concat(Find(typeof(IQuery<>), "queries")).ToArray();
-        Assert.Contains(Internal, all);
-        var expected = all.Where(a => a != Internal).ToArray();
+        Assert.Subset(all.ToHashSet(), missing.ToHashSet());
+        var expected = all.Except(missing).ToArray();
         Assert.Contains("/v1/commands/clothing.SaveVariant", expected);
         Assert.Equal(expected.Order(), addresses.Where(a => a.Contains("/commands/", StringComparison.Ordinal) || a.Contains("/queries/", StringComparison.Ordinal)).Order());
 

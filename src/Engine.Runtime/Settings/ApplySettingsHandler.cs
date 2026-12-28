@@ -21,7 +21,7 @@ public sealed class ApplySettingsHandler(ModuleHost modules) : CommandHandler<Ap
         _ = modules.For(command.Settings);
 
         // Someone else may have no PIN yet. Then nobody could sign in as an owner any more.
-        if (!command.Settings.Staff.Any(s => s.UserId == moment.Operator.UserId && s.Role == StaffRole.Owner))
+        if (!command.Settings.IsOwner(moment.Operator.UserId))
             throw new RefusedException("settings.own-role", "You cannot take away your own role as an owner.");
 
         var version = await transaction.Settings.AddAsync(command.Settings, cancel).ConfigureAwait(false);

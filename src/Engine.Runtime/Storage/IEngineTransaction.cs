@@ -60,6 +60,9 @@ public interface IEngineTransaction : IAsyncDisposable
     /// <summary>How sending to the cloud goes.</summary>
     ISyncStateStore SyncState { get; }
 
+    /// <summary>Who may sign in over the internet. Only the cloud uses it.</summary>
+    IOnlineStore Online { get; }
+
     /// <summary>Saves everything.</summary>
     /// <returns>A task that ends when the disk has it.</returns>
     Task CommitAsync();
