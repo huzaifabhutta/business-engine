@@ -32,8 +32,8 @@ Owners cannot tell each night whether money is missing, and returns are the easi
 - [x] T1.3: The original rate and amounts are used, not today's rate
 
 ### T2 Business date
-- [ ] T2.1: 1:00 am counts towards the day before, and 5:00 am towards the new day
-- [ ] T2.2: Works for a time given in UTC or any other zone, and for a day that starts at midnight
+- [x] T2.1: 1:00 am counts towards the day before, and 5:00 am towards the new day
+- [x] T2.2: Works for a time given in UTC or any other zone, and for a day that starts at midnight
 
 ### T3 Cash closing
 - [ ] T3.1: The example in specification section 7 gives 41,500 expected and 500 short
