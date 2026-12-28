@@ -42,8 +42,8 @@ If anyone can give discounts, refunds or see all reports, the engine cannot prot
 - [x] T2.3: A device without a station code cannot take payments
 
 ### T3 Sign-in
-- [ ] T3.1: The right PIN signs in without internet. 5 wrong PINs lock for 5 minutes, also after a restart
-- [ ] T3.2: No PIN, device key or sign-in code can be found in the database
+- [x] T3.1: The right PIN signs in without internet. 5 wrong PINs lock for 5 minutes, also after a restart
+- [x] T3.2: No PIN, device key or sign-in code can be found in the database
 
 ### T4 Queries and reports
 - [ ] T4.1: Queries check permissions like commands, and cannot write

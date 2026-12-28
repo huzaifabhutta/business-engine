@@ -66,6 +66,8 @@ Test names say what must be true, in plain words, and contain no requirement cod
 | RPT-3 | A_sale_after_midnight_is_reported_on_the_evening_before, Night_sales_count_towards_the_evening_before |
 | RPT-9 | Every_value_fits_its_column |
 | SEC-2 | A_new_device_can_do_nothing_until_a_manager_approves_it, A_blocked_device_is_refused_at_once, Nobody_can_take_over_a_known_device_with_another_key |
+| SEC-3 | The_right_pin_signs_in_on_this_device_until_the_code_ends, Five_wrong_pins_lock_for_five_minutes_even_after_a_restart |
+| SEC-5 | Pins_are_stored_as_slow_hashes_that_differ_each_time, No_pin_key_or_code_can_be_read_in_the_database |
 | SEC-9 | Any_changed_or_removed_entry_is_found, A_command_that_writes_no_audit_entry_is_not_saved |
 | SEC-11 | Packages_are_checked_for_known_security_problems |
 | TAX-10 | Live_sales_need_a_confirmed_rate |
