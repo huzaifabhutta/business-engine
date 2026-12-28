@@ -1,6 +1,6 @@
 # 001 Solution foundation
 
-Status: doing
+Status: done
 Depends on: none
 Requirements: PLT-1, PLT-2, ARC-1, ARC-2, ARC-3, ARC-4, ARC-6, ARC-7, SEC-11, QLT-2, QLT-3, QLT-5, QLT-6
 Needs from owner: none
@@ -49,12 +49,20 @@ Without fixed boundaries from the first day, business-specific code leaks into t
 
 ## Acceptance criteria
 
-- [ ] AC-1: `./check.sh` succeeds on a clean copy with 0 warnings
-- [ ] AC-2: The build fails when a warning is added on purpose, and passes again when it is removed
-- [ ] AC-3: An architecture test fails when `Engine.Core` refers to a module, uses the clock, or contains the word *kitchen*. Each case is tried once
-- [ ] AC-4: The contracts in specification section 10.4 are in `Engine.Contracts` and compile
-- [ ] AC-5: A report lists every *Must* requirement that has no test naming its ID yet
+- [x] AC-1: `./check.sh` succeeds on a clean copy with 0 warnings
+- [x] AC-2: The build fails when a warning is added on purpose, and passes again when it is removed
+- [x] AC-3: An architecture test fails when `Engine.Core` refers to a module, uses the clock, or contains the word *kitchen*. Each case is tried once
+- [x] AC-4: The contracts in specification section 10.4 are in `Engine.Contracts` and compile
+- [x] AC-5: A report lists every *Must* requirement that has no test naming its ID yet
 
 ## Result
 
-_Not started._
+Closed on 28 December 2026.
+
+- AC-1: `git clone` into an empty folder, then `./check.sh`: 0 warnings, 0 errors, 27 tests passed.
+- AC-2: an unused variable gave `CS0168` as an error. Removing it built again.
+- AC-3: kept permanently as two broken sample projects. `Broken_sample_is_caught_by_every_rule` proves each case on every run.
+- AC-4: `Every_contract_in_the_specification_exists` compares the specification with the code.
+- AC-5: `python3 plans/plan.py coverage` lists them.
+
+Changes to the documents: `IEventHandler` is now `IEventReaction`, and modules are named `Modules.*`, because .NET reserves the old names. The newer .NET test runner is used, so three test packages were not needed.
