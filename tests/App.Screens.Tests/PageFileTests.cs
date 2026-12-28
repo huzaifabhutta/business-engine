@@ -27,12 +27,12 @@ public sealed partial class PageFileTests
     }
 
     [Fact]
-    public async Task A_new_device_learns_only_the_ids_of_the_site()
+    public async Task A_new_device_learns_only_the_ids_of_the_site_and_where_to_connect()
     {
         await using var empty = await App.Site.Tests.TestNode.StartAsync();
         await using var node = await App.Site.Tests.TestNode.OpenAsync();
         Assert.Equal("null", await ReadStartAsync(empty));
-        Assert.Equal($$"""{"businessId":"{{node.Business}}","siteId":"{{node.Site}}"}""", await ReadStartAsync(node));
+        Assert.Equal($$"""{"businessId":"{{node.Business}}","siteId":"{{node.Site}}","networkAddress":null}""", await ReadStartAsync(node));
 
         // Changing an item later does not change which site this is.
         await node.Counter.SendAsync(new SaveItem(node.Tea));

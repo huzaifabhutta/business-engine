@@ -22,6 +22,7 @@ try
     var demo = options.IsDemonstration ? await Demonstration.PrepareAsync(options, Console.WriteLine) : null;
     await using var node = await SiteNode.StartAsync(options);
     Console.WriteLine($"Ready at {node.Address}");
+    if (node.AddressForOthers is { } others) Console.WriteLine($"Tablets and phones in the same network open {others}");
     using var stop = new CancellationTokenSource();
     var welcome = Task.CompletedTask;
     if (demo is not null)

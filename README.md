@@ -22,7 +22,7 @@ This builds the program, makes an invented restaurant with two weeks of sales, a
 
 Everything is invented, and every receipt says that it is a test. The data is in a folder of its own and is made again when you start it on another day.
 
-To connect a tablet or phone in the same network, start it with `./demo.sh --address http://0.0.0.0:5080` and open the address that **Settings** shows. Do this only in a network that you trust, because the connection is not encrypted yet.
+To connect a tablet or phone in the same network, start it with `./demo.sh --address http://0.0.0.0:5080` and type the address that it prints into the browser of the tablet. **Settings** shows the same address. Do this only in a network that you trust, because the connection is not encrypted yet.
 
 ## For developers
 

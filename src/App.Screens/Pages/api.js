@@ -7,6 +7,7 @@ export class Refused extends Error {
 export class NoConnection extends Error {}
 
 const unanswered = new Map();
+let networkAddress = null;
 let identity = read("device");
 let session = read("session");
 let whenSignedOut = () => {};
@@ -34,10 +35,14 @@ export const device = () => identity;
 export const person = () => session;
 export const onSignedOut = run => { whenSignedOut = run; };
 
+/** What other devices open to connect, or null if only this computer can. */
+export const addressForOthers = () => networkAddress;
+
 export async function findSite() {
   const start = await (await reach("/screens/start.json", { cache: "no-store" })).json();
+  networkAddress = start?.networkAddress ?? null;
   if (start && (identity?.businessId !== start.businessId || identity?.siteId !== start.siteId)) {
-    identity = { ...start, deviceId: newId(), key: hex(crypto.getRandomValues(new Uint8Array(32))), isKnown: false };
+    identity = { businessId: start.businessId, siteId: start.siteId, deviceId: newId(), key: hex(crypto.getRandomValues(new Uint8Array(32))), isKnown: false };
     keep("device", identity);
     leave();
   }

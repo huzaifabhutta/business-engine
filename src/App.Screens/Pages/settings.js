@@ -30,8 +30,8 @@ export function devicesPage(site) {
 }
 
 function address() {
-  const isOnlyHere = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
-  return h("p", { class: "hint" }, isOnlyHere ? t("devices.only-here") : [t("devices.connect"), " ", h("strong", { dir: "ltr" }, location.origin)]);
+  const others = api.addressForOthers();
+  return h("p", { class: "hint" }, others ? [t("devices.connect"), " ", h("strong", { dir: "ltr" }, others)] : t("devices.only-here"));
 }
 
 function row(device, update) {

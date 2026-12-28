@@ -11,6 +11,7 @@ using Engine.Runtime.Queries;
 using Engine.Runtime.Security;
 using Engine.Storage;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Connections;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
@@ -45,6 +46,9 @@ public sealed class SiteNode : IAsyncDisposable
     /// <summary>Where it listens.</summary>
     public Uri Address => new(_web.Urls.First());
 
+    /// <summary>What other devices open to connect, or null if only this computer can.</summary>
+    public string? AddressForOthers => NetworkAddress.Find(Address, NetworkAddress.ReadOwn());
+
     /// <summary>Prepares the database and starts to listen.</summary>
     /// <param name="options">How to start.</param>
     /// <param name="cancel">Stops the start.</param>
@@ -68,15 +72,29 @@ public sealed class SiteNode : IAsyncDisposable
             var queries = new QueryEngine(database, options.Time, modules, EngineHandlers.CreateQueries());
             var api = new EngineApi(commands, queries, database, modules, options.Time, web.Services.GetRequiredService<ILogger<EngineApi>>());
             api.Map(web, web.Lifetime.ApplicationStopping);
-            ScreenPages.Map(web, async stop => await database.FindSiteAsync(stop) is { } site ? new StartInfo(site.BusinessId, site.SiteId) : null);
+            var listening = web;
+            ScreenPages.Map(web, async stop => await database.FindSiteAsync(stop) is { } site
+                ? new StartInfo(site.BusinessId, site.SiteId, NetworkAddress.Find(new Uri(listening.Urls.First()), NetworkAddress.ReadOwn()))
+                : null);
             await web.StartAsync(cancel).ConfigureAwait(false);
             return new SiteNode(folder, source, web, api, queries);
         }
+        catch (IOException problem) when (problem.InnerException is AddressInUseException)
+        {
+            await StopAsync().ConfigureAwait(false);
+            throw new IOException(
+                $"Another program already uses {options.Address}. If it is this one, open that address in the browser. Otherwise choose another one with --address.", problem);
+        }
         catch
+        {
+            await StopAsync().ConfigureAwait(false);
+            throw;
+        }
+
+        async Task StopAsync()
         {
             if (web is not null) await web.DisposeAsync().ConfigureAwait(false);
             folder.Dispose();
-            throw;
         }
     }
 
