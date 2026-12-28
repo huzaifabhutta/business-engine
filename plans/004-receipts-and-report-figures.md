@@ -1,6 +1,6 @@
 # 004 Receipt content and report figures
 
-Status: doing
+Status: done
 Depends on: 003
 Requirements: RCP-1, RCP-2, RCP-3, RCP-7, RCP-9, RPT-2, RPT-3, RPT-9, DAT-8, MOD-4, CMD-6
 Needs from owner: none
@@ -49,13 +49,24 @@ If each screen or printer works out its own receipt and totals, they will disagr
 
 ## Acceptance criteria
 
-- [ ] AC-1: A receipt is unchanged after its item is renamed and repriced
-- [ ] AC-2: An unpaid or cancelled order has no receipt
-- [ ] AC-3: Each of the five tax statuses is clearly different on the receipt
-- [ ] AC-4: Module notes appear, but cannot change lines or totals
-- [ ] AC-5: The four reports agree exactly over 100,000 random sales and returns
-- [ ] AC-6: A missing label falls back to the engine's name. An Urdu label is returned correctly
+- [x] AC-1: A receipt is unchanged after its item is renamed and repriced
+- [x] AC-2: An unpaid or cancelled order has no receipt
+- [x] AC-3: Each of the five tax statuses is clearly different on the receipt
+- [x] AC-4: Module notes appear, but cannot change lines or totals
+- [x] AC-5: The four reports agree exactly over 100,000 random sales and returns
+- [x] AC-6: A missing label falls back to the engine's name. An Urdu label is returned correctly
 
 ## Result
 
-_Not started._
+Closed on 28 December 2026. All criteria are proven by tests that run on every commit.
+
+- AC-1: `A_receipt_cannot_reach_todays_names_and_prices` and `A_receipt_shows_the_sale_as_it_was_saved`. The builder is only given what was saved.
+- AC-2: `Only_a_fully_paid_sale_can_exist`. Without full payment there is no finished document, and without one there is no receipt.
+- AC-3: `Each_tax_status_has_its_own_words`, in English and Urdu.
+- AC-4: `Notes_are_added_without_changing_any_amount`.
+- AC-5: `Four_reports_agree_exactly_over_random_sales_and_returns`, 1,000 sets of about 100 documents.
+- AC-6: `LabelBookTests`.
+
+Changes to the design: the new library `Engine.Runtime` (specification section 3), and more fields on `SaleRecord` and `Receipt` (section 10.4). The Urdu words were written by Claude and need a check by a native reader.
+
+By the owner's wish, tests have descriptive names only. Requirement codes are in `docs/TRACEABILITY.md`.
