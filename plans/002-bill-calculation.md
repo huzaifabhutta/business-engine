@@ -32,10 +32,10 @@ A bill that is wrong by even one rupee, or uses a guessed tax rate, costs the ow
 - [x] T1.3: Money and quantity cannot be added or compared with each other
 
 ### T2 Tax rules
-- [ ] T2.1: The newest rule that has started is used. A rule for one payment kind goes before a general one from the same date
-- [ ] T2.2: A missing rate is refused, naming authority, category, payment kind and date
-- [ ] T2.3: An unconfirmed rate is refused in live mode and allowed in test mode
-- [ ] T2.4: Two rules for the same case and date are refused
+- [x] T2.1: The newest rule that has started is used. A rule for one payment kind goes before a general one from the same date
+- [x] T2.2: A missing rate is refused, naming authority, category, payment kind and date
+- [x] T2.3: An unconfirmed rate is refused in live mode and allowed in test mode
+- [x] T2.4: Two rules for the same case and date are refused
 
 ### T3 Bill calculator
 - [ ] T3.1: All examples in specification 5.3 are exact
