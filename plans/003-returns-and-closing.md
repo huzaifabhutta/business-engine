@@ -1,6 +1,6 @@
 # 003 Returns and daily closing
 
-Status: doing
+Status: done
 Depends on: 002
 Requirements: CAL-10, CAL-12, DAT-4
 Needs from owner: none
@@ -42,12 +42,19 @@ Owners cannot tell each night whether money is missing, and returns are the easi
 
 ## Acceptance criteria
 
-- [ ] AC-1: Returning a sale in any random sequence of parts adds up exactly to the original, over 100,000 cases
-- [ ] AC-2: Returning more than was sold is refused, counting earlier returns
-- [ ] AC-3: The closing example in specification section 7 gives 41,500 expected and 500 short
-- [ ] AC-4: The rider example gives 1,000 short, without the word *rider* in the engine
-- [ ] AC-5: A sale at 1:00 am belongs to the previous business date, and one at 5:00 am to the new one
+- [x] AC-1: Returning a sale in any random sequence of parts adds up exactly to the original, over 100,000 cases
+- [x] AC-2: Returning more than was sold is refused, counting earlier returns
+- [x] AC-3: The closing example in specification section 7 gives 41,500 expected and 500 short
+- [x] AC-4: The rider example gives 1,000 short, without the word *rider* in the engine
+- [x] AC-5: A sale at 1:00 am belongs to the previous business date, and one at 5:00 am to the new one
 
 ## Result
 
-_Not started._
+Closed on 28 December 2026. All criteria are proven by tests that run on every commit.
+
+- AC-1: `Any_sequence_of_returns_adds_up_to_the_original`, 100,000 random cases.
+- AC-2: `Returning_more_than_is_left_is_refused`.
+- AC-3 and AC-4: `CashClosingTests`. The word check of plan 001 confirms that no business word is in the engine.
+- AC-5: `BusinessDayTests`.
+
+The settlement part of CAL-12 follows in plan 017. While closing, a speed test failed at random because other tests used every processor core. Speed tests now run alone. The target did not change.
