@@ -1,6 +1,6 @@
 # 007 Staff, devices and permissions
 
-Status: doing
+Status: done
 Depends on: 006
 Requirements: SEC-1, SEC-2, SEC-3, SEC-5
 Needs from owner: none
@@ -54,12 +54,32 @@ If anyone can give discounts, refunds or see all reports, the engine cannot prot
 
 ## Acceptance criteria
 
-- [ ] AC-1: Every row of the table in specification section 11 is tested for operator, manager and owner
-- [ ] AC-2: A test lists all commands and queries, and fails if one has no permission check
-- [ ] AC-3: Five wrong PINs lock sign-in for 5 minutes, also after a restart
-- [ ] AC-4: A blocked device is refused
-- [ ] AC-5: The database contains no readable PIN or password
+- [x] AC-1: Every row of the table in specification section 11 is tested for operator, manager and owner
+- [x] AC-2: A test lists all commands and queries, and fails if one has no permission check
+- [x] AC-3: Five wrong PINs lock sign-in for 5 minutes, also after a restart
+- [x] AC-4: A blocked device is refused
+- [x] AC-5: The database contains no readable PIN or password
 
 ## Result
 
-_Not started._
+Done on 2026-12-28. Proof, by acceptance criterion:
+
+- AC-1: every row of the table is tried by operator, manager and owner. The discount limit is tried on the bill, on a line, through a lower price, and with all three together
+- AC-2: a command or query handler without a permission does not compile. A test also checks that each permission exists, and that only two commands need nobody from the site: starting a site, and asking for a device
+- AC-3: five wrong PINs lock for 5 minutes, also in a program that was started again. Both the person and the device are locked, so one device cannot try everyone, and one person cannot be tried from many devices
+- AC-4: a blocked device is refused at its next command, and its sign-in codes stop working
+- AC-5: the whole database was searched for PINs, the device key and the sign-in code, on SQLite and PostgreSQL
+
+Six protections were also broken on purpose in a separate copy. The tests noticed each one.
+
+Decisions that the owner may want to change:
+
+- Operators can give 10% off without a manager. This is a setting
+- A sign-in ends after 16 hours
+- Operators see the cash of the station where they are, also when someone else worked there before
+
+Not covered:
+
+- A PIN has few digits. Someone who steals the database file can try all of them in time. Encrypting the file is a question for plan 019
+- The discount limit does not know the price of a variant. Plan 011 checks it
+- Checking a PIN is slow on purpose, and a sale at the same moment waits for it. Plan 022 measures this on a shop's PC
