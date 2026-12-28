@@ -24,6 +24,9 @@ internal sealed class ModuleCommandAdapter<TCommand, TResult>(string module, IMo
     public override string Permission => handler.Permission;
 
     /// <inheritdoc/>
+    public override bool ChangesSettings => handler.ChangesSettings;
+
+    /// <inheritdoc/>
     protected override async Task<TResult> HandleAsync(
         TCommand command, SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel)
     {

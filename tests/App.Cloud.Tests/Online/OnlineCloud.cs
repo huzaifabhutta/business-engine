@@ -1,0 +1,66 @@
+using Engine.Contracts.Commands;
+using Engine.Contracts.Security;
+using Engine.Runtime;
+using Engine.Runtime.Commands;
+using Engine.Runtime.Settings;
+using Engine.Storage;
+using Engine.Storage.Tests;
+using Engine.Storage.Tests.Documents;
+using Engine.Storage.Tests.Sync;
+
+namespace App.Cloud.Tests.Online;
+
+/// <summary>A running cloud with one site that sends its records, whose business is managed there.</summary>
+internal sealed class OnlineCloud(SyncPair pair, CloudNode node) : IAsyncDisposable
+{
+    public SyncPair Pair { get; } = pair;
+
+    public CloudNode Node { get; } = node;
+
+    public ManualTime Time => Pair.Till.Site.Time;
+
+    private static CancellationToken Cancel => TestContext.Current.CancellationToken;
+
+    public static async Task<OnlineCloud> StartAsync(PostgresServer server)
+    {
+        var pair = await SyncPair.OpenAsync(server);
+        await pair.SendAllAsync();
+        await CloudNode.ManageAsync(SyncSenderTests.Options(pair), pair.Sender.BusinessId, Cancel);
+        return new OnlineCloud(pair, await CloudNode.StartAsync(SyncSenderTests.Options(pair), Cancel));
+    }
+
+    /// <summary>A browser that nobody has signed in with yet.</summary>
+    public OnlineBrowser Open() => new(this);
+
+    /// <summary>The owner of the first business, after joining.</summary>
+    public async Task<OnlineBrowser> JoinAsync(string name = "ayesha@example.com")
+    {
+        var browser = Open();
+        await browser.JoinAsync(await InviteAsync(Pair.Sender.BusinessId, Pair.Sender.SiteId), name);
+        return browser;
+    }
+
+    public Task<string> InviteAsync(Guid business, Guid site) => CloudNode.InviteAsync(SyncSenderTests.Options(Pair), business, site, "Ayesha", Cancel);
+
+    /// <summary>Adds a site with its own staff to the cloud. The person in the first site is an owner there too if it is the same business.</summary>
+    public async Task<Guid> AddSiteAsync(Guid business, string name)
+    {
+        var site = Pair.Till.Site;
+        var staff = business == Pair.Sender.BusinessId ? site.Staff : Enum.GetValues<StaffRole>().ToDictionary(r => r, _ => Guid.NewGuid());
+        await CloudNode.ManageAsync(SyncSenderTests.Options(Pair), business, Cancel);
+        var context = new CommandContext(Guid.NewGuid(), business, Guid.NewGuid(), Guid.NewGuid(), staff[StaffRole.Owner], Time.Now);
+        await new CommandEngine(
+            Pair.CloudDatabase, Time, site.Modules,
+            EngineHandlers.CreateAll(new SystemIdSource(Time), new SystemSecretSource(), TestSite.FastHasher, new NoticeList(), site.Modules, Time))
+            .ExecuteAsync(
+                new SetUpSite(Sample.Settings(staff) with { SiteName = name, Modules = ["restaurant"] }, TestSite.OwnerPin, "Counter", new SecretText(new string('k', 40)), "1"),
+                context, Cancel);
+        return context.SiteId;
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await Node.DisposeAsync();
+        await Pair.DisposeAsync();
+    }
+}

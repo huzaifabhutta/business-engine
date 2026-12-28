@@ -9,6 +9,8 @@ internal sealed class SaveTableHandler : IModuleCommandHandler<SaveTable, Guid>
 
     public string Permission => RestaurantModule.ManageTables;
 
+    public bool ChangesSettings => true;
+
     public async Task<Guid> HandleAsync(SaveTable command, ModuleContext context, CancellationToken cancel)
     {
         var table = command.Table with { Name = Names.Clean(command.Table.Name) };

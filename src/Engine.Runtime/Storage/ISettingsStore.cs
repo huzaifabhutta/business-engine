@@ -21,4 +21,9 @@ public interface ISettingsStore
     /// <param name="cancel">Stops the search.</param>
     /// <returns>The settings, or null when the site has none yet.</returns>
     Task<SiteSettings?> FindLatestAsync(CancellationToken cancel);
+
+    /// <summary>Reads the latest settings of every site of the business.</summary>
+    /// <param name="cancel">Stops reading.</param>
+    /// <returns>One for each site, in no order.</returns>
+    Task<IReadOnlyList<SettingsOfSite>> ReadAllSitesAsync(CancellationToken cancel);
 }

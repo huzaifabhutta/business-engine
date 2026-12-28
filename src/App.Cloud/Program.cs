@@ -1,8 +1,12 @@
 using App.Cloud;
+using Engine.Contracts.Security;
 using Engine.Runtime.Modules;
 using Engine.Storage;
 
-var options = new CloudNodeOptions(Environment.GetEnvironmentVariable("ENGINE_DATABASE") ?? string.Empty);
+var options = new CloudNodeOptions(Environment.GetEnvironmentVariable("ENGINE_DATABASE") ?? string.Empty)
+{
+    SecretKey = Environment.GetEnvironmentVariable("ENGINE_SECRET_KEY") is { Length: > 0 } key ? new SecretText(key) : null,
+};
 switch (args)
 {
     case ["--prepare"] when Environment.GetEnvironmentVariable("ENGINE_DATABASE_OWNER") is { Length: > 0 } owner:
@@ -14,7 +18,12 @@ switch (args)
     case ["--manage", var business] when options.Database.Length > 0 && Guid.TryParse(business, out var businessId):
         Console.WriteLine(await CloudNode.ManageAsync(options, businessId) ? "The settings are managed here now." : "They were already managed here.");
         return 0;
-    case [] or ["--address", _] when options.Database.Length > 0:
+    case ["--invite", var business, var site, var owner] when options is { Database.Length: > 0, SecretKey: not null }
+        && Guid.TryParse(business, out var businessId) && Guid.TryParse(site, out var siteId):
+        Console.WriteLine($"Send this link only to {owner}, with the address of the cloud in front. It works once, for 7 days:");
+        Console.WriteLine(await CloudNode.InviteAsync(options, businessId, siteId, owner));
+        return 0;
+    case [] or ["--address", _] when options is { Database.Length: > 0, SecretKey: not null }:
         await using (var node = await CloudNode.StartAsync(args.Length == 0 ? options : options with { Address = args[1] }))
         {
             Console.WriteLine($"Ready at {node.Address}");

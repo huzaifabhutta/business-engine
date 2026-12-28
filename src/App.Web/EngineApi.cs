@@ -30,7 +30,8 @@ public sealed partial class EngineApi : IDisposable
     private readonly SiteInfoReader _sites;
     private readonly TimeProvider _time;
     private readonly ILogger _log;
-    private readonly Identifier _identifier;
+    private readonly IIdentifier _identifier;
+    private readonly bool _isOnline;
     private readonly AnswerPages _pages;
     private readonly PartitionedRateLimiter<HttpContext> _strangers = PartitionedRateLimiter.Create<HttpContext, string>(http =>
         RateLimitPartition.GetFixedWindowLimiter(
@@ -43,14 +44,19 @@ public sealed partial class EngineApi : IDisposable
     /// <param name="modules">The modules of the program.</param>
     /// <param name="time">The clock.</param>
     /// <param name="log">Where to write what happened.</param>
-    public EngineApi(CommandEngine commands, QueryEngine queries, IEngineDatabase database, ModuleHost modules, TimeProvider time, ILogger<EngineApi> log)
+    /// <param name="online">Only in the cloud: how owners sign in there.</param>
+    public EngineApi(CommandEngine commands, QueryEngine queries, IEngineDatabase database, ModuleHost modules, TimeProvider time, ILogger<EngineApi> log,
+        OnlineAccess? online = null)
     {
         (_queries, _time, _log) = (queries, time, log);
-        _identifier = new Identifier(new Authenticator(database, time), time);
+        _isOnline = online is not null;
+        _identifier = online?.Identifier ?? new Identifier(new Authenticator(database, time), time);
         _pages = new AnswerPages(time);
         _sites = new SiteInfoReader(database, modules);
         Engine = new AnnouncingEngine(commands, _signal);
-        Operations = OperationList.Create(commands.Handlers, queries, Engine);
+        Operations = online is null
+            ? OperationList.Create(commands.Handlers, queries, Engine)
+            : OperationList.CreateOnline(commands.Handlers, queries, Engine, online.CreateDoors(Engine));
     }
 
     /// <summary>The engine for the program itself. Commands sent here also reach the screens.</summary>
@@ -67,7 +73,9 @@ public sealed partial class EngineApi : IDisposable
         foreach (var operation in Operations) routes.MapPost(operation.Path, http => RunAsync(http, operation));
         routes.MapGet("/v1/pages/{next}", SendPageAsync);
         routes.MapGet("/v1/site", SendSiteAsync);
-        routes.MapGet("/v1/changes", http => SendChangesAsync(http, stopping));
+
+        // The cloud only hears of a change when the site has sent it, so its pages ask again now and then.
+        if (!_isOnline) routes.MapGet("/v1/changes", http => SendChangesAsync(http, stopping));
 
         var description = JsonSerializer.SerializeToUtf8Bytes(ApiDescription.Create(Operations), ApiJson.Options);
         routes.MapGet("/v1/openapi.json", () => Results.Bytes(description, "application/json"));
@@ -90,7 +98,7 @@ public sealed partial class EngineApi : IDisposable
         Task.FromResult<Answer?>(_pages.Continue((string)http.Request.RouteValues["next"]!, context)));
 
     private Task SendSiteAsync(HttpContext http) => AnswerAsync(http, "site", ProofNeeded.DeviceAlone, isCommand: false, async context =>
-        new Answer(await _sites.ReadAsync(context.BusinessId, context.SiteId, context.DeviceId, http.Request.Query["language"], http.RequestAborted), null));
+        new Answer(await _sites.ReadAsync(context.BusinessId, context.SiteId, context.DeviceId, _isOnline ? context.UserId : null, http.Request.Query["language"], http.RequestAborted), null));
 
     private Task SendChangesAsync(HttpContext http, CancellationToken stopping)
     {

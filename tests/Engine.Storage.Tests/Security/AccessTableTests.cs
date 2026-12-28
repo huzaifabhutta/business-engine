@@ -99,7 +99,17 @@ public sealed class AccessTableTests(PostgresServer server)
     {
         await using var till = await Till.OpenAsync(DatabaseKind.Sqlite, server);
         Assert.Equal("no yes yes", await TryAsAllAsync(till, () => ReportAsync(till, till.Site.Site)));
-        Assert.Equal("no no yes", await TryAsAllAsync(till, () => ReportAsync(till, till.Site.Site, Guid.NewGuid())));
+
+        var second = Guid.NewGuid();
+        await till.Site.Engine.ExecuteAsync(
+            new SetUpSite(Sample.Settings(till.Site.Staff) with { SiteName = "Second" }, TestSite.OwnerPin, "Counter", till.Site.DeviceKey, "1"),
+            till.Site.Context() with { SiteId = second }, TestContext.Current.CancellationToken);
+        Assert.Equal("no no yes", await TryAsAllAsync(till, () => ReportAsync(till, till.Site.Site, second)));
+
+        // Otherwise it would look like a site without sales.
+        till.Site.Role = StaffRole.Owner;
+        var refusal = await Assert.ThrowsAsync<CommandRefusedException>(() => ReportAsync(till, till.Site.Site, Guid.NewGuid()));
+        Assert.Equal("report.site-unknown", refusal.Code);
     }
 
     [Theory]
@@ -151,9 +161,11 @@ public sealed class AccessTableTests(PostgresServer server)
         await using var till = await Till.OpenAsync(kind, server);
         await SellAsync(till);
 
-        Assert.DoesNotContain(
-            typeof(IEngine).Assembly.GetTypes().Concat(typeof(SaveItem).Assembly.GetTypes()).Select(t => t.Name),
-            n => n.StartsWith("Delete", StringComparison.Ordinal) || n.StartsWith("Remove", StringComparison.Ordinal));
+        // Someone can leave the staff, but nothing that was sold can be removed.
+        Assert.Equal(
+            ["RemoveStaffMember"],
+            typeof(IEngine).Assembly.GetTypes().Select(t => t.Name)
+                .Where(n => n.StartsWith("Delete", StringComparison.Ordinal) || n.StartsWith("Remove", StringComparison.Ordinal)));
         foreach (var table in new[] { "documents", "document_lines", "document_payments" })
             await Assert.ThrowsAnyAsync<DbException>(() => till.Site.Raw.ExecuteAsync($"DELETE FROM {table}", till.Site.Business));
     }

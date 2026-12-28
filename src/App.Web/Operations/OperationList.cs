@@ -1,7 +1,9 @@
 using Engine.Contracts.Commands;
 using Engine.Contracts.Devices;
+using Engine.Contracts.Events;
 using Engine.Contracts.Queries;
 using Engine.Contracts.Security;
+using Engine.Contracts.Sync;
 using Engine.Runtime.Commands;
 using Engine.Runtime.Queries;
 using Engine.Runtime.Settings;
@@ -19,6 +21,12 @@ public static class OperationList
         [typeof(SignIn)] = ProofNeeded.Device,
     };
 
+    // Signing out ends only the browser that asks.
+    private static readonly HashSet<Type> OnlineToo = [typeof(SignOut)];
+
+    // They are about the numbers and the connection of the site's own computer.
+    private static readonly HashSet<Type> OnlyAtTheSite = [typeof(ListChanges), typeof(ReadSyncState)];
+
     /// <summary>Creates the list.</summary>
     /// <param name="commands">Which commands there are.</param>
     /// <param name="queries">Which queries there are, and who answers them.</param>
@@ -27,15 +35,33 @@ public static class OperationList
     public static IReadOnlyList<Operation> Create(IEnumerable<ICommandHandler> commands, QueryEngine queries, IEngine engine) =>
     [
         // Only the program itself replaces the settings of a site.
-        .. commands.Where(c => c.CommandType != typeof(ReceiveSettings)).Select(c => new Operation(
-                c.Name, true, c.CommandType, c.ResultType, FindProof(c),
-                (command, context, cancel) => c.SendAsync(engine, command, context, cancel)))
-            .Concat(queries.Handlers.Select(q => new Operation(
-                q.Name, false, q.QueryType, q.ResultType, ProofNeeded.Person,
-                (query, context, cancel) => q.AskAsync(
-                    queries, query, new QueryContext(context.BusinessId, context.SiteId, context.DeviceId, context.UserId), cancel))))
+        .. commands.Where(c => c.CommandType != typeof(ReceiveSettings)).Select(c => Describe(c, engine))
+            .Concat(queries.Handlers.Select(q => Describe(q, queries)))
             .OrderBy(o => o.Path, StringComparer.Ordinal),
     ];
+
+    /// <summary>Lists what the API offers over the internet. Everything that happens at a site stays there, so nobody can sell or count cash from afar.</summary>
+    /// <param name="commands">The commands of the engine and of the modules.</param>
+    /// <param name="queries">The queries of both.</param>
+    /// <param name="engine">Carries the commands out.</param>
+    /// <param name="doors">What exists only there.</param>
+    /// <returns>One operation for each address.</returns>
+    public static IReadOnlyList<Operation> CreateOnline(
+        IEnumerable<ICommandHandler> commands, QueryEngine queries, IEngine engine, IReadOnlyList<Operation> doors) =>
+    [
+        .. commands.OfType<ISiteCommandHandler>().Where(c => c.ChangesSettings || OnlineToo.Contains(c.CommandType)).Select(c => Describe(c, engine))
+            .Concat(queries.Handlers.Where(q => !OnlyAtTheSite.Contains(q.QueryType)).Select(q => Describe(q, queries))).Concat(doors)
+            .OrderBy(o => o.Path, StringComparer.Ordinal),
+    ];
+
+    private static Operation Describe(ICommandHandler handler, IEngine engine) => new(
+        handler.Name, true, handler.CommandType, handler.ResultType, FindProof(handler),
+        (command, context, cancel) => handler.SendAsync(engine, command, context, cancel));
+
+    private static Operation Describe(IQueryHandler handler, QueryEngine queries) => new(
+        handler.Name, false, handler.QueryType, handler.ResultType, ProofNeeded.Person,
+        (query, context, cancel) => handler.AskAsync(
+            queries, query, new QueryContext(context.BusinessId, context.SiteId, context.DeviceId, context.UserId), cancel));
 
     private static ProofNeeded FindProof(ICommandHandler handler)
     {

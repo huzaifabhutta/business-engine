@@ -25,7 +25,7 @@ public sealed class ApiListTests
         var addresses = ((JsonObject)described!["paths"]!).Select(p => p.Key).ToArray();
 
         // Settings from the cloud are applied by the program itself. The others only exist in the cloud. None may have an address here.
-        string[] missing = [.. new[] { "ReceiveSettings", "InviteFirstOwner", "InviteOwner", "JoinOnline", "SignInOnline" }.Select(n => $"/v1/commands/{n}")];
+        string[] missing = ["/v1/queries/ListSites", .. new[] { "ReceiveSettings", "InviteFirstOwner", "InviteOwner", "JoinOnline", "SignInOnline" }.Select(n => $"/v1/commands/{n}")];
         var all = Find(typeof(ICommand<>), "commands").Concat(Find(typeof(IQuery<>), "queries")).ToArray();
         Assert.Subset(all.ToHashSet(), missing.ToHashSet());
         var expected = all.Except(missing).ToArray();

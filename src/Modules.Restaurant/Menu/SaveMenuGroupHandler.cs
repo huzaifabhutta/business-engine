@@ -7,6 +7,8 @@ internal sealed class SaveMenuGroupHandler : IModuleCommandHandler<SaveMenuGroup
 {
     public string Permission => RestaurantModule.ManageMenu;
 
+    public bool ChangesSettings => true;
+
     public async Task<Guid> HandleAsync(SaveMenuGroup command, ModuleContext context, CancellationToken cancel)
     {
         var group = command.Group with { Name = Names.Clean(command.Group.Name) };

@@ -7,6 +7,8 @@ internal sealed class SaveExtraHandler : IModuleCommandHandler<SaveExtra, Guid>
 {
     public string Permission => RestaurantModule.ManageMenu;
 
+    public bool ChangesSettings => true;
+
     public async Task<Guid> HandleAsync(SaveExtra command, ModuleContext context, CancellationToken cancel)
     {
         var extra = command.Extra with { Name = Names.Clean(command.Extra.Name), GroupIds = [.. command.Extra.GroupIds.Distinct()] };

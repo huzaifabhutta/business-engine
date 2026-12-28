@@ -7,6 +7,8 @@ internal sealed class SaveDishHandler : IModuleCommandHandler<SaveDish, Guid>
 {
     public string Permission => RestaurantModule.ManageMenu;
 
+    public bool ChangesSettings => true;
+
     public async Task<Guid> HandleAsync(SaveDish command, ModuleContext context, CancellationToken cancel)
     {
         var dish = Check(command.Dish);

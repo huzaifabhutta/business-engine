@@ -4,6 +4,7 @@
   </PropertyGroup>
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="../App.Web/App.Web.csproj" />
     <ProjectReference Include="../Engine.Sync/Engine.Sync.csproj" />
     <ProjectReference Include="../Modules.Restaurant/Modules.Restaurant.csproj" />
   </ItemGroup>

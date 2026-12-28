@@ -7,6 +7,8 @@ internal sealed class SaveAreaHandler : IModuleCommandHandler<SaveArea, Guid>
 {
     public string Permission => RestaurantModule.ManageTables;
 
+    public bool ChangesSettings => true;
+
     public async Task<Guid> HandleAsync(SaveArea command, ModuleContext context, CancellationToken cancel)
     {
         var area = command.Area with { Name = Names.Clean(command.Area.Name) };

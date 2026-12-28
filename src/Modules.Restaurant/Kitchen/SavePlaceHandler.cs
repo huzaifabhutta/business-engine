@@ -8,6 +8,8 @@ internal sealed class SavePlaceHandler : IModuleCommandHandler<SavePlace, Guid>
 {
     public string Permission => RestaurantModule.ManageTables;
 
+    public bool ChangesSettings => true;
+
     public async Task<Guid> HandleAsync(SavePlace command, ModuleContext context, CancellationToken cancel)
     {
         var place = command.Place with { Name = Names.Clean(command.Place.Name), GroupIds = [.. command.Place.GroupIds.Distinct()] };

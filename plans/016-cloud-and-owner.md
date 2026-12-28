@@ -38,8 +38,8 @@ Owners with several branches want one clear answer each night without phoning ev
 - [x] T1.2: Someone who is not an owner any more is refused at once. No password or secret can be read in the database
 
 ### T2 The API in the cloud
-- [ ] T2.1: Only what the cloud owns is offered, and every address fails with the ID of another business
-- [ ] T2.2: A price and a member of staff changed over the internet reach the site
+- [x] T2.1: Only what the cloud owns is offered, and every address fails with the ID of another business
+- [x] T2.2: A price and a member of staff changed over the internet reach the site
 
 ### T3 The nightly report
 - [ ] T3.1: Sales, money received, shortages and exceptions by site agree with the reports of the site

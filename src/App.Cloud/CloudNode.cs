@@ -1,5 +1,8 @@
 using System.Diagnostics;
 using System.Globalization;
+using App.Cloud.Online;
+using App.Web;
+using App.Web.Operations;
 using Engine.Contracts.Security;
 using Engine.Core.Refusals;
 using Engine.Runtime.Modules;
@@ -10,9 +13,12 @@ using Engine.Sync;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace App.Cloud;
 
@@ -23,9 +29,19 @@ public sealed partial class CloudNode : IAsyncDisposable
     private const int LargestRequest = 8_000_000;
 
     private readonly WebApplication _web;
+    private readonly EngineApi _api;
     private readonly PostgresDatabase _database;
 
-    private CloudNode(WebApplication web, PostgresDatabase database) => (_web, _database) = (web, database);
+    private CloudNode(WebApplication web, EngineApi api, PostgresDatabase database) => (_web, _api, _database) = (web, api, database);
+
+    /// <summary>The cloud as a computer that records something. It never changes, because its records are numbered one after another.</summary>
+    internal static Guid NodeId { get; } = new("c10d0000-0000-4000-8000-000000000001");
+
+    /// <summary>What owners can do over the internet.</summary>
+    internal IReadOnlyList<Operation> Operations => _api.Operations;
+
+    /// <summary>Every address of the program.</summary>
+    internal IReadOnlyList<RouteEndpoint> Addresses => [.. ((IEndpointRouteBuilder)_web).DataSources.SelectMany(d => d.Endpoints).OfType<RouteEndpoint>()];
 
     /// <summary>Where it listens.</summary>
     public Uri Address => new(_web.Urls.First());
@@ -45,6 +61,9 @@ public sealed partial class CloudNode : IAsyncDisposable
         });
         builder.Logging.AddFilter("Microsoft", LogLevel.Warning);
         var web = builder.Build();
+
+        // The server in front of this program says who really asks. Only one on this computer is believed.
+        web.UseForwardedHeaders(new ForwardedHeadersOptions { ForwardedHeaders = ForwardedHeaders.XForwardedFor });
         var (database, inbox, settings) = Open(options);
         var log = web.Services.GetRequiredService<ILogger<CloudNode>>();
         web.MapPost(SyncHeaders.BatchPath, http => AnswerAsync(http, inbox, log, async sender =>
@@ -72,9 +91,10 @@ public sealed partial class CloudNode : IAsyncDisposable
             LogSettings(log, sender.SiteId, download.Rows.Count, after, download.Version);
             return Results.Bytes(SyncMessage.Pack(download), "application/gzip");
         }));
-        web.MapGet("/v1/health", () => Results.Json(new { status = "ready" }));
+        var api = OnlineApi.Create(options, database, web.Services.GetRequiredService<ILogger<EngineApi>>());
+        api.Map(web, web.Lifetime.ApplicationStopping);
         await web.StartAsync(cancel).ConfigureAwait(false);
-        return new CloudNode(web, database);
+        return new CloudNode(web, api, database);
     }
 
     /// <summary>Lets a site send its records.</summary>
@@ -102,6 +122,21 @@ public sealed partial class CloudNode : IAsyncDisposable
         await using (database.ConfigureAwait(false)) return await settings.ManageAsync(businessId, cancel).ConfigureAwait(false);
     }
 
+    /// <summary>Lets an owner join over the internet, or again after they lost their phone.</summary>
+    /// <param name="options">How to reach the database.</param>
+    /// <param name="businessId">The business.</param>
+    /// <param name="siteId">One of its sites.</param>
+    /// <param name="ownerName">Their name in the staff list of that site.</param>
+    /// <param name="cancel">Stops the work, and leaves everything as it was.</param>
+    /// <returns>What comes after the address of the cloud in the link that is sent to them.</returns>
+    public static async Task<string> InviteAsync(
+        CloudNodeOptions options, Guid businessId, Guid siteId, string ownerName, CancellationToken cancel = default)
+    {
+        var (database, _, _) = Open(options);
+        await using (database.ConfigureAwait(false))
+            return (await OnlineApi.InviteAsync(options, database, businessId, siteId, ownerName, NullLogger.Instance, cancel).ConfigureAwait(false)).Link;
+    }
+
     /// <summary>Waits until someone stops the program.</summary>
     /// <returns>A task that ends then.</returns>
     public Task WaitForStopAsync() => _web.WaitForShutdownAsync();
@@ -111,14 +146,14 @@ public sealed partial class CloudNode : IAsyncDisposable
     {
         await _web.StopAsync().ConfigureAwait(false);
         await _web.DisposeAsync().ConfigureAwait(false);
+        _api.Dispose();
         await _database.DisposeAsync().ConfigureAwait(false);
     }
 
     private static (PostgresDatabase Database, CloudInbox Inbox, CloudSettings Settings) Open(CloudNodeOptions options)
     {
-        // The cloud records nothing of its own yet, so its number as a computer is not kept.
         var ids = new SystemIdSource(options.Time);
-        var database = new PostgresDatabase(options.Database, ids.Create(), options.Time, ids);
+        var database = new PostgresDatabase(options.Database, NodeId, options.Time, ids);
         var structures = new ModuleHost(options.Modules).Structures;
         return (database, new CloudInbox(database, structures, options.Time), new CloudSettings(database, structures));
     }

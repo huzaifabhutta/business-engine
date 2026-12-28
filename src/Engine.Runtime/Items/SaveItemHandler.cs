@@ -14,6 +14,9 @@ public sealed class SaveItemHandler : CommandHandler<SaveItem, Guid>
     public override string Permission => EnginePermissions.ChangeSettings;
 
     /// <inheritdoc/>
+    public override bool ChangesSettings => true;
+
+    /// <inheritdoc/>
     protected override async Task<Guid> HandleAsync(
         SaveItem command, SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel)
     {

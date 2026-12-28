@@ -14,6 +14,9 @@ public sealed class ApplySettingsHandler(ModuleHost modules) : CommandHandler<Ap
     public override string Permission => EnginePermissions.ChangeSettings;
 
     /// <inheritdoc/>
+    public override bool ChangesSettings => true;
+
+    /// <inheritdoc/>
     protected override async Task<int> HandleAsync(
         ApplySettings command, SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel)
     {

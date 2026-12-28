@@ -12,6 +12,9 @@ public interface IModuleCommandHandler<in TCommand, TResult>
     /// <summary>What the sender must be allowed to do: a permission of the engine or of this module.</summary>
     string Permission { get; }
 
+    /// <summary>Whether it only changes tables that were named in <see cref="IModuleRegistry.AddSettings"/>. Only then it can also be sent in the cloud.</summary>
+    bool ChangesSettings => false;
+
     /// <summary>Carries out a command. Throw a <see cref="CommandRefusedException"/> to refuse it.</summary>
     /// <param name="command">The command.</param>
     /// <param name="context">Who, where, when, and the module's own tables.</param>

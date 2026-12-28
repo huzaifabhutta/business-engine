@@ -35,4 +35,14 @@ internal sealed class SqlSettingsStore(SqlScope scope) : ISettingsStore
             cancel, ("business", scope.BusinessId), ("site", scope.SiteId)).ConfigureAwait(false);
         return latest.Count == 0 ? null : latest[0];
     }
+
+    public async Task<IReadOnlyList<SettingsOfSite>> ReadAllSitesAsync(CancellationToken cancel) => await scope.Session.QueryAsync(
+        """
+        SELECT s.site_id, s.settings_json FROM site_settings s
+        JOIN (SELECT site_id, MAX(version) AS version FROM site_settings WHERE business_id = @business GROUP BY site_id) newest
+          ON newest.site_id = s.site_id AND newest.version = s.version
+        WHERE s.business_id = @business
+        """,
+        r => new SettingsOfSite(r.GetGuid(0), JsonSerializer.Deserialize<SiteSettings>(r.GetString(1), EngineJson.Options)!),
+        cancel, ("business", scope.BusinessId)).ConfigureAwait(false);
 }

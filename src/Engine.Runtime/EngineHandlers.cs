@@ -40,7 +40,7 @@ public static class EngineHandlers
         [
             new SetUpSiteHandler(hasher, modules), new RequestDeviceHandler(), new ApproveDeviceHandler(), new BlockDeviceHandler(),
             new SignInHandler(secrets), new SignOutHandler(), new SetPinHandler(hasher),
-            new ApplySettingsHandler(modules), new ReceiveSettingsHandler(time, modules), new SaveItemHandler(), new SaveContactHandler(),
+            new ApplySettingsHandler(modules), new ReceiveSettingsHandler(time, modules), new SaveStaffMemberHandler(), new RemoveStaffMemberHandler(), new SaveItemHandler(), new SaveContactHandler(),
             new PlaceOrderHandler(), new ChangeOrderHandler(), new JoinOrdersHandler(), new SplitOrderHandler(), new ChangeFulfilmentHandler(),
             new CompleteSaleHandler(recorder), new ReturnGoodsHandler(ids, recorder),
             new MoveCashHandler(), new ChangeStockHandler(), new ReceiveCustomerPaymentHandler(), new CloseDayHandler(),
@@ -73,4 +73,8 @@ public static class EngineHandlers
         new FindItemsHandler(), new ListItemsHandler(), new FindContactsHandler(), new ListOpenOrdersHandler(), new ListWaitingJobsHandler(), new ListChangesHandler(),
         new ReadSyncStateHandler(),
     ];
+
+    /// <summary>What can only be asked over the internet, in the cloud.</summary>
+    /// <returns>One handler for each query.</returns>
+    public static IReadOnlyList<IQueryHandler> CreateOnlineQueries() => [new ListSitesHandler()];
 }

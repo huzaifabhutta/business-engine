@@ -27,6 +27,9 @@ public abstract class CommandHandler<TCommand, TResult> : ISiteCommandHandler
     public virtual bool HasEvent => true;
 
     /// <inheritdoc/>
+    public virtual bool ChangesSettings => false;
+
+    /// <inheritdoc/>
     public async Task<object> SendAsync(IEngine engine, object command, CommandContext context, CancellationToken cancel) =>
         await engine.ExecuteAsync((TCommand)command, context, cancel).ConfigureAwait(false);
 

@@ -15,6 +15,9 @@ public interface ISiteCommandHandler : ICommandHandler
     /// </summary>
     bool HasEvent { get; }
 
+    /// <summary>Whether it only changes settings. While the cloud manages these, it is sent there and not at the site.</summary>
+    bool ChangesSettings { get; }
+
     /// <summary>Carries out a command inside a transaction.</summary>
     /// <param name="command">The command.</param>
     /// <param name="moment">The checked device and person, the time and the settings.</param>

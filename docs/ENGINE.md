@@ -597,6 +597,10 @@ public interface IModuleCommandHandler<in TCommand, TResult>
     where TResult : notnull
 {
     string Permission { get; }
+
+    /// <summary>True for a menu or a price. Only then it can also be sent in the cloud.</summary>
+    bool ChangesSettings => false;
+
     Task<TResult> HandleAsync(TCommand command, ModuleContext context, CancellationToken cancel);
 }
 

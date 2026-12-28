@@ -1,0 +1,56 @@
+using App.Web.Operations;
+using Engine.Contracts.Commands;
+using Engine.Contracts.Security;
+using Engine.Runtime.Online;
+using Engine.Runtime.Security;
+
+namespace App.Cloud.Online;
+
+/// <summary>What exists only over the internet: joining, signing in, and inviting another owner.</summary>
+internal sealed class OnlineDoors(OnlineReader reader, PinHasher hasher)
+{
+    public IReadOnlyList<Operation> Create(IEngine engine) =>
+    [
+        Door<ReadInvitation, InvitationAnswer>("ReadInvitation", isCommand: false, ProofNeeded.Nothing, (query, _, cancel) => ReadAsync(query, cancel)),
+        Door<Join, OnlineSignIn>("Join", isCommand: true, ProofNeeded.Nothing, (command, context, cancel) => JoinAsync(engine, command, context, cancel)),
+        Door<SignInWithPassword, OnlineSignIn>(
+            "SignInWithPassword", isCommand: true, ProofNeeded.Nothing, (command, context, cancel) => SignInAsync(engine, command, context, cancel)),
+        Door<InviteOwner, InvitationLink>("InviteOwner", isCommand: true, ProofNeeded.Person, async (command, context, cancel) =>
+            InvitationLink.Create(context.BusinessId, context.SiteId, await engine.ExecuteAsync(command, context, cancel).ConfigureAwait(false))),
+    ];
+
+    private static Operation Door<TInput, TResult>(
+        string name, bool isCommand, ProofNeeded proof, Func<TInput, CommandContext, CancellationToken, Task<TResult>> run)
+        where TResult : notnull =>
+        new(name, isCommand, typeof(TInput), typeof(TResult), proof, async (input, context, cancel) => await run((TInput)input, context, cancel).ConfigureAwait(false));
+
+    private async Task<InvitationAnswer> ReadAsync(ReadInvitation query, CancellationToken cancel)
+    {
+        var info = await reader.ReadInvitationAsync(query.Address, query.Code, cancel).ConfigureAwait(false);
+        return new InvitationAnswer(info.BusinessName, info.Name, info.Language, info.Secret.Reveal());
+    }
+
+    private static async Task<OnlineSignIn> JoinAsync(IEngine engine, Join command, CommandContext context, CancellationToken cancel)
+    {
+        var address = new OnlineAddress(command.BusinessId, command.SiteId, command.UserId);
+        var result = await engine.ExecuteAsync(
+            new JoinOnline(command.Code, command.SignInName, command.Password, command.SecondStep), Move(context, address), cancel).ConfigureAwait(false);
+        return OnlineSignIn.From(result, address);
+    }
+
+    private async Task<OnlineSignIn> SignInAsync(IEngine engine, SignInWithPassword command, CommandContext context, CancellationToken cancel)
+    {
+        if (await reader.FindAddressAsync(command.SignInName, cancel).ConfigureAwait(false) is not { } address)
+        {
+            // Takes as long as a real check, so that nobody can find out which names exist.
+            hasher.HashPassword(new SecretText("0123456789"));
+            return OnlineSignIn.Wrong;
+        }
+
+        var result = await engine.ExecuteAsync(new SignInOnline(command.Password, command.SecondStep), Move(context, address), cancel).ConfigureAwait(false);
+        return OnlineSignIn.From(result, address);
+    }
+
+    private static CommandContext Move(CommandContext context, OnlineAddress address) =>
+        context with { BusinessId = address.BusinessId, SiteId = address.SiteId, UserId = address.UserId };
+}
