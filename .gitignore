@@ -1,0 +1,13 @@
+bin/
+obj/
+artifacts/
+TestResults/
+__pycache__/
+*.user
+.vs/
+.idea/
+.DS_Store
+.env
+*.db
+*.db-*
+*.pfx

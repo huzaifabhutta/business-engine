@@ -1,0 +1,10 @@
+#!/bin/sh
+# What is tested must be exactly what is committed, so nothing may be left out of the commit.
+cd "$(git rev-parse --show-toplevel)" || exit 1
+if ! git diff --quiet || [ -n "$(git ls-files --others --exclude-standard)" ]; then
+  echo "COMMIT BLOCKED: some changes are not staged:"; git status --short | grep -v '^[AMDR] '; exit 1
+fi
+bad=$(git diff --cached --name-only --diff-filter=AM | grep -iE '\.(pfx|p12|key|pem|db|sqlite3?|env)$|(^|/)\.env')
+if [ -n "$bad" ]; then echo "COMMIT BLOCKED: these may hold secrets or real data:"; echo "$bad"; exit 1; fi
+unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE
+./check.sh || { echo "COMMIT BLOCKED: ./check.sh failed"; exit 1; }

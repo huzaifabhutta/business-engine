@@ -1,0 +1,53 @@
+# Coding Conventions and Design Principles
+
+These follow Microsoft's C# conventions. Where possible they are enforced by `.editorconfig` and tests, not by memory.
+
+## 1. C# conventions
+
+| Subject | Rule |
+|---|---|
+| Names | `PascalCase` for types, methods, properties and constants. `camelCase` for parameters and locals. `_camelCase` for private fields. `I` before interfaces |
+| Words | Full words, using the engine names in specification 4.2. No abbreviations except common ones such as `Id` |
+| Async | Methods end in `Async`, and take a `CancellationToken` last. Never block with `.Result` or `.Wait()` |
+| Files | One main type per file, file name equals type name, file-scoped namespaces that match folders |
+| Types | `sealed` unless made for inheritance. `record` for data, `class` for behaviour. Prefer data that cannot change |
+| Nulls | Null checking on. `null` means *absent* and is never used for an error |
+| `var` | When the type is clear from the right side |
+| Visibility | `internal` unless another library needs it |
+| Errors | Expected refusals return a coded engine error. Exceptions are for faults. Never catch and ignore |
+| Time and IDs | From `TimeProvider` and an ID source that is passed in. Never `DateTime.Now` or `Guid.NewGuid()` in rules |
+| Money | `Money` and `Quantity` types. Never `double` or `float` |
+| Text | Compare codes with `StringComparison.Ordinal`. Format machine data with `InvariantCulture` |
+| Comments | Explain *why*, not *what*. XML comments on everything in `Engine.Contracts` |
+| Size | A method does one thing. If it needs section comments, split it |
+
+## 2. Design principles
+
+| Principle | What it means here |
+|---|---|
+| **Rules at the centre** | `Engine.Core` knows nothing about databases, screens or networks. They depend on it, never the other way round |
+| **Open for extension** | New business types, tax authorities and reports are new classes behind existing interfaces, not new `if` branches |
+| **One responsibility** | Each command has its own handler. No `Manager`, `Helper` or `Utils` classes |
+| **Small interfaces** | A module sees only what it needs |
+| **Separate changing from reading** | Commands change data and are checked. Queries and reports only read |
+| **One owner for each fact** | Each record is changed in one place only (specification section 4) |
+| **Make wrong states impossible** | Prefer a type that cannot hold a bad value over checking it everywhere |
+| **Safe to repeat** | Every command and message can arrive twice without harm |
+| **Composition over inheritance** | Combine small parts. No deep class families |
+
+## 3. Keeping it simple
+
+Easy to expand does not mean built for everything. More code is more to break.
+
+- Add an interface only when there are two real implementations, or an outside boundary such as a database, printer or tax service.
+- Add a general feature only when two business types need it (specification 10.3).
+- No separate network services inside the engine. It is one program with clear internal boundaries, which can be split later if size demands it.
+- Before adding a package, check that .NET does not already do it. Record the reason and licence.
+
+## 4. Tests
+
+- Name: `Refuses_a_return_larger_than_the_sale`. It says what must be true.
+- Mark the requirement: `[Trait("Requirement", "CAL-10")]`.
+- Test behaviour through public commands, not private methods.
+- Random tests print their seed, so a failure can be repeated.
+- A bug is first reproduced by a failing test, then fixed.

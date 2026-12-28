@@ -1,0 +1,2 @@
+#!/bin/sh
+cd "$(git rev-parse --show-toplevel)" && exec python3 plans/plan.py commit-msg "$1"

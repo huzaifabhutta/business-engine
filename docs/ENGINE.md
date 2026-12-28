@@ -1,0 +1,661 @@
+# Engine Specification
+
+Version 0.5, draft of 28 December 2026. Working name: **Engine**.
+
+## 1. Purpose
+
+One engine holds the rules every business shares: items, billing, tax, payments, stock, staff and the daily closing. It is **domain-free**: restaurants, pharmacies, clothing shops, online stores and delivery fleets are all modules on top of it, and a new one can be added without changing the engine. The Windows app and the cloud server run the same engine code, so a bill is calculated the same way everywhere.
+
+**Agreed basics**
+
+| | |
+|---|---|
+| Customer | Businesses in Punjab with 1–10 branches |
+| Business types | Restaurants first, then pharmacies, marts and clothing |
+| Later additions | Online stores, delivery fleets, online ordering |
+| Main promise | Every night the owner sees what was sold, what was received and what is missing |
+| Technology | C# on .NET 10: Windows app at the site, server in the cloud |
+
+**Principles**
+
+1. Selling never depends on the internet.
+2. Completed sales are never edited or deleted. Mistakes are corrected with a new record.
+3. Each kind of data has one owner, so two copies can never disagree about who is right.
+4. The engine is domain-free. It does not know what a table, a medicine batch, a shirt size or a delivery rider is.
+5. A missing tax rate is an error. The engine never guesses.
+
+## 2. Where the engine runs
+
+```
+ Station, tablet and other screens       Online store, apps
+              |  local network (HTTP)          |
+        SITE NODE    (engine + SQLite)         |  internet
+        sells offline                          |
+              |  internet, when available      |
+          CLOUD NODE (engine + PostgreSQL) ----+
+          all sites, online orders, reports
+```
+
+- **Site node:** one Windows PC per site, normally the main station. It is the only place where that site's sales are recorded.
+- **Other devices** at the site are screens. They send commands to the site node and keep no records of their own.
+- **Single-station site:** the Windows app and the site node are the same program. No separate server is installed.
+- **Online-only business:** its site node runs in the cloud instead of on a PC. The rules are the same.
+- **Cloud node:** receives a copy of every site's records, manages items, prices, staff and settings, and produces the owner's reports.
+
+**Known limit of version 1:** if the site PC fails, that site cannot bill until another PC takes over (section 8.4).
+
+## 3. Code structure
+
+| Library | Contains | May depend on |
+|---|---|---|
+| `Engine.Core` | All rules and calculations, receipt content and report figures. No database, network or clock access | Nothing |
+| `Engine.Contracts` | Commands, events and module interfaces | Nothing |
+| `Engine.Storage` | Saving and loading, for SQLite and PostgreSQL | Core, Contracts |
+| `Engine.Tax` | One tax connector per authority | Core, Contracts |
+| `Engine.Sync` | Site-to-cloud exchange | Storage, Contracts |
+| `Module.Restaurant`, `Module.Delivery`, ... | One library per business type, sales channel or service | Contracts |
+| `App.Windows`, `App.Cloud` | Screens, web API, printing, charts, PDF and Excel files, start-up | Everything above |
+
+An automated test fails the build if `Engine.*` refers to `Module.*`, if one module refers to another, or if a domain word such as *kitchen*, *medicine* or *rider* appears in engine code.
+
+## 4. Shared data
+
+| Record | Main fields | Owner |
+|---|---|---|
+| Business, Site, Device | Name, tax registration, address, business-day start | Cloud |
+| User, Role | Name, PIN or password hash, permissions | Cloud |
+| Item, Variant, Price | Code, name, unit, tax category, attributes, price, price includes tax or not | Cloud |
+| Contact | Name, phone, addresses, balance | Cloud. A site can add one offline |
+| Tax rule | Authority, category, payment kind, rate, start date | Cloud |
+| Order | Channel, lines, fulfilment, advance payments, status | One node at a time (section 6.1) |
+| Fulfilment | Method, address, status, who is holding the goods | Same as its order |
+| Sale | Lines, discounts, tax, total. Never changes | Site |
+| Payment | Sale, method, amount, reference | Site |
+| Credit note | Original sale, lines returned, reason | Site |
+| Stock movement | Item, variant, stock tag, stock location, quantity in or out, reason | Site |
+| Cash movement | Cash holder, opening float, paid in, paid out, reason | Site |
+| Closing | Expected, counted, difference, who closed | Site |
+| Receipt issue | Sale or credit note, copy number, paper or digital, who, when | Where it happened |
+| Ticket | Destination, lines, printed or waiting | Site |
+| Settlement | Money received from a bank, wallet or card company | Cloud |
+| Audit entry | Who, what, when, before and after | Where it happened |
+
+**Common rules**
+
+- **IDs** are UUID version 7, created where the record is made, so no connection is needed to get one.
+- **Invoice numbers** are for people and tax authorities: `SITE-STATION-000123`. They run without gaps per station and are at most 50 characters, the limit in the Punjab and KP documents.
+- **Money** is `decimal` in rupees with 2 decimal places. Floating-point numbers are not allowed.
+- **Quantity** is `decimal` with 3 places, so 0.250 kg works.
+- **Time** is stored in UTC and shown in Pakistan time.
+- **Business date** is separate from the calendar date. It changes at a set hour, 5:00 am by default, so a 1:00 am bill counts towards the previous evening.
+
+### 4.1 General building blocks
+
+These keep the engine domain-free. Each one is a plain concept that every business type fills with its own meaning.
+
+| Building block | What the engine knows | Restaurant | Pharmacy | Clothing | Online or delivery |
+|---|---|---|---|---|---|
+| **Variant** | A sellable version of an item, with its own code, price and stock | Half, full | Strip, box | Medium, blue | - |
+| **Stock tag** | A label that separates stock of the same item | - | Batch number | - | - |
+| **Attribute** | A named value, stored but never interpreted | Spicy level | Prescription needed | Fabric, season | Web description |
+| **Stock location** | A place that holds stock | Store room | Shelf, fridge | Shop, warehouse | Warehouse |
+| **Channel** | Where the order came from | Counter, dine-in | Counter | Counter | Website, app, marketplace |
+| **Fulfilment** | How goods reach the customer | Immediate | Immediate | Immediate, pickup | Pickup, delivery |
+| **Cash holder** | A person or drawer responsible for cash | Till | Till | Till | Rider, courier company |
+
+A module defines its own attributes, such as `fabric`, and their allowed values. The engine saves, syncs and returns them, but no engine rule may depend on one.
+
+**Services** without stock, such as a haircut or an alteration, are items with stock tracking switched off.
+
+### 4.2 Names and labels
+
+The engine uses only these neutral names, in code, data and this document:
+
+| Name | Means |
+|---|---|
+| **Item** | Anything sold: a dish, a medicine, a shirt, a service |
+| **Site** | A place or unit that sells: a branch, a warehouse, an online-only store |
+| **Station** | Where a sale is entered: a counter, a tablet, a website |
+| **Operator** | The person entering the sale |
+| **Contact** | A person or company we deal with. Customers now, suppliers and couriers later |
+| **Stock tag** | A label that separates stock of the same item, such as a batch number |
+| **Stock location** | Where stock is kept inside a site |
+| **Tax connector** | The part that talks to one tax authority |
+
+**Users never see these names.** Each module supplies the words for its screens and receipts:
+
+| Engine name | Restaurant | Pharmacy | Clothing |
+|---|---|---|---|
+| Item | Dish | Medicine | Article |
+| Station | Counter | Counter | Till |
+| Operator | Cashier | Pharmacist | Salesperson |
+| Stock tag | - | Batch no. | - |
+
+Labels are stored per language, so Urdu screens need only a second set of words. If several modules are active, the domain module's label is used. If no label exists, the engine's own name is shown.
+
+## 5. Calculating a bill
+
+### 5.1 Steps
+
+1. Line amount = quantity x price, rounded.
+2. Subtract the line's own discount.
+3. Share any whole-bill discount across lines in proportion to their amounts, so the shares add up exactly.
+4. Find each line's tax rate from its category, the authority, the payment kind and the date.
+5. Calculate tax per line, rounded, then add the lines up.
+
+Rounding is always to 2 places, with halves rounded away from zero. The bill total is the sum of its lines, never calculated separately.
+
+### 5.2 Rules that differ
+
+| Setting | Options | Why |
+|---|---|---|
+| Discount basis | Tax after discount, or before discount | Punjab's sample figures tax the discounted amount. Sindh's document taxes the full amount, then subtracts the discount |
+| Price type | Excludes tax, or includes tax | Restaurants usually add tax. Shops usually show the final price |
+| Payment effect | Rate depends on payment, or not | Restaurant tax is lower for card, wallet and QR payments |
+| Mixed payment | Cash rate for the whole bill | Cautious default. **To confirm with a tax adviser** |
+
+Because the rate can depend on payment, the operator chooses the payment kind **before** the final total is shown. The screen may show both totals. No unpaid bill is printed in Punjab.
+
+### 5.3 Worked examples
+
+These become the first automated tests. Order: 1 karahi at 1,800 and 4 naan at 50, with 100 off the whole bill.
+
+| Case | Before tax | Tax | Customer pays |
+|---|---|---|---|
+| Punjab, cash, 16% | 1,900.00 | 304.00 | 2,204.00 |
+| Punjab, card, 8% | 1,900.00 | 152.00 | 2,052.00 |
+| Sindh, cash, 15%, tax before discount | 1,900.00 | 300.00 | 2,200.00 |
+
+| Case | Result |
+|---|---|
+| Shop item priced 118 including 18% tax | 100.00 + 18.00 tax |
+| 100 off three items of 100 each | 33.33, 33.34 and 33.33 |
+
+## 6. Sales, payments and corrections
+
+```
+Order (open) --> Sale (completed) --> tax number received
+     |                  |
+ cancelled          credit note (full or part)
+```
+
+A counter sale goes through the same steps in one action.
+
+- Completing a sale saves the sale, payments, stock movements and outgoing events in **one database transaction**. Either all are saved or none.
+- An order can take **advance payments** before it becomes a sale. They are counted as money held for the customer until then.
+- Payments, including advances, must equal the sale total. Selling on credit is a payment method that creates a customer balance.
+- A return creates a credit note linked to the original. It can never exceed what was sold, minus earlier returns.
+- Cancelling an item after work on it has started needs a reason and is recorded. A module decides when work has started.
+- There is no delete function for sales, for any user, including us.
+
+### 6.1 Orders that start somewhere else
+
+An online order begins in the cloud, but the site must prepare it. To keep one owner at a time, the order is **handed over**:
+
+1. The cloud creates the order and owns it. Status: *requested*.
+2. The site accepts it and becomes the owner. From then on, only the site changes it.
+3. If the site refuses, or does not answer within a set time, the cloud keeps the order and offers another site or a cancellation.
+4. The cloud and the online store see each status change through normal syncing.
+
+A site without internet cannot receive online orders, so the store shows it as closed for online orders after a few minutes without contact.
+
+**Online stock is an estimate.** The last item may be sold at the counter while someone orders it online. The site confirms stock when it accepts. A safety quantity can be hidden from the online store.
+
+**Self ordering.** A guest scans a QR code and orders from their own phone, without an app or account. It uses the same handover:
+
+- The QR code holds a signed code for the site and the spot, such as a table. The engine stores the spot as an order attribute and gives it no meaning.
+- **Staff accept the first order from a spot** before work starts, because a photo of a QR code can be used from anywhere. Accepting opens the spot until the bill is paid, and later orders from the same phones go straight through. A business can choose to accept every order.
+- Prices come from the engine, never from the phone.
+- If the site has no internet, the page asks the guest to call a member of staff. Staff can still take orders as usual.
+
+### 6.2 Fulfilment
+
+```
+requested -> accepted -> ready -> handed over -> completed
+     |           |          |           |
+  refused    cancelled  cancelled     failed -> returned to stock, or tried again
+```
+
+The engine keeps the status, the address and **who holds the goods and the cash**. It does not know about routes, vehicles, maps or courier companies. Those belong to a delivery module.
+
+**Cash on delivery:** when goods are handed over, the amount due is recorded against the cash holder. It clears when they hand in the money.
+
+### 6.3 Payment methods
+
+**Payment methods:** cash, card, Raast, wallet, bank transfer, cheque, customer credit.
+
+### 6.4 Receipts and printing
+
+The engine decides **what a receipt says**. The app decides **how it looks and which printer it goes to**. The same receipt can be printed on 80 mm paper, shown on a screen or sent as a PDF.
+
+| In the engine | In the app |
+|---|---|
+| Business details, lines, discounts, tax, total, payments | Paper size, fonts, logo |
+| Invoice number, tax number, QR content, tax status | Drawing the QR code |
+| Copy number, and who issued it | Printer connection, cash drawer |
+
+- **The sale comes first.** Printing starts after the sale is saved. If the printer fails, the sale stands and the receipt can be printed again.
+- **Only completed sales and credit notes have receipts.** An unpaid order does not.
+- **Old receipts never change.** A receipt is built from the names, prices and rates saved with the sale. Only its tax status and tax number can be filled in later.
+- **A module may add notes**, such as a table number or a batch number, but cannot change the lines or totals.
+
+**Reprints.** A second receipt can be used to take cash twice, or to support a false refund. So:
+
+1. The site issues the original once, on paper or digitally.
+2. Every later copy is marked **Duplicate**, with its copy number, time and operator. This includes a copy printed because the paper jammed.
+3. Copies sent later by the cloud are always marked Duplicate.
+4. Every copy is recorded and counted in the owner's report.
+
+**Tickets** are work slips made by a module, such as a kitchen order. They are not receipts and show no tax. The module queues a ticket for a named destination, and the app links each destination to a printer. If a printer is off, its tickets wait. A ticket that may already have printed is marked **Reprint**.
+
+## 7. Daily closing
+
+This is the main promise, so it belongs to the engine and works the same for every business type.
+
+**Cash**
+
+```
+expected cash = opening float + cash sales - cash refunds + paid in - paid out
+difference    = counted cash - expected cash
+```
+
+Example: 5,000 + 40,000 - 1,000 + 0 - 2,500 = **41,500 expected**. Counted 41,000, so **500 short**.
+
+The operator enters the counted cash **before** seeing the expected amount.
+
+Every **cash holder** is closed this way, not only the cash drawer. A rider or courier company who collected 12,000 and handed in 11,000 shows as 1,000 short.
+
+**Other methods.** For card, Raast and each wallet, the engine compares sales with settlements:
+
+| Status | Meaning |
+|---|---|
+| Matched | Received in full, or in full minus the known fee |
+| Waiting | Not received yet, and still within the normal number of days |
+| Missing | Normal number of days has passed |
+| Unknown | Money received with no matching sale |
+
+In version 1, settlements are entered or imported from a statement file. Matching uses the reference first, then amount and date. If more than one sale could match, a person decides.
+
+**Report to the owner:** sales, money received by method, difference, missing payments, discounts, returns, cancellations and expenses. A closed day cannot be reopened. Later corrections appear on the day they are made and point to the original day.
+
+### 7.1 Standard reports
+
+The engine supplies the reports every business needs:
+
+| Report | Shows |
+|---|---|
+| Daily closing | Section 7, for each cash holder |
+| Sales summary | Sales, returns, discounts, tax and total, by day and site |
+| Sales by item | Quantity and amount for each item and variant |
+| Payments by method | Cash, card, Raast, wallets, customer credit |
+| Tax | Taxable amount and tax by rate, and sales still without a tax number |
+| Exceptions | Discounts, returns, cancellations and duplicate receipts, by operator |
+| Stock | Quantity on hand and movements |
+| Unmatched money | Missing and unknown payments. Cloud only, because settlements are kept there |
+
+**Rules**
+
+- **One set of figures.** For the same period and sites, the sales summary, sales by item, payments and tax reports must agree exactly.
+- **By business date**, not calendar date.
+- **A closed day's figures do not change.** Only tax and settlement status can still move.
+- **Site and cloud use the same code.** The cloud also shows when each site last synced, and marks a day as incomplete if records are missing.
+- **The engine returns columns and rows.** The app turns them into tables, charts, PDF or Excel files.
+
+Modules add their own reports in the same way, such as sales by table or medicines close to expiry. They can read sales but not change them, and they appear in the same list.
+
+## 8. Synchronisation
+
+### 8.1 Direction
+
+| Data | Direction |
+|---|---|
+| Sales, payments, stock, closings, site audit | Site to cloud |
+| Items, prices, tax rules, users, settings | Cloud to site |
+
+Orders and their fulfilment move from cloud to site once, at handover (section 6.1), and are then copied back as they change.
+
+Nothing is edited in both places, so there are no conflicts to merge.
+
+### 8.2 Site to cloud
+
+1. Every change writes an event, with the next sequence number, in the same transaction.
+2. The site sends events in order, in batches.
+3. The cloud saves each event once, using its ID, and confirms the last sequence received.
+4. If the connection fails, the site sends again. Repeated events have no effect.
+5. If a number is missing, the cloud asks for it and does not skip ahead.
+
+### 8.3 Cloud to site
+
+Each change to settings has a version number. The site asks for everything after its current version and applies it as one unit. A sale keeps the names, prices and rates used at the time, so later changes never alter old bills.
+
+### 8.4 Replacing a site PC
+
+The new PC signs in and downloads the site from the cloud. It gets a new node ID, and **the old PC is blocked from syncing**. Invoice numbers continue under a new station code, so a number can never be used twice. Sales the old PC had not sent stay on that PC until recovered, and the owner is shown the time of the last sync.
+
+### 8.5 Updates
+
+The cloud is always updated before sites. The cloud accepts every event version ever released, because a site may be offline or not updated for months.
+
+## 9. Tax authority connection
+
+Each authority has a tax connector. The engine gives it a completed sale or credit note and gets back a result.
+
+| Status | Meaning | What happens |
+|---|---|---|
+| Not required | Business is not registered for this | Receipt says it is not a tax invoice |
+| Pending | Not sent yet, or no connection | Sent again automatically |
+| Issued | Number received | Number and QR code are printed |
+| Rejected | Authority refused it | Shown to the manager with the reason |
+| Uncertain | Sent, but no answer came back | **Not resent blindly**, because it could create a duplicate |
+
+| Authority | Connection | Duplicate protection | Version 1 |
+|---|---|---|---|
+| Punjab (PRA) | Windows service on the site PC | None described in its document | **Yes** |
+| KP (KPRA) | Windows tool, or online | Invoice number must be unique | Later |
+| Sindh (SRB) | Online | Duplicate invoice is refused | Later |
+| Islamabad (FBR) | Probably through a licensed integrator | To be checked | Later |
+| Balochistan (BRA) | No document found | Unknown | Later |
+
+Punjab's service runs on the site PC, so sending is always done by the **site node**, never the cloud.
+
+Rates are data, not code. Every rate has a start date and a "confirmed by" field. A business cannot go live on an unconfirmed rate.
+
+## 10. Modules
+
+### 10.1 Three kinds
+
+| Kind | Answers | Examples |
+|---|---|---|
+| **Domain** | What kind of business is it? | Restaurant, pharmacy, mart, clothing |
+| **Channel** | Where do orders come from? | Self ordering by QR code, online store, customer app, Foodpanda, WhatsApp |
+| **Service** | What else is done with an order? | Delivery fleet, courier booking, loyalty |
+
+A business switches on the modules it needs, in any combination:
+
+- Restaurant with its own riders = `Restaurant` + `OnlineStore` + `Delivery`
+- Clothing brand with shops and a website = `Clothing` + `OnlineStore` + `CourierBooking`
+- Small pharmacy = `Pharmacy`
+
+`Delivery` is written once and works for food, medicine or clothes, because it only deals with the engine's *fulfilment*, never with the restaurant module.
+
+### 10.2 What a module may do
+
+- **Define attributes**, labels, permissions and screens.
+- **Check a sale before it completes** and refuse with a reason.
+- **React to engine events**, in the same transaction.
+- **Send engine commands**, such as placing an order.
+- **Store its own tables**, linked to engine records by ID.
+- **Add notes to receipts** and queue its own tickets for printing.
+- **Add reports** that read engine records.
+
+It may not change engine tables, change how a bill is calculated, or call another module. Modules affect each other only through engine records and events. Calls to outside services, such as a courier company, happen **after** the transaction, so a slow website never blocks a sale.
+
+| Module | Owns | Uses from the engine |
+|---|---|---|
+| Restaurant | Tables, kitchen tickets, recipes | Order, variant, stock movement |
+| Pharmacy | Batches, expiry dates, prescriptions, distributor returns | Stock tag, sale check, stock movement |
+| Mart | Scale labels, shelf labels | Item, sale |
+| Clothing | Size and colour grid, seasons, exchanges, alterations | Variant, attribute, credit note |
+| Self ordering | QR codes, guest pages, waiting orders | Item, attribute, channel, order handover |
+| Online store | Pages, pictures, cart, web address | Item, attribute, channel, order |
+| Delivery | Riders, zones, routes, delivery charges setup | Fulfilment, cash holder |
+
+### 10.3 Keeping the engine domain-free
+
+**Adding a new business type.** Before any code, fill in the table in section 4.1 for it. If every need fits, only a module is written. If something does not fit, ask whether at least two business types need it:
+
+- **Yes:** add a general building block, with a neutral name.
+- **No:** it stays in the module.
+
+**Avoid the opposite mistake.** A building block with no real user is a guess. Only the ones in section 4.1 are planned, and each is built when its first module needs it. The exceptions are in section 13.1, because they would be hard to add once real sales exist.
+
+### 10.4 Contracts
+
+```csharp
+namespace Engine.Contracts;
+
+public interface ICommand<TResult>;
+
+public sealed record CommandContext(
+    Guid CommandId, Guid BusinessId, Guid SiteId, Guid DeviceId, Guid UserId, DateTimeOffset OccurredAt);
+
+/// <summary>The only way to change anything. The same CommandId always returns the first result.</summary>
+public interface IEngine
+{
+    Task<TResult> ExecuteAsync<TResult>(
+        ICommand<TResult> command, CommandContext context, CancellationToken cancel = default);
+}
+
+public sealed record EventEnvelope(
+    Guid EventId, Guid BusinessId, Guid SiteId, Guid NodeId, long Sequence,
+    string Type, int Version, DateTimeOffset OccurredAt, DateOnly BusinessDate, string PayloadJson);
+
+public enum PaymentMethod { Cash, Card, Raast, Wallet, BankTransfer, Cheque, CustomerCredit }
+
+public sealed record SaleLine(
+    Guid LineId, Guid ItemId, Guid? VariantId, string? StockTag, string Name,
+    decimal Quantity, decimal UnitPrice, decimal Discount, string TaxCategory);
+
+public sealed record Payment(PaymentMethod Method, decimal Amount, string? Reference);
+
+public enum FulfilmentMethod { Immediate, Pickup, Delivery }
+
+public enum FulfilmentStatus { Requested, Accepted, Ready, HandedOver, Completed, Refused, Failed, Cancelled }
+
+public sealed record Fulfilment(FulfilmentMethod Method, Guid? ContactId, string? Address, DateTimeOffset? PromisedAt);
+
+/// <param name="Channel">Set by the module that placed the order, for example "counter" or "web".</param>
+public sealed record OrderDraft(
+    Guid OrderId, string Channel, IReadOnlyList<SaleLine> Lines, Fulfilment Fulfilment, IReadOnlyList<Payment> Advances,
+    IReadOnlyDictionary<string, string>? Attributes = null);
+
+public sealed record PlaceOrder(OrderDraft Order) : ICommand<Guid>;
+
+public sealed record ChangeFulfilment(
+    Guid OrderId, FulfilmentStatus Status, Guid? CashHolderId, string? Reason) : ICommand<FulfilmentStatus>;
+
+public sealed record SaleDraft(
+    Guid SaleId, Guid? OrderId, IReadOnlyList<SaleLine> Lines, decimal BillDiscount, IReadOnlyList<Payment> Payments);
+
+public sealed record CompleteSale(SaleDraft Sale) : ICommand<CompletedSale>;
+
+public sealed record CompletedSale(Guid SaleId, string InvoiceNumber, decimal Net, decimal Tax, decimal Total);
+
+public interface IModule
+{
+    string Name { get; }
+    int Version { get; }
+    void Register(IModuleRegistry registry);
+}
+
+public interface IModuleRegistry
+{
+    void AddSaleCheck(ISaleCheck check);
+    void AddEventHandler(string eventType, IEventHandler handler);
+    void AddPermission(string name, string description);
+    void AddAttribute(AttributeDefinition definition);
+
+    /// <summary>For example: AddLabel("Item", "en", "Dish").</summary>
+    void AddLabel(string engineName, string language, string label);
+    void AddReceiptNotes(IReceiptNoteSource source);
+    void AddReport(IReport report);
+}
+
+public enum AttributeKind { Text, Number, Date, YesNo, Choice }
+
+/// <summary>Stored and synced by the engine, but only the module knows what it means.</summary>
+public sealed record AttributeDefinition(string Name, AttributeKind Kind, IReadOnlyList<string>? Choices);
+
+/// <summary>Returns null to allow the sale, or a reason the operator can read.</summary>
+public interface ISaleCheck
+{
+    ValueTask<string?> CheckAsync(SaleDraft sale, CancellationToken cancel);
+}
+
+/// <summary>Runs inside the transaction that recorded the event. Throwing cancels the whole change.</summary>
+public interface IEventHandler
+{
+    Task HandleAsync(EventEnvelope engineEvent, CancellationToken cancel);
+}
+
+public enum TaxStatus { NotRequired, Pending, Issued, Rejected, Uncertain }
+
+public sealed record TaxResult(TaxStatus Status, string? TaxNumber, string? QrContent, string? Message);
+
+public interface ITaxConnector
+{
+    string Authority { get; }
+    Task<TaxResult> SubmitAsync(Guid documentId, CancellationToken cancel);
+}
+
+public enum DocumentKind { Sale, CreditNote }
+
+public enum ReceiptMedium { Paper, Digital }
+
+/// <summary>Records one more copy and returns its content. Only the first copy is the original.</summary>
+public sealed record IssueReceipt(Guid DocumentId, ReceiptMedium Medium) : ICommand<Receipt>;
+
+public sealed record ReceiptHeader(
+    string BusinessName, string SiteName, string Address, string? TaxRegistration, string OperatorName);
+
+public sealed record ReceiptLine(
+    string Name, decimal Quantity, decimal UnitPrice, decimal Discount, decimal TaxRatePercent, decimal Tax, decimal Total);
+
+public sealed record ReceiptNote(string Label, string Value);
+
+/// <summary>Content only: no paper size, fonts or printer commands.</summary>
+public sealed record Receipt(
+    Guid DocumentId, DocumentKind Kind, string InvoiceNumber, DateTimeOffset CompletedAt, ReceiptHeader Header,
+    IReadOnlyList<ReceiptLine> Lines, decimal Discount, decimal Net, decimal Tax, decimal Total,
+    IReadOnlyList<Payment> Payments, TaxResult TaxResult, IReadOnlyList<ReceiptNote> Notes,
+    int CopyNumber, DateTimeOffset IssuedAt, string IssuedBy, bool IsTestMode)
+{
+    public bool IsDuplicate => CopyNumber > 1;
+}
+
+public interface IReceiptNoteSource
+{
+    ValueTask<IReadOnlyList<ReceiptNote>> GetNotesAsync(Guid documentId, CancellationToken cancel);
+}
+
+public sealed record TicketLine(decimal? Quantity, string Text, string? Note);
+
+/// <param name="Destination">A name chosen by the module. The app links it to a printer.</param>
+public sealed record QueueTicket(string Destination, string Title, IReadOnlyList<TicketLine> Lines) : ICommand<Guid>;
+
+public enum ColumnKind { Text, Quantity, Money, Percent, Date }
+
+public sealed record ReportColumn(string Name, ColumnKind Kind);
+
+public sealed record ReportTable(IReadOnlyList<ReportColumn> Columns, IReadOnlyList<IReadOnlyList<object?>> Rows);
+
+public sealed record ReportRequest(Guid BusinessId, IReadOnlyList<Guid> SiteIds, DateOnly From, DateOnly To);
+
+/// <summary>Credit notes have negative quantities and amounts, so adding records up gives the net figures.</summary>
+public sealed record SaleRecord(
+    Guid DocumentId, DocumentKind Kind, Guid? OrderId, Guid SiteId, DateOnly BusinessDate, string InvoiceNumber,
+    IReadOnlyList<SaleRecordLine> Lines, decimal Net, decimal Tax, decimal Total);
+
+public sealed record SaleRecordLine(
+    Guid LineId, Guid ItemId, Guid? VariantId, string? StockTag, string Name, decimal Quantity, decimal Net, decimal Tax);
+
+/// <summary>Read-only, and already limited to what the user may see.</summary>
+public interface IReportReader
+{
+    IAsyncEnumerable<SaleRecord> ReadSalesAsync(ReportRequest request, CancellationToken cancel);
+}
+
+/// <summary>Used by the engine's own reports and by modules.</summary>
+public interface IReport
+{
+    string Name { get; }
+    string RequiredPermission { get; }
+    Task<ReportTable> RunAsync(ReportRequest request, IReportReader reader, CancellationToken cancel);
+}
+```
+
+## 11. Security and records
+
+| Action | Operator | Manager | Owner |
+|---|---|---|---|
+| Sell, take payment, count cash | Yes | Yes | Yes |
+| Discount above the set limit | No | Yes | Yes |
+| Return, or cancel after work has started | No | Yes | Yes |
+| Reprint a receipt from today | Yes, recorded | Yes, recorded | Yes, recorded |
+| Reprint an older receipt | No | Yes, recorded | Yes, recorded |
+| See reports | Own closing | Own site | All sites |
+| Change prices, staff, settings | No | No | Yes |
+| Delete a sale | No | No | No |
+
+- The engine checks permissions, not the screen.
+- Every business's data is separated in the cloud by business ID, enforced by the database as well as the code.
+- Tax and bank credentials are encrypted and never sent to screens or logs.
+- Card numbers are never received or stored.
+- **Audit entries are chained:** each contains a fingerprint of the one before, so removing or changing one is detectable. KP law makes POS vendors liable for helping to hide sales, so this protects the business and us.
+- The site database is backed up every night, as well as being copied to the cloud.
+
+## 12. Ready when
+
+Version 1 of the engine is finished when these pass:
+
+1. The examples in 5.3 and 7, plus 100,000 random bills that always add up.
+2. The same storage tests on SQLite and on PostgreSQL.
+3. The PC is switched off during a sale 1,000 times (simulated). No half-saved sale is ever found.
+4. A site sells offline for 7 days, then syncs. Cloud and site totals are identical.
+5. Every sync message is sent twice and in a broken order. Totals do not change.
+6. One business tries to read another's data through every API call, and always fails.
+7. A sale completes on the site PC within 0.2 seconds, not counting the tax service.
+8. Punjab's test mode accepts a sale and a credit note, on real Windows.
+9. **Domain-free test:** a small sample clothing module, with sizes and colours, works without changing one line of the engine.
+10. A receipt printed again after its item is renamed and repriced shows the original details and is marked Duplicate.
+11. The standard reports agree with each other exactly over 100,000 random sales and returns, and give the same figures on site and cloud.
+
+## 13. Not in version 1
+
+### 13.1 Prepared now, built later
+
+These cost little today but would be hard to add after real sales exist, so version 1 **stores the fields** without building the features:
+
+- Variant, stock tag and stock location on every stock movement
+- Channel and fulfilment on every order (always *counter* and *immediate* at first)
+- Cash holder on every cash movement (always the station's cash drawer at first)
+- Attributes on items
+
+### 13.2 Left out
+
+Online stores, delivery, online payment by guests, payroll, full accounting, loyalty points, direct bank connections, card machine connections, selling while the site PC is down, and any authority other than Punjab.
+
+## 14. Order of work
+
+1. `Engine.Core`: bill calculation, closing and receipt content, with tests.
+2. `Engine.Storage`: sales, payments, corrections, events, receipt copies, tickets and standard reports.
+3. Restaurant module, with a simple browser screen to try it on a Mac.
+4. `Engine.Sync` and the cloud node.
+5. Windows app, printing and the Punjab connection, in a Windows virtual machine.
+6. Trial with one real restaurant.
+7. Second domain module. This is the real proof that the engine is domain-free.
+8. Online store and delivery modules.
+
+Order handover and self ordering by QR code are built after the Windows app (plans 026 and 027).
+
+## 15. Decisions still open
+
+| Question | Who can answer | Blocks |
+|---|---|---|
+| Are the Punjab restaurant rates, 16% cash and 8% card, wallet or QR, correct? | Tax adviser | Going live |
+| Which rate applies when a bill is paid partly in cash? | Tax adviser or PRA | Going live |
+| May a receipt be given while the tax number is pending? | PRA | Printing |
+| What should be done when PRA's service gives no answer? | PRA | Punjab connection |
+| Must software vendors be approved by PRA? | PRA | Selling |
+| How are medicines and shop goods taxed? Not researched yet | Tax adviser | Pharmacy, mart and clothing modules |
+| For online orders, is the tax invoice due at payment, dispatch or delivery? | Tax adviser | Online store |
+| Must the cloud server be in Pakistan? | Lawyer | Choosing a host |
+| Do owners want the closing report enough to pay for it? | 10–15 owners | Everything after step 3 |
+
+## 16. Sources
+
+- Punjab: [PRA specification 1.2](https://e.pra.punjab.gov.pk/templates/Technical_Specification_Software_Fiscal_Device_1.2_PRA.pdf)
+- KP: [KPRA guide](https://kpra.gov.pk/docs/rims.html)
+- Sindh: [SRB payload rules](https://www.srb.gos.pk/srb/wp-content/uploads/2026/01/New-POS-API-Document-V1.pdf)
+- Islamabad: [FBR General Order 46](https://download1.fbr.gov.pk/Docs/202612219124226709STGO46IRPolicy.pdf)
+- Punjab rates and KP vendor liability: [Yousuf Adil on the 2026 Finance Acts](https://yousufadil.com/wp-content/uploads/2026/07/Comments-on-Federal-and-Provincial-Finance-Acts-2026.pdf)
