@@ -36,6 +36,9 @@ internal sealed class SqlEngineTransaction : IEngineTransaction
         Events = new SqlEventLog(scope, Counters);
     }
 
+    /// <summary>Work that belongs to saving on this kind of database.</summary>
+    public Func<Task>? BeforeCommit { get; init; }
+
     public ICommandLog Commands { get; }
 
     public IAuditLog Audit { get; }
@@ -73,7 +76,11 @@ internal sealed class SqlEngineTransaction : IEngineTransaction
     public IModuleTables OpenTables(ModuleStructure owner) => new SqlModuleTables(_scope, owner.Module);
 
     // From here on it cannot be cancelled. Otherwise nobody would know whether it was saved.
-    public Task CommitAsync() => _transaction.CommitAsync(CancellationToken.None);
+    public async Task CommitAsync()
+    {
+        if (BeforeCommit is not null) await BeforeCommit().ConfigureAwait(false);
+        await _transaction.CommitAsync(CancellationToken.None).ConfigureAwait(false);
+    }
 
     public async ValueTask DisposeAsync()
     {

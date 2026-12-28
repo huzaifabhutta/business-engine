@@ -1,0 +1,134 @@
+using System.Text;
+using Engine.Storage.Sql;
+
+namespace Engine.Storage.Sync;
+
+/// <summary>What one site still has to send. The database fills it. This class starts it, reads it, and removes what the cloud has confirmed.</summary>
+/// <param name="database">The database of the site.</param>
+/// <param name="businessId">The business.</param>
+/// <param name="siteId">The site.</param>
+/// <param name="time">The clock.</param>
+public sealed class SiteOutbox(SqliteDatabase database, Guid businessId, Guid siteId, TimeProvider time)
+{
+    /// <summary>The most events in one batch.</summary>
+    public const int MaxEvents = 500;
+
+    /// <summary>The most bytes in one batch, before they are compressed.</summary>
+    public const int MaxBytes = 1_000_000;
+
+    private const string OfThisSite = "business_id = @business AND site_id = @site";
+    private const int MaxEntries = 5_000;
+
+    /// <summary>Begins a complete copy: every row that exists now, and then every change. Until this was called once, nothing is kept.</summary>
+    /// <param name="cancel">Stops the work, and leaves everything as it was.</param>
+    /// <returns>A task that ends when the copy waits to be sent.</returns>
+    public Task StartCopyAsync(CancellationToken cancel) => database.WriteAsync(
+        async session =>
+        {
+            // Numbers are never used twice, or the cloud would take a new entry for an old one.
+            var last = await ReadLastAsync(session, cancel).ConfigureAwait(false);
+            await session.ExecuteAsync($"DELETE FROM outbox WHERE {OfThisSite}", cancel, Site).ConfigureAwait(false);
+            await session.ExecuteAsync(
+                """
+                INSERT INTO sync_state (business_id, site_id, confirmed_number, copy_starts_at, difference_count) VALUES (@business, @site, @last, @last + 1, 0)
+                ON CONFLICT (business_id, site_id) DO UPDATE SET confirmed_number = excluded.confirmed_number, copy_starts_at = excluded.copy_starts_at,
+                  problem = NULL
+                """,
+                cancel, [.. Site, ("last", last)]).ConfigureAwait(false);
+            foreach (var table in database.SyncedTables)
+            {
+                var row = OutboxTriggers.RowAsJson(await OutboxTriggers.ReadColumnsAsync(session, table, cancel).ConfigureAwait(false), string.Empty);
+                last += await session.ExecuteAsync(
+                    $"""
+                    INSERT INTO outbox (business_id, site_id, number, table_name, is_removed, row_json, is_end)
+                    SELECT @business, @site, @last + ROW_NUMBER() OVER (ORDER BY rowid), '{table}', 0, {row}, 0 FROM {table}
+                    """,
+                    cancel, [.. Site, ("last", last)]).ConfigureAwait(false);
+            }
+
+            await MarkEndAsync(session, businessId, siteId, cancel).ConfigureAwait(false);
+        },
+        cancel);
+
+    /// <summary>Reads what comes next.</summary>
+    /// <param name="cancel">Stops reading.</param>
+    /// <returns>The next entries, or null if the cloud has everything.</returns>
+    public Task<SyncBatch?> ReadNextAsync(CancellationToken cancel) => database.ReadAsync<SyncBatch?>(
+        async session =>
+        {
+            if (await ReadStateAsync(session, cancel).ConfigureAwait(false) is not { } state) return null;
+            var rows = await session.QueryAsync(
+                $"""
+                SELECT table_name, is_removed, row_json, is_end FROM outbox WHERE {OfThisSite} AND number >= @confirmed
+                ORDER BY number LIMIT {MaxEntries}
+                """,
+                r => (Entry: new SyncEntry(r.GetString(0), r.GetInt64(1) == 1, r.GetString(2)), IsEnd: r.GetInt64(3) == 1),
+                cancel, [.. Site, ("confirmed", state.Confirmed)]).ConfigureAwait(false);
+
+            // The last confirmed entry was kept to prove what came before. A complete copy has none.
+            var startsCopy = state.CopyStartsAt == state.Confirmed + 1;
+            var previous = startsCopy || state.Confirmed == 0 ? string.Empty : rows[0].Entry.CalculateFingerprint(state.Confirmed);
+            if (previous.Length > 0) rows.RemoveAt(0);
+            if (rows.Count == 0) return null;
+
+            var (count, isComplete) = Cut(rows);
+            return new SyncBatch(state.Confirmed + 1, previous, startsCopy, isComplete, [.. rows.Take(count).Select(r => r.Entry)]);
+        },
+        cancel);
+
+    /// <summary>Notes that the cloud has saved everything up to a number.</summary>
+    /// <param name="number">The last number that it has.</param>
+    /// <param name="cancel">Stops the work.</param>
+    /// <returns>A task that ends when it was noted.</returns>
+    public Task ConfirmAsync(long number, CancellationToken cancel) => database.WriteAsync(
+        async session =>
+        {
+            await session.ExecuteAsync(
+                $"""
+                UPDATE sync_state SET confirmed_number = @number, last_success_at = @now, problem = NULL,
+                  copy_starts_at = CASE WHEN copy_starts_at <= @number THEN NULL ELSE copy_starts_at END
+                WHERE {OfThisSite}
+                """,
+                cancel, [.. Site, ("number", number), ("now", SqlText.From(time.GetUtcNow()))]).ConfigureAwait(false);
+            await session.ExecuteAsync($"DELETE FROM outbox WHERE {OfThisSite} AND number < @number", cancel, [.. Site, ("number", number)]).ConfigureAwait(false);
+        },
+        cancel);
+
+    /// <summary>Marks the newest entry as the end of a command. Runs just before the command is saved.</summary>
+    internal static Task<int> MarkEndAsync(SqlSession session, Guid businessId, Guid siteId, CancellationToken cancel) => session.ExecuteAsync(
+        $"""
+        UPDATE outbox SET is_end = 1 WHERE {OfThisSite}
+          AND number = (SELECT number FROM outbox WHERE {OfThisSite} ORDER BY number DESC LIMIT 1)
+        """,
+        cancel, ("business", businessId), ("site", siteId));
+
+    /// <summary>Chooses how many entries fit, without dividing what one command changed.</summary>
+    private static (int Count, bool IsComplete) Cut(List<(SyncEntry Entry, bool IsEnd)> rows)
+    {
+        var (bytes, events, fitting, end) = (0, 0, 0, 0);
+        foreach (var (entry, isEnd) in rows)
+        {
+            bytes += Encoding.UTF8.GetByteCount(entry.RowJson) + entry.Table.Length;
+            events += entry.Table == "events" ? 1 : 0;
+            if (fitting > 0 && (bytes > MaxBytes || events > MaxEvents)) break;
+            fitting++;
+            if (isEnd) end = fitting;
+        }
+
+        return end > 0 ? (end, true) : (fitting, false);
+    }
+
+    private (string Name, object? Value)[] Site => [("business", businessId), ("site", siteId)];
+
+    private async Task<long> ReadLastAsync(SqlSession session, CancellationToken cancel) => (await session.QueryAsync(
+        $"SELECT number FROM outbox WHERE {OfThisSite} UNION ALL SELECT confirmed_number FROM sync_state WHERE {OfThisSite} ORDER BY 1 DESC LIMIT 1",
+        r => r.GetInt64(0), cancel, Site).ConfigureAwait(false)).SingleOrDefault();
+
+    private async Task<(long Confirmed, long? CopyStartsAt)?> ReadStateAsync(SqlSession session, CancellationToken cancel)
+    {
+        var states = await session.QueryAsync(
+            $"SELECT confirmed_number, copy_starts_at FROM sync_state WHERE {OfThisSite}",
+            r => (r.GetInt64(0), r.IsDBNull(1) ? (long?)null : r.GetInt64(1)), cancel, Site).ConfigureAwait(false);
+        return states.Count == 0 ? null : states[0];
+    }
+}

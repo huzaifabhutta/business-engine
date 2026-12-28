@@ -4,6 +4,7 @@ using Engine.Runtime.Storage;
 using Engine.Storage.Schema;
 using Engine.Storage.Sql;
 using Engine.Storage.Stores;
+using Engine.Storage.Sync;
 using Microsoft.Data.Sqlite;
 
 namespace Engine.Storage;
@@ -19,6 +20,9 @@ public sealed class SqliteDatabase(string connectionString, Guid nodeId, TimePro
     // Connections are used again, so one that was only for reading must be opened up first.
     private const string Safety = "PRAGMA query_only = OFF; PRAGMA journal_mode = WAL; PRAGMA synchronous = FULL; PRAGMA foreign_keys = ON;";
 
+    /// <summary>The tables that are copied to the cloud, in the order of a complete copy. Known after preparing.</summary>
+    internal IReadOnlyList<string> SyncedTables { get; private set; } = [];
+
     /// <summary>Creates the file if needed, and brings it to the newest structure.</summary>
     /// <param name="modules">The own tables of the modules.</param>
     /// <param name="cancel">Stops between steps.</param>
@@ -31,6 +35,9 @@ public sealed class SqliteDatabase(string connectionString, Guid nodeId, TimePro
             await StructureUpdater.UpdateAsync(connection, new SqliteDialect(), "engine", StructureStep.Engine, cancel).ConfigureAwait(false);
             foreach (var module in modules)
                 await StructureUpdater.UpdateAsync(connection, new SqliteDialect(), module.Module, ModuleTableRules.Check(module), cancel).ConfigureAwait(false);
+
+            SyncedTables = [.. Sync.SyncedTables.Engine, .. modules.SelectMany(ModuleTableRules.TablesOf)];
+            await OutboxTriggers.UpdateAsync(connection, SyncedTables, cancel).ConfigureAwait(false);
         }
     }
 
@@ -56,6 +63,32 @@ public sealed class SqliteDatabase(string connectionString, Guid nodeId, TimePro
         }
     }
 
+    /// <summary>Changes what the engine notes about sending. Records of the business only change by commands.</summary>
+    internal async Task WriteAsync(Func<SqlSession, Task> work, CancellationToken cancel)
+    {
+        var connection = await OpenAsync(cancel).ConfigureAwait(false);
+        await using (connection.ConfigureAwait(false))
+        {
+            var transaction = connection.BeginTransaction(deferred: false);
+            await using (transaction.ConfigureAwait(false))
+            {
+                await work(new SqlSession(connection, transaction)).ConfigureAwait(false);
+                await transaction.CommitAsync(CancellationToken.None).ConfigureAwait(false);
+            }
+        }
+    }
+
+    /// <summary>Reads the data of one moment, without waiting for anyone who writes.</summary>
+    internal async Task<T> ReadAsync<T>(Func<SqlSession, Task<T>> work, CancellationToken cancel)
+    {
+        var connection = await OpenAsync(cancel).ConfigureAwait(false);
+        await using (connection.ConfigureAwait(false))
+        {
+            var transaction = connection.BeginTransaction(deferred: true);
+            await using (transaction.ConfigureAwait(false)) return await work(new SqlSession(connection, transaction)).ConfigureAwait(false);
+        }
+    }
+
     internal async Task<(string Journal, string Synchronous)> ReadSafetySettingsAsync(CancellationToken cancel)
     {
         var connection = await OpenAsync(cancel).ConfigureAwait(false);
@@ -78,7 +111,10 @@ public sealed class SqliteDatabase(string connectionString, Guid nodeId, TimePro
             // SQLite lets only one transaction write at a time. A writing one claims that place at once, and a reading one never does.
             var transaction = connection.BeginTransaction(deferred: isReadOnly);
             var session = new SqlSession(connection, transaction);
-            return new SqlEngineTransaction(connection, transaction, new SqlScope(session, businessId, siteId, nodeId, time, ids));
+            return new SqlEngineTransaction(connection, transaction, new SqlScope(session, businessId, siteId, nodeId, time, ids))
+            {
+                BeforeCommit = () => SiteOutbox.MarkEndAsync(session, businessId, siteId, CancellationToken.None),
+            };
         }
         catch
         {

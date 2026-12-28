@@ -79,5 +79,13 @@ public sealed class SeparationTests(PostgresServer server)
             await till.SendAsync(new QueueJob("back", "Title", [new JobLine(1, "Text", null)]));
             await till.SendAsync(new CloseDay(new DateOnly(2026, 12, 27 + i), [new(site.Device, 2_000)]));
         }
+
+        // No command fills these. They belong to sending records to the cloud.
+        await site.Raw.ExecuteAsync(
+            $"""
+            INSERT INTO outbox VALUES ('{business}', '{business}', 1, 'items', 0, '', 1);
+            INSERT INTO sync_state (business_id, site_id, confirmed_number, difference_count) VALUES ('{business}', '{business}', 0, 0);
+            """,
+            business);
     }
 }

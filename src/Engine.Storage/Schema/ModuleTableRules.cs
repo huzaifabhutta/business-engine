@@ -15,6 +15,9 @@ internal static partial class ModuleTableRules
     public static IReadOnlyList<StructureStep> Check(ModuleStructure structure) =>
         [.. structure.Steps.Select((s, i) => new StructureStep(i + 1, s.Name, CheckStep(structure.Module, s.Name, s.Sql)))];
 
+    /// <summary>The names of the tables that a module creates, in order.</summary>
+    public static IEnumerable<string> TablesOf(ModuleStructure structure) => structure.Steps.SelectMany(s => TablesIn(s.Sql));
+
     /// <summary>Refuses SQL that leaves the module's own tables or forgets the business.</summary>
     public static void CheckUse(string module, string sql)
     {

@@ -1,0 +1,26 @@
+namespace Engine.Storage.Sync;
+
+/// <summary>Which tables are copied to the cloud.</summary>
+internal static class SyncedTables
+{
+    /// <summary>The tables of the engine, in the order of a complete copy: what others refer to comes first, and closed days come last.</summary>
+    public static IReadOnlyList<string> Engine { get; } =
+    [
+        "site_settings", "devices", "items", "contacts", "documents", "document_lines", "document_payments", "document_tax", "orders", "cash_entries",
+        "stock_entries", "customer_entries", "receipt_issues", "exception_entries", "jobs", "events", "audit_entries", "audit_ends", "day_closings",
+        "cash_closings",
+    ];
+
+    /// <summary>The tables that never leave the computer, and why.</summary>
+    public static IReadOnlyDictionary<string, string> OnlyHere { get; } = new Dictionary<string, string>
+    {
+        ["commands"] = "It recognises repeats, and only the computer that got the command needs that.",
+        ["counters"] = "A new computer counts on under a number of its own.",
+        ["staff_pins"] = "PINs are secret.",
+        ["sign_in_locks"] = "They end after minutes.",
+        ["sign_ins"] = "Codes for signing in are secret.",
+        ["outbox"] = "It is the list itself.",
+        ["sync_state"] = "It is about the connection.",
+        ["structure_steps"] = "It is about the program.",
+    };
+}
