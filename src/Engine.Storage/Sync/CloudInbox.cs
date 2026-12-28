@@ -76,11 +76,12 @@ public sealed class CloudInbox(PostgresDatabase database, IReadOnlyList<ModuleSt
             if (batch.Last <= known.LastNumber) return known;
 
             _tables ??= await CloudTable.ReadAsync(session, _names, cancel).ConfigureAwait(false);
+            var isNewSite = false;
             var added = batch.Entries.Skip((int)Math.Max(0, known.LastNumber - batch.First + 1));
             if (known.SettingsVersion > 0)
             {
                 // The cloud manages the settings. It only takes those that a new site was set up with.
-                var isNewSite = (await session.QueryAsync(
+                isNewSite = (await session.QueryAsync(
                     $"SELECT 1 FROM {SettingsTables.OfSites} WHERE {OfThisSite} LIMIT 1", _ => 1, cancel, ("business", sender.BusinessId), ("site", sender.SiteId))
                     .ConfigureAwait(false)).Count == 0;
                 added = added.Where(e => !_settings.Contains(e.Table) || (isNewSite && e.Table == SettingsTables.OfSites));
@@ -92,6 +93,7 @@ public sealed class CloudInbox(PostgresDatabase database, IReadOnlyList<ModuleSt
                     .ConfigureAwait(false);
             }
 
+            if (isNewSite) await SettingsTables.TakeOverAsync(session, sender.BusinessId, sender.SiteId, time.GetUtcNow(), cancel).ConfigureAwait(false);
             var answer = known with { LastNumber = batch.Last, LastFingerprint = batch.Entries[^1].CalculateFingerprint(batch.Last) };
             await session.ExecuteAsync(
                 $"UPDATE sync_sites SET last_number = @last, last_fingerprint = @fingerprint, is_complete = @complete, received_at = @now WHERE {OfThisSite}",

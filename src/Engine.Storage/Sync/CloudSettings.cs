@@ -25,6 +25,7 @@ public sealed class CloudSettings(PostgresDatabase database, IReadOnlyList<Modul
             if (added == 0) return false;
             foreach (var table in (await CloudTable.ReadAsync(session, SettingsTables.All(modules), cancel).ConfigureAwait(false)).Values)
                 await session.QueryAsync(SettingsNotes.NoteAll(table), r => r.GetInt64(0), cancel, ("business", businessId)).ConfigureAwait(false);
+            await SettingsTables.TakeOverAsync(session, businessId, null, database.Time.GetUtcNow(), cancel).ConfigureAwait(false);
             return true;
         },
         cancel);

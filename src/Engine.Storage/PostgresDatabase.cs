@@ -22,6 +22,9 @@ public sealed class PostgresDatabase(string connectionString, Guid nodeId, TimeP
     /// <summary>The computer that records what is changed in the cloud itself.</summary>
     internal Guid NodeId => nodeId;
 
+    /// <summary>The clock.</summary>
+    internal TimeProvider Time => time;
+
     /// <summary>Brings a database to the newest structure. Needs a user that owns the tables.</summary>
     /// <param name="ownerConnectionString">Signs in as the owner.</param>
     /// <param name="modules">The own tables of the modules.</param>

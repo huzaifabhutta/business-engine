@@ -118,6 +118,30 @@ public sealed class SiteSettingsTests(PostgresServer server)
         Assert.Equal(203, (await till.SendAsync(new CompleteSale(OrderTests.Sale(both, Till.Pay(PaymentMethod.Cash, 203))))).Total);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task What_a_site_changed_before_it_heard_of_the_move_never_wins_over_the_cloud(bool isNewSite)
+    {
+        await using var pair = await SyncPair.OpenAsync(server);
+        var (site, settings) = (pair.Till.Site, Sample.Settings(pair.Till.Site.Staff) with { Modules = ["restaurant"] });
+        if (isNewSite) await pair.CloudSettings.ManageAsync(pair.Sender.BusinessId, Cancel);
+        await pair.SendAllAsync();
+        if (!isNewSite) await pair.CloudSettings.ManageAsync(pair.Sender.BusinessId, Cancel);
+
+        await site.SendAsync(new ApplySettings(settings with { BusinessName = "Changed at the site" }));
+        await site.SendAsync(new ApplySettings(settings with { BusinessName = "Changed at the site again" }));
+        await pair.SendAllAsync();
+        await pair.DownloadAsync();
+        Assert.Equal(settings.BusinessName, await NameAsync());
+
+        await pair.SendToCloudAsync(new ApplySettings(settings with { BusinessName = "Changed in the cloud" }));
+        await pair.DownloadAsync();
+        Assert.Equal("Changed in the cloud", await NameAsync());
+
+        async Task<string> NameAsync() => (await pair.Till.ReadAsync(t => t.Settings.FindLatestAsync(Cancel)))!.BusinessName;
+    }
+
     [Fact]
     public async Task Settings_that_would_stop_the_site_are_refused_and_the_old_ones_stay()
     {

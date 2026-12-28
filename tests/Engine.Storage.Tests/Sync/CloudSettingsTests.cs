@@ -128,9 +128,9 @@ public sealed class CloudSettingsTests(PostgresServer server)
         await using var pair = await SyncPair.OpenAsync(server);
         await pair.CloudSettings.ManageAsync(pair.Sender.BusinessId, Cancel);
         await pair.SendAllAsync();
-        Assert.Equal(1, await pair.Cloud.ReadAsync<int>("SELECT COUNT(*) FROM site_settings"));
+        Assert.Equal("1,1001", await pair.Cloud.ReadAsync<string>("SELECT string_agg(version::text, ',' ORDER BY version) FROM site_settings"));
         Assert.Equal(0, await pair.Cloud.ReadAsync<int>("SELECT COUNT(*) FROM items"));
-        Assert.Equal(["site_settings"], (await ReadAsync(pair, 0))!.Rows.Select(r => r.Table));
+        Assert.Equal(["site_settings", "site_settings"], (await ReadAsync(pair, 0))!.Rows.Select(r => r.Table));
     }
 
     [Fact]
