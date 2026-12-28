@@ -18,6 +18,9 @@ internal sealed class ModuleCommandAdapter<TCommand, TResult>(string module, IMo
     where TResult : notnull
 {
     /// <inheritdoc/>
+    public override string Name => $"{module}.{typeof(TCommand).Name}";
+
+    /// <inheritdoc/>
     public override string Permission => handler.Permission;
 
     /// <inheritdoc/>
@@ -28,6 +31,7 @@ internal sealed class ModuleCommandAdapter<TCommand, TResult>(string module, IMo
             moment.Modules.Find(module), (context, limit) => handler.HandleAsync(command, context, limit), moment, transaction, cancel)
             .ConfigureAwait(false);
         var action = $"{module}.{JsonNamingPolicy.KebabCaseLower.ConvertName(typeof(TCommand).Name)}";
+        await transaction.Events.AddAsync(action, moment, command, cancel).ConfigureAwait(false);
         await transaction.Audit.AddAsync(moment.Context, action, null, command, cancel).ConfigureAwait(false);
         return result;
     }

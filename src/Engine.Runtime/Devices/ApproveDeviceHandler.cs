@@ -33,6 +33,8 @@ public sealed class ApproveDeviceHandler : CommandHandler<ApproveDevice, DeviceS
 
         await transaction.Devices.SaveAsync(
             device with { State = DeviceState.Approved, StationCode = command.StationCode }, cancel).ConfigureAwait(false);
+        await transaction.Events.AddAsync(
+            "device.approved", moment, new { command.DeviceId, device.Name, command.StationCode }, cancel).ConfigureAwait(false);
         await transaction.Audit.AddAsync(
             moment.Context, "device.approved", command.DeviceId, new { device.Name, command.StationCode }, cancel).ConfigureAwait(false);
         return DeviceState.Approved;

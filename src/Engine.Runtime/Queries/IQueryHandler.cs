@@ -1,3 +1,4 @@
+using Engine.Contracts.Queries;
 using Engine.Runtime.Settings;
 using Engine.Runtime.Storage;
 
@@ -8,6 +9,20 @@ public interface IQueryHandler
 {
     /// <summary>The type it answers.</summary>
     Type QueryType { get; }
+
+    /// <summary>What the query returns.</summary>
+    Type ResultType { get; }
+
+    /// <summary>The name that other programs use for the query. Queries of modules start with the module's name.</summary>
+    string Name { get; }
+
+    /// <summary>Asks a query whose type is only known while the program runs, such as one from the network.</summary>
+    /// <param name="engine">Answers it.</param>
+    /// <param name="query">A query of this type.</param>
+    /// <param name="context">Who asks, and from where.</param>
+    /// <param name="cancel">Stops waiting.</param>
+    /// <returns>The answer.</returns>
+    Task<object> AskAsync(IEngineQueries engine, object query, QueryContext context, CancellationToken cancel);
 
     /// <summary>What the person who asks must be allowed to do.</summary>
     string Permission { get; }

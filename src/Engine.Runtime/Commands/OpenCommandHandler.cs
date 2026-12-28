@@ -17,6 +17,16 @@ public abstract class OpenCommandHandler<TCommand, TResult> : IOpenCommandHandle
     public Type CommandType => typeof(TCommand);
 
     /// <inheritdoc/>
+    public Type ResultType => typeof(TResult);
+
+    /// <inheritdoc/>
+    public virtual string Name => typeof(TCommand).Name;
+
+    /// <inheritdoc/>
+    public async Task<object> SendAsync(IEngine engine, object command, CommandContext context, CancellationToken cancel) =>
+        await engine.ExecuteAsync((TCommand)command, context, cancel).ConfigureAwait(false);
+
+    /// <inheritdoc/>
     public async Task<object> HandleAsync(object command, CommandContext context, IEngineTransaction transaction, CancellationToken cancel) =>
         await HandleAsync((TCommand)command, context, transaction, cancel).ConfigureAwait(false);
 

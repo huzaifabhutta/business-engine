@@ -47,5 +47,19 @@ public sealed class ClothingTests(PostgresServer server) : ModuleRules(server)
             new SaveItem(kurta with { Attributes = new Dictionary<string, string> { ["season"] = "Monsoon" } })));
     }
 
+    [Theory]
+    [OnEachDatabase]
+    public async Task A_change_by_a_module_reaches_other_screens_and_the_cloud_as_an_event(DatabaseKind kind)
+    {
+        await using var site = await TestSite.CreateAsync(kind, _server);
+        await site.InstallAsync(CreateModule());
+        var till = await Till.OpenAsync(site, ClothingModule.ModuleName);
+        await till.SendAsync(new SaveVariant(Guid.NewGuid(), till.Large.ItemId, "M", "Blue"));
+
+        var saved = (await site.EventsAsync())[^1];
+        Assert.Equal("clothing.save-variant", saved.Type);
+        Assert.Contains("\"size\":\"M\"", saved.PayloadJson, StringComparison.Ordinal);
+    }
+
     protected override IModule CreateModule() => new ClothingModule();
 }

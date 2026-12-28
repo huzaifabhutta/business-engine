@@ -15,7 +15,17 @@ public abstract class QueryHandler<TQuery, TResult> : IQueryHandler
     public Type QueryType => typeof(TQuery);
 
     /// <inheritdoc/>
+    public Type ResultType => typeof(TResult);
+
+    /// <inheritdoc/>
+    public virtual string Name => typeof(TQuery).Name;
+
+    /// <inheritdoc/>
     public abstract string Permission { get; }
+
+    /// <inheritdoc/>
+    public async Task<object> AskAsync(IEngineQueries engine, object query, QueryContext context, CancellationToken cancel) =>
+        await engine.AskAsync((TQuery)query, context, cancel).ConfigureAwait(false);
 
     /// <inheritdoc/>
     public async Task<object> HandleAsync(object query, SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel) =>

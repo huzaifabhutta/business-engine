@@ -25,6 +25,7 @@ public sealed class MarkTicketHandler : CommandHandler<MarkTicket, TicketState>
             throw new RefusedException("ticket.state-impossible", $"A ticket cannot go from {ticket.State} to {command.State}.");
 
         await transaction.Tickets.SaveAsync(ticket with { State = command.State }, cancel).ConfigureAwait(false);
+        await transaction.Events.AddAsync("ticket.marked", moment, new { ticket.TicketId, command.State }, cancel).ConfigureAwait(false);
         await transaction.Audit.AddAsync(moment.Context, "ticket.marked", ticket.TicketId, new { command.State }, cancel).ConfigureAwait(false);
         return command.State;
     }

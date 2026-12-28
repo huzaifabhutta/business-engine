@@ -29,6 +29,7 @@ public sealed class SaveItemHandler : CommandHandler<SaveItem, Guid>
 
         var before = await transaction.Items.FindAsync(item.ItemId, cancel).ConfigureAwait(false);
         await transaction.Items.SaveAsync(item, cancel).ConfigureAwait(false);
+        await transaction.Events.AddAsync("item.saved", moment, item, cancel).ConfigureAwait(false);
         await transaction.Audit.AddAsync(moment.Context, "item.saved", item.ItemId, new { before, after = item }, cancel).ConfigureAwait(false);
         return item.ItemId;
     }

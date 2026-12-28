@@ -38,6 +38,10 @@ internal sealed class SqlEventLog(SqlScope scope, ICounterStore counters) : IEve
             """,
             Read, cancel, ("business", scope.BusinessId), ("site", scope.SiteId), ("node", scope.NodeId), ("after", after), ("limit", (long)limit)).ConfigureAwait(false);
 
+    public async Task<(Guid NodeId, long Sequence)> FindLatestAsync(CancellationToken cancel) => (scope.NodeId, (await scope.Session.QueryAsync(
+        "SELECT sequence FROM events WHERE business_id = @business AND site_id = @site AND node_id = @node ORDER BY sequence DESC LIMIT 1",
+        r => r.GetInt64(0), cancel, ("business", scope.BusinessId), ("site", scope.SiteId), ("node", scope.NodeId)).ConfigureAwait(false)).SingleOrDefault());
+
     private static EventEnvelope Read(DbDataReader r) => new(
         r.GetGuid(0), r.GetGuid(1), r.GetGuid(2), r.GetGuid(3), r.GetInt64(4), r.GetString(5), (int)r.GetInt64(6),
         SqlText.ToTime(r.GetString(7)), SqlText.ToDate(r.GetString(8)), r.GetString(9));

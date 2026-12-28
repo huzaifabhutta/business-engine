@@ -15,7 +15,20 @@ public abstract class CommandHandler<TCommand, TResult> : ISiteCommandHandler
     public Type CommandType => typeof(TCommand);
 
     /// <inheritdoc/>
+    public Type ResultType => typeof(TResult);
+
+    /// <inheritdoc/>
+    public virtual string Name => typeof(TCommand).Name;
+
+    /// <inheritdoc/>
     public abstract string Permission { get; }
+
+    /// <inheritdoc/>
+    public virtual bool HasEvent => true;
+
+    /// <inheritdoc/>
+    public async Task<object> SendAsync(IEngine engine, object command, CommandContext context, CancellationToken cancel) =>
+        await engine.ExecuteAsync((TCommand)command, context, cancel).ConfigureAwait(false);
 
     /// <inheritdoc/>
     public async Task<object> HandleAsync(object command, SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel) =>

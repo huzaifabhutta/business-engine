@@ -1,5 +1,6 @@
 using Engine.Contracts.Notices;
 using Engine.Runtime.Cash;
+using Engine.Runtime.Changes;
 using Engine.Runtime.Commands;
 using Engine.Runtime.Customers;
 using Engine.Runtime.Devices;
@@ -50,5 +51,6 @@ public static class EngineHandlers
     [
         new ReadClosingHandler(), new ListDevicesHandler(),
         new RunReportHandler(), new ListReportsHandler(),
+        new FindItemsHandler(), new ListOpenOrdersHandler(), new ListWaitingTicketsHandler(), new ListChangesHandler(),
     ];
 }

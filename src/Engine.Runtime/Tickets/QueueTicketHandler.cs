@@ -23,6 +23,7 @@ public sealed class QueueTicketHandler(IIdSource ids) : CommandHandler<QueueTick
 
         var ticket = new Ticket(ids.Create(), command, TicketState.Waiting, moment.Time, moment.Operator.UserId);
         await transaction.Tickets.SaveAsync(ticket, cancel).ConfigureAwait(false);
+        await transaction.Events.AddAsync("ticket.queued", moment, ticket, cancel).ConfigureAwait(false);
         await transaction.Audit.AddAsync(
             moment.Context, "ticket.queued", ticket.TicketId, new { command.Destination, command.Title }, cancel).ConfigureAwait(false);
         return ticket.TicketId;

@@ -9,6 +9,12 @@ public interface ISiteCommandHandler : ICommandHandler
     /// <summary>What the sender must be allowed to do.</summary>
     string Permission { get; }
 
+    /// <summary>
+    /// Whether it writes an event, from which screens and the cloud learn about the change. Only what concerns nobody else has none,
+    /// such as signing in. It is still in the audit log.
+    /// </summary>
+    bool HasEvent { get; }
+
     /// <summary>Carries out a command inside a transaction.</summary>
     /// <param name="command">The command.</param>
     /// <param name="moment">The checked device and person, the time and the settings.</param>

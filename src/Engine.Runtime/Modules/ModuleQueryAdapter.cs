@@ -17,6 +17,9 @@ internal sealed class ModuleQueryAdapter<TQuery, TResult>(string module, IModule
     where TResult : notnull
 {
     /// <inheritdoc/>
+    public override string Name => $"{module}.{typeof(TQuery).Name}";
+
+    /// <inheritdoc/>
     public override string Permission => handler.Permission;
 
     /// <inheritdoc/>

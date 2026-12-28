@@ -16,6 +16,9 @@ public sealed class QueryEngine(IEngineDatabase database, TimeProvider time, Mod
 {
     private readonly Dictionary<Type, IQueryHandler> _handlers = handlers.Concat(modules.Queries).ToDictionary(h => h.QueryType);
 
+    /// <summary>One for each query that can be asked.</summary>
+    public IReadOnlyCollection<IQueryHandler> Handlers => _handlers.Values;
+
     /// <inheritdoc/>
     public async Task<TResult> AskAsync<TResult>(IQuery<TResult> query, QueryContext context, CancellationToken cancel = default)
     {

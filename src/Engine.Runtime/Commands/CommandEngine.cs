@@ -21,6 +21,9 @@ public sealed class CommandEngine(IEngineDatabase database, TimeProvider time, M
     private readonly Dictionary<Type, ICommandHandler> _handlers = handlers.Concat(modules.Commands).ToDictionary(h => h.CommandType);
     private readonly ConcurrentDictionary<Guid, SemaphoreSlim> _turns = new();
 
+    /// <summary>One for each command that can be sent.</summary>
+    public IReadOnlyCollection<ICommandHandler> Handlers => _handlers.Values;
+
     /// <inheritdoc/>
     public async Task<TResult> ExecuteAsync<TResult>(ICommand<TResult> command, CommandContext context, CancellationToken cancel = default)
     {
@@ -73,6 +76,8 @@ public sealed class CommandEngine(IEngineDatabase database, TimeProvider time, M
                     await moment.Modules.ReactAsync(added, moment, transaction, cancel).ConfigureAwait(false);
             }
 
+            if (handler is ISiteCommandHandler { HasEvent: true } && transaction.Events.Added.Count == 0)
+                throw new InvalidOperationException($"{handler.GetType().Name} wrote no event.");
             if (transaction.Audit.AddedCount == 0) throw new InvalidOperationException($"{handler.GetType().Name} wrote no audit entry.");
             var record = new CommandRecord(context, type, fingerprint, JsonSerializer.Serialize(result, EngineJson.Options));
             await transaction.Commands.AddAsync(record, cancel).ConfigureAwait(false);

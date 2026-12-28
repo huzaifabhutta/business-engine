@@ -12,6 +12,9 @@ public sealed class SignOutHandler : CommandHandler<SignOut, bool>
     public override string Permission => EnginePermissions.Everyone;
 
     /// <inheritdoc/>
+    public override bool HasEvent => false;
+
+    /// <inheritdoc/>
     protected override async Task<bool> HandleAsync(SignOut command, SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel)
     {
         await transaction.Staff.EndSessionsAsync(moment.Operator.UserId, moment.Device.DeviceId, cancel).ConfigureAwait(false);

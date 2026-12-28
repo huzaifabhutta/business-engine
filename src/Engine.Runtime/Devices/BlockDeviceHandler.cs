@@ -25,6 +25,7 @@ public sealed class BlockDeviceHandler : CommandHandler<BlockDevice, DeviceState
             ?? throw new RefusedException("device.unknown", "This device did not ask to be used.");
 
         await transaction.Devices.SaveAsync(device with { State = DeviceState.Blocked }, cancel).ConfigureAwait(false);
+        await transaction.Events.AddAsync("device.blocked", moment, new { command.DeviceId, device.Name, command.Reason }, cancel).ConfigureAwait(false);
         await transaction.Audit.AddAsync(
             moment.Context, "device.blocked", command.DeviceId, new { device.Name, command.Reason }, cancel).ConfigureAwait(false);
         return DeviceState.Blocked;

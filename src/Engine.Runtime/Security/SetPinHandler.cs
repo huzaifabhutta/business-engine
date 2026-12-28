@@ -14,6 +14,9 @@ public sealed class SetPinHandler(PinHasher hasher) : CommandHandler<SetPin, boo
     public override string Permission => EnginePermissions.Everyone;
 
     /// <inheritdoc/>
+    public override bool HasEvent => false;
+
+    /// <inheritdoc/>
     protected override async Task<bool> HandleAsync(SetPin command, SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel)
     {
         if (command.UserId != moment.Operator.UserId) moment.Require(EnginePermissions.ChangeSettings);

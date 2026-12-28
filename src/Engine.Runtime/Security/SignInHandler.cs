@@ -16,6 +16,9 @@ public sealed class SignInHandler(ISecretSource secrets) : CommandHandler<SignIn
     public override string Permission => EnginePermissions.Everyone;
 
     /// <inheritdoc/>
+    public override bool HasEvent => false;
+
+    /// <inheritdoc/>
     protected override async Task<SignInResult> HandleAsync(
         SignIn command, SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel)
     {
