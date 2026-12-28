@@ -1,6 +1,6 @@
 # 012 Restaurant: kitchen tickets
 
-Status: doing
+Status: done
 Depends on: 011
 Requirements: RCP-10, RCP-11
 Needs from owner: none
@@ -45,12 +45,37 @@ Kitchens cook the wrong thing, or miss a change, when orders are shouted or hand
 
 ## Acceptance criteria
 
-- [ ] AC-1: Sending an order twice never cooks it twice. Only new items are sent
-- [ ] AC-2: Cancelling a sent item needs a reason and permission, and the kitchen sees it
-- [ ] AC-3: One order for the kitchen and bar makes one ticket for each
-- [ ] AC-4: Tickets wait while the printer is off and survive a restart. A possible repeat is marked Reprint
-- [ ] AC-5: The kitchen screen shows a new order within 1 second
+- [x] AC-1: Sending an order twice never cooks it twice. Only new items are sent
+- [x] AC-2: Cancelling a sent item needs a reason and permission, and the kitchen sees it
+- [x] AC-3: One order for the kitchen and bar makes one ticket for each
+- [x] AC-4: Tickets wait while the printer is off and survive a restart. A possible repeat is marked Reprint
+- [x] AC-5: The kitchen screen shows a new order within 1 second
 
 ## Result
 
-_Not started._
+Orders go to the kitchen or bar by themselves when they are saved, on a screen, on paper or both. Each place gets only its own dishes, and only what changed.
+
+**Proof:** 24 tests of the module run on both databases, and 4 tests play waiter, kitchen and manager in Chrome. In five orders in a row, each was on the kitchen screen within a second after the waiter pressed Send. Fourteen protections were broken on purpose in a copy. One break went unnoticed at first (a ticket on the screen that did not follow its guests to another table), so the test was sharpened, and now all fourteen are noticed.
+
+**Found while testing**
+
+- Two jobs made in the same millisecond could be printed in the wrong order. IDs now also count, so they always sort in the order in which they were made.
+- Events that a module causes made the engine fail. Reactions now only follow what the command itself did.
+- When a whole order was cancelled, the places were told in a random order.
+- Joining an order that nobody accepted yet would have cancelled dishes that were already being made.
+
+**General changes to the engine, with a reason besides restaurants**
+
+| Change | Another user |
+|---|---|
+| Modules can queue jobs with a change | A tailor's alterations, packing an online order |
+| `IStartedWork`: started work is only taken off with a reason and permission | Tailoring, medicine that was already prepared |
+| *Ticket* is now called *job*, and the engine may not use the old word | Every business |
+
+**Known limits**
+
+- No printer was connected. Jobs wait, survive a restart and carry the mark for a possible repeat, but putting *Reprint* on paper belongs to plan 020 and a real printer to plan 022.
+- A part of the menu without a kitchen is told to nobody. The menu shows a mark there, but does not forbid it.
+- The kitchen screen makes no sound and holds no courses back.
+- The report shows the manager who approved a cancellation. The waiter is only on the order itself.
+- The new Urdu words were not checked by a native reader either.
