@@ -3,6 +3,8 @@ using Engine.Contracts.Orders;
 using Engine.Core.Amounts;
 using Engine.Core.Billing;
 using Engine.Runtime.Items;
+using Engine.Storage.Sql;
+using Microsoft.Data.Sqlite;
 using Microsoft.Playwright;
 
 namespace App.Screens.Tests;
@@ -10,6 +12,43 @@ namespace App.Screens.Tests;
 [Trait("Speed", "Slow")]
 public sealed class OwnerScreenTests(Browser browser)
 {
+    [Fact]
+    public async Task Staff_see_when_the_online_copy_was_last_up_to_date()
+    {
+        await using var node = await RestaurantNode.OpenAsync(browser);
+        var tablet = await node.AddAsync("Sana", RestaurantNode.StaffPin, 820, 1180);
+        var copy = tablet.Page.Locator("header .copy");
+        await Assertions.Expect(copy).ToBeHiddenAsync();
+
+        var now = DateTimeOffset.UtcNow;
+        await SetAsync("INSERT INTO sync_state (business_id, site_id, confirmed_number, last_success_at, compared_at, difference_count) "
+            + $"SELECT business_id, site_id, 0, '{SqlText.From(now)}', '{SqlText.From(now)}', 0 FROM site_settings LIMIT 1");
+        await tablet.Page.ReloadAsync();
+        await Assertions.Expect(copy).ToContainTextAsync($"{now.ToLocalTime():HH:mm}");
+        await Assertions.Expect(copy).ToHaveClassAsync("quiet copy good");
+        await tablet.PictureAsync("copy-1-good");
+
+        // Three days later there is still no internet, and two records differ.
+        await SetAsync($"UPDATE sync_state SET last_success_at = '{SqlText.From(now.AddDays(-3))}', problem = 'sync.no-connection', difference_count = 2");
+        await tablet.Page.ReloadAsync();
+        await Assertions.Expect(copy).ToContainTextAsync($"{now.AddDays(-3).ToLocalTime():dd-MM-yyyy}");
+        await Assertions.Expect(copy).ToHaveClassAsync("quiet copy late");
+        await copy.ClickAsync();
+        await tablet.SeesAsync($"{now.AddDays(-3).ToLocalTime():dd-MM-yyyy HH:mm}");
+        await tablet.SeesAsync("There is no internet connection at the moment.");
+        await tablet.SeesAsync("The check found 2 differences.");
+        await tablet.PictureAsync("copy-2-late");
+
+        async Task SetAsync(string sql)
+        {
+            await using var connection = new SqliteConnection($"Data Source={Path.Combine(node.Node.Folder, "site.db")};Pooling=False");
+            await connection.OpenAsync(TestContext.Current.CancellationToken);
+            await using var command = connection.CreateCommand();
+            command.CommandText = sql;
+            Assert.Equal(1, await command.ExecuteNonQueryAsync(TestContext.Current.CancellationToken));
+        }
+    }
+
     [Fact]
     public async Task An_owner_starts_with_nothing_and_makes_tables_and_a_menu_that_can_be_ordered()
     {

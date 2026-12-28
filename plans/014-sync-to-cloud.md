@@ -46,7 +46,7 @@ The owner needs figures from every branch, while each branch must keep selling w
 - [x] T4.1: A missing or changed record in the cloud is found, with its table and business date
 
 ### T5 On the screen
-- [ ] T5.1: Staff see when the last sync succeeded, how much waits, and what is wrong
+- [x] T5.1: Staff see when the last sync succeeded, how much waits, and what is wrong
 
 ### T6 Hard tests
 - [ ] T6.1: 7 and 30 days offline, repeats and mixed order, 200 cuts, and 14,000 sales over 2 Mbps

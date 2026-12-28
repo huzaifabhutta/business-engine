@@ -42,6 +42,19 @@ const words = {
   "offline": ["No connection. Trying again…", "رابطہ نہیں ہے۔ دوبارہ کوشش ہو رہی ہے…"],
   "failed": ["Something went wrong. Please try again.", "کچھ غلط ہو گیا۔ دوبارہ کوشش کریں۔"],
 
+  // The copy on the internet
+  "copy": ["Online copy", "آن لائن کاپی"],
+  "copy.good": ["up to date", "تازہ ترین"],
+  "copy.look": ["please look", "براہ کرم دیکھیں"],
+  "copy.explain": ["All sales are also kept safe on the internet. Without internet you can go on selling. Everything waits here and is sent later.", "تمام سیلز انٹرنیٹ پر بھی محفوظ رہتی ہیں۔ انٹرنیٹ کے بغیر بھی کام جاری رکھیں۔ سب کچھ یہاں انتظار کرتا ہے اور بعد میں بھیجا جاتا ہے۔"],
+  "copy.last": ["Last sent", "آخری بار بھیجا گیا"],
+  "copy.waiting": ["Still to send", "بھیجنا باقی"],
+  "copy.compared": ["Last checked", "آخری بار جانچا گیا"],
+  "copy.never": ["Never", "کبھی نہیں"],
+  "copy.differences": ["The check found {count} differences. Please tell support.", "جانچ میں {count} فرق ملے۔ سپورٹ کو بتائیں۔"],
+  "copy.problem": ["Sending does not work. Please tell support this code: {code}", "بھیجنا ممکن نہیں۔ سپورٹ کو یہ کوڈ بتائیں: {code}"],
+  "copy:sync.no-connection": ["There is no internet connection at the moment. It is tried again by itself.", "اس وقت انٹرنیٹ نہیں ہے۔ خود بخود دوبارہ کوشش ہو گی۔"],
+
   // Devices and staff
   "devices": ["Devices", "ڈیوائسز"],
   "devices.approve": ["Approve", "منظور کریں"],

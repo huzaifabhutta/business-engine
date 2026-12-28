@@ -17,6 +17,7 @@ using Engine.Runtime.Sales;
 using Engine.Runtime.Security;
 using Engine.Runtime.Settings;
 using Engine.Runtime.Stock;
+using Engine.Runtime.Sync;
 
 namespace Engine.Runtime;
 
@@ -52,5 +53,6 @@ public static class EngineHandlers
         new ReadClosingHandler(), new ListDevicesHandler(),
         new RunReportHandler(), new ListReportsHandler(), new PriceSaleHandler(), new PriceReturnHandler(), new ListSalesHandler(), new ReadOpenDayHandler(),
         new FindItemsHandler(), new ListItemsHandler(), new FindContactsHandler(), new ListOpenOrdersHandler(), new ListWaitingJobsHandler(), new ListChangesHandler(),
+        new ReadSyncStateHandler(),
     ];
 }

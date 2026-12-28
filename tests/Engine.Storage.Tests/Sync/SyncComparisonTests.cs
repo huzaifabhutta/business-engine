@@ -1,4 +1,7 @@
+using Engine.Contracts.Queries;
+using Engine.Contracts.Sync;
 using Engine.Core.Refusals;
+using Engine.Runtime.Queries;
 using Engine.Storage.Sync;
 
 namespace Engine.Storage.Tests.Sync;
@@ -47,5 +50,34 @@ public sealed class SyncComparisonTests(PostgresServer server)
         await pair.SendAllAsync();
         var refusal = await Assert.ThrowsAsync<RefusedException>(() => pair.Inbox.CompareAsync(pair.Sender, figures, Cancel));
         Assert.Equal("sync.other-position", refusal.Code);
+    }
+
+    [Fact]
+    public async Task Staff_see_when_it_last_worked_how_much_waits_and_what_is_wrong()
+    {
+        await using var pair = await SyncPair.OpenAsync(server);
+        var site = pair.Till.Site;
+        var queries = new QueryEngine(site.Database, site.Time, site.Modules, Runtime.EngineHandlers.CreateQueries());
+        var @operator = new QueryContext(site.Business, site.Site, site.Device, site.User);
+        Task<SyncState> ReadAsync() => queries.AskAsync(new ReadSyncState(), @operator, Cancel);
+
+        var before = await ReadAsync();
+        Assert.Equal((true, null, null), (before.IsStarted, before.LastSuccessAt, before.Problem));
+        Assert.True(before.WaitingCount > 0);
+
+        await pair.SendAllAsync();
+        await pair.Outbox.NoteComparisonAsync(2, Cancel);
+        var sentAt = site.Time.Now;
+        Assert.Equal(new SyncState(true, sentAt, 0, null, sentAt, 2), await ReadAsync());
+
+        site.Time.Now += TimeSpan.FromHours(1);
+        await SiteOutboxTests.SellAsync(pair.Till);
+        await pair.Outbox.NoteProblemAsync("sync.no-connection", Cancel);
+        var after = await ReadAsync();
+        Assert.Equal((sentAt, "sync.no-connection"), (after.LastSuccessAt, after.Problem));
+        Assert.True(after.WaitingCount > 5);
+
+        // The cloud itself sends nothing.
+        Assert.Equal(new SyncState(false, null, 0, null, null, 0), await pair.AskCloudAsync(new ReadSyncState()));
     }
 }

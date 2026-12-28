@@ -3,6 +3,7 @@
 import * as api from "./api.js";
 import { billsPage } from "./bills.js";
 import { cashPage } from "./cash.js";
+import { copyState } from "./copy.js";
 import { h, say, show } from "./dom.js";
 import { receiptPage } from "./receipt.js";
 import { reportsPage } from "./reports.js";
@@ -30,6 +31,7 @@ async function work(site) {
   const status = h("p", { class: "offline", hidden: true }, t("offline"));
   const page = h("main", { class: "page" });
   const tabs = h("nav", {});
+  const copy = copyState();
   const role = api.person().role;
   const business = site.modules.includes("restaurant") ? restaurant(site) : { pages: [], setup: [], home: "settings", refresh: async () => {} };
   const money = site.isStation || role !== "Operator" ? [billsPage(site)] : [];
@@ -41,19 +43,20 @@ async function work(site) {
   show(app,
     h("header", { class: pages.filter(p => p.title).length > 6 ? "many" : null },
       h("strong", { class: "business" }, site.businessName), tabs,
-      h("div", { class: "who" }, h("span", {}, api.person().name), languageButton(begin),
+      h("div", { class: "who" }, copy.button, h("span", {}, api.person().name), languageButton(begin),
         h("button", { type: "button", class: "quiet", onclick: () => api.signOut().catch(() => {}).then(begin) }, t("sign-out")))),
     status, page);
 
   await business.refresh(null).catch(problem => say(explain(problem), "bad"));
   window.onhashchange = open;
   open();
-  stopListening = api.listen(async type => {
+  const stopChanges = api.listen(async type => {
     try {
       await business.refresh(type);
       await current?.update?.(type);
     } catch { /* The next change, or the next connection, reads everything again. */ }
   }, isConnected => { status.hidden = isConnected; });
+  stopListening = () => { stopChanges(); copy.stop(); };
 
   function open() {
     const [name, ...rest] = location.hash.slice(2).split("/");

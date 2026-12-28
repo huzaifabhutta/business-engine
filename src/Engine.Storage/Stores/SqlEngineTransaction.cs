@@ -34,6 +34,7 @@ internal sealed class SqlEngineTransaction : IEngineTransaction
         Customers = new SqlCustomerStore(scope);
         Items = new SqlItemStore(scope);
         Events = new SqlEventLog(scope, Counters);
+        SyncState = new SqlSyncStateStore(scope);
     }
 
     /// <summary>Work that belongs to saving on this kind of database.</summary>
@@ -72,6 +73,8 @@ internal sealed class SqlEngineTransaction : IEngineTransaction
     public IItemStore Items { get; }
 
     public IEventLog Events { get; }
+
+    public ISyncStateStore SyncState { get; }
 
     public IModuleTables OpenTables(ModuleStructure owner) => new SqlModuleTables(_scope, owner.Module);
 

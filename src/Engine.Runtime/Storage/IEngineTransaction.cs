@@ -57,6 +57,9 @@ public interface IEngineTransaction : IAsyncDisposable
     /// <summary>What happened.</summary>
     IEventLog Events { get; }
 
+    /// <summary>How sending to the cloud goes.</summary>
+    ISyncStateStore SyncState { get; }
+
     /// <summary>Saves everything.</summary>
     /// <returns>A task that ends when the disk has it.</returns>
     Task CommitAsync();
