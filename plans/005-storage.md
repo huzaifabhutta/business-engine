@@ -45,8 +45,8 @@ A power cut or a double click must never lose a sale, save half of one, or save 
 - [x] T3.3: New IDs are version 7 and in order of time
 
 ### T4 Items
-- [ ] T4.1: Urdu names are saved and found, also when typed with Arabic letters or without vowel marks
-- [ ] T4.2: Attributes nobody defined are kept
+- [x] T4.1: Urdu names are saved and found, also when typed with Arabic letters or without vowel marks
+- [x] T4.2: Attributes nobody defined are kept
 
 ### T5 Separation and boundaries
 - [ ] T5.1: On PostgreSQL, a query without a filter sees only its own business, on every table

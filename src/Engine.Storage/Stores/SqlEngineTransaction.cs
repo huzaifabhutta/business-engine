@@ -16,6 +16,7 @@ internal sealed class SqlEngineTransaction : IEngineTransaction
         Commands = new SqlCommandLog(scope);
         Counters = new SqlCounterStore(scope);
         Documents = new SqlDocumentStore(scope);
+        Items = new SqlItemStore(scope);
         Events = new SqlEventLog(scope, Counters);
     }
 
@@ -24,6 +25,8 @@ internal sealed class SqlEngineTransaction : IEngineTransaction
     public ICounterStore Counters { get; }
 
     public IDocumentStore Documents { get; }
+
+    public IItemStore Items { get; }
 
     public IEventLog Events { get; }
 

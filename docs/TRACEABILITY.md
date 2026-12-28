@@ -28,10 +28,15 @@ Test names say what must be true, in plain words, and contain no requirement cod
 | CMD-4 | Commands_sent_at_the_same_moment_are_done_one_at_a_time, Two_programs_on_one_database_also_take_turns |
 | CMD-5 | A_failed_command_leaves_no_record_and_no_gap |
 | CMD-6 | Every_refusal_has_a_code_in_one_fixed_style |
+| CMD-9 | A_clock_that_was_set_back_gives_a_warning_and_is_recorded |
 | DAT-1 | Rules_never_use_approximate_numbers, Refuses_more_than_two_decimal_places, Money_and_quantity_do_not_mix, Refuses_more_than_three_decimal_places_or_too_much |
+| DAT-2 | Amounts_are_whole_numbers_in_the_database_and_times_are_utc, Exact_numbers_survive_the_way_to_the_database_and_back |
+| DAT-3 | New_ids_are_version_7_and_sort_by_time |
 | DAT-4 | Night_sales_count_towards_the_evening_before |
 | DAT-6 | Finished_records_cannot_be_changed_or_deleted, Every_table_with_finished_records_is_protected |
+| DAT-7 | Attributes_that_nobody_defined_are_kept |
 | DAT-8 | Reports_see_a_sale_exactly_as_it_was_saved |
+| DAT-9 | Urdu_names_are_saved_and_found_however_they_are_typed, Different_ways_to_type_a_word_become_the_same |
 | MOD-4 | A_missing_label_falls_back_to_english_and_then_to_the_engine_name, A_module_label_replaces_the_standard_one |
 | PLT-1 | Every_project_targets_dotnet_10 |
 | PLT-2 | Engine_projects_have_one_build_for_every_platform |

@@ -12,6 +12,9 @@ public interface IEngineTransaction : IAsyncDisposable
     /// <summary>Finished sales and credit notes.</summary>
     IDocumentStore Documents { get; }
 
+    /// <summary>Everything the business sells.</summary>
+    IItemStore Items { get; }
+
     /// <summary>What happened.</summary>
     IEventLog Events { get; }
 
