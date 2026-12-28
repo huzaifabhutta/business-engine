@@ -1,6 +1,6 @@
 # 013 Restaurant: payment and closing
 
-Status: doing
+Status: done
 Depends on: 012
 Requirements: CAL-12, RCP-4, RPT-7
 Needs from owner: none
@@ -57,12 +57,41 @@ The owner's main question every night, *is any money missing?*, must be answered
 
 ## Acceptance criteria
 
-- [ ] AC-1: The cash total and the digital total are both shown before the payment kind is chosen
-- [ ] AC-2: A bill split by items or equally adds up exactly to the original
-- [ ] AC-3: Counted cash is entered before the expected amount is shown
-- [ ] AC-4: A full evening is played through the browser: 20 orders, a cancellation, a return, a reprint and the closing. All reports agree
-- [ ] AC-5: The owner can start the demonstration on this Mac with one command from the README
+- [x] AC-1: The cash total and the digital total are both shown before the payment kind is chosen
+- [x] AC-2: A bill split by items or equally adds up exactly to the original
+- [x] AC-3: Counted cash is entered before the expected amount is shown
+- [x] AC-4: A full evening is played through the browser: 20 orders, a cancellation, a return, a reprint and the closing. All reports agree
+- [x] AC-5: The owner can start the demonstration on this Mac with one command from the README
 
 ## Result
 
-_Not started._
+Guests pay on the screen, in cash, digitally or shared, and the day is counted and closed in a few steps. `./demo.sh` shows it all with an invented restaurant.
+
+**Proof:** one test plays a full evening in Chrome: 20 orders, a cancellation, a return, a second receipt, cash out and the closing. The test works out the sums itself, and every report agrees with them. The demonstration is also checked: 14 closed days, in whole rupees, with reports that agree. It was started and stopped with Ctrl+C in a terminal. Twenty-five protections were broken on purpose in a copy. One needed a corrected test first, and now all are noticed.
+
+**Found while testing**
+
+- After a payment whose answer got lost, the cashier was told that someone else had taken it, without a receipt or the change. The page now finds its own sale again.
+- Buttons on the payment page were covered by messages, and buttons of the reports were cut off on a tablet.
+- The choice of the kitchen was squashed when the kitchen had more orders than fit on its screen.
+- Settings said that only this computer can connect, or showed an address that does not work on a tablet. It now shows the right one.
+- A second start only said that it "failed to bind". It now says what to do.
+- Storage tests spent most of their time making databases, so a busy computer could stop a commit. They now need about half the time.
+
+**General changes to the engine, with a reason besides restaurants**
+
+| Change | Another user |
+|---|---|
+| `PriceSale`, `PriceReturn`, `ListSales`, `ReadOpenDay` | Every counter in every shop |
+| `SplitOrder` | A shared purchase in a clothing shop |
+| Columns with a person in reports | Sales by seller |
+
+**Known limits**
+
+- Cash is not rounded to whole rupees. A tax adviser must say how (plan 023).
+- A manager can see the expected cash of a day that is still open in the report *Cash of each day*. Cashiers cannot.
+- Returned goods never go back into stock from this screen. A mart needs that choice.
+- The payment screen offers no discount on a whole bill.
+- Receipts are printed by the browser. A receipt printer follows in plans 020 and 022.
+- There is no screen yet to set up a real business for the first time. Only the demonstration sets itself up.
+- Everything was tried in Chrome on a Mac, not on a real tablet. The new Urdu words were not checked by a native reader.
