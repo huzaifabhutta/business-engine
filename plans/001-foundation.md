@@ -43,9 +43,9 @@ Without fixed boundaries from the first day, business-specific code leaks into t
 - [x] T3.3: No test source contains the address of a real tax authority
 
 ### T4 One command for all checks
-- [ ] T4.1: `./check.sh` builds, checks formatting and runs the tests. `--full` adds the slow ones
-- [ ] T4.2: It fails when formatting is wrong or a test fails
-- [ ] T4.3: Unit tests finish within 30 seconds
+- [x] T4.1: `./check.sh` builds, checks formatting and runs the tests. `--full` adds the slow ones
+- [x] T4.2: It fails when formatting is wrong or a test fails
+- [x] T4.3: Unit tests finish within 30 seconds
 
 ## Acceptance criteria
 

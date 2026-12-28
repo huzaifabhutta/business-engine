@@ -9,4 +9,10 @@ python3 plans/plan.py check
 python3 -m unittest discover -s plans -q 2>&1 | tail -1
 "$dotnet" build -v quiet -clp:NoSummary
 "$dotnet" format --verify-no-changes --no-restore
-"$dotnet" test --no-build
+
+# The time limits are requirement QLT-5.
+if [ "$1" = "--full" ]; then
+  "$dotnet" test --no-build --timeout 10m
+else
+  "$dotnet" test --no-build --timeout 30s --filter-not-trait Speed=Slow
+fi
