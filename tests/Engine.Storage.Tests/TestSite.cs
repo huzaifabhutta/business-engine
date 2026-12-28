@@ -22,7 +22,7 @@ internal sealed class TestSite : IAsyncDisposable
     private static readonly SystemSecretSource Secrets = new();
 
     // The real number of rounds has its own test. Here it would only make everything slow.
-    private static readonly PinHasher FastHasher = new(Secrets, rounds: 10);
+    internal static readonly PinHasher FastHasher = new(Secrets, rounds: 10);
     private readonly PostgresDatabase? _postgres;
 
     private TestSite(RawDatabase raw, IEngineDatabase database, PostgresDatabase? postgres, ManualTime time, IEnumerable<ICommandHandler> handlers)

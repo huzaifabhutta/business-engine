@@ -138,7 +138,7 @@ public sealed class SiteOutbox(SqliteDatabase database, Guid businessId, Guid si
             {
                 var columns = await OutboxTriggers.ReadColumnsAsync(session, table, cancel).ConfigureAwait(false);
                 var numbers = await OutboxTriggers.ReadNumbersAsync(session, table, cancel).ConfigureAwait(false);
-                figures.AddRange(await SyncFigures.ReadAsync(session, businessId, siteId, table, columns.ToHashSet(), numbers, cancel).ConfigureAwait(false));
+                figures.AddRange(await SyncFigures.ReadAsync(session, businessId, siteId, table, columns.ToHashSet(), numbers, Guid.Empty, cancel).ConfigureAwait(false));
             }
 
             return new SyncComparison(state.Confirmed, figures);

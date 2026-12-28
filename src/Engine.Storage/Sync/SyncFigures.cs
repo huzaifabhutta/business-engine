@@ -10,9 +10,10 @@ namespace Engine.Storage.Sync;
 /// <param name="Totals">The total of each column that holds numbers.</param>
 public sealed record SyncFigures(string Table, string BusinessDate, long Rows, IReadOnlyDictionary<string, long> Totals)
 {
-    /// <summary>Counts and adds up what one site has. Works in both databases.</summary>
+    /// <summary>Counts and adds up what one site has. Works in both databases. What the cloud recorded itself does not count.</summary>
     internal static async Task<List<SyncFigures>> ReadAsync(
-        SqlSession session, Guid businessId, Guid siteId, string table, IReadOnlySet<string> columns, IReadOnlyList<string> numbers, CancellationToken cancel)
+        SqlSession session, Guid businessId, Guid siteId, string table, IReadOnlySet<string> columns, IReadOnlyList<string> numbers, Guid cloud,
+        CancellationToken cancel)
     {
         // The parts of a document do not say themselves which site and day they belong to.
         var isPart = !columns.Contains("site_id") && columns.Contains("document_id");
@@ -23,12 +24,12 @@ public sealed record SyncFigures(string Table, string BusinessDate, long Rows, I
         return await session.QueryAsync(
             $"""
             SELECT {date}, COUNT(*){totals} FROM {(isPart ? $"documents d JOIN {table} t ON t.document_id = d.document_id" : $"{table} t")}
-            WHERE {owner}.business_id = @business AND {owner}.site_id = @site GROUP BY 1
+            WHERE {owner}.business_id = @business AND {owner}.site_id = @site{(columns.Contains("node_id") ? " AND t.node_id <> @cloud" : string.Empty)} GROUP BY 1
             """,
             r => new SyncFigures(
                 table, r.GetString(0), r.GetInt64(1),
                 numbers.Select((c, i) => (c, Total: long.Parse(r.GetString(i + 2), CultureInfo.InvariantCulture))).ToDictionary(c => c.c, c => c.Total)),
-            cancel, ("business", businessId), ("site", siteId)).ConfigureAwait(false);
+            cancel, ("business", businessId), ("site", siteId), ("cloud", cloud)).ConfigureAwait(false);
     }
 }
 

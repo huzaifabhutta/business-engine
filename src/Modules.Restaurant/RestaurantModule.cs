@@ -38,6 +38,9 @@ public sealed class RestaurantModule : IModule
         registry.AddStructureStep("tickets", TicketStore.Structure);
         registry.AddStructureStep("sent", SentStore.Structure);
         registry.AddStructureStep("paid", PaidOrderStore.Structure);
+        registry.AddSettings(
+            "restaurant_areas", "restaurant_tables", "restaurant_menu_groups", "restaurant_dishes", "restaurant_sizes", "restaurant_extras",
+            "restaurant_extra_groups", "restaurant_places", "restaurant_place_groups");
 
         registry.AddPermission(ManageMenu, "Change the menu and its prices", StaffRole.Owner);
         registry.AddPermission(ManageTables, "Change areas, tables, kitchens and bars", StaffRole.Manager);

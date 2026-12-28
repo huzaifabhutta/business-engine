@@ -1,9 +1,13 @@
 using System.Text.Json;
+using Engine.Contracts.Commands;
 using Engine.Contracts.Queries;
 using Engine.Contracts.Security;
+using Engine.Runtime;
+using Engine.Runtime.Commands;
 using Engine.Runtime.Queries;
 using Engine.Storage.Sql;
 using Engine.Storage.Sync;
+using Engine.Storage.Tests.Documents;
 using Engine.Storage.Tests.Sales;
 using Modules.Restaurant;
 
@@ -19,6 +23,7 @@ internal sealed class SyncPair : IAsyncDisposable
         (Till, Cloud) = (till, cloud);
         CloudDatabase = new PostgresDatabase(cloud.AppConnection, Guid.NewGuid(), till.Site.Time, new SystemIdSource(till.Site.Time));
         Inbox = new CloudInbox(CloudDatabase, till.Site.Modules.Structures, till.Site.Time);
+        CloudSettings = new CloudSettings(CloudDatabase, till.Site.Modules.Structures);
         Outbox = new SiteOutbox((SqliteDatabase)till.Site.Database, till.Site.Business, till.Site.Site, till.Site.Time);
     }
 
@@ -29,6 +34,8 @@ internal sealed class SyncPair : IAsyncDisposable
     public PostgresDatabase CloudDatabase { get; }
 
     public CloudInbox Inbox { get; }
+
+    public CloudSettings CloudSettings { get; }
 
     public SiteOutbox Outbox { get; }
 
@@ -71,6 +78,12 @@ internal sealed class SyncPair : IAsyncDisposable
         return new QueryEngine(CloudDatabase, site.Time, site.Modules, Runtime.EngineHandlers.CreateQueries())
             .AskAsync(query, new QueryContext(site.Business, site.Site, site.Device, site.User), Cancel);
     }
+
+    /// <summary>Changes something in the cloud itself, as the owner.</summary>
+    public Task<TResult> SendToCloudAsync<TResult>(ICommand<TResult> command) => new CommandEngine(
+        CloudDatabase, Till.Site.Time, Till.Site.Modules,
+        EngineHandlers.CreateAll(new SystemIdSource(Till.Site.Time), new SystemSecretSource(), TestSite.FastHasher, new NoticeList(), Till.Site.Modules))
+        .ExecuteAsync(command, Till.Site.Context(), Cancel);
 
     /// <summary>Compares every row of every sent table.</summary>
     public async Task CheckSameAsync()

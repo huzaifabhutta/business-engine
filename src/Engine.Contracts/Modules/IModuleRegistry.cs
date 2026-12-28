@@ -17,6 +17,10 @@ public interface IModuleRegistry
     /// <param name="sql">Its tables start with the module's name, and each needs a line "--@ open table" or "--@ protect table" (add only).</param>
     void AddStructureStep(string name, string sql);
 
+    /// <summary>Names the module's own tables that hold settings. A business can manage them in the cloud, for all its sites.</summary>
+    /// <param name="tables">Tables whose rows may change, and that only change by commands for settings.</param>
+    void AddSettings(params ReadOnlySpan<string> tables);
+
     /// <summary>Adds a command of the module.</summary>
     /// <typeparam name="TCommand">The type of command.</typeparam>
     /// <typeparam name="TResult">What it returns.</typeparam>

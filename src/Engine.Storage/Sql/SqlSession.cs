@@ -1,4 +1,5 @@
 using System.Data.Common;
+using Engine.Storage.Sync;
 
 namespace Engine.Storage.Sql;
 
@@ -9,7 +10,16 @@ internal sealed class SqlSession(DbConnection connection, DbTransaction? transac
     {
         var command = Create(sql, values);
         await using (command.ConfigureAwait(false))
-            return await command.ExecuteNonQueryAsync(cancel).ConfigureAwait(false);
+        {
+            try
+            {
+                return await command.ExecuteNonQueryAsync(cancel).ConfigureAwait(false);
+            }
+            catch (DbException fault) when (SettingsRefusal.From(fault) is { } refusal)
+            {
+                throw refusal;
+            }
+        }
     }
 
     public async Task<List<T>> QueryAsync<T>(

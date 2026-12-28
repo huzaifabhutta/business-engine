@@ -20,7 +20,7 @@ internal sealed class SqlEngineTransaction : IEngineTransaction
         Commands = new SqlCommandLog(scope);
         Counters = new SqlCounterStore(scope);
         Audit = new SqlAuditLog(scope);
-        Settings = new SqlSettingsStore(scope, Counters);
+        Settings = new SqlSettingsStore(scope);
         Devices = new SqlDeviceStore(scope);
         Staff = new SqlStaffStore(scope);
         Orders = new SqlOrderStore(scope);

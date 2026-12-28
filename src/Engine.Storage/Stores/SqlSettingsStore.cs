@@ -6,11 +6,14 @@ using Engine.Storage.Sql;
 
 namespace Engine.Storage.Stores;
 
-internal sealed class SqlSettingsStore(SqlScope scope, ICounterStore counters) : ISettingsStore
+internal sealed class SqlSettingsStore(SqlScope scope) : ISettingsStore
 {
     public async Task<int> AddAsync(SiteSettings settings, CancellationToken cancel)
     {
-        var version = await counters.NextAsync("settings", cancel).ConfigureAwait(false);
+        // Counted from what is there, because versions come from the site and from the cloud.
+        var version = (await scope.Session.QueryAsync(
+            "SELECT COALESCE(MAX(version), 0) + 1 FROM site_settings WHERE business_id = @business AND site_id = @site",
+            r => r.GetInt64(0), cancel, ("business", scope.BusinessId), ("site", scope.SiteId)).ConfigureAwait(false)).Single();
         await scope.Session.ExecuteAsync(
             """
             INSERT INTO site_settings (business_id, site_id, version, settings_json, applied_at)

@@ -5,6 +5,7 @@ using Engine.Runtime.Storage;
 using Engine.Storage.Schema;
 using Engine.Storage.Sql;
 using Engine.Storage.Stores;
+using Engine.Storage.Sync;
 using Npgsql;
 
 namespace Engine.Storage;
@@ -17,6 +18,9 @@ namespace Engine.Storage;
 public sealed class PostgresDatabase(string connectionString, Guid nodeId, TimeProvider time, IIdSource ids) : IEngineDatabase, IAsyncDisposable
 {
     private readonly NpgsqlDataSource _source = NpgsqlDataSource.Create(connectionString);
+
+    /// <summary>The computer that records what is changed in the cloud itself.</summary>
+    internal Guid NodeId => nodeId;
 
     /// <summary>Brings a database to the newest structure. Needs a user that owns the tables.</summary>
     /// <param name="ownerConnectionString">Signs in as the owner.</param>
@@ -32,6 +36,7 @@ public sealed class PostgresDatabase(string connectionString, Guid nodeId, TimeP
             await StructureUpdater.UpdateAsync(connection, new PostgresDialect(), "engine", StructureStep.Engine, cancel).ConfigureAwait(false);
             foreach (var module in modules)
                 await StructureUpdater.UpdateAsync(connection, new PostgresDialect(), module.Module, ModuleTableRules.Check(module), cancel).ConfigureAwait(false);
+            await SettingsNotes.UpdateAsync(connection, SettingsTables.All(modules), cancel).ConfigureAwait(false);
         }
     }
 

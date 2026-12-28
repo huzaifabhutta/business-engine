@@ -57,6 +57,18 @@ public sealed class ModuleTablesTests(PostgresServer server)
         Assert.Contains(reason, fault.Message, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("fake_sold")]
+    [InlineData("items")]
+    [InlineData("fake_missing")]
+    public void Only_an_open_table_of_the_module_can_hold_settings(string table)
+    {
+        const string Sql = "CREATE TABLE fake_notes (business_id {id});\n--@ open fake_notes\nCREATE TABLE fake_sold (business_id {id});\n--@ protect fake_sold";
+        ModuleTableRules.Check(new ModuleStructure("fake", [("step", Sql)]) { SettingsTables = ["fake_notes"] });
+        var fault = Assert.Throws<InvalidOperationException>(() => ModuleTableRules.Check(new ModuleStructure("fake", [("step", Sql)]) { SettingsTables = [table] }));
+        Assert.Contains(table, fault.Message, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task A_module_cannot_store_amounts_that_are_not_whole()
     {

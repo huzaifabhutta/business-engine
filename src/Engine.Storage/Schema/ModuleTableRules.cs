@@ -12,8 +12,13 @@ internal static partial class ModuleTableRules
         [.. StructureStep.Engine.SelectMany(s => TablesIn(s.Sql)), "structure_steps", "sqlite_master", "pg_catalog", "information_schema"];
 
     /// <summary>Turns the steps of a module into steps that can run, after checking them.</summary>
-    public static IReadOnlyList<StructureStep> Check(ModuleStructure structure) =>
-        [.. structure.Steps.Select((s, i) => new StructureStep(i + 1, s.Name, CheckStep(structure.Module, s.Name, s.Sql)))];
+    public static IReadOnlyList<StructureStep> Check(ModuleStructure structure)
+    {
+        // Settings from the cloud replace the rows of a site, so its rows must be allowed to change.
+        var closed = structure.SettingsTables.FirstOrDefault(t => !structure.Steps.Any(s => s.Sql.Split('\n').Any(l => l.Trim() == $"--@ open {t}")));
+        if (closed is not null) throw new InvalidOperationException($"The settings table '{closed}' must be an open table of the module '{structure.Module}'.");
+        return [.. structure.Steps.Select((s, i) => new StructureStep(i + 1, s.Name, CheckStep(structure.Module, s.Name, s.Sql)))];
+    }
 
     /// <summary>The names of the tables that a module creates, in order.</summary>
     public static IEnumerable<string> TablesOf(ModuleStructure structure) => structure.Steps.SelectMany(s => TablesIn(s.Sql));

@@ -18,6 +18,7 @@ namespace Engine.Runtime.Modules;
 internal sealed partial class ModuleRegistration : IModuleRegistry
 {
     private readonly List<(string Name, string Sql)> _steps = [];
+    private readonly List<string> _settings = [];
 
     public ModuleRegistration(IModule module)
     {
@@ -31,7 +32,7 @@ internal sealed partial class ModuleRegistration : IModuleRegistry
                 + $"but this program has engine version {EngineVersion.Current}. Please install versions that belong together.");
         }
 
-        Structure = new ModuleStructure(Name, _steps);
+        Structure = new ModuleStructure(Name, _steps) { SettingsTables = _settings };
         module.Register(this);
     }
 
@@ -63,6 +64,8 @@ internal sealed partial class ModuleRegistration : IModuleRegistry
     public List<IQueryHandler> Queries { get; } = [];
 
     public void AddStructureStep(string name, string sql) => _steps.Add((name, sql));
+
+    public void AddSettings(params ReadOnlySpan<string> tables) => _settings.AddRange(tables);
 
     public void AddCommand<TCommand, TResult>(IModuleCommandHandler<TCommand, TResult> handler)
         where TCommand : ICommand<TResult>

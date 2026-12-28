@@ -75,7 +75,7 @@ Every site can now keep a copy of all its records in the cloud. Selling never wa
 | Daily comparison | Finds a removed and a changed record, with its table and business day |
 | Both real programs | Sent two weeks of the demonstration in two seconds, with the same number of records |
 
-34 deliberate mistakes in the code were all noticed by a test. One more was refused by the compiler.
+43 deliberate mistakes in the code were all noticed by a test. One more was refused by the compiler.
 
 **Found while testing**
 

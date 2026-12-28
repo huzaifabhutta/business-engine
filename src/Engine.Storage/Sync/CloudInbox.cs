@@ -16,6 +16,7 @@ public sealed class CloudInbox(PostgresDatabase database, IReadOnlyList<ModuleSt
 {
     private const string OfThisSite = "business_id = @business AND site_id = @site";
     private readonly string[] _names = [.. SyncedTables.Engine, .. modules.SelectMany(ModuleTableRules.TablesOf)];
+    private readonly HashSet<string> _settings = [.. SettingsTables.All(modules)];
     private IReadOnlyDictionary<string, CloudTable>? _tables;
 
     /// <summary>Allows a site to send. Doing it again replaces its key, and lets another computer send.</summary>
@@ -40,7 +41,7 @@ public sealed class CloudInbox(PostgresDatabase database, IReadOnlyList<ModuleSt
     /// <returns>A task that ends when the sender is known.</returns>
     /// <exception cref="RefusedException">The sender is unknown.</exception>
     public Task CheckSenderAsync(SyncIdentity sender, CancellationToken cancel) => database.ReadAsync(
-        sender.BusinessId, sender.SiteId, session => ReadAsync(session, sender, cancel), cancel);
+        sender.BusinessId, sender.SiteId, session => ReadSenderAsync(session, sender, cancel), cancel);
 
     /// <summary>Saves what is new in a batch. Repeats are skipped, and nothing is saved while something before it is missing.</summary>
     /// <param name="sender">Who sends.</param>
@@ -52,6 +53,9 @@ public sealed class CloudInbox(PostgresDatabase database, IReadOnlyList<ModuleSt
         sender.BusinessId, sender.SiteId,
         async session =>
         {
+            await session.QueryAsync(
+                $"SELECT pg_advisory_xact_lock_shared(hashtextextended(@key, 1)), set_config('{SettingsNotes.ReceivingSetting}', 'on', true)", _ => 0, cancel,
+                ("key", $"{sender.BusinessId}")).ConfigureAwait(false);
             var known = await CheckAsync(session, sender, cancel).ConfigureAwait(false);
             var isNewCopy = batch.StartsCopy && batch.First > known.LastNumber;
             if ((batch.First > known.LastNumber + 1 && !isNewCopy) || batch.Last < known.LastNumber) return known;
@@ -73,13 +77,22 @@ public sealed class CloudInbox(PostgresDatabase database, IReadOnlyList<ModuleSt
 
             _tables ??= await CloudTable.ReadAsync(session, _names, cancel).ConfigureAwait(false);
             var added = batch.Entries.Skip((int)Math.Max(0, known.LastNumber - batch.First + 1));
+            if (known.SettingsVersion > 0)
+            {
+                // The cloud manages the settings. It only takes those that a new site was set up with.
+                var isNewSite = (await session.QueryAsync(
+                    $"SELECT 1 FROM {SettingsTables.OfSites} WHERE {OfThisSite} LIMIT 1", _ => 1, cancel, ("business", sender.BusinessId), ("site", sender.SiteId))
+                    .ConfigureAwait(false)).Count == 0;
+                added = added.Where(e => !_settings.Contains(e.Table) || (isNewSite && e.Table == SettingsTables.OfSites));
+            }
+
             foreach (var group in RowGroup.Create(added, _tables, sender))
             {
                 await session.ExecuteAsync(group.IsRemoved ? group.Table.Remove : group.Table.Save(group.Columns), cancel, ("rows", group.RowsJson))
                     .ConfigureAwait(false);
             }
 
-            var answer = new SyncAnswer(batch.Last, batch.Entries[^1].CalculateFingerprint(batch.Last));
+            var answer = known with { LastNumber = batch.Last, LastFingerprint = batch.Entries[^1].CalculateFingerprint(batch.Last) };
             await session.ExecuteAsync(
                 $"UPDATE sync_sites SET last_number = @last, last_fingerprint = @fingerprint, is_complete = @complete, received_at = @now WHERE {OfThisSite}",
                 cancel, ("business", sender.BusinessId), ("site", sender.SiteId), ("last", answer.LastNumber), ("fingerprint", answer.LastFingerprint),
@@ -103,13 +116,14 @@ public sealed class CloudInbox(PostgresDatabase database, IReadOnlyList<ModuleSt
                 throw new RefusedException("sync.other-position", "The cloud has other records than those that were counted.");
             _tables ??= await CloudTable.ReadAsync(session, _names, cancel).ConfigureAwait(false);
             var here = new List<SyncFigures>();
-            foreach (var table in _tables.Values)
+            foreach (var table in _tables.Values.Where(t => known.SettingsVersion == 0 || !_settings.Contains(t.Name)))
             {
-                here.AddRange(await SyncFigures.ReadAsync(session, sender.BusinessId, sender.SiteId, table.Name, table.Columns, table.Numbers, cancel)
+                here.AddRange(await SyncFigures.ReadAsync(session, sender.BusinessId, sender.SiteId, table.Name, table.Columns, table.Numbers, database.NodeId, cancel)
                     .ConfigureAwait(false));
             }
 
-            var differences = SyncDifference.Find(comparison.Figures, here);
+            var site = known.SettingsVersion == 0 ? comparison.Figures : [.. comparison.Figures.Where(f => !_settings.Contains(f.Table))];
+            var differences = SyncDifference.Find(site, here);
             await session.ExecuteAsync(
                 $"UPDATE sync_sites SET compared_at = @now, differences_json = @differences WHERE {OfThisSite}", cancel,
                 ("business", sender.BusinessId), ("site", sender.SiteId), ("now", SqlText.From(time.GetUtcNow())),
@@ -121,7 +135,7 @@ public sealed class CloudInbox(PostgresDatabase database, IReadOnlyList<ModuleSt
     /// <summary>Ties the site to the first computer that uses its key.</summary>
     private static async Task<SyncAnswer> CheckAsync(SqlSession session, SyncIdentity sender, CancellationToken cancel)
     {
-        var (node, known) = await ReadAsync(session, sender, cancel).ConfigureAwait(false);
+        var (node, known) = await ReadSenderAsync(session, sender, cancel).ConfigureAwait(false);
         if (node is null)
         {
             await session.ExecuteAsync(
@@ -132,11 +146,12 @@ public sealed class CloudInbox(PostgresDatabase database, IReadOnlyList<ModuleSt
         return known;
     }
 
-    private static async Task<(Guid? Node, SyncAnswer Known)> ReadAsync(SqlSession session, SyncIdentity sender, CancellationToken cancel)
+    /// <summary>Checks the key, and reads how far the site is.</summary>
+    internal static async Task<(Guid? Node, SyncAnswer Known)> ReadSenderAsync(SqlSession session, SyncIdentity sender, CancellationToken cancel)
     {
         var found = await session.QueryAsync(
-            $"SELECT key_hash, node_id, last_number, last_fingerprint FROM sync_sites WHERE {OfThisSite}",
-            r => (KeyHash: r.GetString(0), Node: r.GetGuidOrNull(1), Known: new SyncAnswer(r.GetInt64(2), r.GetString(3))), cancel,
+            $"SELECT key_hash, node_id, last_number, last_fingerprint, (SELECT v.version FROM settings_versions v WHERE v.business_id = @business) FROM sync_sites WHERE {OfThisSite}",
+            r => (KeyHash: r.GetString(0), Node: r.GetGuidOrNull(1), Known: new SyncAnswer(r.GetInt64(2), r.GetString(3), r.IsDBNull(4) ? 0 : r.GetInt64(4))), cancel,
             ("business", sender.BusinessId), ("site", sender.SiteId)).ConfigureAwait(false);
         if (found.Count == 0 || !LongSecret.Matches(sender.Key, found[0].KeyHash))
             throw new RefusedException("sync.unknown-site", "The cloud does not know this site or its key.");
