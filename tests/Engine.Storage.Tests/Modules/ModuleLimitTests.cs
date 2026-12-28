@@ -1,0 +1,137 @@
+using System.Data.Common;
+using System.Diagnostics;
+using Engine.Contracts.Commands;
+using Engine.Contracts.Reports;
+using Engine.Contracts.Sales;
+using Engine.Contracts.Security;
+using Engine.Storage.Tests.Sales;
+
+namespace Engine.Storage.Tests.Modules;
+
+public sealed class ModuleLimitTests(PostgresServer server)
+{
+    private const string AddNote = "INSERT INTO fake_notes (business_id, note) VALUES (@business, 'x')";
+    private static readonly DateOnly Today = new(2026, 12, 28);
+
+    [Theory]
+    [OnEachDatabase]
+    public async Task A_module_that_fails_cancels_the_whole_command(DatabaseKind kind)
+    {
+        var isBroken = true;
+        await using var till = await OpenAsync(kind, FakeModule.OnSale(async (context, cancel) =>
+        {
+            await context.Tables.ExecuteAsync(AddNote, cancel);
+            if (isBroken) throw new FormatException("A mistake in the module.");
+        }));
+        await AssertNothingIsSavedAsync(till, "module.failed");
+
+        isBroken = false;
+        Assert.Equal("LHR-1-000001", (await SellAsync(till)).InvoiceNumber);
+    }
+
+    [Theory]
+    [InlineData(DatabaseKind.Sqlite, "waits")]
+    [InlineData(DatabaseKind.Postgres, "waits")]
+    [InlineData(DatabaseKind.Sqlite, "ignores the cancellation")]
+    [InlineData(DatabaseKind.Postgres, "ignores the cancellation")]
+    [InlineData(DatabaseKind.Sqlite, "blocks its thread")]
+    public async Task A_module_that_takes_over_two_seconds_cancels_the_whole_command(DatabaseKind kind, string behaviour)
+    {
+        var isSlow = true;
+        var late = new TaskCompletionSource<Exception?>();
+        await using var till = await OpenAsync(kind, FakeModule.OnSale(async (context, cancel) =>
+        {
+            await context.Tables.ExecuteAsync(AddNote, cancel);
+            if (!isSlow) return;
+            if (behaviour == "waits") await Task.Delay(Timeout.Infinite, cancel);
+            if (behaviour == "blocks its thread") Thread.Sleep(3_000);
+            else await Task.Delay(3_000, CancellationToken.None);
+
+            // It comes back when its command is long undone, and tries to write all the same.
+            late.SetResult(await Record.ExceptionAsync(() => context.Tables.ExecuteAsync(AddNote, CancellationToken.None)));
+        }));
+
+        var start = Stopwatch.GetTimestamp();
+        await AssertNothingIsSavedAsync(till, "module.too-slow");
+        Assert.InRange(Stopwatch.GetElapsedTime(start).TotalSeconds, 1.9, 2.9);
+
+        isSlow = false;
+        Assert.Equal("LHR-1-000001", (await SellAsync(till)).InvoiceNumber);
+        if (behaviour != "waits") Assert.IsType<ObjectDisposedException>(await late.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken));
+        Assert.Equal(1, await till.Site.Raw.ReadAsync<long>("SELECT COUNT(*) FROM fake_notes"));
+    }
+
+    [Fact]
+    public async Task A_module_report_cannot_read_other_sites_than_were_allowed()
+    {
+        var other = Guid.NewGuid();
+        await using var till = await OpenAsync(DatabaseKind.Sqlite, WithReport(async (request, reader, cancel) =>
+            await reader.ReadSalesAsync(request with { SiteIds = [.. request.SiteIds, other] }, cancel).CountAsync(cancel)));
+        Assert.Equal("report.sites-exceeded", await ReportRefusalAsync(till, till.Site.Site));
+    }
+
+    [Fact]
+    public async Task A_module_report_obeys_the_permission_and_the_sites_of_the_person()
+    {
+        await using var till = await OpenAsync(DatabaseKind.Sqlite, WithReport((_, _, _) => Task.FromResult(0)));
+        till.Site.Role = StaffRole.Operator;
+        Assert.Equal("permission.missing", await ReportRefusalAsync(till, till.Site.Site));
+        till.Site.Role = StaffRole.Manager;
+        Assert.NotNull(await till.Site.AskAsync(Report(till.Site.Site)));
+        Assert.Equal("permission.missing", await ReportRefusalAsync(till, Guid.NewGuid()));
+    }
+
+    [Theory]
+    [OnEachDatabase]
+    public async Task A_module_report_cannot_write_even_in_its_own_tables(DatabaseKind kind)
+    {
+        await using var till = await OpenAsync(kind, WithReport((_, reader, cancel) => reader.OwnTables.ExecuteAsync(AddNote, cancel)));
+        await Assert.ThrowsAnyAsync<DbException>(() => till.Site.AskAsync(Report(till.Site.Site)));
+        Assert.Equal(0, await till.Site.Raw.ReadAsync<long>("SELECT COUNT(*) FROM fake_notes"));
+    }
+
+    private static FakeModule WithReport(Func<ReportRequest, IReportReader, CancellationToken, Task<int>> run) => new("fake", r =>
+    {
+        r.AddStructureStep("notes", FakeModule.Table("fake_notes"));
+        r.AddReport(new FakeReport(run));
+    });
+
+    private static RunReport Report(Guid site) => new("fake.report", [site], Today, Today);
+
+    private static async Task<string> ReportRefusalAsync(Till till, Guid site) =>
+        (await Assert.ThrowsAsync<CommandRefusedException>(() => till.Site.AskAsync(Report(site)))).Code;
+
+    private static Task<CompletedSale> SellAsync(Till till) => till.SendAsync(new CompleteSale(till.Example(Till.Pay(PaymentMethod.Cash, 2_204))));
+
+    private static async Task AssertNothingIsSavedAsync(Till till, string code)
+    {
+        var before = await CountAsync(till);
+        var refusal = await Assert.ThrowsAsync<CommandRefusedException>(() => SellAsync(till));
+        Assert.Equal((code, before), (refusal.Code, await CountAsync(till)));
+    }
+
+    private static async Task<string> CountAsync(Till till)
+    {
+        var counts = new List<long>();
+        foreach (var table in new[] { "documents", "events", "stock_entries", "cash_entries", "audit_entries", "commands", "fake_notes" })
+            counts.Add(await till.Site.Raw.ReadAsync<long>($"SELECT COUNT(*) FROM {table}"));
+        return string.Join(' ', counts);
+    }
+
+    private async Task<Till> OpenAsync(DatabaseKind kind, FakeModule module)
+    {
+        var site = await TestSite.CreateAsync(kind, server);
+        await site.InstallAsync(module);
+        return await Till.OpenAsync(site, module.Name);
+    }
+
+    private sealed class FakeReport(Func<ReportRequest, IReportReader, CancellationToken, Task<int>> run) : IReport
+    {
+        public string Name => "fake.report";
+
+        public string RequiredPermission => EnginePermissions.ViewReports;
+
+        public async Task<ReportTable> RunAsync(ReportRequest request, IReportReader reader, CancellationToken cancel) =>
+            new([new("Count", ColumnKind.Quantity)], [[(decimal)await run(request, reader, cancel)]]);
+    }
+}

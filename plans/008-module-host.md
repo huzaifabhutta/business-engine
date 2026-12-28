@@ -35,12 +35,12 @@ The engine is only worth having if a new business type can be added without chan
 - [x] T1.2: Two modules cannot add the same name, attribute or permission
 
 ### T2 Own tables
-- [ ] T2.1: A module reads and writes only its own tables, and only for one business
-- [ ] T2.2: A structure step without separation, or with a table of another name, is refused
+- [x] T2.1: A module reads and writes only its own tables, and only for one business
+- [x] T2.2: A structure step without separation, or with a table of another name, is refused
 
 ### T3 Limits
-- [ ] T3.1: A module that fails, or takes over 2 seconds, cancels the whole command. Also when it ignores the cancellation
-- [ ] T3.2: A module report cannot read other sites and cannot write
+- [x] T3.1: A module that fails, or takes over 2 seconds, cancels the whole command. Also when it ignores the cancellation
+- [x] T3.2: A module report cannot read other sites and cannot write
 
 ### T4 The clothing sample
 - [ ] T4.1: It sells sizes and colours, and reports by size, without a change to an engine file
