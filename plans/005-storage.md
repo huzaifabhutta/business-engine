@@ -1,6 +1,6 @@
 # 005 Storage and transactions
 
-Status: doing
+Status: done
 Depends on: 004
 Requirements: PLT-3, ARC-5, DAT-2, DAT-3, DAT-5, DAT-6, DAT-7, DAT-9, DAT-10, CMD-1, CMD-2, CMD-3, CMD-4, CMD-5, CMD-8, CMD-9, REL-1
 Needs from owner: none
@@ -59,15 +59,27 @@ A power cut or a double click must never lose a sale, save half of one, or save 
 
 ## Acceptance criteria
 
-- [ ] AC-1: The same storage tests pass on SQLite and on a temporary PostgreSQL
-- [ ] AC-2: The process is killed during a sale 1,000 times. No half-saved or lost confirmed sale is found
-- [ ] AC-3: Repeating a command returns the first result. The same ID with different content is refused
-- [ ] AC-4: A failed command leaves no gap in invoice or event numbers
-- [ ] AC-5: Direct SQL `UPDATE` and `DELETE` on a finished sale are refused by both databases
-- [ ] AC-6: With row-level security on, one business cannot read another's rows, even when the query forgets the filter
-- [ ] AC-7: Urdu names can be saved and found by search
-- [ ] AC-8: A clock set earlier than the last sale gives a warning and a recorded event
+- [x] AC-1: The same storage tests pass on SQLite and on a temporary PostgreSQL
+- [x] AC-2: The process is killed during a sale 1,000 times. No half-saved or lost confirmed sale is found
+- [x] AC-3: Repeating a command returns the first result. The same ID with different content is refused
+- [x] AC-4: A failed command leaves no gap in invoice or event numbers
+- [x] AC-5: Direct SQL `UPDATE` and `DELETE` on a finished sale are refused by both databases
+- [x] AC-6: With row-level security on, one business cannot read another's rows, even when the query forgets the filter
+- [x] AC-7: Urdu names can be saved and found by search
+- [x] AC-8: A clock set earlier than the last sale gives a warning and a recorded event
 
 ## Result
 
-_Not started._
+Done on 2026-12-28. Proof, by acceptance criterion:
+
+- AC-1: every storage test runs on SQLite and on a private PostgreSQL 17.12 that starts and stops with the tests
+- AC-2: 1,000 kills during a sale in 24 seconds. Each time the database was opened and checked again: no confirmed sale was missing, none was half-saved, no number was missing. In a first run, 946 sales were undone and 54 were saved just before the kill. The test was also run against an engine broken on purpose, and failed as it should
+- AC-3 and AC-4: tested on both databases, also with 20 equal commands at the same moment
+- AC-5: both databases refuse `UPDATE` and `DELETE` on all finished records
+- AC-6: checked on every table that holds business data, also for adding rows for another business
+- AC-7: found with Urdu or Arabic letters, with or without vowel marks
+- AC-8: gives a notice and a `clock.behind` event
+
+Found and fixed on the way: event numbers clashed when one computer recorded events for two businesses. Each site now has its own numbers on each computer.
+
+Not proven here: killing a program is not the same as cutting the power. SQLite is set to wait for the disk, but the real test is pulling the plug on a Windows PC (plan 022).
