@@ -14,5 +14,6 @@
   <Folder Name="/tests/Samples/">
     <Project Path="tests/Samples/Engine.BrokenSample/Engine.BrokenSample.csproj" />
     <Project Path="tests/Samples/Modules.BrokenSample/Modules.BrokenSample.csproj" />
+    <Project Path="tests/Samples/SaleLoop.Sample/SaleLoop.Sample.csproj" />
   </Folder>
 </Solution>

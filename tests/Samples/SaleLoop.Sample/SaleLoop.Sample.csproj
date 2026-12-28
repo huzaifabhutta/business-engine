@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../../src/Engine.Storage/Engine.Storage.csproj" />
+    <Compile Include="../../Engine.Storage.Tests/Documents/RecordSale.cs;../../Engine.Storage.Tests/Documents/NoticeList.cs" LinkBase="Shared" />
+  </ItemGroup>
+</Project>

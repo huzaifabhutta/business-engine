@@ -5,9 +5,9 @@ Test names say what must be true, in plain words, and contain no requirement cod
 | Requirement | Proven by |
 |---|---|
 | ARC-1 | Engine_libraries_are_given_the_time_and_new_ids, Rules_do_not_touch_the_outside_world |
-| ARC-2 | Libraries_only_refer_to_what_they_may, Engine_tables_have_no_word_that_belongs_to_one_business_type |
+| ARC-2 | Libraries_only_refer_to_what_they_may |
 | ARC-3 | Libraries_only_refer_to_what_they_may |
-| ARC-4 | Engine_has_no_word_that_belongs_to_one_business_type |
+| ARC-4 | Engine_has_no_word_that_belongs_to_one_business_type, Engine_tables_have_no_word_that_belongs_to_one_business_type |
 | ARC-5 | Only_the_command_engine_starts_a_transaction, Modules_cannot_reach_the_engines_tables |
 | ARC-6 | Engine_projects_have_one_build_for_every_platform |
 | ARC-7 | Package_versions_are_exact_and_in_one_file |
@@ -23,7 +23,7 @@ Test names say what must be true, in plain words, and contain no requirement cod
 | CAL-10 | Single_returns_add_up_to_the_original, Any_sequence_of_returns_adds_up_to_the_original |
 | CAL-11 | The_language_of_the_computer_changes_nothing |
 | CAL-12 | Specification_example_is_500_short, Every_holder_is_closed_separately |
-| CMD-1 | A_failed_command_leaves_no_record_and_no_gap |
+| CMD-1 | A_failed_command_leaves_no_record_and_no_gap, A_program_killed_during_a_sale_never_loses_or_half_saves_one |
 | CMD-2 | A_repeated_command_returns_the_first_result_and_changes_nothing, The_same_command_sent_many_times_at_once_is_done_once |
 | CMD-3 | A_used_command_id_with_other_content_is_refused |
 | CMD-4 | Commands_sent_at_the_same_moment_are_done_one_at_a_time, Two_programs_on_one_database_also_take_turns |
@@ -40,6 +40,7 @@ Test names say what must be true, in plain words, and contain no requirement cod
 | DAT-7 | Attributes_that_nobody_defined_are_kept |
 | DAT-8 | Reports_see_a_sale_exactly_as_it_was_saved |
 | DAT-9 | Urdu_names_are_saved_and_found_however_they_are_typed, Different_ways_to_type_a_word_become_the_same |
+| DAT-10 | Structure_changes_work_on_two_years_of_sales, Each_step_runs_once_and_in_order, A_step_changed_after_use_is_noticed |
 | MOD-4 | A_missing_label_falls_back_to_english_and_then_to_the_engine_name, A_module_label_replaces_the_standard_one |
 | PLT-1 | Every_project_targets_dotnet_10 |
 | PLT-2 | Engine_projects_have_one_build_for_every_platform |
@@ -55,6 +56,7 @@ Test names say what must be true, in plain words, and contain no requirement cod
 | RCP-3 | Only_a_fully_paid_sale_can_exist |
 | RCP-7 | Each_tax_status_has_its_own_words |
 | RCP-9 | Notes_are_added_without_changing_any_amount |
+| REL-1 | A_program_killed_during_a_sale_never_loses_or_half_saves_one, Sqlite_keeps_a_log_and_waits_for_the_disk |
 | RPT-2 | Four_reports_agree_exactly_over_random_sales_and_returns |
 | RPT-3 | A_sale_after_midnight_is_reported_on_the_evening_before, Night_sales_count_towards_the_evening_before |
 | RPT-9 | Every_value_fits_its_column |

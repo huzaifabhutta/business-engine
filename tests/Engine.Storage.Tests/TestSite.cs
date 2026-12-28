@@ -28,12 +28,15 @@ internal sealed class TestSite : IAsyncDisposable
 
     public IEngine Engine { get; private set; }
 
-    public static async Task<TestSite> CreateAsync(DatabaseKind kind, PostgresServer server, params ICommandHandler[] handlers)
+    public static async Task<TestSite> CreateAsync(DatabaseKind kind, PostgresServer server, params ICommandHandler[] handlers) =>
+        On(await RawDatabase.CreateAsync(kind, server), handlers);
+
+    /// <summary>An engine on a database that a test has prepared.</summary>
+    public static TestSite On(RawDatabase raw, params ICommandHandler[] handlers)
     {
-        var raw = await RawDatabase.CreateAsync(kind, server);
         var time = new ManualTime(new DateTimeOffset(2026, 12, 28, 10, 0, 0, TimeSpan.Zero));
         var ids = new SystemIdSource(time);
-        var postgres = kind == DatabaseKind.Postgres ? new PostgresDatabase(raw.AppConnection, Guid.NewGuid(), time, ids) : null;
+        var postgres = raw.Kind == DatabaseKind.Postgres ? new PostgresDatabase(raw.AppConnection, Guid.NewGuid(), time, ids) : null;
         IEngineDatabase database = postgres is null ? new SqliteDatabase(raw.AppConnection, Guid.NewGuid(), time, ids) : postgres;
         return new TestSite(raw, database, postgres, time, handlers);
     }

@@ -54,8 +54,8 @@ A power cut or a double click must never lose a sale, save half of one, or save 
 - [x] T5.3: Only the command engine can start a transaction, and nothing inside it uses the network
 
 ### T6 Hard tests
-- [ ] T6.1: 1,000 kills during sales leave no lost confirmed sale, no half sale and no gap
-- [ ] T6.2: A structure change works on 2 years of data
+- [x] T6.1: 1,000 kills during sales leave no lost confirmed sale, no half sale and no gap
+- [x] T6.2: A structure change works on 2 years of data
 
 ## Acceptance criteria
 
