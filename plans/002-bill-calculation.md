@@ -38,10 +38,10 @@ A bill that is wrong by even one rupee, or uses a guessed tax rate, costs the ow
 - [x] T2.4: Two rules for the same case and date are refused
 
 ### T3 Bill calculator
-- [ ] T3.1: All examples in specification 5.3 are exact
-- [ ] T3.2: Mixed categories and mixed price types work on one bill
-- [ ] T3.3: An empty bill, a quantity of zero or less, a negative amount and a discount larger than its base are refused
-- [ ] T3.4: Tax-inclusive price with tax before discount is refused
+- [x] T3.1: All examples in specification 5.3 are exact
+- [x] T3.2: Mixed categories and mixed price types work on one bill
+- [x] T3.3: An empty bill, a quantity of zero or less, a negative amount and a discount larger than its base are refused
+- [x] T3.4: Tax-inclusive price with tax before discount is refused
 
 ### T4 Proof
 - [ ] T4.1: 100,000 random bills add up, with no line below zero
