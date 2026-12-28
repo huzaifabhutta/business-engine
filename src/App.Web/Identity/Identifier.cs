@@ -16,23 +16,18 @@ internal sealed class Identifier(Authenticator authenticator, TimeProvider time)
     {
         var (business, site, device) = (
             ReadId(http, RequestHeaders.BusinessId), ReadId(http, RequestHeaders.SiteId), ReadId(http, RequestHeaders.DeviceId));
+        if (proof is ProofNeeded.Device or ProofNeeded.DeviceAlone)
+            await authenticator.CheckDeviceAsync(business, site, device, ReadSecret(http, RequestHeaders.DeviceKey), http.RequestAborted);
         var user = proof switch
         {
-            ProofNeeded.Nothing => Guid.Empty,
+            ProofNeeded.Nothing or ProofNeeded.DeviceAlone => Guid.Empty,
             ProofNeeded.ThisComputer when !IsThisComputer(http) =>
                 throw new CommandRefusedException("site.other-computer", "This is only possible on the computer where the engine runs."),
-            ProofNeeded.ThisComputer => ReadId(http, RequestHeaders.UserId),
-            ProofNeeded.Device => await CheckDeviceAsync(),
+            ProofNeeded.ThisComputer or ProofNeeded.Device => ReadId(http, RequestHeaders.UserId),
             _ => await authenticator.FindUserAsync(
                 business, site, device, ReadSecret(http, RequestHeaders.DeviceKey), ReadSecret(http, RequestHeaders.SignInCode), http.RequestAborted),
         };
         return new CommandContext(commandId, business, site, device, user, time.GetUtcNow());
-
-        async Task<Guid> CheckDeviceAsync()
-        {
-            await authenticator.CheckDeviceAsync(business, site, device, ReadSecret(http, RequestHeaders.DeviceKey), http.RequestAborted);
-            return ReadId(http, RequestHeaders.UserId);
-        }
     }
 
     /// <summary>Reads the ID of a command.</summary>

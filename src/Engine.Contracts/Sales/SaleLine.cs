@@ -12,4 +12,8 @@ namespace Engine.Contracts.Sales;
 /// <param name="TaxCategory">Decides the tax rate.</param>
 public sealed record SaleLine(
     Guid LineId, Guid ItemId, Guid? VariantId, string? StockTag, string Name,
-    decimal Quantity, decimal UnitPrice, decimal Discount, string TaxCategory);
+    decimal Quantity, decimal UnitPrice, decimal Discount, string TaxCategory)
+{
+    /// <summary>What modules add to the line, such as a note or a choice. The engine keeps it and gives it no meaning.</summary>
+    public IReadOnlyDictionary<string, string>? Attributes { get; init; }
+}

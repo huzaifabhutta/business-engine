@@ -31,20 +31,16 @@ internal sealed class SqlItemStore(SqlScope scope) : IItemStore
 
     public Task<Item?> FindByCodeAsync(string code, CancellationToken cancel) => FindWhereAsync("code", code, cancel);
 
+    public async Task<IReadOnlyList<Item>> ReadActiveAsync(CancellationToken cancel) => await scope.Session.QueryAsync(
+        $"SELECT {Columns} FROM items WHERE business_id = @business AND is_active = 1 ORDER BY name, item_id",
+        Read, cancel, ("business", scope.BusinessId)).ConfigureAwait(false);
+
     public async Task<IReadOnlyList<Item>> SearchAsync(string text, int limit, CancellationToken cancel)
     {
-        var words = SearchText.From(text).Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        if (words.Length == 0) return [];
-
-        // Only the numbered parameter names are put into the text. The words themselves are parameters.
-        var conditions = string.Concat(words.Select((_, i) => $" AND search_text LIKE @word{i} ESCAPE '!'"));
-        (string, object?)[] values =
-        [
-            ("business", scope.BusinessId), ("limit", (long)limit), .. words.Select((w, i) => ($"word{i}", (object?)$"%{Escape(w)}%")),
-        ];
-        return await scope.Session.QueryAsync(
-            $"SELECT {Columns} FROM items WHERE business_id = @business AND is_active = 1{conditions} ORDER BY search_text, item_id LIMIT @limit",
-            Read, cancel, values).ConfigureAwait(false);
+        var words = SearchCondition.From(text);
+        return words.Values.Count == 0 ? [] : await scope.Session.QueryAsync(
+            $"SELECT {Columns} FROM items WHERE business_id = @business AND is_active = 1{words.Sql} ORDER BY search_text, item_id LIMIT @limit",
+            Read, cancel, [("business", scope.BusinessId), ("limit", (long)limit), .. words.Values]).ConfigureAwait(false);
     }
 
     private async Task<Item?> FindWhereAsync(string column, object value, CancellationToken cancel)
@@ -54,10 +50,6 @@ internal sealed class SqlItemStore(SqlScope scope) : IItemStore
             Read, cancel, ("business", scope.BusinessId), ("value", value)).ConfigureAwait(false);
         return found.Count == 0 ? null : found[0];
     }
-
-    /// <summary>A typed % or _ means itself, not "anything".</summary>
-    private static string Escape(string word) => word
-        .Replace("!", "!!", StringComparison.Ordinal).Replace("%", "!%", StringComparison.Ordinal).Replace("_", "!_", StringComparison.Ordinal);
 
     private static Item Read(DbDataReader r) => new(
         r.GetGuid(0), r.GetString(1), r.GetString(2), r.GetString(3), r.GetString(4), SqlAmounts.ToMoney(r.GetInt64(5)),

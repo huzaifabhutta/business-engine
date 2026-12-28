@@ -1,4 +1,5 @@
 using Engine.Contracts.Commands;
+using Engine.Contracts.Orders;
 using Engine.Contracts.Sales;
 using Engine.Core.Amounts;
 using Engine.Core.Closing;
@@ -19,21 +20,36 @@ internal static class OrderRecorder
         await transaction.Events.AddAsync(eventType, moment, order, cancel).ConfigureAwait(false);
     }
 
+    /// <summary>Finds an order that can still be changed, if nobody else changed it in the meantime.</summary>
+    public static async Task<Order> FindOpenAsync(Guid orderId, int version, IEngineTransaction transaction, CancellationToken cancel)
+    {
+        var order = await FindAsync(orderId, transaction, cancel).ConfigureAwait(false);
+        if (!order.IsOpen) throw new RefusedException("order.finished", "This order can no longer be changed.");
+        return order.Version == version
+            ? order
+            : throw new RefusedException("order.changed-meanwhile", "Someone else changed this order. Please look at it again.");
+    }
+
+    /// <summary>Finds an order.</summary>
     public static async Task<Order> FindAsync(Guid orderId, IEngineTransaction transaction, CancellationToken cancel) =>
         await transaction.Orders.FindAsync(orderId, cancel).ConfigureAwait(false)
         ?? throw new RefusedException("order.unknown", "This order does not exist.");
 
     /// <summary>Checks an order's content as far as it can be checked before it is paid.</summary>
-    public static async Task CheckAsync(Contracts.Orders.OrderDraft content, IEngineTransaction transaction, CancellationToken cancel)
+    public static async Task CheckAsync(
+        OrderDraft content, OrderDraft? before, SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel)
     {
+        moment.Modules.CheckAttributes(content.Attributes);
+        foreach (var line in content.Lines) moment.Modules.CheckAttributes(line.Attributes);
         if (content.Lines.Count == 0) throw new RefusedException("order.empty", "The order has no items.");
         if (content.Lines.Any(l => l.Quantity <= 0)) throw new RefusedException("order.quantity-invalid", "Every quantity must be more than zero.");
         if (content.Advances.Any(p => p.Amount <= 0)) throw new RefusedException("order.advance-invalid", "An advance payment must be more than zero.");
         if (content.Advances.Any(p => p.Method == PaymentMethod.CustomerCredit))
             throw new RefusedException("order.advance-on-credit", "An advance payment cannot be on credit.");
-        if (content.Fulfilment.Method == Contracts.Orders.FulfilmentMethod.Delivery && string.IsNullOrWhiteSpace(content.Fulfilment.Address))
+        if (content.Fulfilment.Method == FulfilmentMethod.Delivery && string.IsNullOrWhiteSpace(content.Fulfilment.Address))
             throw new RefusedException("order.address-missing", "A delivery needs an address.");
         await SoldItems.FindAsync(content.Lines, transaction, cancel).ConfigureAwait(false);
+        await moment.Modules.CheckOrderAsync(content, before, moment, transaction, cancel).ConfigureAwait(false);
     }
 
     /// <summary>Records cash that is held for the customer until the sale, or given back when there is none.</summary>

@@ -30,6 +30,7 @@ public static class ApiDescription
         paths["/v1/changes"] = Get(
             "What changed after a number. With the header Accept: text/event-stream it stays open and sends each change as it happens.",
             Schema(typeof(ChangeList)), [Parameter("after", "query", isRequired: false)]);
+        paths["/v1/site"] = Get("What a device needs before anyone is signed in.", Schema(typeof(SiteInfo)), [], ProofNeeded.DeviceAlone);
         return new JsonObject
         {
             ["openapi"] = "3.1.0",
@@ -53,9 +54,9 @@ public static class ApiDescription
         ["responses"] = Responses(Schema(operation.ResultType)),
     };
 
-    private static JsonObject Get(string summary, JsonNode result, JsonNode[] parameters)
+    private static JsonObject Get(string summary, JsonNode result, JsonNode[] parameters, ProofNeeded proof = ProofNeeded.Person)
     {
-        var all = Headers(ProofNeeded.Person, isCommand: false);
+        var all = Headers(proof, isCommand: false);
         foreach (var parameter in parameters) all.Add(parameter);
         return new JsonObject { ["get"] = new JsonObject { ["summary"] = summary, ["parameters"] = all, ["responses"] = Responses(result) } };
     }
@@ -65,11 +66,11 @@ public static class ApiDescription
         string[] names =
         [
             RequestHeaders.BusinessId, RequestHeaders.SiteId, RequestHeaders.DeviceId,
-            .. proof is ProofNeeded.Person or ProofNeeded.Device ? [RequestHeaders.DeviceKey] : Array.Empty<string>(),
+            .. proof is ProofNeeded.Person or ProofNeeded.Device or ProofNeeded.DeviceAlone ? [RequestHeaders.DeviceKey] : Array.Empty<string>(),
             .. proof switch
             {
                 ProofNeeded.Person => [RequestHeaders.SignInCode],
-                ProofNeeded.Nothing => [],
+                ProofNeeded.Nothing or ProofNeeded.DeviceAlone => [],
                 _ => new[] { RequestHeaders.UserId },
             },
             .. isCommand ? [RequestHeaders.CommandId] : Array.Empty<string>(),

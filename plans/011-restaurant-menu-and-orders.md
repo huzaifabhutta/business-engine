@@ -1,6 +1,6 @@
 # 011 Restaurant: menu, tables and orders
 
-Status: todo
+Status: doing
 Depends on: 010
 Requirements: ARC-2, ARC-4, DAT-7
 Needs from owner: none
@@ -16,6 +16,38 @@ Waiters and cashiers lose orders and mix up tables when these are kept on paper 
 - `Modules.Restaurant` with areas, tables, menu groups, sizes and extras such as *extra cheese*
 - Dine-in, takeaway and phone orders
 - Browser screens for the menu, table plan and order taking
+
+## Design
+
+- General changes to the engine, each with another user besides restaurants:
+  attributes on lines (alteration note, dosage), `JoinOrders` (two online orders in one delivery), `ListItems` (any catalogue screen), `FindContacts` (any phone order), and who works at a site (any sign-in screen).
+- `Modules.Restaurant` owns areas, tables, menu groups, sizes and extras. The engine keeps the dish as an item, and the order. The table is an attribute of the order, so moving is a normal change with its version check.
+- Every dish has at least one size, and the price comes from the size and its extras. The module checks the price when a line is added, not when it is paid, because a menu can change while guests eat.
+- Two waiters: the engine refuses an order that is based on an old version. The screen then loads it and adds its own dishes again.
+- `App.Screens` holds the pages as plain HTML, CSS and JavaScript inside the program. No framework and no build step. All words come from the engine's labels or one word list, in English and Urdu.
+- Browser tests use Playwright (Microsoft, Apache 2.0, tests only) with the Chrome that is installed.
+
+## Tasks
+
+### T1 Engine
+- [x] T1.1: Lines keep their attributes through order, sale, return and database
+- [x] T1.2: Two orders are joined completely or not at all, with their advances
+- [x] T1.3: Screens can list items, find contacts, and see who can sign in
+
+### T2 Restaurant module
+- [ ] T2.1: Areas, tables, menu groups, sizes and extras can be managed by those who may
+- [ ] T2.2: A wrong price, size, extra or table is refused, and a later change of the menu leaves open orders alone
+- [ ] T2.3: The module passes the rules for every module
+
+### T3 Screens
+- [ ] T3.1: A new tablet asks, is approved, and staff sign in
+- [ ] T3.2: Orders at a table, to take away and by phone can be placed and changed, moved and joined
+- [ ] T3.3: Two waiters change one order at the same time, and nothing is lost
+- [ ] T3.4: The owner manages menu and tables
+
+### T4 Real browser
+- [ ] T4.1: The path is played in Chrome at tablet and desktop width, and the pictures are checked by eye
+- [ ] T4.2: No screen shows an engine word such as Item or Operator
 
 ## Acceptance criteria
 

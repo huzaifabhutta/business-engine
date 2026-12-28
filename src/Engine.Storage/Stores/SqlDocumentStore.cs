@@ -40,7 +40,7 @@ internal sealed class SqlDocumentStore(SqlScope scope) : IDocumentStore
         var lines = await scope.Session.QueryAsync(
             """
             SELECT line_id, original_line_id, item_id, variant_id, stock_tag, name, quantity_thousandths, unit_price_paisa, price_basis,
-              discount_paisa, net_paisa, tax_paisa, tax_category, tax_rate_hundredths
+              discount_paisa, net_paisa, tax_paisa, tax_category, tax_rate_hundredths, attributes_json
             FROM document_lines WHERE document_id = @id ORDER BY position
             """,
             ReadLine, cancel, ("id", documentId)).ConfigureAwait(false);
@@ -104,15 +104,17 @@ internal sealed class SqlDocumentStore(SqlScope scope) : IDocumentStore
         return scope.Session.ExecuteAsync(
             """
             INSERT INTO document_lines (document_id, position, business_id, line_id, original_line_id, item_id, variant_id, stock_tag, name,
-              quantity_thousandths, unit_price_paisa, price_basis, discount_paisa, net_paisa, tax_paisa, tax_category, tax_rate_hundredths)
+              quantity_thousandths, unit_price_paisa, price_basis, discount_paisa, net_paisa, tax_paisa, tax_category, tax_rate_hundredths,
+              attributes_json)
             VALUES (@id, @position, @business, @line, @original, @item, @variant, @tag, @name, @quantity, @price, @basis, @discount, @net,
-              @tax, @category, @rate)
+              @tax, @category, @rate, @attributes)
             """,
             cancel, ("id", document.DocumentId), ("position", (long)position), ("business", scope.BusinessId), ("line", line.LineId),
             ("original", line.OriginalLineId), ("item", line.ItemId), ("variant", line.VariantId), ("tag", line.StockTag), ("name", line.Name),
             ("quantity", SqlAmounts.ToThousandths(line.Quantity)), ("price", SqlAmounts.ToPaisa(line.UnitPrice)),
             ("basis", line.PriceBasis.ToString()), ("discount", SqlAmounts.ToPaisa(line.Discount)), ("net", SqlAmounts.ToPaisa(line.Net)),
-            ("tax", SqlAmounts.ToPaisa(line.Tax)), ("category", line.TaxCategory), ("rate", SqlAmounts.ToHundredths(line.TaxRate)));
+            ("tax", SqlAmounts.ToPaisa(line.Tax)), ("category", line.TaxCategory), ("rate", SqlAmounts.ToHundredths(line.TaxRate)),
+            ("attributes", line.Attributes is { Count: > 0 } ? ToJson(line.Attributes) : null));
     }
 
     private Task<int> AddPaymentAsync(FinishedDocument document, int position, CancellationToken cancel)
@@ -130,7 +132,10 @@ internal sealed class SqlDocumentStore(SqlScope scope) : IDocumentStore
     private static FinishedLine ReadLine(DbDataReader r) => new(
         r.GetGuid(0), r.GetGuidOrNull(1), r.GetGuid(2), r.GetGuidOrNull(3), r.GetStringOrNull(4), r.GetString(5),
         SqlAmounts.ToQuantity(r.GetInt64(6)), SqlAmounts.ToMoney(r.GetInt64(7)), r.GetEnum<PriceBasis>(8), SqlAmounts.ToMoney(r.GetInt64(9)),
-        SqlAmounts.ToMoney(r.GetInt64(10)), SqlAmounts.ToMoney(r.GetInt64(11)), r.GetString(12), SqlAmounts.ToRate(r.GetInt64(13)));
+        SqlAmounts.ToMoney(r.GetInt64(10)), SqlAmounts.ToMoney(r.GetInt64(11)), r.GetString(12), SqlAmounts.ToRate(r.GetInt64(13)))
+    {
+        Attributes = r.GetStringOrNull(14) is { } attributes ? FromJson<Dictionary<string, string>>(attributes) : null,
+    };
 
     private static FinishedDocument ReadDocument(DbDataReader r, List<FinishedLine> lines, List<FinishedPayment> payments) => new(lines, payments)
     {

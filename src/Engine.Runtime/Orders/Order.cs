@@ -1,5 +1,7 @@
+using System.Text.Json;
 using Engine.Contracts.Orders;
 using Engine.Contracts.Sales;
+using Engine.Runtime.Json;
 
 namespace Engine.Runtime.Orders;
 
@@ -13,13 +15,27 @@ namespace Engine.Runtime.Orders;
 public sealed record Order(
     OrderDraft Content, FulfilmentStatus Status, Guid? CashHolderId, Guid? SaleId, int Version, DateTimeOffset PlacedAt)
 {
+    /// <summary>The order that this one was joined with, and which has its lines now.</summary>
+    public Guid? JoinedInto { get; init; }
+
     /// <summary>Whether its content can still change.</summary>
     public bool IsOpen => SaleId is null && Status is (FulfilmentStatus.Requested or FulfilmentStatus.Accepted or FulfilmentStatus.Ready);
 
     /// <summary>Whether a sale has exactly these lines. Only discounts may differ, because they can be given when paying.</summary>
     /// <param name="lines">The lines of the sale.</param>
     /// <returns>True when nothing was added, left out or changed.</returns>
-    public bool HasLines(IEnumerable<SaleLine> lines) => Comparable(Content.Lines).SequenceEqual(Comparable(lines));
+    public bool HasLines(IEnumerable<SaleLine> lines) => Comparable(Content.Lines).SequenceEqual(Comparable(lines), StringComparer.Ordinal);
 
-    private static IEnumerable<SaleLine> Comparable(IEnumerable<SaleLine> lines) => lines.Select(l => l with { Discount = 0 }).OrderBy(l => l.LineId);
+    private static IEnumerable<string> Comparable(IEnumerable<SaleLine> lines) => lines.OrderBy(l => l.LineId).Select(l => JsonSerializer.Serialize(
+        l with
+        {
+            Discount = 0,
+            Quantity = Exact(l.Quantity),
+            UnitPrice = Exact(l.UnitPrice),
+            Attributes = l.Attributes is { Count: > 0 } ? new SortedDictionary<string, string>(l.Attributes.ToDictionary(), StringComparer.Ordinal) : null,
+        },
+        EngineJson.Options));
+
+    /// <summary>1 and 1.00 are the same amount, but not the same text.</summary>
+    private static decimal Exact(decimal value) => value / 1.0000000000000000000000000000m;
 }

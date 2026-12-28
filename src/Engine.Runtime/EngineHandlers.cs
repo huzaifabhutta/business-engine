@@ -38,7 +38,7 @@ public static class EngineHandlers
             new SetUpSiteHandler(hasher, modules), new RequestDeviceHandler(), new ApproveDeviceHandler(), new BlockDeviceHandler(),
             new SignInHandler(secrets), new SignOutHandler(), new SetPinHandler(hasher),
             new ApplySettingsHandler(modules), new SaveItemHandler(), new SaveContactHandler(),
-            new PlaceOrderHandler(), new ChangeOrderHandler(), new ChangeFulfilmentHandler(),
+            new PlaceOrderHandler(), new ChangeOrderHandler(), new JoinOrdersHandler(), new ChangeFulfilmentHandler(),
             new CompleteSaleHandler(recorder), new ReturnGoodsHandler(ids, recorder),
             new MoveCashHandler(), new ChangeStockHandler(), new ReceiveCustomerPaymentHandler(), new CloseDayHandler(),
             new IssueReceiptHandler(), new QueueTicketHandler(ids), new MarkTicketHandler(),
@@ -51,6 +51,6 @@ public static class EngineHandlers
     [
         new ReadClosingHandler(), new ListDevicesHandler(),
         new RunReportHandler(), new ListReportsHandler(),
-        new FindItemsHandler(), new ListOpenOrdersHandler(), new ListWaitingTicketsHandler(), new ListChangesHandler(),
+        new FindItemsHandler(), new ListItemsHandler(), new FindContactsHandler(), new ListOpenOrdersHandler(), new ListWaitingTicketsHandler(), new ListChangesHandler(),
     ];
 }

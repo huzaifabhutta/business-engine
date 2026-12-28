@@ -10,8 +10,10 @@ using Engine.Contracts.Commands;
 using Engine.Contracts.Events;
 using Engine.Contracts.Queries;
 using Engine.Runtime.Commands;
+using Engine.Runtime.Modules;
 using Engine.Runtime.Queries;
 using Engine.Runtime.Security;
+using Engine.Runtime.Settings;
 using Engine.Runtime.Storage;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -25,6 +27,7 @@ public sealed partial class EngineApi : IDisposable
 {
     private readonly ChangeSignal _signal = new();
     private readonly QueryEngine _queries;
+    private readonly SiteInfoReader _sites;
     private readonly TimeProvider _time;
     private readonly ILogger _log;
     private readonly Identifier _identifier;
@@ -37,13 +40,15 @@ public sealed partial class EngineApi : IDisposable
     /// <param name="commands">Carries out commands.</param>
     /// <param name="queries">Answers queries.</param>
     /// <param name="database">Where devices and sign-ins are.</param>
+    /// <param name="modules">The modules of the program.</param>
     /// <param name="time">The clock.</param>
     /// <param name="log">Where to write what happened.</param>
-    public EngineApi(CommandEngine commands, QueryEngine queries, IEngineDatabase database, TimeProvider time, ILogger<EngineApi> log)
+    public EngineApi(CommandEngine commands, QueryEngine queries, IEngineDatabase database, ModuleHost modules, TimeProvider time, ILogger<EngineApi> log)
     {
         (_queries, _time, _log) = (queries, time, log);
         _identifier = new Identifier(new Authenticator(database, time), time);
         _pages = new AnswerPages(time);
+        _sites = new SiteInfoReader(database, modules);
         Engine = new AnnouncingEngine(commands, _signal);
         Operations = OperationList.Create(commands.Handlers, queries, Engine);
     }
@@ -61,6 +66,7 @@ public sealed partial class EngineApi : IDisposable
     {
         foreach (var operation in Operations) routes.MapPost(operation.Path, http => RunAsync(http, operation));
         routes.MapGet("/v1/pages/{next}", SendPageAsync);
+        routes.MapGet("/v1/site", SendSiteAsync);
         routes.MapGet("/v1/changes", http => SendChangesAsync(http, stopping));
 
         var description = JsonSerializer.SerializeToUtf8Bytes(ApiDescription.Create(Operations), ApiJson.Options);
@@ -82,6 +88,9 @@ public sealed partial class EngineApi : IDisposable
 
     private Task SendPageAsync(HttpContext http) => AnswerAsync(http, "pages", ProofNeeded.Person, isCommand: false, context =>
         Task.FromResult<Answer?>(_pages.Continue((string)http.Request.RouteValues["next"]!, context)));
+
+    private Task SendSiteAsync(HttpContext http) => AnswerAsync(http, "site", ProofNeeded.DeviceAlone, isCommand: false, async context =>
+        new Answer(await _sites.ReadAsync(context.BusinessId, context.SiteId, http.RequestAborted), null));
 
     private Task SendChangesAsync(HttpContext http, CancellationToken stopping)
     {

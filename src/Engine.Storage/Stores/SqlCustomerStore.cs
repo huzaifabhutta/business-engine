@@ -1,3 +1,4 @@
+using System.Data.Common;
 using Engine.Core.Amounts;
 using Engine.Runtime.Customers;
 using Engine.Runtime.Items;
@@ -20,9 +21,16 @@ internal sealed class SqlCustomerStore(SqlScope scope) : ICustomerStore
     {
         var found = await scope.Session.QueryAsync(
             "SELECT contact_id, name, phone FROM contacts WHERE business_id = @business AND contact_id = @id",
-            r => new Contact(r.GetGuid(0), r.GetString(1), r.GetStringOrNull(2)),
-            cancel, ("business", scope.BusinessId), ("id", contactId)).ConfigureAwait(false);
+            Read, cancel, ("business", scope.BusinessId), ("id", contactId)).ConfigureAwait(false);
         return found.Count == 0 ? null : found[0];
+    }
+
+    public async Task<IReadOnlyList<Contact>> SearchAsync(string text, int limit, CancellationToken cancel)
+    {
+        var words = SearchCondition.From(text);
+        return words.Values.Count == 0 ? [] : await scope.Session.QueryAsync(
+            $"SELECT contact_id, name, phone FROM contacts WHERE business_id = @business{words.Sql} ORDER BY search_text, contact_id LIMIT @limit",
+            Read, cancel, [("business", scope.BusinessId), ("limit", (long)limit), .. words.Values]).ConfigureAwait(false);
     }
 
     public Task AddAsync(CustomerEntry entry, CancellationToken cancel) => scope.Session.ExecuteAsync(
@@ -46,4 +54,6 @@ internal sealed class SqlCustomerStore(SqlScope scope) : ICustomerStore
             r => r.GetGuid(0), cancel, ("business", scope.BusinessId), ("document", documentId)).ConfigureAwait(false);
         return found.Count == 0 ? null : found[0];
     }
+
+    private static Contact Read(DbDataReader r) => new(r.GetGuid(0), r.GetString(1), r.GetStringOrNull(2));
 }

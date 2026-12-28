@@ -18,6 +18,13 @@ public interface ICustomerStore
     /// <returns>The contact, or null.</returns>
     Task<Contact?> FindAsync(Guid contactId, CancellationToken cancel);
 
+    /// <summary>Finds contacts by parts of their name or phone number.</summary>
+    /// <param name="text">One or more words. Every word must be found.</param>
+    /// <param name="limit">The most to return.</param>
+    /// <param name="cancel">Stops the search.</param>
+    /// <returns>The contacts by name.</returns>
+    Task<IReadOnlyList<Contact>> SearchAsync(string text, int limit, CancellationToken cancel);
+
     /// <summary>Adds a change of what a customer owes.</summary>
     /// <param name="entry">The change.</param>
     /// <param name="cancel">Stops the work.</param>

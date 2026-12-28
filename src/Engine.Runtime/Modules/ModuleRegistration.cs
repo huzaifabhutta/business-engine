@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 using Engine.Contracts.Commands;
 using Engine.Contracts.Events;
 using Engine.Contracts.Modules;
+using Engine.Contracts.Orders;
 using Engine.Contracts.Queries;
 using Engine.Contracts.Receipts;
 using Engine.Contracts.Reports;
@@ -40,6 +41,8 @@ internal sealed partial class ModuleRegistration : IModuleRegistry
 
     public List<ISaleCheck> SaleChecks { get; } = [];
 
+    public List<IOrderCheck> OrderChecks { get; } = [];
+
     public List<(string EventType, IEventReaction Reaction)> Reactions { get; } = [];
 
     public Dictionary<string, StaffRole> Permissions { get; } = [];
@@ -67,6 +70,8 @@ internal sealed partial class ModuleRegistration : IModuleRegistry
         where TResult : notnull => Queries.Add(new ModuleQueryAdapter<TQuery, TResult>(Name, handler));
 
     public void AddSaleCheck(ISaleCheck check) => SaleChecks.Add(check);
+
+    public void AddOrderCheck(IOrderCheck check) => OrderChecks.Add(check);
 
     public void AddEventReaction(string eventType, IEventReaction reaction) => Reactions.Add((eventType, reaction));
 

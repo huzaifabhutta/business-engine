@@ -1,4 +1,5 @@
 using Engine.Contracts.Events;
+using Engine.Contracts.Orders;
 using Engine.Contracts.Receipts;
 using Engine.Contracts.Reports;
 using Engine.Contracts.Sales;
@@ -54,6 +55,19 @@ public sealed class ActiveModules
 
     internal ModuleRegistration Find(string name) => _modules.FirstOrDefault(m => m.Name == name)
         ?? throw new RefusedException("module.off", $"The module '{name}' is switched off.");
+
+    /// <summary>Lets every module look at an order before it is saved.</summary>
+    internal async Task CheckOrderAsync(
+        OrderDraft order, OrderDraft? before, SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel)
+    {
+        foreach (var (module, check) in _modules.SelectMany(m => m.OrderChecks.Select(c => (m, c))))
+        {
+            var reason = await ModuleRunner.RunAsync(
+                module, async (context, limit) => await check.CheckAsync(order, before, context, limit).ConfigureAwait(false), moment, transaction, cancel)
+                .ConfigureAwait(false);
+            if (reason is not null) throw new RefusedException("order.refused-by-module", reason);
+        }
+    }
 
     internal async Task CheckSaleAsync(SaleDraft sale, SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel)
     {

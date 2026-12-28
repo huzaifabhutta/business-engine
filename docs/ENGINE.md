@@ -384,7 +384,7 @@ A business switches on the modules it needs, in any combination:
 ### 10.2 What a module may do
 
 - **Define attributes**, labels, permissions and screens.
-- **Check a sale before it completes** and refuse with a reason.
+- **Check an order or a sale before it is saved** and refuse with a reason.
 - **React to engine events**, in the same transaction.
 - **Send engine commands**, such as placing an order.
 - **Store its own tables**, linked to engine records by ID, and add commands and queries for them.
@@ -475,7 +475,11 @@ public enum PaymentMethod { Cash, Card, Raast, Wallet, BankTransfer, Cheque, Cus
 
 public sealed record SaleLine(
     Guid LineId, Guid ItemId, Guid? VariantId, string? StockTag, string Name,
-    decimal Quantity, decimal UnitPrice, decimal Discount, string TaxCategory);
+    decimal Quantity, decimal UnitPrice, decimal Discount, string TaxCategory)
+{
+    /// <summary>What modules add to the line, such as a note or a choice.</summary>
+    public IReadOnlyDictionary<string, string>? Attributes { get; init; }
+}
 
 public sealed record Payment(PaymentMethod Method, decimal Amount, string? Reference);
 
@@ -497,6 +501,9 @@ public sealed record ChangeFulfilment(
 
 /// <summary>Refused when someone else changed the order since version BasedOn.</summary>
 public sealed record ChangeOrder(OrderDraft Order, int BasedOn) : ICommand<int>;
+
+/// <summary>Moves everything from one unpaid order into another, completely or not at all.</summary>
+public sealed record JoinOrders(Guid IntoOrderId, int IntoVersion, Guid FromOrderId, int FromVersion) : ICommand<int>;
 
 public sealed record SaleDraft(
     Guid SaleId, Guid? OrderId, IReadOnlyList<SaleLine> Lines, decimal BillDiscount, IReadOnlyList<Payment> Payments)
@@ -575,6 +582,7 @@ public interface IModuleRegistry
     void AddQuery<TQuery, TResult>(IModuleQueryHandler<TQuery, TResult> handler)
         where TQuery : IQuery<TResult> where TResult : notnull;
     void AddSaleCheck(ISaleCheck check);
+    void AddOrderCheck(IOrderCheck check);
     void AddEventReaction(string eventType, IEventReaction reaction);
     void AddPermission(string name, string description, StaffRole lowestRole);
     void AddAttribute(AttributeDefinition definition);
@@ -594,6 +602,12 @@ public sealed record AttributeDefinition(string Name, AttributeKind Kind, IReadO
 public interface ISaleCheck
 {
     ValueTask<string?> CheckAsync(SaleDraft sale, ModuleContext context, CancellationToken cancel);
+}
+
+/// <summary>Like a sale check, but while the customer can still choose something else. Before is null for a new order.</summary>
+public interface IOrderCheck
+{
+    ValueTask<string?> CheckAsync(OrderDraft order, OrderDraft? before, ModuleContext context, CancellationToken cancel);
 }
 
 /// <summary>Runs inside the transaction that recorded the event. Throwing cancels the whole change.</summary>
@@ -731,6 +745,7 @@ public sealed record ReportInfo(string Name);
 - **Discount limit:** a setting, 10% of the full price at first. Discounts on the bill, on a line and a price below the item's price count together.
 - **Own closing** means the cash of the station where the operator is, and what they carried themselves.
 - **Over the network:** each request proves its device with a key and its person with the code from signing in. What a request only claims never reaches the engine. A site can only be set up on its own computer.
+- **Before signing in**, an approved device can read the names of the staff and the words for its screens, and nothing else.
 - **Live updates** carry only the number and type of each event. A screen then asks for the content, so permissions are always checked.
 - **Devices:** each asks once and is approved by a manager. A blocked one is refused at once.
 - **PIN:** 4 to 8 digits. 5 wrong ones lock the person and the device for 5 minutes. A sign-in ends after 16 hours.

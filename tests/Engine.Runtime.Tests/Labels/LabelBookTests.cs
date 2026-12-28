@@ -25,6 +25,14 @@ public sealed class LabelBookTests
     }
 
     [Fact]
+    public void Screens_get_every_known_word_in_the_language_of_the_site()
+    {
+        var words = Book.ForScreens("ur");
+        Assert.Equal(("Till", "کل رقم"), (words["Station"], words["Total"]));
+        Assert.Equal(ReceiptLabels.Names.Append("Station").Order(), words.Keys.Order());
+    }
+
+    [Fact]
     public void Urdu_labels_are_returned_unchanged() => Assert.Equal("کل رقم", Book.ForReceipt("ur")["Total"]);
 
     [Theory]

@@ -1,5 +1,6 @@
 using Engine.Contracts.Commands;
 using Engine.Contracts.Events;
+using Engine.Contracts.Orders;
 using Engine.Contracts.Queries;
 using Engine.Contracts.Receipts;
 using Engine.Contracts.Reports;
@@ -35,6 +36,10 @@ public interface IModuleRegistry
     /// <summary>Checks every sale before it is completed.</summary>
     /// <param name="check">The check.</param>
     void AddSaleCheck(ISaleCheck check);
+
+    /// <summary>Adds a check that every placed or changed order must pass.</summary>
+    /// <param name="check">The check.</param>
+    void AddOrderCheck(IOrderCheck check);
 
     /// <summary>Reacts to one type of event.</summary>
     /// <param name="eventType">For example "sale.completed".</param>

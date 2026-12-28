@@ -27,6 +27,12 @@ public sealed class LabelBook
         ?? _texts.GetValueOrDefault((engineName, FallbackLanguage))
         ?? engineName;
 
+    /// <summary>All words that are known, for screens.</summary>
+    /// <param name="language">The language of the site.</param>
+    /// <returns>The words, by engine name.</returns>
+    public IReadOnlyDictionary<string, string> ForScreens(string language) =>
+        _texts.Keys.Select(k => k.EngineName).Distinct().ToDictionary(name => name, name => Find(name, language));
+
     /// <summary>All words a receipt needs, to be saved with the sale.</summary>
     /// <param name="language">The language of the receipt.</param>
     /// <returns>The words, by engine name.</returns>

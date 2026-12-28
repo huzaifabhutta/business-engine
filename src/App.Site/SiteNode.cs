@@ -65,7 +65,7 @@ public sealed class SiteNode : IAsyncDisposable
             var notices = new LoggedNotices(web.Services.GetRequiredService<ILogger<LoggedNotices>>());
             var commands = new CommandEngine(database, options.Time, modules, CreateHandlers(ids, notices, modules));
             var queries = new QueryEngine(database, options.Time, modules, EngineHandlers.CreateQueries());
-            var api = new EngineApi(commands, queries, database, options.Time, web.Services.GetRequiredService<ILogger<EngineApi>>());
+            var api = new EngineApi(commands, queries, database, modules, options.Time, web.Services.GetRequiredService<ILogger<EngineApi>>());
             api.Map(web, web.Lifetime.ApplicationStopping);
             await web.StartAsync(cancel).ConfigureAwait(false);
             return new SiteNode(folder, source, web, api, queries);

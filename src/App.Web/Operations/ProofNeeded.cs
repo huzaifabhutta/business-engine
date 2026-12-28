@@ -14,4 +14,7 @@ public enum ProofNeeded
 
     /// <summary>Nothing, so the number of requests is limited.</summary>
     Nothing,
+
+    /// <summary>The key of the device. Nobody is signed in, and nobody is named.</summary>
+    DeviceAlone,
 }

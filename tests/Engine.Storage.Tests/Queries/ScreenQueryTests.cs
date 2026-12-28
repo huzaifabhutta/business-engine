@@ -1,3 +1,4 @@
+using Engine.Contracts.Customers;
 using Engine.Contracts.Events;
 using Engine.Contracts.Items;
 using Engine.Contracts.Orders;
@@ -33,6 +34,30 @@ public sealed class ScreenQueryTests(PostgresServer server)
         await using var till = await Till.OpenAsync(kind, server);
         await till.SendAsync(new SaveItem(Sample.Item("77", "Old") with { IsActive = false }));
         Assert.Empty(await till.Site.AskAsync(new FindItems("77")));
+    }
+
+    [Theory]
+    [OnEachDatabase]
+    public async Task Every_item_that_is_sold_is_listed_by_name(DatabaseKind kind)
+    {
+        await using var till = await Till.OpenAsync(kind, server);
+        await till.SendAsync(new SaveItem(Sample.Item("77", "Old") with { IsActive = false }));
+        await till.SendAsync(new SaveItem(Sample.Item("1", "Middle")));
+        Assert.Equal(["Large", "Middle", "Small"], (await till.Site.AskAsync(new ListItems())).Select(i => i.Name));
+    }
+
+    [Theory]
+    [OnEachDatabase]
+    public async Task Contacts_are_found_by_name_or_phone_but_never_all_at_once(DatabaseKind kind)
+    {
+        await using var till = await Till.OpenAsync(kind, server);
+        till.Site.Role = StaffRole.Operator;
+        for (var i = 0; i < 25; i++) await till.SendAsync(new SaveContact(Guid.NewGuid(), $"Regular {i:00}", $"0321 55500{i:00}"));
+
+        Assert.Equal("Bilal 0300 0000000", (await till.Site.AskAsync(new FindContacts("bil 0300"))).Select(c => $"{c.Name} {c.Phone}").Single());
+        Assert.Equal("Regular 07", (await till.Site.AskAsync(new FindContacts("5550007"))).Single().Name);
+        Assert.Equal(20, (await till.Site.AskAsync(new FindContacts("regular"))).Count);
+        foreach (var tooLittle in new[] { "", "03", "%%%", "b l" }) Assert.Empty(await till.Site.AskAsync(new FindContacts(tooLittle)));
     }
 
     [Theory]

@@ -32,6 +32,7 @@ public sealed class CompleteSaleHandler(DocumentRecorder recorder) : CommandHand
             throw new RefusedException("sale.exists", $"This sale was already completed as {earlier.InvoiceNumber}.");
         var order = sale.OrderId is { } orderId ? await OrderPayment.CheckAsync(sale, orderId, transaction, cancel).ConfigureAwait(false) : null;
 
+        foreach (var line in sale.Lines) moment.Modules.CheckAttributes(line.Attributes);
         var items = await SoldItems.FindAsync(sale.Lines, transaction, cancel).ConfigureAwait(false);
         var bill = Calculate(sale, items, moment);
         var discounts = Discounts.Of(sale, items, bill);
@@ -73,7 +74,10 @@ public sealed class CompleteSaleHandler(DocumentRecorder recorder) : CommandHand
         var settings = moment.Settings;
         var lines = sale.Lines.Zip(bill.Lines, (line, result) => new FinishedLine(
             line.LineId, null, line.ItemId, line.VariantId, line.StockTag, line.Name, new Quantity(line.Quantity), new Money(line.UnitPrice),
-            items[line.ItemId].PriceBasis, result.Discount, result.Net, result.Tax, line.TaxCategory, result.Rate));
+            items[line.ItemId].PriceBasis, result.Discount, result.Net, result.Tax, line.TaxCategory, result.Rate)
+        {
+            Attributes = line.Attributes,
+        });
         return new FinishedDocument([.. lines], [.. sale.Payments.Select(p => new FinishedPayment(p.Method, new Money(p.Amount), p.Reference))])
         {
             DocumentId = sale.SaleId,

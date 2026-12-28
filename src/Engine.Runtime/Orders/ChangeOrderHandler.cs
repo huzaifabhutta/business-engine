@@ -19,12 +19,8 @@ public sealed class ChangeOrderHandler : CommandHandler<ChangeOrder, int>
         ChangeOrder command, SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel)
     {
         var content = command.Order;
-        var before = await OrderRecorder.FindAsync(content.OrderId, transaction, cancel).ConfigureAwait(false);
-        if (!before.IsOpen) throw new RefusedException("order.finished", "This order can no longer be changed.");
-        if (before.Version != command.BasedOn)
-            throw new RefusedException("order.changed-meanwhile", "Someone else changed this order. Please look at it again.");
-        moment.Modules.CheckAttributes(content.Attributes);
-        await OrderRecorder.CheckAsync(content, transaction, cancel).ConfigureAwait(false);
+        var before = await OrderRecorder.FindOpenAsync(content.OrderId, command.BasedOn, transaction, cancel).ConfigureAwait(false);
+        await OrderRecorder.CheckAsync(content, before.Content, moment, transaction, cancel).ConfigureAwait(false);
 
         var paid = before.Content.Advances;
         if (!content.Advances.Take(paid.Count).SequenceEqual(paid))

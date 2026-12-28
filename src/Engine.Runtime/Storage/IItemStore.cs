@@ -23,6 +23,11 @@ public interface IItemStore
     /// <returns>The item, or null.</returns>
     Task<Item?> FindByCodeAsync(string code, CancellationToken cancel);
 
+    /// <summary>Reads every item that is still sold.</summary>
+    /// <param name="cancel">Stops reading.</param>
+    /// <returns>The items by name.</returns>
+    Task<IReadOnlyList<Item>> ReadActiveAsync(CancellationToken cancel);
+
     /// <summary>Finds items that are still sold, by parts of their code or name.</summary>
     /// <param name="text">One or more words. Every word must be found.</param>
     /// <param name="limit">The most to return.</param>
