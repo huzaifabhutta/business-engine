@@ -10,10 +10,9 @@ using Engine.Runtime.Storage;
 namespace Engine.Runtime.Reports;
 
 /// <summary>Answers <see cref="RunReport"/>.</summary>
-/// <param name="reports">The reports of the engine itself.</param>
-public sealed class RunReportHandler(IEnumerable<IReport> reports) : QueryHandler<RunReport, ReportTable>
+public sealed class RunReportHandler : QueryHandler<RunReport, ReportTable>
 {
-    private readonly Dictionary<string, IReport> _reports = reports.ToDictionary(r => r.Name);
+    private static readonly Dictionary<string, IReport> Reports = StandardReports.All.ToDictionary(r => r.Name);
 
     /// <inheritdoc/>
     public override string Permission => EnginePermissions.ViewReports;
@@ -30,12 +29,12 @@ public sealed class RunReportHandler(IEnumerable<IReport> reports) : QueryHandle
 
         // The business comes from the checked sender and never from the question.
         var request = new ReportRequest(moment.Context.BusinessId, query.SiteIds, query.From, query.To);
-        return report.RunAsync(request, new LimitedReportReader(transaction.SaleRecords, request, tables), cancel);
+        return report.RunAsync(request, new LimitedReportReader(transaction.Reports, request, tables, moment.Settings.Staff), cancel);
     }
 
-    private (IReport Report, IModuleTables Tables) Find(string name, SiteMoment moment, IEngineTransaction transaction)
+    private static (IReport Report, IModuleTables Tables) Find(string name, SiteMoment moment, IEngineTransaction transaction)
     {
-        if (_reports.TryGetValue(name, out var report)) return (report, new NoTables());
+        if (Reports.TryGetValue(name, out var report)) return (report, new NoTables());
         return moment.Modules.FindReport(name) is { } added
             ? (added.Report, transaction.OpenTables(added.Structure))
             : throw new RefusedException("report.unknown", $"There is no report '{name}'.");

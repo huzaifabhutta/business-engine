@@ -10,6 +10,12 @@ internal sealed class ListReader(IReadOnlyList<FinishedDocument> documents) : IR
 {
     public IModuleTables OwnTables => throw new NotSupportedException();
 
+    public Task<IReadOnlyList<ClosingRecord>> ReadClosingsAsync(ReportRequest request, CancellationToken cancel) => throw new NotSupportedException();
+
+    public Task<IReadOnlyList<StockRecord>> ReadStockAsync(ReportRequest request, CancellationToken cancel) => throw new NotSupportedException();
+
+    public Task<IReadOnlyList<ExceptionRecord>> ReadExceptionsAsync(ReportRequest request, CancellationToken cancel) => throw new NotSupportedException();
+
     public async IAsyncEnumerable<SaleRecord> ReadSalesAsync(
         ReportRequest request, [EnumeratorCancellation] CancellationToken cancel)
     {

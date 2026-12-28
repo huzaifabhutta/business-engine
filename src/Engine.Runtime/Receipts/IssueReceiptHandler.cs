@@ -1,7 +1,10 @@
 using Engine.Contracts.Receipts;
+using Engine.Contracts.Reports;
 using Engine.Contracts.Security;
+using Engine.Core.Amounts;
 using Engine.Core.Refusals;
 using Engine.Runtime.Commands;
+using Engine.Runtime.Reports;
 using Engine.Runtime.Settings;
 using Engine.Runtime.Storage;
 
@@ -26,6 +29,11 @@ public sealed class IssueReceiptHandler : CommandHandler<IssueReceipt, Receipt>
 
         var number = await transaction.Receipts.CountAsync(command.DocumentId, cancel).ConfigureAwait(false) + 1;
         await transaction.Receipts.AddAsync(command.DocumentId, number, command.Medium, moment.Stamp, cancel).ConfigureAwait(false);
+        if (number > 1)
+        {
+            await ExceptionRecorder.AddAsync(
+                ExceptionKind.DuplicateReceipt, Money.Zero, command.DocumentId, null, moment, transaction, cancel).ConfigureAwait(false);
+        }
 
         var details = new { documentId = command.DocumentId, document.InvoiceNumber, copy = number, command.Medium };
         await transaction.Events.AddAsync("receipt.issued", moment, details, cancel).ConfigureAwait(false);

@@ -1,4 +1,5 @@
 using Engine.Contracts.Receipts;
+using Engine.Contracts.Reports;
 using Engine.Contracts.Returns;
 using Engine.Contracts.Sales;
 using Engine.Contracts.Security;
@@ -9,6 +10,7 @@ using Engine.Core.Returns;
 using Engine.Core.Taxes;
 using Engine.Runtime.Commands;
 using Engine.Runtime.Documents;
+using Engine.Runtime.Reports;
 using Engine.Runtime.Sales;
 using Engine.Runtime.Settings;
 using Engine.Runtime.Stock;
@@ -38,6 +40,7 @@ public sealed class ReturnGoodsHandler(IIdSource ids, DocumentRecorder recorder)
         var note = CreateDocument(draft, sale, lines, number, moment);
 
         await recorder.RecordAsync(note, transaction, cancel).ConfigureAwait(false);
+        await ExceptionRecorder.AddAsync(ExceptionKind.Return, note.Total, note.DocumentId, draft.Reason, moment, transaction, cancel).ConfigureAwait(false);
         await transaction.Documents.SetTaxResultAsync(
             note.DocumentId, new TaxResult(TaxStatus.NotRequired, null, null, null), cancel).ConfigureAwait(false);
 

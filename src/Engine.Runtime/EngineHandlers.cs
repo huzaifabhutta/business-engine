@@ -49,6 +49,6 @@ public static class EngineHandlers
     public static IReadOnlyList<IQueryHandler> CreateQueries() =>
     [
         new ReadClosingHandler(), new ListDevicesHandler(),
-        new RunReportHandler([new SalesSummaryReport(), new SalesByItemReport(), new PaymentsReport(), new TaxReport()]),
+        new RunReportHandler(), new ListReportsHandler(),
     ];
 }

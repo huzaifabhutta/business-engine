@@ -47,10 +47,19 @@ public sealed class ModuleLimitTests(PostgresServer server)
     [Fact]
     public async Task A_module_report_cannot_read_other_sites_than_were_allowed()
     {
-        var other = Guid.NewGuid();
-        await using var till = await OpenAsync(DatabaseKind.Sqlite, WithReport(async (request, reader, cancel) =>
-            await reader.ReadSalesAsync(request with { SiteIds = [.. request.SiteIds, other] }, cancel).CountAsync(cancel)));
-        Assert.Equal("report.sites-exceeded", await ReportRefusalAsync(till, till.Site.Site));
+        Func<ReportRequest, IReportReader, CancellationToken, Task<int>>[] questions =
+        [
+            async (request, reader, cancel) => await reader.ReadSalesAsync(request, cancel).CountAsync(cancel),
+            async (request, reader, cancel) => (await reader.ReadClosingsAsync(request, cancel)).Count,
+            async (request, reader, cancel) => (await reader.ReadStockAsync(request, cancel)).Count,
+            async (request, reader, cancel) => (await reader.ReadExceptionsAsync(request, cancel)).Count,
+        ];
+        foreach (var ask in questions)
+        {
+            await using var till = await OpenAsync(DatabaseKind.Sqlite, WithReport((request, reader, cancel) =>
+                ask(request with { SiteIds = [.. request.SiteIds, Guid.NewGuid()] }, reader, cancel)));
+            Assert.Equal("report.sites-exceeded", await ReportRefusalAsync(till, till.Site.Site));
+        }
     }
 
     [Fact]

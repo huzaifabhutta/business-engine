@@ -1,15 +1,21 @@
 namespace Engine.Storage.Tests.Hard;
 
-/// <summary>Makes two years of sales, straight in the database.</summary>
-internal static class TwoYears
+/// <summary>Many old sales, put straight into the database.</summary>
+/// <param name="First">The first business day.</param>
+/// <param name="Days">How many days.</param>
+/// <param name="SalesPerDay">How many sales on each.</param>
+internal sealed record History(DateOnly First, int Days, int SalesPerDay)
 {
-    public const int Sales = Days * SalesPerDay;
     public const int LinesPerSale = 3;
-    private const int Days = 730;
-    private const int SalesPerDay = 150;
+
+    public static History TwoYears { get; } = new(new DateOnly(2024, 12, 28), 730, 150);
+
+    public int Sales => Days * SalesPerDay;
+
+    public DateOnly Last => First.AddDays(Days - 1);
 
     /// <summary>Adds sales with their lines, payments and events.</summary>
-    public static async Task FillAsync(RawDatabase raw, Guid businessId, Guid siteId)
+    public async Task FillAsync(RawDatabase raw, Guid businessId, Guid siteId)
     {
         var (business, shop) = (Id(raw, businessId), Id(raw, siteId));
         var date = Date(raw);
@@ -41,34 +47,34 @@ internal static class TwoYears
         await RunAsync(raw, sql);
     }
 
-    /// <summary>Adds what the later structure steps brought: cash, stock, receipts, commands and closed days.</summary>
-    public static Task FillEntriesAsync(RawDatabase raw, Guid businessId, Guid siteId, Guid itemId)
+    /// <summary>Adds what the later structure steps brought: cash, stock, receipts, commands and closed days. The last day stays open.</summary>
+    public Task FillEntriesAsync(RawDatabase raw, Guid businessId, Guid siteId, Guid itemId)
     {
         var (business, shop, item, date) = (Id(raw, businessId), Id(raw, siteId), Id(raw, itemId), Date(raw));
         return RunAsync(raw,
             $"""
             INSERT INTO cash_entries (entry_id, business_id, site_id, holder_id, kind, amount_paisa, document_id, occurred_at, business_date, user_id)
-            {Numbers} SELECT {NewId(raw, 1, "s.i")}, {business}, {shop}, {shop}, 'Sale', 69600, {NewId(raw, 1, "s.i")}, {date}, {date}, {business} FROM s;
+            {Numbers} SELECT {NewId(raw, 1, "s.i")}, {business}, {shop}, {shop}, 'Sale', 69600, {NewId(raw, 1, "s.i")}, {date} || 'T10:00:00.0000000Z', {date}, {business} FROM s;
 
             INSERT INTO stock_entries (entry_id, business_id, site_id, item_id, location, change_thousandths, kind, document_id, occurred_at, business_date, user_id)
-            {Numbers} SELECT {NewId(raw, 1, "s.i")}, {business}, {shop}, {item}, 'main', -1000, 'Sale', {NewId(raw, 1, "s.i")}, {date}, {date}, {business} FROM s;
+            {Numbers} SELECT {NewId(raw, 1, "s.i")}, {business}, {shop}, {item}, 'main', -1000, 'Sale', {NewId(raw, 1, "s.i")}, {date} || 'T10:00:00.0000000Z', {date}, {business} FROM s;
 
             INSERT INTO receipt_issues (document_id, copy_number, business_id, site_id, medium, issued_at, business_date, user_id)
-            {Numbers} SELECT {NewId(raw, 1, "s.i")}, 1, {business}, {shop}, 'Paper', {date}, {date}, {business} FROM s;
+            {Numbers} SELECT {NewId(raw, 1, "s.i")}, 1, {business}, {shop}, 'Paper', {date} || 'T10:00:00.0000000Z', {date}, {business} FROM s;
 
             INSERT INTO commands (command_id, business_id, site_id, device_id, user_id, type, fingerprint, result_json, completed_at)
-            {Numbers} SELECT {NewId(raw, 1, "s.i")}, {business}, {shop}, {shop}, {business}, 'old', '', '', {date} FROM s;
+            {Numbers} SELECT {NewId(raw, 1, "s.i")}, {business}, {shop}, {shop}, {business}, 'old', '', '', {date} || 'T10:00:00.0000000Z' FROM s;
 
             INSERT INTO day_closings (business_id, site_id, business_date, closed_at, user_id)
-            SELECT business_id, site_id, business_date, business_date, business_id FROM documents WHERE business_id = {business} GROUP BY business_id, site_id, business_date;
+            SELECT business_id, site_id, business_date, business_date || 'T20:00:00.0000000Z', business_id FROM documents WHERE business_id = {business} AND business_date < '{Last:yyyy-MM-dd}' GROUP BY business_id, site_id, business_date;
             """);
     }
 
-    private static string Numbers => $"WITH RECURSIVE s(i) AS (SELECT 0 UNION ALL SELECT i + 1 FROM s WHERE i + 1 < {Sales})";
+    private string Numbers => $"WITH RECURSIVE s(i) AS (SELECT 0 UNION ALL SELECT i + 1 FROM s WHERE i + 1 < {Sales})";
 
-    private static string Date(RawDatabase raw) => raw.Kind == DatabaseKind.Sqlite
-        ? $"date('2024-12-28', '+' || (s.i / {SalesPerDay}) || ' days')"
-        : $"to_char(DATE '2024-12-28' + s.i / {SalesPerDay}, 'YYYY-MM-DD')";
+    private string Date(RawDatabase raw) => raw.Kind == DatabaseKind.Sqlite
+        ? $"date('{First:yyyy-MM-dd}', '+' || (s.i / {SalesPerDay}) || ' days')"
+        : $"to_char(DATE '{First:yyyy-MM-dd}' + s.i / {SalesPerDay}, 'YYYY-MM-DD')";
 
     private static string NewId(RawDatabase raw, int group, string number) => raw.Kind == DatabaseKind.Sqlite
         ? $"'0000000{group}-0000-7000-8000-' || printf('%012X', {number})"

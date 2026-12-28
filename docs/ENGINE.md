@@ -290,8 +290,8 @@ The engine supplies the reports every business needs:
 | Sales by item | Quantity and amount for each item and variant |
 | Payments by method | Cash, card, Raast, wallets, customer credit |
 | Tax | Taxable amount and tax by rate, and sales still without a tax number |
-| Exceptions | Discounts, returns, cancellations and duplicate receipts, by operator |
-| Stock | Quantity on hand and movements |
+| Exceptions | Discounts, prices below the item's price, returns, cancellations and duplicate receipts, by operator |
+| Stock | Quantity before the period, in, out and on hand |
 | Unmatched money | Missing and unknown payments. Cloud only, because settlements are kept there |
 
 **Rules**
@@ -663,11 +663,29 @@ public sealed record ReportRequest(Guid BusinessId, IReadOnlyList<Guid> SiteIds,
 /// <summary>Credit notes have negative quantities and amounts, so adding records up gives the net figures.</summary>
 public sealed record SaleRecord(
     Guid DocumentId, DocumentKind Kind, Guid? OrderId, Guid SiteId, Guid OperatorId, DateOnly BusinessDate, string InvoiceNumber,
-    IReadOnlyList<SaleRecordLine> Lines, IReadOnlyList<Payment> Payments, decimal Net, decimal Tax, decimal Total);
+    IReadOnlyList<SaleRecordLine> Lines, IReadOnlyList<Payment> Payments, decimal Net, decimal Tax, decimal Total)
+{
+    /// <summary>Can still change after the day is closed.</summary>
+    public TaxStatus TaxStatus { get; init; }
+}
 
 public sealed record SaleRecordLine(
     Guid LineId, Guid ItemId, Guid? VariantId, string? StockTag, string Name, decimal Quantity,
     decimal Discount, decimal Net, decimal Tax, decimal TaxRatePercent);
+
+/// <summary>The cash of one holder on one day. Counted is null while the day is open.</summary>
+public sealed record ClosingRecord(
+    Guid SiteId, DateOnly BusinessDate, Guid HolderId, string HolderName, decimal OpeningFloat, decimal Sales, decimal Refunds,
+    decimal PaidIn, decimal PaidOut, decimal? Counted);
+
+public sealed record StockRecord(
+    Guid SiteId, Guid ItemId, Guid? VariantId, string? StockTag, string Location, string ItemName, string Unit, decimal Before, decimal In, decimal Out);
+
+public enum ExceptionKind { Discount, LowerPrice, Return, Cancellation, DuplicateReceipt }
+
+/// <summary>Something an owner should notice. Saved, with its event, together with the thing itself.</summary>
+public sealed record ExceptionRecord(
+    Guid SiteId, DateOnly BusinessDate, Guid OperatorId, string OperatorName, ExceptionKind Kind, decimal Amount, Guid SubjectId, string? Reason);
 
 /// <summary>Read-only, and already limited to what the user may see.</summary>
 public interface IReportReader
@@ -675,6 +693,9 @@ public interface IReportReader
     /// <summary>The module's own tables, which can only be read here.</summary>
     IModuleTables OwnTables { get; }
     IAsyncEnumerable<SaleRecord> ReadSalesAsync(ReportRequest request, CancellationToken cancel);
+    Task<IReadOnlyList<ClosingRecord>> ReadClosingsAsync(ReportRequest request, CancellationToken cancel);
+    Task<IReadOnlyList<StockRecord>> ReadStockAsync(ReportRequest request, CancellationToken cancel);
+    Task<IReadOnlyList<ExceptionRecord>> ReadExceptionsAsync(ReportRequest request, CancellationToken cancel);
 }
 
 /// <summary>Used by the engine's own reports and by modules.</summary>
@@ -684,6 +705,11 @@ public interface IReport
     string RequiredPermission { get; }
     Task<ReportTable> RunAsync(ReportRequest request, IReportReader reader, CancellationToken cancel);
 }
+
+/// <summary>The reports of the engine and of the active modules, but only those that the person may run.</summary>
+public sealed record ListReports : IQuery<IReadOnlyList<ReportInfo>>;
+
+public sealed record ReportInfo(string Name);
 ```
 
 ## 11. Security and records

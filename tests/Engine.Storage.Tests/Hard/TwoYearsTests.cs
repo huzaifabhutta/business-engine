@@ -15,9 +15,9 @@ public sealed class TwoYearsTests(PostgresServer server)
         var raw = await RawDatabase.CreateAsync(kind, server, withStructure: false);
         await raw.UpdateAsync("engine", [StructureStep.Engine[0]]);
         await using var site = TestSite.On(raw);
-        await TwoYears.FillAsync(raw, site.Business, site.Site);
+        await History.TwoYears.FillAsync(raw, site.Business, site.Site);
         var before = await FiguresAsync(raw);
-        Assert.Equal((TwoYears.Sales, (long)TwoYears.Sales * 60_000), before);
+        Assert.Equal((History.TwoYears.Sales, (long)History.TwoYears.Sales * 60_000), before);
 
         var next = new StructureStep(
             StructureStep.Engine.Count + 1, "sample",
@@ -33,7 +33,7 @@ public sealed class TwoYearsTests(PostgresServer server)
 
     private static async Task<(int Sales, long Net)> FiguresAsync(RawDatabase raw)
     {
-        Assert.Equal(TwoYears.Sales * TwoYears.LinesPerSale, await raw.ReadAsync<int>("SELECT COUNT(*) FROM document_lines"));
+        Assert.Equal(History.TwoYears.Sales * History.LinesPerSale, await raw.ReadAsync<int>("SELECT COUNT(*) FROM document_lines"));
         return (await raw.ReadAsync<int>("SELECT COUNT(*) FROM documents"), await raw.ReadAsync<long>("SELECT SUM(net_paisa) FROM documents"));
     }
 }

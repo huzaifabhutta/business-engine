@@ -34,12 +34,14 @@ public sealed class CompleteSaleHandler(DocumentRecorder recorder) : CommandHand
 
         var items = await SoldItems.FindAsync(sale.Lines, transaction, cancel).ConfigureAwait(false);
         var bill = Calculate(sale, items, moment);
-        DiscountLimit.Check(sale, items, bill, moment);
+        var discounts = Discounts.Of(sale, items, bill);
+        discounts.CheckLimit(moment);
         await moment.Modules.CheckSaleAsync(sale, moment, transaction, cancel).ConfigureAwait(false);
         var number = await InvoiceNumbers.NextAsync(moment, transaction, cancel).ConfigureAwait(false);
         var document = CreateDocument(sale, items, bill, number, moment);
 
         await recorder.RecordAsync(document, transaction, cancel).ConfigureAwait(false);
+        await discounts.RecordAsync(sale.SaleId, moment, transaction, cancel).ConfigureAwait(false);
         await transaction.Documents.SetTaxResultAsync(
             document.DocumentId, new TaxResult(TaxStatus.NotRequired, null, null, null), cancel).ConfigureAwait(false);
 

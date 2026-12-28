@@ -15,10 +15,13 @@ internal sealed class FakeModule(string name, Action<IModuleRegistry>? register 
     public void Register(IModuleRegistry registry) => register?.Invoke(registry);
 
     /// <summary>A module that does something whenever a sale is completed.</summary>
-    public static FakeModule OnSale(Func<ModuleContext, CancellationToken, Task> react) => new("fake", r =>
+    public static FakeModule OnSale(Func<ModuleContext, CancellationToken, Task> react) => On(["sale.completed"], react);
+
+    /// <summary>A module that does something whenever one of these events happens.</summary>
+    public static FakeModule On(string[] events, Func<ModuleContext, CancellationToken, Task> react) => new("fake", r =>
     {
         r.AddStructureStep("notes", Table("fake_notes"));
-        r.AddEventReaction("sale.completed", new Reaction(react));
+        foreach (var type in events) r.AddEventReaction(type, new Reaction(react));
     });
 
     public static string Table(string table) =>

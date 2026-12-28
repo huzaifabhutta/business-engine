@@ -1,4 +1,5 @@
 using Engine.Contracts.Sales;
+using Engine.Contracts.Tax;
 
 namespace Engine.Contracts.Reports;
 
@@ -17,4 +18,8 @@ namespace Engine.Contracts.Reports;
 /// <param name="Total">Net and tax together.</param>
 public sealed record SaleRecord(
     Guid DocumentId, DocumentKind Kind, Guid? OrderId, Guid SiteId, Guid OperatorId, DateOnly BusinessDate, string InvoiceNumber,
-    IReadOnlyList<SaleRecordLine> Lines, IReadOnlyList<Payment> Payments, decimal Net, decimal Tax, decimal Total);
+    IReadOnlyList<SaleRecordLine> Lines, IReadOnlyList<Payment> Payments, decimal Net, decimal Tax, decimal Total)
+{
+    /// <summary>What the tax authority said. This can still change after the day is closed.</summary>
+    public TaxStatus TaxStatus { get; init; }
+}

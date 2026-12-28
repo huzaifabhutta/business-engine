@@ -17,8 +17,8 @@ public sealed class SaleSpeedTests(PostgresServer server)
     public async Task Sales_stay_fast_with_two_years_of_data()
     {
         await using var till = await Till.OpenAsync(DatabaseKind.Sqlite, server);
-        await TwoYears.FillAsync(till.Site.Raw, till.Site.Business, till.Site.Site);
-        await TwoYears.FillEntriesAsync(till.Site.Raw, till.Site.Business, till.Site.Site, till.Small.ItemId);
+        await History.TwoYears.FillAsync(till.Site.Raw, till.Site.Business, till.Site.Site);
+        await History.TwoYears.FillEntriesAsync(till.Site.Raw, till.Site.Business, till.Site.Site, till.Small.ItemId);
 
         var (sales, receipts) = (new List<double>(), new List<double>());
         for (var i = 0; i < Sales; i++)

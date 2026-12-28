@@ -25,6 +25,9 @@ public sealed class ActiveModules
     /// <summary>The words of the engine, with the modules' own words on top.</summary>
     public LabelBook Labels { get; }
 
+    /// <summary>The reports of the modules.</summary>
+    public IEnumerable<IReport> Reports => _modules.SelectMany(m => m.Reports.Values);
+
     /// <summary>Tells whether a role has a permission of a module.</summary>
     /// <param name="role">The role.</param>
     /// <param name="permission">The name of the permission.</param>

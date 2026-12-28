@@ -1,8 +1,11 @@
 using Engine.Contracts.Orders;
+using Engine.Contracts.Reports;
 using Engine.Contracts.Security;
+using Engine.Core.Amounts;
 using Engine.Core.Closing;
 using Engine.Core.Refusals;
 using Engine.Runtime.Commands;
+using Engine.Runtime.Reports;
 using Engine.Runtime.Settings;
 using Engine.Runtime.Storage;
 
@@ -31,6 +34,9 @@ public sealed class ChangeFulfilmentHandler : CommandHandler<ChangeFulfilment, F
             // After a failed delivery the goods are back, and the return of the sale is a command of its own.
             if (before.SaleId is not null && before.Status != FulfilmentStatus.Failed)
                 throw new RefusedException("order.already-sold", "This order is paid. Please make a return instead.");
+            var value = Money.Sum(before.Content.Lines.Select(l => Money.Round((l.Quantity * l.UnitPrice) - l.Discount)));
+            await ExceptionRecorder.AddAsync(
+                ExceptionKind.Cancellation, value, command.OrderId, command.Reason, moment, transaction, cancel).ConfigureAwait(false);
             if (before.SaleId is null)
             {
                 await OrderRecorder.PostAdvancesAsync(
