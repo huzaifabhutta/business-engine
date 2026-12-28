@@ -41,6 +41,10 @@ public sealed class ArchitectureRuleTests
     public void Engine_has_no_word_that_belongs_to_one_business_type(string file) =>
         Assert.Empty(ArchitectureRules.DomainWordsIn(Read(file)));
 
+    [Theory]
+    [MemberData(nameof(OurLibraries))]
+    public void No_module_is_loaded_from_a_file(string file) => Assert.Empty(ArchitectureRules.LoadsCode(Read(file)));
+
     [Fact]
     public void Every_engine_and_module_project_is_checked()
     {
@@ -54,6 +58,7 @@ public sealed class ArchitectureRuleTests
     {
         Assert.Equal(["Modules.BrokenSample"], ArchitectureRules.ForbiddenReferences(Broken));
         Assert.Equal(["System.DateTimeOffset.get_UtcNow", "System.Guid.NewGuid"], ArchitectureRules.UsesOfClockOrRandom(Broken).Order());
+        Assert.Equal(["System.Reflection.Assembly.LoadFrom"], ArchitectureRules.LoadsCode(Broken));
         Assert.Contains("System.IO.File", ArchitectureRules.UsesOfOutsideWorld(Broken));
         Assert.Equal(["Double"], ArchitectureRules.ApproximateNumbers(Broken));
         Assert.Equal(["kitchen", "waiter"], ArchitectureRules.DomainWordsIn(Broken).Order());

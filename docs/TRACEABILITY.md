@@ -48,6 +48,7 @@ Test names say what must be true, in plain words, and contain no requirement cod
 | MOD-4 | A_missing_label_falls_back_to_english_and_then_to_the_engine_name, A_module_label_replaces_the_standard_one |
 | MOD-5 | A_plain_item_can_still_be_sold_and_printed, Its_tables_start_with_its_name_and_starting_again_changes_nothing, Its_tables_show_only_the_chosen_business, It_uses_nothing_of_the_engine_but_the_contracts |
 | MOD-6 | A_module_for_another_engine_version_stops_the_start_with_a_clear_message |
+| MOD-7 | No_module_is_loaded_from_a_file |
 | PLT-1 | Every_project_targets_dotnet_10 |
 | PLT-2 | Engine_projects_have_one_build_for_every_platform |
 | PLT-3 | Each_step_runs_once_and_in_order, Finished_records_cannot_be_changed_or_deleted |

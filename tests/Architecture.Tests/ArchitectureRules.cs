@@ -37,6 +37,11 @@ internal static partial class ArchitectureRules
         library.UsedTypes.Where(t => OutsideWorld.Any(o => t.StartsWith(o, StringComparison.Ordinal))
             && !t.StartsWith("Microsoft.CodeAnalysis.", StringComparison.Ordinal));
 
+    /// <summary>Modules are built and shipped with the program. Nothing fetches code from a file while it runs.</summary>
+    public static IEnumerable<string> LoadsCode(AssemblyFacts library) => library.UsedMembers.Where(m =>
+        m.StartsWith("System.Reflection.Assembly.Load", StringComparison.Ordinal) || m.StartsWith("System.Runtime.Loader.", StringComparison.Ordinal)
+        || m.StartsWith("System.Activator.CreateInstance", StringComparison.Ordinal));
+
     /// <summary>Money and quantities are never approximate.</summary>
     public static IEnumerable<string> ApproximateNumbers(AssemblyFacts library) =>
         library.SignatureTypes.Intersect(["Double", "Single"]);

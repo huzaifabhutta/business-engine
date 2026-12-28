@@ -1,6 +1,6 @@
 # 008 Module system
 
-Status: doing
+Status: done
 Depends on: 007
 Requirements: MOD-1, MOD-2, MOD-3, MOD-5, MOD-6, MOD-7, CMD-7, RPT-6, RPT-7, RPT-8
 Needs from owner: none
@@ -50,12 +50,32 @@ The engine is only worth having if a new business type can be added without chan
 
 ## Acceptance criteria
 
-- [ ] AC-1: The clothing sample, with sizes and colours, sells and reports by size with **no change** to any `Engine.*` file
-- [ ] AC-2: A module that fails, or takes over 2 seconds, cancels the whole command
-- [ ] AC-3: Switching a module off hides it. Switching it on again shows its old data
-- [ ] AC-4: A module made for the wrong engine version stops start-up with a clear message
-- [ ] AC-5: A module report obeys permission and site limits, and cannot write data
+- [x] AC-1: The clothing sample, with sizes and colours, sells and reports by size with **no change** to any `Engine.*` file
+- [x] AC-2: A module that fails, or takes over 2 seconds, cancels the whole command
+- [x] AC-3: Switching a module off hides it. Switching it on again shows its old data
+- [x] AC-4: A module made for the wrong engine version stops start-up with a clear message
+- [x] AC-5: A module report obeys permission and site limits, and cannot write data
 
 ## Result
 
-_Not started._
+Done on 2026-12-28. Proof, by acceptance criterion:
+
+- AC-1: commit `5ab7860` adds the whole clothing sample and touches no `Engine.*` file. It sells and returns sizes and colours, counts them, and reports by size, on SQLite and PostgreSQL
+- AC-2: a module that throws, waits, ignores the cancellation or blocks its thread costs one command after 2 seconds. Nothing of the sale is saved, no invoice number is lost, and a late write of the module fails
+- AC-3: switched off, its commands, queries, checks, labels, notes and reports are gone. Switched on again, its old data is there
+- AC-4: the message names the module, its version, and both engine versions
+- AC-5: a module report is refused without permission, for other sites, when the report itself asks for more sites, and when it writes
+
+Eight protections were also broken on purpose in separate copies. The tests noticed each one.
+
+What the contracts gained: modules can now have own tables, commands and queries. Before this plan they could only check, react and report.
+
+Decisions that the owner may want to change:
+
+- A business that uses a module which the program does not have cannot work until the program is updated. Going on would silently skip that module's checks
+- `ModuleRules` holds the tests that every module must pass. Plan 011 uses them for the restaurant
+
+Not covered:
+
+- The check of a module's SQL finds mistakes, not attacks. We write all modules ourselves (MOD-7)
+- Changes in module tables are in the audit log, but not yet sent to the cloud (plan 014)

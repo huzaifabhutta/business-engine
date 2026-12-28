@@ -15,5 +15,7 @@ public static class KitchenRule
 
     public static double Imprecise(decimal amount) => (double)amount;
 
+    public static object LoadsCode(string path) => System.Reflection.Assembly.LoadFrom(path);
+
     public static string Message() => "Ask the waiter";
 }
