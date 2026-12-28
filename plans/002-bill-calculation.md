@@ -1,6 +1,6 @@
 # 002 Bill calculation
 
-Status: doing
+Status: done
 Depends on: 001
 Requirements: CAL-1, CAL-2, CAL-3, CAL-4, CAL-5, CAL-6, CAL-7, CAL-8, CAL-9, CAL-11, DAT-1, TAX-10, PRF-3, QLT-4
 Needs from owner: none
@@ -51,15 +51,22 @@ A bill that is wrong by even one rupee, or uses a guessed tax rate, costs the ow
 
 ## Acceptance criteria
 
-- [ ] AC-1: Every example in specification 5.3 gives exactly the stated figures
-- [ ] AC-2: 100,000 random bills always add up, and no line goes below zero
-- [ ] AC-3: A missing rate refuses the bill and names the authority, category, payment kind and date
-- [ ] AC-4: Tax-inclusive price with tax before discount is refused
-- [ ] AC-5: Results are the same under English, Urdu and German language settings
-- [ ] AC-6: An unconfirmed rate is refused in live mode and allowed in test mode
-- [ ] AC-7: A 100-line bill is calculated within 5 ms on this Mac
-- [ ] AC-8: At least 95% of code branches in `Engine.Core` are covered
+- [x] AC-1: Every example in specification 5.3 gives exactly the stated figures
+- [x] AC-2: 100,000 random bills always add up, and no line goes below zero
+- [x] AC-3: A missing rate refuses the bill and names the authority, category, payment kind and date
+- [x] AC-4: Tax-inclusive price with tax before discount is refused
+- [x] AC-5: Results are the same under English, Urdu and German language settings
+- [x] AC-6: An unconfirmed rate is refused in live mode and allowed in test mode
+- [x] AC-7: A 100-line bill is calculated within 5 ms on this Mac
+- [x] AC-8: At least 95% of code branches in `Engine.Core` are covered
 
 ## Result
 
-_Not started._
+Closed on 28 December 2026. All criteria are proven by tests that run on every commit, except the coverage limit, which runs in `./check.sh --full`.
+
+- AC-1, AC-3, AC-4: `BillCalculatorTests` and `TaxRuleBookTests`.
+- AC-2: `Random_bills_always_add_up`, 100,000 new random bills on each run.
+- AC-5: `The_language_of_the_computer_changes_nothing`.
+- AC-6: `Live_sales_need_a_confirmed_rate`. No real rate is in the code yet, and none is confirmed.
+- AC-7: `A_bill_of_100_lines_takes_less_than_5_milliseconds`. Measured on this Mac, not on a shop computer (plan 022).
+- AC-8: 100% of branches. The limit was tried with untested code and refused it at 81.8%.
