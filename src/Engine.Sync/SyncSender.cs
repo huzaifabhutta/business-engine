@@ -1,5 +1,7 @@
 using System.Text.Json;
+using Engine.Contracts.Commands;
 using Engine.Core.Refusals;
+using Engine.Runtime.Settings;
 using Engine.Storage.Sync;
 
 namespace Engine.Sync;
@@ -7,11 +9,13 @@ namespace Engine.Sync;
 /// <summary>Sends everything that a site records to the cloud, for as long as the program runs. Selling never waits for it.</summary>
 /// <param name="outbox">What still has to be sent.</param>
 /// <param name="cloud">The way there.</param>
+/// <param name="receive">Applies settings that came from the cloud.</param>
 /// <param name="wait">Waits for some time.</param>
 /// <param name="choosePercent">Gives a random number from 50 to 100, so that sites do not all come back at the same moment.</param>
 /// <param name="report">Gets every problem, for the log.</param>
 public sealed class SyncSender(
-    SiteOutbox outbox, CloudConnection cloud, Func<TimeSpan, CancellationToken, Task> wait, Func<int> choosePercent, Action<string, Exception> report)
+    SiteOutbox outbox, CloudConnection cloud, Func<SettingsDownload, CancellationToken, Task> receive, Func<TimeSpan, CancellationToken, Task> wait,
+    Func<int> choosePercent, Action<string, Exception> report)
 {
     /// <summary>What the site notes when the cloud cannot be reached.</summary>
     public const string NoConnection = "sync.no-connection";
@@ -47,8 +51,11 @@ public sealed class SyncSender(
             {
                 try
                 {
-                    var hasSent = await SendAllAsync(failures > 0 || pauses >= PausesBeforeHello, cancel).ConfigureAwait(false);
-                    (failures, pauses) = (0, hasSent ? 0 : pauses + 1);
+                    var answer = await SendAllAsync(failures > 0 || pauses >= PausesBeforeHello, cancel).ConfigureAwait(false);
+
+                    // Last, so that the cloud first hears what the site did with its old settings.
+                    if (answer is not null) await ReceiveSettingsAsync(answer.SettingsVersion, cancel).ConfigureAwait(false);
+                    (failures, pauses) = (0, answer is not null ? 0 : pauses + 1);
                     if (await CompareIfDueAsync(cancel).ConfigureAwait(false) is { Length: > 0 } differences)
                         report(Differences, new InvalidOperationException(Describe(differences)));
                 }
@@ -59,6 +66,7 @@ public sealed class SyncSender(
                     {
                         CloudRefusedException refusal => refusal.Code,
                         RefusedException refusal => refusal.Code,
+                        CommandRefusedException refusal => refusal.Code,
                         HttpRequestException or OperationCanceledException or IOException or JsonException => NoConnection,
                         _ => "sync.failed",
                     };
@@ -78,24 +86,34 @@ public sealed class SyncSender(
     /// <summary>Sends everything that waits.</summary>
     /// <param name="sayHello">Whether to ask the cloud even if nothing waits.</param>
     /// <param name="cancel">Stops between two batches, or while waiting for an answer.</param>
-    /// <returns>Whether the cloud answered.</returns>
-    public async Task<bool> SendAllAsync(bool sayHello, CancellationToken cancel)
+    /// <returns>The last answer of the cloud, or null if there was nothing to send.</returns>
+    public async Task<SyncAnswer?> SendAllAsync(bool sayHello, CancellationToken cancel)
     {
         if (!await outbox.IsStartedAsync(cancel).ConfigureAwait(false)) await outbox.StartCopyAsync(cancel).ConfigureAwait(false);
-        var hasSent = false;
+        SyncAnswer? answer = null;
         while (true)
         {
             var batch = await outbox.ReadNextAsync(cancel).ConfigureAwait(false);
-            if (batch is null && sayHello && !hasSent) batch = await outbox.ReadPositionAsync(cancel).ConfigureAwait(false);
-            if (batch is null) return hasSent;
+            if (batch is null && sayHello && answer is null) batch = await outbox.ReadPositionAsync(cancel).ConfigureAwait(false);
+            if (batch is null) return answer;
 
-            var answer = await cloud.SendAsync(batch, cancel).ConfigureAwait(false);
-            hasSent = true;
+            answer = await cloud.SendAsync(batch, cancel).ConfigureAwait(false);
             if (await outbox.AcceptAsync(answer, cancel).ConfigureAwait(false)) continue;
 
             // The cloud has less than it once confirmed, for example because it had to use a backup.
             await outbox.StartCopyAsync(cancel).ConfigureAwait(false);
         }
+    }
+
+    /// <summary>Gets the settings of the cloud if they are newer, and once a day all of them.</summary>
+    /// <param name="newest">The newest version, as the cloud said.</param>
+    /// <param name="cancel">Stops waiting. The site then keeps the settings that it has.</param>
+    /// <returns>Whether there was something to get.</returns>
+    public async Task<bool> ReceiveSettingsAsync(long newest, CancellationToken cancel)
+    {
+        if (await outbox.FindSettingsToAskForAsync(newest, cancel).ConfigureAwait(false) is not { } after) return false;
+        await receive(await cloud.ReadSettingsAsync(after, cancel).ConfigureAwait(false), cancel).ConfigureAwait(false);
+        return true;
     }
 
     /// <summary>Compares the records of the site with those of the cloud, once a day and only when nothing waits.</summary>

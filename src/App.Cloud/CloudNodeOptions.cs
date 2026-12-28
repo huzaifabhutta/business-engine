@@ -13,9 +13,11 @@ public sealed record CloudNodeOptions(string Database)
         App.Cloud [--address http://127.0.0.1:5090]
         App.Cloud --prepare
         App.Cloud --allow BUSINESS-ID SITE-ID
+        App.Cloud --manage BUSINESS-ID
 
         --prepare brings the database to the newest structure. It needs ENGINE_DATABASE_OWNER.
         --allow lets a site send its records, and prints its new key. An older key stops working.
+        --manage moves the items, prices, staff and settings of a business here. Its sites cannot change them any more.
 
         The database is named by ENGINE_DATABASE, which must not be a user that owns the tables.
         Sites only connect with https://, so a server for that belongs in front of this program.

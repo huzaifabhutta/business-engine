@@ -1,6 +1,7 @@
 using System.IO.Compression;
 using System.Text.Json;
 using Engine.Core.Refusals;
+using Engine.Runtime.Settings;
 using Engine.Storage.Sync;
 
 namespace Engine.Sync;
@@ -10,6 +11,9 @@ public static class SyncMessage
 {
     /// <summary>The most bytes that are read after unpacking. A small message could otherwise fill the memory.</summary>
     public const int MaxUnpackedBytes = 32_000_000;
+
+    /// <summary>The same for settings, which a site needs all at once. Even 100,000 items are far less.</summary>
+    private const int MaxUnpackedSettings = 128_000_000;
 
     // Nothing may be missing or empty that the records promise.
     private static readonly JsonSerializerOptions Strict = new(JsonSerializerDefaults.Web)
@@ -50,6 +54,19 @@ public static class SyncMessage
     /// <returns>The bytes to send.</returns>
     public static byte[] Pack(SyncComparison comparison) => Zip(json => JsonSerializer.Serialize(json, comparison, Strict));
 
+    /// <summary>Packs settings for a site.</summary>
+    /// <param name="download">What to send.</param>
+    /// <returns>The bytes to send.</returns>
+    public static byte[] Pack(SettingsDownload download) => Zip(json => JsonSerializer.Serialize(json, download, Strict));
+
+    /// <summary>Unpacks settings that came from the cloud.</summary>
+    /// <param name="packed">The bytes.</param>
+    /// <param name="cancel">Stops reading.</param>
+    /// <returns>The settings. Half of them are never returned.</returns>
+    /// <exception cref="RefusedException">They are too large, or not all of them came.</exception>
+    public static Task<SettingsDownload> UnpackSettingsAsync(Stream packed, CancellationToken cancel) =>
+        ReadAsync(packed, Read<SettingsDownload>, cancel, MaxUnpackedSettings);
+
     /// <summary>Unpacks a batch that someone sent. Nothing about it can be trusted.</summary>
     /// <param name="packed">The bytes.</param>
     /// <param name="cancel">Stops reading.</param>
@@ -74,8 +91,10 @@ public static class SyncMessage
     /// <param name="cancel">Stops reading.</param>
     /// <returns>The figures.</returns>
     /// <exception cref="RefusedException">They are too large, or no figures.</exception>
-    public static Task<SyncComparison> UnpackComparisonAsync(Stream packed, CancellationToken cancel) => ReadAsync(
-        packed, bytes => JsonSerializer.Deserialize<SyncComparison>(bytes.Span, Strict) ?? throw new FormatException("There is nothing in it."), cancel);
+    public static Task<SyncComparison> UnpackComparisonAsync(Stream packed, CancellationToken cancel) => ReadAsync(packed, Read<SyncComparison>, cancel);
+
+    private static T Read<T>(ReadOnlyMemory<byte> bytes) =>
+        JsonSerializer.Deserialize<T>(bytes.Span, Strict) ?? throw new FormatException("There is nothing in it.");
 
     private static string ReadRow(JsonElement row) =>
         row.ValueKind == JsonValueKind.Object ? row.GetRawText() : throw new FormatException("A row is no object.");
@@ -88,11 +107,11 @@ public static class SyncMessage
         return packed.ToArray();
     }
 
-    private static async Task<T> ReadAsync<T>(Stream packed, Func<ReadOnlyMemory<byte>, T> read, CancellationToken cancel)
+    private static async Task<T> ReadAsync<T>(Stream packed, Func<ReadOnlyMemory<byte>, T> read, CancellationToken cancel, int most = MaxUnpackedBytes)
     {
         try
         {
-            return read(await UnzipAsync(packed, cancel).ConfigureAwait(false));
+            return read(await UnzipAsync(packed, most, cancel).ConfigureAwait(false));
         }
         catch (Exception problem) when (problem is JsonException or InvalidDataException or KeyNotFoundException or InvalidOperationException or FormatException)
         {
@@ -100,7 +119,7 @@ public static class SyncMessage
         }
     }
 
-    private static async Task<ReadOnlyMemory<byte>> UnzipAsync(Stream packed, CancellationToken cancel)
+    private static async Task<ReadOnlyMemory<byte>> UnzipAsync(Stream packed, int most, CancellationToken cancel)
     {
         var bytes = new MemoryStream();
         var gzip = new GZipStream(packed, CompressionMode.Decompress);
@@ -109,7 +128,7 @@ public static class SyncMessage
             var part = new byte[81_920];
             while (await gzip.ReadAsync(part, cancel).ConfigureAwait(false) is > 0 and var count)
             {
-                if (bytes.Length + count > MaxUnpackedBytes) throw new RefusedException("sync.too-large", "The message is too large.");
+                if (bytes.Length + count > most) throw new RefusedException("sync.too-large", "The message is too large.");
                 bytes.Write(part, 0, count);
             }
         }

@@ -1,5 +1,6 @@
 using Engine.Contracts.Sales;
 using Engine.Contracts.Security;
+using Engine.Runtime.Settings;
 using Engine.Storage.Sync;
 using Engine.Storage.Tests;
 using Engine.Storage.Tests.Sales;
@@ -20,7 +21,7 @@ public sealed class SyncSenderTests(PostgresServer server)
         for (var i = 0; i < 50; i++) await SellAsync(pair);
         var wire = new Wire();
         using var connection = new CloudConnection(cloud.Address, pair.Sender, wire);
-        Assert.True(await Sender(pair, connection).SendAllAsync(sayHello: false, Cancel));
+        Assert.NotNull(await Sender(pair, connection).SendAllAsync(sayHello: false, Cancel));
         await pair.CheckSameAsync();
 
         Assert.InRange(wire.Sent, 1, wire.Unpacked / 4);
@@ -38,7 +39,7 @@ public sealed class SyncSenderTests(PostgresServer server)
         using var connection = new CloudConnection(cloud.Address, pair.Sender, wire);
         var problems = new List<string>();
         var sender = new SyncSender(
-            pair.Outbox, connection,
+            pair.Outbox, connection, NoSettings,
             async (time, _) =>
             {
                 waits.Add(time);
@@ -74,7 +75,7 @@ public sealed class SyncSenderTests(PostgresServer server)
         using var connection = new CloudConnection(cloud.Address, pair.Sender, wire);
         await pair.SendAllAsync();
         var sender = new SyncSender(
-            pair.Outbox, connection,
+            pair.Outbox, connection, NoSettings,
             async (_, _) =>
             {
                 pair.Till.Site.Time.Now += SyncSender.Pause;
@@ -147,7 +148,11 @@ public sealed class SyncSenderTests(PostgresServer server)
     internal static Task SellAsync(SyncPair pair) => pair.Till.SendAsync(new CompleteSale(pair.Till.Example(Till.Pay(PaymentMethod.Cash, 2_204))));
 
     internal static SyncSender Sender(SyncPair pair, CloudConnection connection) =>
-        new(pair.Outbox, connection, Task.Delay, () => 50, (_, problem) => throw problem);
+        new(
+        pair.Outbox, connection, (download, _) => pair.Till.SendAsync(new ReceiveSettings(download)), Task.Delay, () => 50, (_, problem) => throw problem);
+
+    /// <summary>For businesses that change their settings at the site.</summary>
+    internal static Task NoSettings(SettingsDownload download, CancellationToken cancel) => throw new InvalidOperationException("The cloud must not send settings.");
 
     /// <summary>Sees what goes through the wire, and can cut it.</summary>
     private sealed class Wire() : DelegatingHandler(new SocketsHttpHandler())

@@ -32,4 +32,4 @@ To connect a tablet or phone in the same network, start it with `./demo.sh --add
 
 ## The copy in the cloud
 
-`App.Cloud` receives the records of many sites into PostgreSQL. `App.Site --cloud https://ADDRESS` sends them. Both explain themselves when they are started with a word that they do not know, such as `--help`. Hosting follows in plan 024.
+`App.Cloud` receives the records of many sites into PostgreSQL. `App.Site --cloud https://ADDRESS` sends them. Sites change their own items, prices and staff, until `App.Cloud --manage BUSINESS-ID` moves them to the cloud. Then every site gets them from there. Both programs explain themselves when they are started with a word that they do not know, such as `--help`. Hosting follows in plan 024.

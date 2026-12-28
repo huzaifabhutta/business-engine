@@ -50,7 +50,9 @@ async function work(site) {
   await business.refresh(null).catch(problem => say(explain(problem), "bad"));
   window.onhashchange = open;
   open();
-  const stopChanges = api.listen(async type => {
+  const stopChanges = api.listen(async changed => {
+    // New settings from the internet can be about anything.
+    const type = changed === "settings.received" ? null : changed;
     try {
       await business.refresh(type);
       await current?.update?.(type);

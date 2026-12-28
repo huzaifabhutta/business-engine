@@ -1,8 +1,11 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using Engine.Contracts.Items;
 using Engine.Contracts.Orders;
 using Engine.Core.Amounts;
 using Engine.Core.Billing;
 using Engine.Runtime.Items;
+using Engine.Runtime.Settings;
 using Engine.Storage.Sql;
 using Microsoft.Data.Sqlite;
 using Microsoft.Playwright;
@@ -46,6 +49,45 @@ public sealed class OwnerScreenTests(Browser browser)
             await using var command = connection.CreateCommand();
             command.CommandText = sql;
             Assert.Equal(1, await command.ExecuteNonQueryAsync(TestContext.Current.CancellationToken));
+        }
+    }
+
+    [Fact]
+    public async Task A_price_from_the_internet_appears_by_itself_and_owners_read_why_they_cannot_change_it_here()
+    {
+        await using var node = await RestaurantNode.OpenAsync(browser);
+        var owner = await node.AddAsync("Ayesha", RestaurantNode.OwnerPin);
+        await owner.GoToAsync("Menu");
+        await owner.SeesAsync("Mint Margarita");
+
+        await using var connection = new SqliteConnection($"Data Source={Path.Combine(node.Node.Folder, "site.db")};Pooling=False");
+        await connection.OpenAsync(TestContext.Current.CancellationToken);
+        await using (var command = connection.CreateCommand())
+        {
+            command.CommandText = "INSERT INTO sync_state (business_id, site_id, confirmed_number, difference_count) SELECT business_id, site_id, 0, 0 FROM site_settings LIMIT 1";
+            await command.ExecuteNonQueryAsync(TestContext.Current.CancellationToken);
+        }
+
+        var item = await ChangeAsync("items", "name = 'Mint Margarita'", "name", "Special Margarita");
+        var size = await ChangeAsync("restaurant_sizes", "item_id = (SELECT item_id FROM items WHERE name = 'Mint Margarita')", "price_paisa", 31_500);
+        await node.Node.SendInsideAsync(new ReceiveSettings(new SettingsDownload(5, false, [item, size])));
+        await owner.SeesAsync("Special Margarita");
+        await owner.SeesAsync("Rs 315");
+
+        await owner.Page.GetByText("Special Margarita").First.ClickAsync();
+        await owner.PressAsync("Save");
+        await owner.SeesAsync("This is changed online now, not here.");
+        await owner.PictureAsync("settings-managed-online");
+
+        async Task<SettingsRow> ChangeAsync(string table, string condition, string column, JsonNode value)
+        {
+            await using var command = connection.CreateCommand();
+            command.CommandText = $"SELECT * FROM {table} WHERE {condition}";
+            await using var row = await command.ExecuteReaderAsync(TestContext.Current.CancellationToken);
+            Assert.True(await row.ReadAsync(TestContext.Current.CancellationToken));
+            var json = JsonSerializer.SerializeToNode(Enumerable.Range(0, row.FieldCount).ToDictionary(row.GetName, i => row.IsDBNull(i) ? null : row.GetValue(i)))!;
+            json[column] = value;
+            return new SettingsRow(table, false, json.ToJsonString());
         }
     }
 

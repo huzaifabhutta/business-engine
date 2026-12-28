@@ -228,4 +228,16 @@ public sealed class SiteOutbox(SqliteDatabase database, Guid businessId, Guid si
             cancel).ConfigureAwait(false);
         return found.SingleOrDefault();
     }
+
+    /// <summary>Finds out what to ask the cloud for.</summary>
+    /// <param name="newest">The newest version in the cloud, or 0 if the business does not manage its settings there.</param>
+    /// <param name="cancel">Stops reading.</param>
+    /// <returns>Ask for everything after this version. 0 means everything, which repairs what is not the same. Null if nothing is needed.</returns>
+    public async Task<long?> FindSettingsToAskForAsync(long newest, CancellationToken cancel)
+    {
+        if (newest == 0) return null;
+        var (version, completedAt) = await ReadSettingsVersionAsync(cancel).ConfigureAwait(false);
+        if (completedAt is null || completedAt <= time.GetUtcNow().AddDays(-1)) return 0;
+        return version == newest ? null : version;
+    }
 }

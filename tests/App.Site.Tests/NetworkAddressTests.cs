@@ -35,6 +35,9 @@ public sealed class NetworkAddressTests
             var problem = await Assert.ThrowsAsync<IOException>(() => SiteNode.StartAsync(options, TestContext.Current.CancellationToken));
             Assert.Contains("Another program already uses", problem.Message, StringComparison.Ordinal);
             Assert.Contains("--address", problem.Message, StringComparison.Ordinal);
+
+            // The database is closed again. An open one has more files beside it, and Windows would not let anyone move it.
+            Assert.Equal(["site.db"], folder.EnumerateFiles("site.db*").Select(f => f.Name));
         }
         finally
         {

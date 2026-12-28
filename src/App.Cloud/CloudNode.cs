@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using Engine.Contracts.Security;
 using Engine.Core.Refusals;
 using Engine.Runtime.Modules;
@@ -44,7 +45,7 @@ public sealed partial class CloudNode : IAsyncDisposable
         });
         builder.Logging.AddFilter("Microsoft", LogLevel.Warning);
         var web = builder.Build();
-        var (database, inbox) = Open(options);
+        var (database, inbox, settings) = Open(options);
         var log = web.Services.GetRequiredService<ILogger<CloudNode>>();
         web.MapPost(SyncHeaders.BatchPath, http => AnswerAsync(http, inbox, log, async sender =>
         {
@@ -53,14 +54,23 @@ public sealed partial class CloudNode : IAsyncDisposable
             var answer = await inbox.ReceiveAsync(sender, batch, http.RequestAborted).ConfigureAwait(false);
             var duration = Stopwatch.GetElapsedTime(start);
             if (batch.Entries.Count > 0) LogReceived(log, sender.SiteId, batch.First, batch.Last, answer.LastNumber, duration);
-            return answer;
+            return Results.Json(answer);
         }));
         web.MapPost(SyncHeaders.ComparisonPath, http => AnswerAsync(http, inbox, log, async sender =>
         {
             var figures = await SyncMessage.UnpackComparisonAsync(http.Request.Body, http.RequestAborted).ConfigureAwait(false);
             var differences = await inbox.CompareAsync(sender, figures, http.RequestAborted).ConfigureAwait(false);
             if (differences.Count > 0) LogDifferences(log, sender.SiteId, differences.Count);
-            return differences;
+            return Results.Json(differences);
+        }));
+        web.MapGet(SyncHeaders.SettingsPath, http => AnswerAsync(http, inbox, log, async sender =>
+        {
+            var after = long.TryParse(http.Request.Query["after"], NumberStyles.None, CultureInfo.InvariantCulture, out var version)
+                ? version : throw new RefusedException("request.invalid", "The question must say after which version.");
+            var download = await settings.ReadAsync(sender, after, http.RequestAborted).ConfigureAwait(false)
+                ?? throw new RefusedException("settings.managed-at-site", "This business still changes its settings at the site.");
+            LogSettings(log, sender.SiteId, download.Rows.Count, after, download.Version);
+            return Results.Bytes(SyncMessage.Pack(download), "application/gzip");
         }));
         web.MapGet("/v1/health", () => Results.Json(new { status = "ready" }));
         await web.StartAsync(cancel).ConfigureAwait(false);
@@ -76,9 +86,20 @@ public sealed partial class CloudNode : IAsyncDisposable
     public static async Task<SecretText> AllowAsync(CloudNodeOptions options, Guid businessId, Guid siteId, CancellationToken cancel = default)
     {
         var key = LongSecret.Create(new SystemSecretSource());
-        var (database, inbox) = Open(options);
+        var (database, inbox, _) = Open(options);
         await using (database.ConfigureAwait(false)) await inbox.AllowAsync(businessId, siteId, key, cancel).ConfigureAwait(false);
         return key;
+    }
+
+    /// <summary>Moves the settings of a business to the cloud. From then on its sites get them from here, and cannot change them.</summary>
+    /// <param name="options">How to reach the database.</param>
+    /// <param name="businessId">The business.</param>
+    /// <param name="cancel">Stops the work, and leaves everything as it was.</param>
+    /// <returns>True if they were managed at the site before.</returns>
+    public static async Task<bool> ManageAsync(CloudNodeOptions options, Guid businessId, CancellationToken cancel = default)
+    {
+        var (database, _, settings) = Open(options);
+        await using (database.ConfigureAwait(false)) return await settings.ManageAsync(businessId, cancel).ConfigureAwait(false);
     }
 
     /// <summary>Waits until someone stops the program.</summary>
@@ -93,15 +114,16 @@ public sealed partial class CloudNode : IAsyncDisposable
         await _database.DisposeAsync().ConfigureAwait(false);
     }
 
-    private static (PostgresDatabase Database, CloudInbox Inbox) Open(CloudNodeOptions options)
+    private static (PostgresDatabase Database, CloudInbox Inbox, CloudSettings Settings) Open(CloudNodeOptions options)
     {
         // The cloud records nothing of its own yet, so its number as a computer is not kept.
         var ids = new SystemIdSource(options.Time);
         var database = new PostgresDatabase(options.Database, ids.Create(), options.Time, ids);
-        return (database, new CloudInbox(database, new ModuleHost(options.Modules).Structures, options.Time));
+        var structures = new ModuleHost(options.Modules).Structures;
+        return (database, new CloudInbox(database, structures, options.Time), new CloudSettings(database, structures));
     }
 
-    private static async Task AnswerAsync<T>(HttpContext http, CloudInbox inbox, ILogger log, Func<SyncIdentity, Task<T>> work)
+    private static async Task AnswerAsync(HttpContext http, CloudInbox inbox, ILogger log, Func<SyncIdentity, Task<IResult>> work)
     {
         try
         {
@@ -111,7 +133,8 @@ public sealed partial class CloudNode : IAsyncDisposable
 
             // Nobody without a key may make the cloud unpack anything.
             await inbox.CheckSenderAsync(sender, http.RequestAborted).ConfigureAwait(false);
-            await http.Response.WriteAsJsonAsync(await work(sender).ConfigureAwait(false), http.RequestAborted).ConfigureAwait(false);
+            var answer = await work(sender).ConfigureAwait(false);
+            await answer.ExecuteAsync(http).ConfigureAwait(false);
         }
         catch (RefusedException refusal)
         {
@@ -135,6 +158,9 @@ public sealed partial class CloudNode : IAsyncDisposable
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Site {Site} sent {First} to {Last} and is at {Now} after {Duration}")]
     private static partial void LogReceived(ILogger log, Guid site, long first, long last, long now, TimeSpan duration);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Site {Site} got {Count} settings after {After} and is at {Version}")]
+    private static partial void LogSettings(ILogger log, Guid site, int count, long after, long version);
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Site {Site} has {Count} differences to the cloud")]
     private static partial void LogDifferences(ILogger log, Guid site, int count);

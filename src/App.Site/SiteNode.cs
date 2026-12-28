@@ -57,13 +57,13 @@ public sealed class SiteNode : IAsyncDisposable
     public static async Task<SiteNode> StartAsync(SiteNodeOptions options, CancellationToken cancel = default)
     {
         var folder = DataFolder.Open(options.DataFolder);
+        var source = new SqliteConnectionStringBuilder { DataSource = folder.Database }.ConnectionString;
         WebApplication? web = null;
         try
         {
             var ids = new SystemIdSource(options.Time);
             var nodeId = folder.ReadNodeId(ids);
             var modules = new ModuleHost(options.Modules);
-            var source = new SqliteConnectionStringBuilder { DataSource = folder.Database }.ConnectionString;
             var database = new SqliteDatabase(source, nodeId, options.Time, ids);
             await database.PrepareAsync(modules.Structures, cancel).ConfigureAwait(false);
 
@@ -80,7 +80,7 @@ public sealed class SiteNode : IAsyncDisposable
             var key = options.Cloud is null ? null : folder.ReadCloudKey();
             await web.StartAsync(cancel).ConfigureAwait(false);
             var sending = options.Cloud is { } cloud && key is not null
-                ? new CloudSending(database, cloud, nodeId, key, options.Time, web.Services.GetRequiredService<ILogger<CloudSending>>()) : null;
+                ? new CloudSending(database, api.Engine, cloud, nodeId, key, options.Time, web.Services.GetRequiredService<ILogger<CloudSending>>()) : null;
             return new SiteNode(folder, source, web, api, queries, sending);
         }
         catch (IOException problem) when (problem.InnerException is AddressInUseException)
@@ -98,7 +98,7 @@ public sealed class SiteNode : IAsyncDisposable
         async Task StopAsync()
         {
             if (web is not null) await web.DisposeAsync().ConfigureAwait(false);
-            folder.Dispose();
+            Close(source, folder);
         }
     }
 
@@ -114,9 +114,14 @@ public sealed class SiteNode : IAsyncDisposable
         await _web.DisposeAsync().ConfigureAwait(false);
         _api.Dispose();
 
+        Close(_source, _folder);
+    }
+
+    private static void Close(string source, DataFolder folder)
+    {
         // Kept connections would hold on to the files, so that nobody could move or restore them.
-        using (var connection = new SqliteConnection(_source)) SqliteConnection.ClearPool(connection);
-        _folder.Dispose();
+        using (var connection = new SqliteConnection(source)) SqliteConnection.ClearPool(connection);
+        folder.Dispose();
     }
 
     /// <summary>What the API of the program offers, with all its modules.</summary>

@@ -9,6 +9,9 @@ public static class SyncHeaders
     /// <summary>Where the figures of a site are sent, once a day.</summary>
     public const string ComparisonPath = "/v1/sync/comparisons";
 
+    /// <summary>Where a site asks for settings. The question says after which version.</summary>
+    public const string SettingsPath = "/v1/sync/settings";
+
     /// <summary>The business.</summary>
     public const string BusinessId = "X-Business-Id";
 

@@ -36,7 +36,7 @@ Prices and staff must be managed in one place, and must never be half-updated at
 - [x] T2.1: All or nothing, without sending them back. The site refuses changes of its own
 
 ### T3 Over the internet
-- [ ] T3.1: A new price reaches the site and its screens. A download cut at any point leaves the old settings working
+- [x] T3.1: A new price reaches the site and its screens. A download cut at any point leaves the old settings working
 
 ### T4 Prices of orders and old bills
 - [ ] T4.1: Old bills and open orders keep their prices

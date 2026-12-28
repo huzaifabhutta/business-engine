@@ -229,6 +229,7 @@ const words = {
   "refused:request.too-many": ["Too many attempts. Please wait a minute.", "بہت زیادہ کوششیں۔ ایک منٹ انتظار کریں۔"],
   "refused:device.name-missing": ["Please give a name.", "نام لکھیں۔"],
   "refused:device.station-used": ["This code belongs to another device.", "یہ کوڈ دوسری ڈیوائس کا ہے۔"],
+  "refused:settings.managed-in-cloud": ["This is changed online now, not here. The change then comes to all tablets by itself.", "یہ اب یہاں نہیں بلکہ آن لائن تبدیل ہوتا ہے۔ تبدیلی پھر خود بخود تمام ٹیبلٹس پر آ جاتی ہے۔"],
   "refused:settings.code-invalid": ["A code has 1 to 10 capital letters or digits.", "کوڈ میں 1 سے 10 بڑے حروف یا ہندسے ہوتے ہیں۔"],
 };
 

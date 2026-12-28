@@ -53,7 +53,7 @@ public sealed class DailyComparisonTests(PostgresServer server)
         await pair.Cloud.TamperAsync("cash_entries", "DELETE FROM cash_entries");
         var (reports, rounds) = (new List<string>(), 0);
         await new SyncSender(
-            pair.Outbox, connection,
+            pair.Outbox, connection, SyncSenderTests.NoSettings,
             async (_, _) =>
             {
                 pair.Till.Site.Time.Now += TimeSpan.FromHours(5);
