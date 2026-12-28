@@ -1,4 +1,6 @@
+using Engine.Contracts.Commands;
 using Engine.Contracts.Items;
+using Engine.Contracts.Orders;
 using Engine.Contracts.Receipts;
 using Engine.Contracts.Sales;
 using Engine.Contracts.Security;
@@ -6,7 +8,9 @@ using Engine.Core.Amounts;
 using Engine.Runtime.Items;
 using Engine.Runtime.Settings;
 using Engine.Storage.Sync;
+using Engine.Storage.Tests.Orders;
 using Engine.Storage.Tests.Sales;
+using Modules.Restaurant.Menu;
 using Modules.Restaurant.Tables;
 
 namespace Engine.Storage.Tests.Sync;
@@ -78,6 +82,40 @@ public sealed class SiteSettingsTests(PostgresServer server)
         await MixedWork.DoAsync(till);
         await pair.SendAllAsync();
         await MixedWork.CheckReportsAsync(pair, new DateOnly(2026, 12, 28), new DateOnly(2026, 12, 28));
+    }
+
+    [Fact]
+    public async Task An_open_order_keeps_the_price_from_when_each_item_was_added()
+    {
+        await using var pair = await SyncPair.OpenAsync(server);
+        var till = pair.Till;
+        var (group, naan, size) = (new MenuGroup(Guid.NewGuid(), "Bread", 1, true), Sample.Item("N", "Naan", 40), new DishSize(Guid.NewGuid(), null, 40));
+        var dish = new Dish(naan.ItemId, group.GroupId, 1, true, [size]);
+        await till.SendAsync(new SaveMenuGroup(group));
+        await till.SendAsync(new SaveItem(naan));
+        await till.SendAsync(new SaveDish(dish));
+        var line = Till.Line(naan, 3) with { VariantId = size.SizeId, UnitPrice = 40 };
+        var order = new OrderDraft(
+            Guid.NewGuid(), "takeaway", [line], new Fulfilment(FulfilmentMethod.Immediate, null, null, null), [],
+            new Dictionary<string, string> { ["waiter"] = $"{till.Site.User}" });
+        await till.SendAsync(new PlaceOrder(order));
+        await pair.SendAllAsync();
+        await pair.CloudSettings.ManageAsync(pair.Sender.BusinessId, Cancel);
+
+        // The naan gets dearer, and the order does not. One more of it costs the new price, on a line of its own.
+        await pair.SendToCloudAsync(new SaveDish(dish with { Sizes = [size with { Price = 55 }] }));
+        await pair.DownloadAsync();
+        Assert.Equal(40, Assert.Single(await till.Site.AskAsync(new ListOpenOrders())).Content.Lines[0].UnitPrice);
+        var more = await Assert.ThrowsAsync<CommandRefusedException>(() => till.SendAsync(new ChangeOrder(order with { Lines = [line with { Quantity = 4 }] }, 1)));
+        Assert.Equal("The price of Naan is now Rs 55. Please add it again.", more.Message);
+        var both = order with { Lines = [line, line with { LineId = Guid.NewGuid(), Quantity = 1, UnitPrice = 55 }] };
+        Assert.Equal(2, await till.SendAsync(new ChangeOrder(both, 1)));
+
+        // Then nobody can order it any more, but these guests still pay what they saw: 3 x 40 and 55, with 16% tax.
+        await pair.SendToCloudAsync(new SaveDish(dish with { IsActive = false }));
+        await pair.DownloadAsync();
+        await Assert.ThrowsAsync<CommandRefusedException>(() => till.SendAsync(new PlaceOrder(order with { OrderId = Guid.NewGuid() })));
+        Assert.Equal(203, (await till.SendAsync(new CompleteSale(OrderTests.Sale(both, Till.Pay(PaymentMethod.Cash, 203))))).Total);
     }
 
     [Fact]

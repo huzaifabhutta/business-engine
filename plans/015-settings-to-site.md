@@ -39,7 +39,7 @@ Prices and staff must be managed in one place, and must never be half-updated at
 - [x] T3.1: A new price reaches the site and its screens. A download cut at any point leaves the old settings working
 
 ### T4 Prices of orders and old bills
-- [ ] T4.1: Old bills and open orders keep their prices
+- [x] T4.1: Old bills and open orders keep their prices
 
 ### T5 Every earlier version
 - [ ] T5.1: Samples of every structure are accepted, and a changed structure without a sample fails the check
