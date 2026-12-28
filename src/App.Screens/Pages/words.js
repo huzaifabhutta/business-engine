@@ -10,7 +10,7 @@ const words = {
   "connect.example": ["Tablet 1", "ٹیبلٹ 1"],
   "connect.ask": ["Ask for approval", "منظوری مانگیں"],
   "connect.waiting": ["Waiting for approval", "منظوری کا انتظار"],
-  "connect.waiting-explain": ["A manager can approve it under Devices. Compare this code:", "مینیجر اسے ڈیوائسز میں منظور کر سکتا ہے۔ یہ کوڈ ملائیں:"],
+  "connect.waiting-explain": ["A manager can approve it under Settings. Compare this code:", "مینیجر اسے ترتیبات میں منظور کر سکتا ہے۔ یہ کوڈ ملائیں:"],
   "connect.blocked": ["This device was blocked. Please speak to a manager.", "یہ ڈیوائس بند کر دی گئی ہے۔ مینیجر سے بات کریں۔"],
   "connect.no-site": ["This {site} is not set up yet.", "یہ {site} ابھی تیار نہیں ہے۔"],
   "sign-in.who": ["Who are you?", "آپ کون ہیں؟"],

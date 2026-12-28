@@ -24,6 +24,9 @@ public sealed class JoinOrdersTests(PostgresServer server)
         var ended = await FindAsync(till, ends.OrderId);
         Assert.Equal((FulfilmentStatus.Cancelled, stays.OrderId, 2), (ended.Status, ended.JoinedInto, ended.Version));
 
+        // Otherwise the same money would be owed to the guests twice.
+        Assert.Empty(ended.Content.Advances);
+
         // 1,850 and 16% tax are 2,146, and 500 of it was paid before.
         await till.SendAsync(new CompleteSale(OrderTests.Sale(open.Content, [.. open.Content.Advances, Till.Pay(PaymentMethod.Cash, 1_646)])));
         var cash = await till.ReadAsync(t => t.Cash.ReadAsync(new DateOnly(2026, 12, 28), CancellationToken.None));

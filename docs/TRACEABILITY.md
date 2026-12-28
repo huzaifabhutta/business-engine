@@ -16,11 +16,17 @@ Test names say what must be true, in plain words, and contain no requirement cod
 | API-4 | Money_is_text_with_two_decimals_and_a_repeated_command_gives_the_same_answer, Money_and_secrets_are_described_as_text |
 | API-5 | Long_lists_come_in_pages_that_all_show_the_same_moment, A_long_report_comes_in_pages_with_its_columns |
 | API-6 | Two_screens_see_each_others_changes_within_a_second, A_screen_that_lost_its_connection_gets_every_change_it_missed_once_and_in_order, A_screen_without_a_stream_can_ask_every_few_seconds_instead |
+| API-1 | Every_command_and_query_of_the_engine_and_its_modules_has_an_address |
+| API-2 | The_api_file_matches_the_program |
+| API-3 | Every_address_has_a_version_and_every_reference_can_be_followed |
+| API-4 | Money_is_text_with_two_decimals_and_a_repeated_command_gives_the_same_answer, Money_and_secrets_are_described_as_text |
+| API-5 | Long_lists_come_in_pages_that_all_show_the_same_moment, A_long_report_comes_in_pages_with_its_columns |
+| API-6 | Two_screens_see_each_others_changes_within_a_second, A_screen_that_lost_its_connection_gets_every_change_it_missed_once_and_in_order, A_screen_without_a_stream_can_ask_every_few_seconds_instead, A_dish_that_the_owner_hides_disappears_from_the_tablets_at_once |
 | ARC-1 | Engine_libraries_are_given_the_time_and_new_ids, Rules_do_not_touch_the_outside_world |
 | ARC-2 | Libraries_only_refer_to_what_they_may |
 | ARC-3 | Libraries_only_refer_to_what_they_may |
 | ARC-4 | Engine_has_no_word_that_belongs_to_one_business_type, Engine_tables_have_no_word_that_belongs_to_one_business_type |
-| ARC-5 | Only_the_command_engine_starts_a_transaction, Modules_cannot_reach_the_engines_tables |
+| ARC-5 | Only_the_command_engine_starts_a_transaction, Modules_cannot_reach_the_engines_tables, Pages_reach_the_engine_only_through_the_api |
 | ARC-6 | Engine_projects_have_one_build_for_every_platform |
 | ARC-7 | Package_versions_are_exact_and_in_one_file |
 | CAL-1 | Rounds_halves_away_from_zero |
@@ -57,7 +63,7 @@ Test names say what must be true, in plain words, and contain no requirement cod
 | MOD-1 | A_module_that_is_switched_off_is_hidden_and_shows_its_old_data_when_it_is_on_again |
 | MOD-2 | A_structure_step_with_a_foreign_or_unprotected_table_is_refused, A_module_writes_together_with_the_sale_and_sees_only_its_own_business |
 | MOD-3 | A_module_that_is_switched_off_is_hidden_and_shows_its_old_data_when_it_is_on_again |
-| MOD-4 | A_missing_label_falls_back_to_english_and_then_to_the_engine_name, A_module_label_replaces_the_standard_one |
+| MOD-4 | A_missing_label_falls_back_to_english_and_then_to_the_engine_name, A_module_label_replaces_the_standard_one, Every_word_is_there_in_english_and_urdu, Each_person_reads_the_words_of_the_trade_in_the_language_they_chose |
 | MOD-5 | A_plain_item_can_still_be_sold_and_printed, Its_tables_start_with_its_name_and_starting_again_changes_nothing, Its_tables_show_only_the_chosen_business, It_uses_nothing_of_the_engine_but_the_contracts |
 | MOD-6 | A_module_for_another_engine_version_stops_the_start_with_a_clear_message |
 | MOD-7 | No_module_is_loaded_from_a_file |
@@ -99,7 +105,7 @@ Test names say what must be true, in plain words, and contain no requirement cod
 | RPT-9 | Every_value_fits_its_column |
 | RPT-10 | Sales_stay_fast_during_a_30_day_report_and_the_closing_and_report_are_fast_too |
 | SEC-1 | Every_command_and_query_needs_a_permission_that_an_owner_has, Only_starting_a_site_and_asking_for_a_device_need_nobody_from_the_site, Queries_check_the_device_and_the_person_like_commands |
-| SEC-2 | A_new_device_can_do_nothing_until_a_manager_approves_it, A_blocked_device_is_refused_at_once, Nobody_can_take_over_a_known_device_with_another_key |
+| SEC-2 | A_new_device_can_do_nothing_until_a_manager_approves_it, A_blocked_device_is_refused_at_once, Nobody_can_take_over_a_known_device_with_another_key, A_new_tablet_asks_a_manager_approves_it_by_its_code_and_staff_sign_in |
 | SEC-3 | The_right_pin_signs_in_on_this_device_until_the_code_ends, Five_wrong_pins_lock_for_five_minutes_even_after_a_restart |
 | SEC-5 | Pins_are_stored_as_slow_hashes_that_differ_each_time, No_pin_key_or_code_can_be_read_in_the_database |
 | SEC-9 | Any_changed_or_removed_entry_is_found, A_command_that_writes_no_audit_entry_is_not_saved |

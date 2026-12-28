@@ -46,8 +46,8 @@ Waiters and cashiers lose orders and mix up tables when these are kept on paper 
 - [x] T3.4: The owner manages menu and tables
 
 ### T4 Real browser
-- [ ] T4.1: The path is played in Chrome at tablet and desktop width, and the pictures are checked by eye
-- [ ] T4.2: No screen shows an engine word such as Item or Operator
+- [x] T4.1: The path is played in Chrome at tablet and desktop width, and the pictures are checked by eye
+- [x] T4.2: No screen shows an engine word such as Item or Operator
 
 ## Acceptance criteria
 
