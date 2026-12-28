@@ -7,6 +7,7 @@ dotnet=$(command -v dotnet || echo "$HOME/.dotnet/dotnet")
 
 python3 plans/plan.py check
 python3 -m unittest discover -s plans -q 2>&1 | tail -1
+tools/get_postgres.sh
 "$dotnet" build -v quiet -clp:NoSummary
 
 # These do not depend on each other, so they run side by side.

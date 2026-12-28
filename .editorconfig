@@ -63,3 +63,5 @@ dotnet_naming_rule.interfaces.severity = warning
 # Test names are sentences, and tests need no documentation.
 dotnet_diagnostic.CA1707.severity = none
 dotnet_diagnostic.CS1591.severity = none
+# A test runs once, so repeated work does not matter.
+dotnet_diagnostic.CA1861.severity = none

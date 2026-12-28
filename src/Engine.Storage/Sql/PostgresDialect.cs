@@ -1,0 +1,34 @@
+namespace Engine.Storage.Sql;
+
+/// <summary>
+/// The program signs in as a member of the role below, which owns nothing. PostgreSQL itself then limits what it may
+/// do, and shows it the rows of one business only.
+/// </summary>
+internal sealed class PostgresDialect : SqlDialect
+{
+    public const string Role = "engine_app";
+    public const string BusinessSetting = "engine.business_id";
+
+    public override string IdType => "uuid";
+
+    public override string Prepare =>
+        $"""
+        DO $$ BEGIN
+          IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = '{Role}') THEN CREATE ROLE {Role} NOLOGIN; END IF;
+        END $$;
+        """;
+
+    public override string Protect(string table) => Separate(table, "SELECT, INSERT");
+
+    public override string Open(string table) => Separate(table, "SELECT, INSERT, UPDATE, DELETE");
+
+    private static string Separate(string table, string rights) =>
+        $"""
+        GRANT {rights} ON {table} TO {Role};
+        ALTER TABLE {table} ENABLE ROW LEVEL SECURITY;
+        ALTER TABLE {table} FORCE ROW LEVEL SECURITY;
+        CREATE POLICY {table}_one_business ON {table}
+          USING (business_id = NULLIF(current_setting('{BusinessSetting}', true), '')::uuid);
+
+        """;
+}

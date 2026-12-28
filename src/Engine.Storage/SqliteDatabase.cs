@@ -1,0 +1,52 @@
+using System.Data.Common;
+using Engine.Storage.Schema;
+using Engine.Storage.Sql;
+using Microsoft.Data.Sqlite;
+
+namespace Engine.Storage;
+
+/// <summary>The database file of one site.</summary>
+/// <param name="connectionString">Where the file is.</param>
+/// <param name="nodeId">The computer that records events.</param>
+/// <param name="time">The clock.</param>
+public sealed class SqliteDatabase(string connectionString, Guid nodeId, TimeProvider time)
+{
+    // A confirmed sale must survive a power cut, so every commit waits until the disk has it.
+    private const string Safety = "PRAGMA journal_mode = WAL; PRAGMA synchronous = FULL; PRAGMA foreign_keys = ON;";
+
+    /// <summary>The computer that records events.</summary>
+    public Guid NodeId { get; } = nodeId;
+
+    /// <summary>The clock.</summary>
+    public TimeProvider Time { get; } = time;
+
+    /// <summary>Creates the file if needed, and brings it to the newest structure.</summary>
+    /// <param name="cancel">Stops between steps.</param>
+    /// <returns>A task that ends when the database can be used.</returns>
+    public async Task PrepareAsync(CancellationToken cancel)
+    {
+        var connection = await OpenAsync(cancel).ConfigureAwait(false);
+        await using (connection.ConfigureAwait(false))
+            await StructureUpdater.UpdateAsync(connection, new SqliteDialect(), "engine", StructureStep.Engine, cancel).ConfigureAwait(false);
+    }
+
+    internal async Task<(string Journal, string Synchronous)> ReadSafetySettingsAsync(CancellationToken cancel)
+    {
+        var connection = await OpenAsync(cancel).ConfigureAwait(false);
+        await using (connection.ConfigureAwait(false))
+        {
+            var session = new SqlSession(connection, null);
+            var journal = await session.QueryAsync("PRAGMA journal_mode", r => r.GetString(0), cancel).ConfigureAwait(false);
+            var synchronous = await session.QueryAsync("PRAGMA synchronous", r => r.GetString(0), cancel).ConfigureAwait(false);
+            return (journal.Single(), synchronous.Single());
+        }
+    }
+
+    private async Task<DbConnection> OpenAsync(CancellationToken cancel)
+    {
+        var connection = new SqliteConnection(connectionString);
+        await connection.OpenAsync(cancel).ConfigureAwait(false);
+        await new SqlSession(connection, null).ExecuteAsync(Safety, cancel).ConfigureAwait(false);
+        return connection;
+    }
+}

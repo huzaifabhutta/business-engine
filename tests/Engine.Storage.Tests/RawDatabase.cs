@@ -1,0 +1,89 @@
+using System.Data.Common;
+using Engine.Storage.Schema;
+using Engine.Storage.Sql;
+using Microsoft.Data.Sqlite;
+using Npgsql;
+
+namespace Engine.Storage.Tests;
+
+/// <summary>A new database for one test, which can also be reached around the engine to check its own protection.</summary>
+internal sealed class RawDatabase : IAsyncDisposable
+{
+    private readonly DirectoryInfo? _folder;
+
+    private RawDatabase(DatabaseKind kind, string owner, string app, DirectoryInfo? folder)
+    {
+        (Kind, OwnerConnection, AppConnection, _folder) = (kind, owner, app, folder);
+    }
+
+    public DatabaseKind Kind { get; }
+
+    public string OwnerConnection { get; }
+
+    public string AppConnection { get; }
+
+    public SqlDialect Dialect => Kind == DatabaseKind.Sqlite ? new SqliteDialect() : new PostgresDialect();
+
+    public static async Task<RawDatabase> CreateAsync(DatabaseKind kind, PostgresServer server, bool withStructure = true)
+    {
+        if (kind == DatabaseKind.Postgres)
+        {
+            var name = await server.CreateDatabaseAsync(withStructure);
+            return new RawDatabase(kind, server.ConnectionString(name, "owner"), server.ConnectionString(name, PostgresDialect.Role), null);
+        }
+
+        var folder = Directory.CreateTempSubdirectory("engine-db");
+        var connection = $"Data Source={Path.Combine(folder.FullName, "site.db")}";
+        var database = new RawDatabase(kind, connection, connection, folder);
+        if (withStructure) await database.UpdateAsync("engine", StructureStep.Engine);
+        return database;
+    }
+
+    public async Task<DbConnection> OpenAsync(bool asOwner = false)
+    {
+        var text = asOwner ? OwnerConnection : AppConnection;
+        DbConnection connection = Kind == DatabaseKind.Sqlite ? new SqliteConnection(text) : new NpgsqlConnection(text);
+        await connection.OpenAsync();
+        return connection;
+    }
+
+    public async Task UpdateAsync(string component, IReadOnlyList<StructureStep> steps)
+    {
+        await using var connection = await OpenAsync(asOwner: true);
+        await StructureUpdater.UpdateAsync(connection, Dialect, component, steps, CancellationToken.None);
+    }
+
+    /// <summary>Runs SQL as the program would, for one business.</summary>
+    public async Task<int> ExecuteAsync(string sql, Guid? business = null)
+    {
+        await using var connection = await OpenAsync();
+        await using var transaction = await connection.BeginTransactionAsync();
+        var session = new SqlSession(connection, transaction);
+        if (Kind == DatabaseKind.Postgres && business is not null)
+            await session.QueryAsync($"SELECT set_config('{PostgresDialect.BusinessSetting}', @id, true)", _ => 0, CancellationToken.None, ("id", business.ToString()));
+        var count = await session.ExecuteAsync(sql, CancellationToken.None);
+        await transaction.CommitAsync();
+        return count;
+    }
+
+    /// <summary>Reads one value, past all separation.</summary>
+    public async Task<T> ReadAsync<T>(string sql)
+    {
+        await using var connection = await OpenAsync(asOwner: true);
+        await using var command = connection.CreateCommand();
+        // The owner of the tables is separated too, so it steps aside for this one check.
+        command.CommandText = Kind == DatabaseKind.Postgres ? $"SET row_security = off; {sql}" : sql;
+        return (T)Convert.ChangeType((await command.ExecuteScalarAsync())!, typeof(T), System.Globalization.CultureInfo.InvariantCulture);
+    }
+
+    public ValueTask DisposeAsync()
+    {
+        if (_folder is not null)
+        {
+            SqliteConnection.ClearPool(new SqliteConnection(AppConnection));
+            _folder.Delete(recursive: true);
+        }
+
+        return ValueTask.CompletedTask;
+    }
+}

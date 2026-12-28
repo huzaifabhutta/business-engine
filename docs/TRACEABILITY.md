@@ -25,10 +25,12 @@ Test names say what must be true, in plain words, and contain no requirement cod
 | CMD-6 | Every_refusal_has_a_code_in_one_fixed_style |
 | DAT-1 | Rules_never_use_approximate_numbers, Refuses_more_than_two_decimal_places, Money_and_quantity_do_not_mix, Refuses_more_than_three_decimal_places_or_too_much |
 | DAT-4 | Night_sales_count_towards_the_evening_before |
+| DAT-6 | Finished_records_cannot_be_changed_or_deleted, Every_table_with_finished_records_is_protected |
 | DAT-8 | Reports_see_a_sale_exactly_as_it_was_saved |
 | MOD-4 | A_missing_label_falls_back_to_english_and_then_to_the_engine_name, A_module_label_replaces_the_standard_one |
 | PLT-1 | Every_project_targets_dotnet_10 |
 | PLT-2 | Engine_projects_have_one_build_for_every_platform |
+| PLT-3 | Each_step_runs_once_and_in_order, Finished_records_cannot_be_changed_or_deleted |
 | PRF-3 | A_bill_of_100_lines_takes_less_than_5_milliseconds |
 | QLT-2 | Warnings_are_errors_and_null_checking_is_on |
 | QLT-3 | Commits_are_checked_and_plans_cannot_close_without_tests |
