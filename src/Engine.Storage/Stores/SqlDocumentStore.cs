@@ -61,6 +61,40 @@ internal sealed class SqlDocumentStore(SqlScope scope) : IDocumentStore
         return documents.Single();
     }
 
+    public async Task<IReadOnlyList<SaleInfo>> ListAsync(DateOnly businessDate, CancellationToken cancel)
+    {
+        const string OfThisDay = "d.business_id = @business AND d.site_id = @site AND d.business_date = @date";
+        (string, object?)[] values = [("business", scope.BusinessId), ("site", scope.SiteId), ("date", SqlText.From(businessDate))];
+
+        // Three queries for the whole day, not three for each document.
+        var lines = (await scope.Session.QueryAsync(
+            $"""
+            SELECT l.document_id, l.line_id, l.name, l.quantity_thousandths,
+              (SELECT {SqlAmounts.Sum("r.quantity_thousandths")} FROM document_lines r WHERE r.original_line_id = l.line_id), l.net_paisa, l.tax_paisa
+            FROM documents d JOIN document_lines l ON l.document_id = d.document_id WHERE {OfThisDay} ORDER BY l.document_id, l.position
+            """,
+            r => (Document: r.GetGuid(0), Line: new SaleInfoLine(
+                r.GetGuid(1), r.GetString(2), SqlAmounts.ToQuantity(r.GetInt64(3)).Value, SqlAmounts.ToQuantity(r.GetInt64(4)).Value,
+                SqlAmounts.ToMoney(r.GetInt64(5) + r.GetInt64(6)).Amount)),
+            cancel, values).ConfigureAwait(false)).ToLookup(l => l.Document, l => l.Line);
+        var payments = (await scope.Session.QueryAsync(
+            $"""
+            SELECT p.document_id, p.method, p.amount_paisa, p.reference
+            FROM documents d JOIN document_payments p ON p.document_id = d.document_id WHERE {OfThisDay} ORDER BY p.document_id, p.position
+            """,
+            r => (Document: r.GetGuid(0), Payment: new Payment(r.GetEnum<PaymentMethod>(1), SqlAmounts.ToMoney(r.GetInt64(2)).Amount, r.GetStringOrNull(3))),
+            cancel, values).ConfigureAwait(false)).ToLookup(p => p.Document, p => p.Payment);
+        return await scope.Session.QueryAsync(
+            $"""
+            SELECT d.document_id, d.kind, d.invoice_number, d.completed_at, d.operator_id, d.original_document_id, d.net_paisa, d.tax_paisa
+            FROM documents d WHERE {OfThisDay} ORDER BY d.completed_at DESC, d.invoice_number DESC
+            """,
+            r => new SaleInfo(
+                r.GetGuid(0), r.GetEnum<DocumentKind>(1), r.GetString(2), SqlText.ToTime(r.GetString(3)), r.GetGuid(4), r.GetGuidOrNull(5),
+                [.. lines[r.GetGuid(0)]], [.. payments[r.GetGuid(0)]], SqlAmounts.ToMoney(r.GetInt64(6) + r.GetInt64(7)).Amount),
+            cancel, values).ConfigureAwait(false);
+    }
+
     public async Task<IReadOnlyDictionary<Guid, Quantity>> CountReturnedAsync(Guid saleId, CancellationToken cancel) =>
         (await scope.Session.QueryAsync(
             $"""

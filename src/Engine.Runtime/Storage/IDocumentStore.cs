@@ -1,3 +1,4 @@
+using Engine.Contracts.Sales;
 using Engine.Contracts.Tax;
 using Engine.Core.Amounts;
 using Engine.Runtime.Documents;
@@ -18,6 +19,12 @@ public interface IDocumentStore
     /// <param name="cancel">Stops the search.</param>
     /// <returns>The document exactly as it was added, or null.</returns>
     Task<FinishedDocument?> FindAsync(Guid documentId, CancellationToken cancel);
+
+    /// <summary>Lists the documents of one business day of the site, the newest first.</summary>
+    /// <param name="businessDate">The day.</param>
+    /// <param name="cancel">Stops the work.</param>
+    /// <returns>The documents, with what came back of each line.</returns>
+    Task<IReadOnlyList<SaleInfo>> ListAsync(DateOnly businessDate, CancellationToken cancel);
 
     /// <summary>Adds up what was returned of a sale.</summary>
     /// <param name="saleId">The original sale.</param>

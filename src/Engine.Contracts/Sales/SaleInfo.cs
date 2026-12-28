@@ -1,0 +1,15 @@
+namespace Engine.Contracts.Sales;
+
+/// <summary>A finished sale or credit note, as screens see it. All amounts are above zero, also on a credit note.</summary>
+/// <param name="DocumentId">Its ID.</param>
+/// <param name="Kind">Sale or credit note.</param>
+/// <param name="InvoiceNumber">Its number.</param>
+/// <param name="CompletedAt">When it was made.</param>
+/// <param name="OperatorId">Who made it.</param>
+/// <param name="OriginalDocumentId">The sale that a credit note corrects.</param>
+/// <param name="Lines">What was sold or returned.</param>
+/// <param name="Payments">How it was paid, or paid back.</param>
+/// <param name="Total">Net and tax together.</param>
+public sealed record SaleInfo(
+    Guid DocumentId, DocumentKind Kind, string InvoiceNumber, DateTimeOffset CompletedAt, Guid OperatorId, Guid? OriginalDocumentId,
+    IReadOnlyList<SaleInfoLine> Lines, IReadOnlyList<Payment> Payments, decimal Total);

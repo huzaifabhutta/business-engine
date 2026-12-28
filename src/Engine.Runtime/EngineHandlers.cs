@@ -50,7 +50,7 @@ public static class EngineHandlers
     public static IReadOnlyList<IQueryHandler> CreateQueries() =>
     [
         new ReadClosingHandler(), new ListDevicesHandler(),
-        new RunReportHandler(), new ListReportsHandler(), new PriceSaleHandler(),
+        new RunReportHandler(), new ListReportsHandler(), new PriceSaleHandler(), new PriceReturnHandler(), new ListSalesHandler(), new ReadOpenDayHandler(),
         new FindItemsHandler(), new ListItemsHandler(), new FindContactsHandler(), new ListOpenOrdersHandler(), new ListWaitingJobsHandler(), new ListChangesHandler(),
     ];
 }

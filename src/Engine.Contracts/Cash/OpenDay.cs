@@ -1,0 +1,7 @@
+namespace Engine.Contracts.Cash;
+
+/// <summary>A business day that is not closed yet.</summary>
+/// <param name="BusinessDate">The day.</param>
+/// <param name="Holders">Everyone who had cash on it.</param>
+/// <param name="OpenOrders">Orders that nobody has paid yet. They stay open for the next day.</param>
+public sealed record OpenDay(DateOnly BusinessDate, IReadOnlyList<CashHolder> Holders, int OpenOrders);

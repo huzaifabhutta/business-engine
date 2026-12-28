@@ -13,21 +13,26 @@ public sealed class SiteInfoReader(IEngineDatabase database, ModuleHost modules)
     /// <summary>Reads it.</summary>
     /// <param name="businessId">The business.</param>
     /// <param name="siteId">The site.</param>
+    /// <param name="deviceId">The device that asks.</param>
     /// <param name="language">The language of the person, or null for that of the site.</param>
     /// <param name="cancel">Stops reading.</param>
     /// <returns>What the device may know.</returns>
-    public async Task<SiteInfo> ReadAsync(Guid businessId, Guid siteId, string? language, CancellationToken cancel)
+    public async Task<SiteInfo> ReadAsync(Guid businessId, Guid siteId, Guid deviceId, string? language, CancellationToken cancel)
     {
         var transaction = await database.BeginReadAsync(businessId, siteId, cancel).ConfigureAwait(false);
         await using (transaction.ConfigureAwait(false))
         {
             var settings = await transaction.Settings.FindLatestAsync(cancel).ConfigureAwait(false)
                 ?? throw new CommandRefusedException("settings.missing", "This site is not set up yet.");
+            var device = await transaction.Devices.FindAsync(deviceId, cancel).ConfigureAwait(false);
             var spoken = language ?? settings.Language;
             return new SiteInfo(
                 settings.BusinessName, settings.SiteName, spoken, modules.For(settings).Labels.ForScreens(spoken), settings.Modules,
                 [.. settings.TaxRules.Select(r => r.Category).Distinct(StringComparer.Ordinal)],
-                [.. settings.Staff.Select(s => new StaffInfo(s.UserId, s.Name, s.Role))]);
+                [.. settings.Staff.Select(s => new StaffInfo(s.UserId, s.Name, s.Role))])
+            {
+                IsStation = device?.StationCode is not null,
+            };
         }
     }
 }

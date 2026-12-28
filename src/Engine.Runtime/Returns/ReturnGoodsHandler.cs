@@ -6,7 +6,6 @@ using Engine.Contracts.Security;
 using Engine.Contracts.Tax;
 using Engine.Core.Amounts;
 using Engine.Core.Refusals;
-using Engine.Core.Returns;
 using Engine.Core.Taxes;
 using Engine.Runtime.Commands;
 using Engine.Runtime.Documents;
@@ -32,10 +31,9 @@ public sealed class ReturnGoodsHandler(IIdSource ids, DocumentRecorder recorder)
         ReturnGoods command, SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel)
     {
         var draft = command.Return;
-        var sale = await CheckAsync(draft, transaction, cancel).ConfigureAwait(false);
-
-        var returned = await transaction.Documents.CountReturnedAsync(sale.DocumentId, cancel).ConfigureAwait(false);
-        var lines = draft.Lines.Select(l => CreateLine(l, sale, returned)).ToArray();
+        await CheckAsync(draft, transaction, cancel).ConfigureAwait(false);
+        var (sale, returned) = await ReturnedLines.CalculateAsync(draft.SaleId, draft.Lines, transaction, cancel).ConfigureAwait(false);
+        var lines = returned.Select(l => l with { LineId = ids.Create(), OriginalLineId = l.LineId }).ToArray();
         var number = await InvoiceNumbers.NextAsync(moment, transaction, cancel).ConfigureAwait(false);
         var note = CreateDocument(draft, sale, lines, number, moment);
 
@@ -55,34 +53,11 @@ public sealed class ReturnGoodsHandler(IIdSource ids, DocumentRecorder recorder)
         return new CompletedSale(note.DocumentId, number, note.Net.Amount, note.Tax.Amount, note.Total.Amount);
     }
 
-    private static async Task<FinishedDocument> CheckAsync(ReturnDraft draft, IEngineTransaction transaction, CancellationToken cancel)
+    private static async Task CheckAsync(ReturnDraft draft, IEngineTransaction transaction, CancellationToken cancel)
     {
         if (string.IsNullOrWhiteSpace(draft.Reason)) throw new RefusedException("return.reason-missing", "Please give a reason.");
-        if (draft.Lines.DistinctBy(l => l.SaleLineId).Count() != draft.Lines.Count)
-            throw new RefusedException("return.line-repeated", "The same line is returned twice.");
         if (await transaction.Documents.FindAsync(draft.ReturnId, cancel).ConfigureAwait(false) is not null)
             throw new RefusedException("return.exists", "This return was already made.");
-
-        var sale = await transaction.Documents.FindAsync(draft.SaleId, cancel).ConfigureAwait(false);
-        return sale is { Kind: DocumentKind.Sale } ? sale : throw new RefusedException("return.sale-unknown", "The original sale was not found.");
-    }
-
-    private FinishedLine CreateLine(ReturnLine line, FinishedDocument sale, IReadOnlyDictionary<Guid, Quantity> returned)
-    {
-        var sold = sale.Lines.FirstOrDefault(l => l.LineId == line.SaleLineId)
-            ?? throw new RefusedException("return.line-unknown", "The original sale does not have this line.");
-        var part = ReturnCalculator.Calculate(
-            new SoldLine(sold.Name, sold.Quantity, sold.Discount, sold.Net, sold.Tax),
-            returned.GetValueOrDefault(sold.LineId, Quantity.Zero), new Quantity(line.Quantity));
-        return sold with
-        {
-            LineId = ids.Create(),
-            OriginalLineId = sold.LineId,
-            Quantity = part.Quantity,
-            Discount = part.Discount,
-            Net = part.Net,
-            Tax = part.Tax,
-        };
     }
 
     private static FinishedDocument CreateDocument(

@@ -539,6 +539,18 @@ public sealed record CompletedSale(Guid SaleId, string InvoiceNumber, decimal Ne
 
 public sealed record ReturnGoods(ReturnDraft Return) : ICommand<CompletedSale>;
 
+/// <summary>What would be paid back, from the same calculation that makes the credit note.</summary>
+public sealed record PriceReturn(Guid SaleId, IReadOnlyList<ReturnLine> Lines) : IQuery<SaleTotal>;
+
+public sealed record SaleInfoLine(Guid LineId, string Name, decimal Quantity, decimal Returned, decimal Total);
+
+public sealed record SaleInfo(
+    Guid DocumentId, DocumentKind Kind, string InvoiceNumber, DateTimeOffset CompletedAt, Guid OperatorId, Guid? OriginalDocumentId,
+    IReadOnlyList<SaleInfoLine> Lines, IReadOnlyList<Payment> Payments, decimal Total);
+
+/// <summary>To find a bill again. Null is the open day. Earlier days need the permission for old receipts.</summary>
+public sealed record ListSales(DateOnly? BusinessDate) : IQuery<IReadOnlyList<SaleInfo>>;
+
 public sealed record MoveCash(Guid HolderId, CashMoveKind Kind, decimal Amount, string? Reason) : ICommand<DateOnly>;
 
 public sealed record CloseDay(DateOnly BusinessDate, IReadOnlyList<CashCount> Counts) : ICommand<DayClosing>;
@@ -700,6 +712,13 @@ public interface IJobCollector
 public sealed record MarkJob(Guid JobId, JobState State) : ICommand<JobState>;
 
 public sealed record ReadClosing(DateOnly BusinessDate) : IQuery<DayClosing>;
+
+public sealed record CashHolder(Guid HolderId, string Name, bool HasOpeningFloat);
+
+public sealed record OpenDay(DateOnly BusinessDate, IReadOnlyList<CashHolder> Holders, int OpenOrders);
+
+/// <summary>Who has to count before the day can be closed. Never says how much is expected.</summary>
+public sealed record ReadOpenDay : IQuery<OpenDay>;
 
 public sealed record RunReport(string Name, IReadOnlyList<Guid> SiteIds, DateOnly From, DateOnly To) : IQuery<ReportTable>;
 

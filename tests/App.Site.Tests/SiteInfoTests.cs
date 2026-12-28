@@ -25,6 +25,7 @@ public sealed class SiteInfoTests
         Assert.Equal("Article", Text(site.GetProperty("labels"), "Item"));
         Assert.Equal(["clothing"], site.GetProperty("modules").EnumerateArray().Select(m => m.GetString()));
         Assert.DoesNotContain("pin", text, StringComparison.OrdinalIgnoreCase);
+        Assert.False(site.GetProperty("isStation").GetBoolean());
     }
 
     [Theory]
@@ -36,6 +37,7 @@ public sealed class SiteInfoTests
         await using var node = await TestNode.OpenAsync([.. ShippedModules.All]);
         using var answer = await node.Counter.SendAsync(HttpMethod.Get, $"/v1/site?language={language}");
         var site = JsonDocument.Parse(await answer.Content.ReadAsStringAsync(TestContext.Current.CancellationToken)).RootElement.GetProperty("result");
+        Assert.True(site.GetProperty("isStation").GetBoolean());
         Assert.Equal((dish, cashier), (Text(site.GetProperty("labels"), "Item"), Text(site.GetProperty("labels"), "Operator")));
         Assert.Equal(Sample.Settings(node.Staff).TaxRules.Select(r => r.Category).Distinct(), site.GetProperty("taxCategories").EnumerateArray().Select(c => c.GetString()));
     }

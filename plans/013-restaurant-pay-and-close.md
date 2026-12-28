@@ -35,8 +35,8 @@ The owner's main question every night, *is any money missing?*, must be answered
 - [x] T1.2: An order can be split by items, and both parts add up exactly to the original
 
 ### T2 Finding, returning and counting in the engine
-- [ ] T2.1: Bills of a day can be found again, with what was returned already, and a return has a price before it is made
-- [ ] T2.2: Everyone who still has to count their cash is listed without an amount
+- [x] T2.1: Bills of a day can be found again, with what was returned already, and a return has a price before it is made
+- [x] T2.2: Everyone who still has to count their cash is listed without an amount
 
 ### T3 Restaurant module
 - [ ] T3.1: Splitting an order cooks nothing again and cancels nothing

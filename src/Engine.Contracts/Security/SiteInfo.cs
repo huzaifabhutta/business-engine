@@ -10,4 +10,8 @@ namespace Engine.Contracts.Security;
 /// <param name="Staff">Who can sign in.</param>
 public sealed record SiteInfo(
     string BusinessName, string SiteName, string Language, IReadOnlyDictionary<string, string> Labels, IReadOnlyList<string> Modules,
-    IReadOnlyList<string> TaxCategories, IReadOnlyList<StaffInfo> Staff);
+    IReadOnlyList<string> TaxCategories, IReadOnlyList<StaffInfo> Staff)
+{
+    /// <summary>Whether the device that asks is a station, which has a cash drawer and takes payments.</summary>
+    public bool IsStation { get; init; }
+}

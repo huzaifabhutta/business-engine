@@ -1,0 +1,32 @@
+using Engine.Contracts.Cash;
+using Engine.Contracts.Security;
+using Engine.Core.Closing;
+using Engine.Runtime.Queries;
+using Engine.Runtime.Settings;
+using Engine.Runtime.Storage;
+
+namespace Engine.Runtime.Cash;
+
+/// <summary>Answers <see cref="ReadOpenDay"/>.</summary>
+public sealed class ReadOpenDayHandler : QueryHandler<ReadOpenDay, OpenDay>
+{
+    /// <inheritdoc/>
+    public override string Permission => EnginePermissions.Sell;
+
+    /// <inheritdoc/>
+    protected override async Task<OpenDay> HandleAsync(ReadOpenDay query, SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel)
+    {
+        var date = await transaction.Closings.FindFirstOpenDateAsync(cancel).ConfigureAwait(false) ?? moment.BusinessDate;
+        var entries = await transaction.Cash.ReadAsync(date, cancel).ConfigureAwait(false);
+        var holders = new List<CashHolder>();
+        foreach (var holder in entries.GroupBy(e => e.HolderId))
+        {
+            var name = moment.Settings.Staff.FirstOrDefault(s => s.UserId == holder.Key)?.Name
+                ?? (await transaction.Devices.FindAsync(holder.Key, cancel).ConfigureAwait(false))?.Name ?? holder.Key.ToString();
+            holders.Add(new CashHolder(holder.Key, name, holder.Any(e => e.Kind == CashMovementKind.OpeningFloat)));
+        }
+
+        var open = await transaction.Orders.ReadOpenAsync(cancel).ConfigureAwait(false);
+        return new OpenDay(date, [.. holders.OrderBy(h => h.Name, StringComparer.Ordinal)], open.Count);
+    }
+}
