@@ -1,6 +1,6 @@
 # 014 Sync from site to cloud
 
-Status: doing
+Status: done
 Depends on: 013
 Requirements: SYN-1, SYN-2, SYN-3, SYN-4, SYN-5, SYN-6, SYN-8, SYN-9
 Needs from owner: none
@@ -53,14 +53,44 @@ The owner needs figures from every branch, while each branch must keep selling w
 
 ## Acceptance criteria
 
-- [ ] AC-1: A site sells for 7 simulated days offline, then syncs. Totals are identical
-- [ ] AC-2: 30 simulated days offline do not stop or slow selling
-- [ ] AC-3: Every batch sent twice and in mixed order changes no totals
-- [ ] AC-4: The connection is cut at 200 random moments. Nothing is lost or doubled
-- [ ] AC-5: 7 days of 2,000 sales each are sent within 10 minutes at a simulated 2 Mbps
-- [ ] AC-6: A record removed from the cloud copy on purpose is found by the daily comparison
-- [ ] AC-7: The last successful sync is visible on screen
+- [x] AC-1: A site sells for 7 simulated days offline, then syncs. Totals are identical
+- [x] AC-2: 30 simulated days offline do not stop or slow selling
+- [x] AC-3: Every batch sent twice and in mixed order changes no totals
+- [x] AC-4: The connection is cut at 200 random moments. Nothing is lost or doubled
+- [x] AC-5: 7 days of 2,000 sales each are sent within 10 minutes at a simulated 2 Mbps
+- [x] AC-6: A record removed from the cloud copy on purpose is found by the daily comparison
+- [x] AC-7: The last successful sync is visible on screen
 
 ## Result
 
-_Not started._
+Every site can now keep a copy of all its records in the cloud. Selling never waits for it. Without internet everything waits at the site, and is sent when the connection is back.
+
+**Proof**
+
+| | |
+|---|---|
+| 7 days offline with 2,000 sales each | 7.7 MB, 51 s on a simulated 2 Mbps line and 23 s of work. Every row and all eight reports are the same on both sides |
+| 30 days offline | 366,000 records wait. 95% of sales within 4.7 ms, before 3.1 ms. All files of the site have 775 MB |
+| Batches | Sent twice and in mixed order, and cut 200 times: before a message, in the middle of one, and before its answer. Nothing was lost or doubled |
+| Daily comparison | Finds a removed and a changed record, with its table and business day |
+| Both real programs | Sent two weeks of the demonstration in two seconds, with the same number of records |
+
+34 deliberate mistakes in the code were all noticed by a test. One more was refused by the compiler.
+
+**Found while testing**
+
+- The cloud read more with every batch, up to 1.2 s for each. It now always takes 0.15 s. A test watches this.
+- A text with a zero character was accepted at the site, but PostgreSQL cannot store it. Sending would have stopped for ever. The engine now refuses it at once.
+- One comparison in the tests changed the database user each time, which failed when two ran at once.
+
+**Different from the specification in detail:** ENGINE.md 8.2 speaks of events. The site sends every changed row, and events are among them. The rules of 8.2 are the same: one order, no gaps, repeats without effect.
+
+**Known limits**
+
+- Until plan 015, items and settings are copied up as well. Two sites of one business with the same item codes would collide in the cloud.
+- Differences are reported at the site and in the cloud, but not repaired by themselves. Items and customers are not compared, because they belong to all sites of a business together.
+- After a cloud had to use a backup, it gets a complete copy. Rows that were removed at the site in between can stay in the cloud. The comparison shows them.
+- A site that was restored from an old backup is refused by the cloud. Replacing a computer follows in plan 019.
+- The key of a site is a plain file that only its user can read. Plan 020 protects it further.
+- The program for the cloud speaks no HTTPS itself. The server in front of it does (plan 024). Sites refuse every address without it.
+- The new Urdu words were not checked by a native reader.
