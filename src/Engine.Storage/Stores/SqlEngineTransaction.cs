@@ -1,0 +1,35 @@
+using System.Data.Common;
+using Engine.Runtime.Storage;
+
+namespace Engine.Storage.Stores;
+
+/// <summary>One transaction on either database. Leaving it without a commit undoes everything.</summary>
+internal sealed class SqlEngineTransaction : IEngineTransaction
+{
+    private readonly DbConnection _connection;
+    private readonly DbTransaction _transaction;
+
+    public SqlEngineTransaction(DbConnection connection, DbTransaction transaction, SqlScope scope)
+    {
+        _connection = connection;
+        _transaction = transaction;
+        Commands = new SqlCommandLog(scope);
+        Counters = new SqlCounterStore(scope);
+        Events = new SqlEventLog(scope, Counters);
+    }
+
+    public ICommandLog Commands { get; }
+
+    public ICounterStore Counters { get; }
+
+    public IEventLog Events { get; }
+
+    // From here on it cannot be cancelled. Otherwise nobody would know whether it was saved.
+    public Task CommitAsync() => _transaction.CommitAsync(CancellationToken.None);
+
+    public async ValueTask DisposeAsync()
+    {
+        await _transaction.DisposeAsync().ConfigureAwait(false);
+        await _connection.DisposeAsync().ConfigureAwait(false);
+    }
+}

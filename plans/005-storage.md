@@ -34,10 +34,10 @@ A power cut or a double click must never lose a sale, save half of one, or save 
 - [x] T1.3: SQLite uses write-ahead logging and full syncing
 
 ### T2 Command engine
-- [ ] T2.1: A repeated command returns the first result and changes nothing. The same ID with other content is refused
-- [ ] T2.2: A failing command leaves no record and no gap in any number
-- [ ] T2.3: Commands sent at the same moment are done one at a time
-- [ ] T2.4: A refusal reaches the caller with its code
+- [x] T2.1: A repeated command returns the first result and changes nothing. The same ID with other content is refused
+- [x] T2.2: A failing command leaves no record and no gap in any number
+- [x] T2.3: Commands sent at the same moment are done one at a time
+- [x] T2.4: A refusal reaches the caller with its code
 
 ### T3 Finished documents
 - [ ] T3.1: A document is read back exactly as it was saved, from the tables and from its event

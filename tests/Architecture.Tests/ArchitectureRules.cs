@@ -9,7 +9,7 @@ internal static partial class ArchitectureRules
     [
         "System.DateTime.get_Now", "System.DateTime.get_UtcNow", "System.DateTime.get_Today",
         "System.DateTimeOffset.get_Now", "System.DateTimeOffset.get_UtcNow", "System.TimeProvider.get_System",
-        "System.Guid.NewGuid", "System.Guid.CreateVersion7", "System.Random.get_Shared", "System.Random..ctor",
+        "System.Guid.NewGuid", "System.Random.get_Shared", "System.Random..ctor",
     ];
 
     private static readonly string[] OutsideWorld =
@@ -28,6 +28,9 @@ internal static partial class ArchitectureRules
 
     /// <summary>Time and IDs are passed in, so rules can be tested and repeated.</summary>
     public static IEnumerable<string> UsesOfClockOrRandom(AssemblyFacts library) => library.UsedMembers.Intersect(ClockAndRandom);
+
+    /// <summary>Only storage creates IDs. Everything else asks for them.</summary>
+    public static IEnumerable<string> CreatesIds(AssemblyFacts library) => library.UsedMembers.Where(m => m == "System.Guid.CreateVersion7");
 
     /// <summary>Rules do not touch files, networks, databases or the computer they run on.</summary>
     public static IEnumerable<string> UsesOfOutsideWorld(AssemblyFacts library) =>

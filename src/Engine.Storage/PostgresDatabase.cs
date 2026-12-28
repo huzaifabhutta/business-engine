@@ -1,0 +1,60 @@
+using Engine.Runtime;
+using Engine.Runtime.Storage;
+using Engine.Storage.Schema;
+using Engine.Storage.Sql;
+using Engine.Storage.Stores;
+using Npgsql;
+
+namespace Engine.Storage;
+
+/// <summary>The cloud database, which holds many businesses and keeps them apart.</summary>
+/// <param name="connectionString">Signs in as a user that owns nothing and cannot switch off the separation.</param>
+/// <param name="nodeId">The computer that records events.</param>
+/// <param name="time">The clock.</param>
+/// <param name="ids">Gives new IDs.</param>
+public sealed class PostgresDatabase(string connectionString, Guid nodeId, TimeProvider time, IIdSource ids) : IEngineDatabase, IAsyncDisposable
+{
+    private readonly NpgsqlDataSource _source = NpgsqlDataSource.Create(connectionString);
+
+    /// <summary>Brings a database to the newest structure. Needs a user that owns the tables.</summary>
+    /// <param name="ownerConnectionString">Signs in as the owner.</param>
+    /// <param name="cancel">Stops between steps.</param>
+    /// <returns>A task that ends when the database can be used.</returns>
+    public static async Task PrepareAsync(string ownerConnectionString, CancellationToken cancel)
+    {
+        var connection = new NpgsqlConnection(ownerConnectionString);
+        await using (connection.ConfigureAwait(false))
+        {
+            await connection.OpenAsync(cancel).ConfigureAwait(false);
+            await StructureUpdater.UpdateAsync(connection, new PostgresDialect(), "engine", StructureStep.Engine, cancel).ConfigureAwait(false);
+        }
+    }
+
+    /// <inheritdoc/>
+    public async Task<IEngineTransaction> BeginAsync(Guid businessId, Guid siteId, CancellationToken cancel)
+    {
+        var connection = await _source.OpenConnectionAsync(cancel).ConfigureAwait(false);
+        try
+        {
+            var transaction = await connection.BeginTransactionAsync(cancel).ConfigureAwait(false);
+            var session = new SqlSession(connection, transaction);
+
+            // Shows only this business until the transaction ends, and waits until no other transaction of the site is running.
+            await session.QueryAsync(
+                $"SELECT set_config('{PostgresDialect.BusinessSetting}', @business, true)", _ => 0, cancel, ("business", businessId.ToString()))
+                .ConfigureAwait(false);
+            await session.QueryAsync("SELECT pg_advisory_xact_lock(hashtextextended(@site, 0))", _ => 0, cancel, ("site", siteId.ToString()))
+                .ConfigureAwait(false);
+
+            return new SqlEngineTransaction(connection, transaction, new SqlScope(session, businessId, siteId, nodeId, time, ids));
+        }
+        catch
+        {
+            await connection.DisposeAsync().ConfigureAwait(false);
+            throw;
+        }
+    }
+
+    /// <inheritdoc/>
+    public ValueTask DisposeAsync() => _source.DisposeAsync();
+}

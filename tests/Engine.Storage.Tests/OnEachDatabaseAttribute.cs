@@ -6,7 +6,7 @@ namespace Engine.Storage.Tests;
 
 /// <summary>Runs a test on SQLite and on PostgreSQL.</summary>
 [AttributeUsage(AttributeTargets.Method)]
-public sealed class CombinatorialKindsAttribute : DataAttribute
+public sealed class OnEachDatabaseAttribute : DataAttribute
 {
     public override ValueTask<IReadOnlyCollection<ITheoryDataRow>> GetData(MethodInfo testMethod, DisposalTracker disposalTracker) =>
         ValueTask.FromResult<IReadOnlyCollection<ITheoryDataRow>>([.. Enum.GetValues<DatabaseKind>().Select(k => new TheoryDataRow<DatabaseKind>(k))]);

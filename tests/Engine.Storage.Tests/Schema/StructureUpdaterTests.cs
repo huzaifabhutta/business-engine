@@ -9,7 +9,7 @@ public sealed class StructureUpdaterTests(PostgresServer server)
     private static readonly StructureStep Second = new(2, "second", "ALTER TABLE sample_one ADD COLUMN note TEXT;");
 
     [Theory]
-    [CombinatorialKinds]
+    [OnEachDatabase]
     public async Task Each_step_runs_once_and_in_order(DatabaseKind kind)
     {
         await using var database = await RawDatabase.CreateAsync(kind, server, withStructure: false);
@@ -23,7 +23,7 @@ public sealed class StructureUpdaterTests(PostgresServer server)
     }
 
     [Theory]
-    [CombinatorialKinds]
+    [OnEachDatabase]
     public async Task A_step_that_fails_leaves_nothing_behind(DatabaseKind kind)
     {
         await using var database = await RawDatabase.CreateAsync(kind, server, withStructure: false);
@@ -36,7 +36,7 @@ public sealed class StructureUpdaterTests(PostgresServer server)
     }
 
     [Theory]
-    [CombinatorialKinds]
+    [OnEachDatabase]
     public async Task A_step_changed_after_use_is_noticed(DatabaseKind kind)
     {
         await using var database = await RawDatabase.CreateAsync(kind, server, withStructure: false);
@@ -45,7 +45,7 @@ public sealed class StructureUpdaterTests(PostgresServer server)
     }
 
     [Theory]
-    [CombinatorialKinds]
+    [OnEachDatabase]
     public async Task A_database_from_a_newer_program_is_refused(DatabaseKind kind)
     {
         await using var database = await RawDatabase.CreateAsync(kind, server, withStructure: false);

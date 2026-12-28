@@ -1,6 +1,9 @@
 using System.Data.Common;
+using Engine.Runtime;
+using Engine.Runtime.Storage;
 using Engine.Storage.Schema;
 using Engine.Storage.Sql;
+using Engine.Storage.Stores;
 using Microsoft.Data.Sqlite;
 
 namespace Engine.Storage;
@@ -9,16 +12,11 @@ namespace Engine.Storage;
 /// <param name="connectionString">Where the file is.</param>
 /// <param name="nodeId">The computer that records events.</param>
 /// <param name="time">The clock.</param>
-public sealed class SqliteDatabase(string connectionString, Guid nodeId, TimeProvider time)
+/// <param name="ids">Gives new IDs.</param>
+public sealed class SqliteDatabase(string connectionString, Guid nodeId, TimeProvider time, IIdSource ids) : IEngineDatabase
 {
     // A confirmed sale must survive a power cut, so every commit waits until the disk has it.
     private const string Safety = "PRAGMA journal_mode = WAL; PRAGMA synchronous = FULL; PRAGMA foreign_keys = ON;";
-
-    /// <summary>The computer that records events.</summary>
-    public Guid NodeId { get; } = nodeId;
-
-    /// <summary>The clock.</summary>
-    public TimeProvider Time { get; } = time;
 
     /// <summary>Creates the file if needed, and brings it to the newest structure.</summary>
     /// <param name="cancel">Stops between steps.</param>
@@ -28,6 +26,24 @@ public sealed class SqliteDatabase(string connectionString, Guid nodeId, TimePro
         var connection = await OpenAsync(cancel).ConfigureAwait(false);
         await using (connection.ConfigureAwait(false))
             await StructureUpdater.UpdateAsync(connection, new SqliteDialect(), "engine", StructureStep.Engine, cancel).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc/>
+    public async Task<IEngineTransaction> BeginAsync(Guid businessId, Guid siteId, CancellationToken cancel)
+    {
+        var connection = await OpenAsync(cancel).ConfigureAwait(false);
+        try
+        {
+            // SQLite lets only one transaction write at a time, and this one claims that place at once.
+            var transaction = await connection.BeginTransactionAsync(cancel).ConfigureAwait(false);
+            var session = new SqlSession(connection, transaction);
+            return new SqlEngineTransaction(connection, transaction, new SqlScope(session, businessId, siteId, nodeId, time, ids));
+        }
+        catch
+        {
+            await connection.DisposeAsync().ConfigureAwait(false);
+            throw;
+        }
     }
 
     internal async Task<(string Journal, string Synchronous)> ReadSafetySettingsAsync(CancellationToken cancel)

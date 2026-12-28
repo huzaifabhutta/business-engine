@@ -7,7 +7,7 @@ public sealed class ProtectionTests(PostgresServer server)
     private const string Id = "00000000-0000-0000-0000-000000000001";
 
     [Theory]
-    [CombinatorialKinds]
+    [OnEachDatabase]
     public async Task Finished_records_cannot_be_changed_or_deleted(DatabaseKind kind)
     {
         await using var database = await RawDatabase.CreateAsync(kind, server);
@@ -24,7 +24,7 @@ public sealed class ProtectionTests(PostgresServer server)
     }
 
     [Theory]
-    [CombinatorialKinds]
+    [OnEachDatabase]
     public async Task Every_table_with_finished_records_is_protected(DatabaseKind kind)
     {
         await using var database = await RawDatabase.CreateAsync(kind, server);
@@ -41,7 +41,7 @@ public sealed class ProtectionTests(PostgresServer server)
     public async Task Sqlite_keeps_a_log_and_waits_for_the_disk()
     {
         await using var database = await RawDatabase.CreateAsync(DatabaseKind.Sqlite, server);
-        var opened = new SqliteDatabase(database.AppConnection, Guid.NewGuid(), TimeProvider.System);
+        var opened = new SqliteDatabase(database.AppConnection, Guid.NewGuid(), TimeProvider.System, new SystemIdSource(TimeProvider.System));
         await opened.PrepareAsync(CancellationToken.None);
         Assert.Equal(("wal", "2"), await opened.ReadSafetySettingsAsync(CancellationToken.None));
     }

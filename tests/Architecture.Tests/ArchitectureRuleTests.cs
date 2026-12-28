@@ -26,6 +26,7 @@ public sealed class ArchitectureRuleTests
     {
         var library = Read(file);
         Assert.Empty(ArchitectureRules.UsesOfOutsideWorld(library));
+        Assert.Empty(ArchitectureRules.CreatesIds(library));
         var others = library.References.Where(r => r.StartsWith("Engine.", StringComparison.Ordinal));
         Assert.Equal(file == "Engine.Runtime.dll" ? ["Engine.Contracts", "Engine.Core"] : [], others.Order());
     }

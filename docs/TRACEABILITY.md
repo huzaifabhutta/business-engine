@@ -22,6 +22,11 @@ Test names say what must be true, in plain words, and contain no requirement cod
 | CAL-10 | Single_returns_add_up_to_the_original, Any_sequence_of_returns_adds_up_to_the_original |
 | CAL-11 | The_language_of_the_computer_changes_nothing |
 | CAL-12 | Specification_example_is_500_short, Every_holder_is_closed_separately |
+| CMD-1 | A_failed_command_leaves_no_record_and_no_gap |
+| CMD-2 | A_repeated_command_returns_the_first_result_and_changes_nothing, The_same_command_sent_many_times_at_once_is_done_once |
+| CMD-3 | A_used_command_id_with_other_content_is_refused |
+| CMD-4 | Commands_sent_at_the_same_moment_are_done_one_at_a_time, Two_programs_on_one_database_also_take_turns |
+| CMD-5 | A_failed_command_leaves_no_record_and_no_gap |
 | CMD-6 | Every_refusal_has_a_code_in_one_fixed_style |
 | DAT-1 | Rules_never_use_approximate_numbers, Refuses_more_than_two_decimal_places, Money_and_quantity_do_not_mix, Refuses_more_than_three_decimal_places_or_too_much |
 | DAT-4 | Night_sales_count_towards_the_evening_before |
