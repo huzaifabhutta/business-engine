@@ -23,6 +23,7 @@ internal sealed class RecordSaleHandler(TimeProvider time, INoticeReceiver notic
     {
         var number = $"LHR-1-{await transaction.Counters.NextAsync("invoice", cancel):000000}";
         await _recorder.RecordAsync(Create(command, context, number, time.GetUtcNow()), transaction, cancel);
+        await transaction.Audit.AddAsync(context, "sale.recorded", command.SaleId, new { number }, cancel);
         return number;
     }
 

@@ -1,5 +1,7 @@
+using System.Diagnostics.CodeAnalysis;
 using Engine.Contracts.Commands;
 using Engine.Contracts.Events;
+using Engine.Runtime;
 using Engine.Runtime.Commands;
 using Engine.Runtime.Storage;
 
@@ -13,7 +15,7 @@ internal sealed class TestSite : IAsyncDisposable
     private TestSite(RawDatabase raw, IEngineDatabase database, PostgresDatabase? postgres, ManualTime time, IEnumerable<ICommandHandler> handlers)
     {
         (Raw, Database, _postgres, Time) = (raw, database, postgres, time);
-        Engine = new CommandEngine(database, handlers);
+        Use([.. handlers]);
     }
 
     public Guid Business { get; } = Guid.NewGuid();
@@ -25,6 +27,12 @@ internal sealed class TestSite : IAsyncDisposable
     public IEngineDatabase Database { get; }
 
     public ManualTime Time { get; }
+
+    /// <summary>The person who sends every command.</summary>
+    public Guid User { get; } = Guid.NewGuid();
+
+    /// <summary>The device that sends every command.</summary>
+    public Guid Device { get; } = Guid.NewGuid();
 
     public IEngine Engine { get; private set; }
 
@@ -41,10 +49,11 @@ internal sealed class TestSite : IAsyncDisposable
         return new TestSite(raw, database, postgres, time, handlers);
     }
 
-    /// <summary>Changes what the engine can carry out.</summary>
-    public void Use(params ICommandHandler[] handlers) => Engine = new CommandEngine(Database, handlers);
+    /// <summary>Adds commands that only exist in tests to the engine's own.</summary>
+    [MemberNotNull(nameof(Engine))]
+    public void Use(params ICommandHandler[] handlers) => Engine = new CommandEngine(Database, [.. EngineHandlers.CreateAll(), .. handlers]);
 
-    public CommandContext Context(Guid? commandId = null) => new(commandId ?? Guid.NewGuid(), Business, Site, Guid.NewGuid(), Guid.NewGuid(), Time.Now);
+    public CommandContext Context(Guid? commandId = null) => new(commandId ?? Guid.NewGuid(), Business, Site, Device, User, Time.Now);
 
     public Task<TResult> SendAsync<TResult>(ICommand<TResult> command, Guid? commandId = null) =>
         Engine.ExecuteAsync(command, Context(commandId), TestContext.Current.CancellationToken);

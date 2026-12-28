@@ -1,5 +1,3 @@
-using Engine.Core.Amounts;
-using Engine.Core.Billing;
 using Engine.Runtime.Items;
 
 namespace Engine.Storage.Tests.Items;
@@ -13,9 +11,9 @@ public sealed class ItemStoreTests(PostgresServer server)
     [OnEachDatabase]
     public async Task Urdu_names_are_saved_and_found_however_they_are_typed(DatabaseKind kind)
     {
-        await using var site = await TestSite.CreateAsync(kind, server, new SaveItemHandler());
-        await site.SendAsync(new SaveItem(Create("B1", Biryani)));
-        await site.SendAsync(new SaveItem(Create("T1", Tea)));
+        await using var site = await TestSite.CreateAsync(kind, server);
+        await site.SendAsync(new SaveItem(Sample.Item("B1", Biryani)));
+        await site.SendAsync(new SaveItem(Sample.Item("T1", Tea)));
 
         Assert.Equal([Biryani], await SearchAsync(site, "\u0628\u0631\u06CC\u0627\u0646\u06CC")); // As it was saved
         Assert.Equal([Biryani], await SearchAsync(site, "\u0628\u0631\u064A\u0627\u0646\u064A")); // Arabic yeh
@@ -30,9 +28,9 @@ public sealed class ItemStoreTests(PostgresServer server)
     [OnEachDatabase]
     public async Task Signs_with_a_meaning_in_sql_are_searched_as_they_are(DatabaseKind kind)
     {
-        await using var site = await TestSite.CreateAsync(kind, server, new SaveItemHandler());
-        await site.SendAsync(new SaveItem(Create("A1", "Juice 100%")));
-        await site.SendAsync(new SaveItem(Create("A2", "Juice 1000")));
+        await using var site = await TestSite.CreateAsync(kind, server);
+        await site.SendAsync(new SaveItem(Sample.Item("A1", "Juice 100%")));
+        await site.SendAsync(new SaveItem(Sample.Item("A2", "Juice 1000")));
 
         Assert.Equal(["Juice 100%"], await SearchAsync(site, "100%"));
         Assert.Empty(await SearchAsync(site, "_"));
@@ -43,8 +41,8 @@ public sealed class ItemStoreTests(PostgresServer server)
     [OnEachDatabase]
     public async Task Attributes_that_nobody_defined_are_kept(DatabaseKind kind)
     {
-        await using var site = await TestSite.CreateAsync(kind, server, new SaveItemHandler());
-        var item = Create("A1", "Sample") with { Attributes = new Dictionary<string, string> { ["not-defined"] = "\u0644\u0627\u0644", ["empty"] = "" } };
+        await using var site = await TestSite.CreateAsync(kind, server);
+        var item = Sample.Item("A1", "Sample") with { Attributes = new Dictionary<string, string> { ["not-defined"] = "\u0644\u0627\u0644", ["empty"] = "" } };
         await site.SendAsync(new SaveItem(item));
 
         await using var transaction = await site.Database.BeginAsync(site.Business, site.Site, CancellationToken.None);
@@ -59,8 +57,8 @@ public sealed class ItemStoreTests(PostgresServer server)
     [OnEachDatabase]
     public async Task An_item_can_be_renamed_and_taken_off_sale(DatabaseKind kind)
     {
-        await using var site = await TestSite.CreateAsync(kind, server, new SaveItemHandler());
-        var item = Create("A1", "Old name");
+        await using var site = await TestSite.CreateAsync(kind, server);
+        var item = Sample.Item("A1", "Old name");
         await site.SendAsync(new SaveItem(item));
 
         await site.SendAsync(new SaveItem(item with { Name = "New name" }));
@@ -69,9 +67,6 @@ public sealed class ItemStoreTests(PostgresServer server)
         await site.SendAsync(new SaveItem(item with { IsActive = false }));
         Assert.Empty(await SearchAsync(site, "name"));
     }
-
-    internal static Item Create(string code, string name) => new(
-        Guid.NewGuid(), code, name, "piece", "standard", new Money(250.50m), PriceBasis.ExcludesTax, true, true, new Dictionary<string, string>());
 
     private static async Task<IEnumerable<string>> SearchAsync(TestSite site, string text)
     {

@@ -1,5 +1,6 @@
+using Engine.Runtime.Items;
+using Engine.Runtime.Settings;
 using Engine.Storage.Tests.Documents;
-using Engine.Storage.Tests.Items;
 using Npgsql;
 
 namespace Engine.Storage.Tests.Schema;
@@ -60,11 +61,12 @@ public sealed class SeparationTests(PostgresServer server)
 
     private static async Task FillAsync(TestSite site, Guid business, int sales)
     {
-        site.Use(new RecordSaleHandler(site.Time, new NoticeList()), new SaveItemHandler());
+        site.Use(new RecordSaleHandler(site.Time, new NoticeList()));
         for (var i = 1; i <= sales; i++)
         {
             await site.Engine.ExecuteAsync(new RecordSale(Guid.NewGuid()), site.Context() with { BusinessId = business, SiteId = business });
-            await site.Engine.ExecuteAsync(new SaveItem(ItemStoreTests.Create($"A{i}", "Sample")), site.Context() with { BusinessId = business, SiteId = business });
+            await site.Engine.ExecuteAsync(new SaveItem(Sample.Item($"A{i}", "Sample")), site.Context() with { BusinessId = business, SiteId = business });
+            await site.Engine.ExecuteAsync(new ApplySettings(Sample.Settings(site.Device, site.User)), site.Context() with { BusinessId = business, SiteId = business });
         }
     }
 }

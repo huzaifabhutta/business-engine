@@ -1,10 +1,15 @@
 using System.Data.Common;
+using System.Text.RegularExpressions;
+using Engine.Storage.Schema;
 
 namespace Engine.Storage.Tests.Schema;
 
 public sealed class ProtectionTests(PostgresServer server)
 {
     private const string Id = "00000000-0000-0000-0000-000000000001";
+
+    private static IEnumerable<string> ProtectedTables =>
+        StructureStep.Engine.SelectMany(s => Regex.Matches(s.Sql, @"^--@ protect (\w+)", RegexOptions.Multiline)).Select(m => m.Groups[1].Value);
 
     [Theory]
     [OnEachDatabase]
@@ -28,7 +33,7 @@ public sealed class ProtectionTests(PostgresServer server)
     public async Task Every_table_with_finished_records_is_protected(DatabaseKind kind)
     {
         await using var database = await RawDatabase.CreateAsync(kind, server);
-        foreach (var table in new[] { "commands", "events", "documents", "document_lines", "document_payments" })
+        foreach (var table in ProtectedTables)
         {
             var sql = kind == DatabaseKind.Sqlite
                 ? $"SELECT COUNT(*) FROM sqlite_master WHERE type = 'trigger' AND tbl_name = '{table}'"

@@ -56,6 +56,7 @@ public sealed class CommandEngine(IEngineDatabase database, IEnumerable<ICommand
             }
 
             var result = (TResult)await handler.HandleAsync(command, context, transaction, cancel).ConfigureAwait(false);
+            if (transaction.Audit.AddedCount == 0) throw new InvalidOperationException($"{handler.GetType().Name} wrote no audit entry.");
             var record = new CommandRecord(context, type, fingerprint, JsonSerializer.Serialize(result, EngineJson.Options));
             await transaction.Commands.AddAsync(record, cancel).ConfigureAwait(false);
             await transaction.CommitAsync().ConfigureAwait(false);

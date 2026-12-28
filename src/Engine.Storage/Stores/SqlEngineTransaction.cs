@@ -15,12 +15,18 @@ internal sealed class SqlEngineTransaction : IEngineTransaction
         _transaction = transaction;
         Commands = new SqlCommandLog(scope);
         Counters = new SqlCounterStore(scope);
+        Audit = new SqlAuditLog(scope);
+        Settings = new SqlSettingsStore(scope, Counters);
         Documents = new SqlDocumentStore(scope);
         Items = new SqlItemStore(scope);
         Events = new SqlEventLog(scope, Counters);
     }
 
     public ICommandLog Commands { get; }
+
+    public IAuditLog Audit { get; }
+
+    public ISettingsStore Settings { get; }
 
     public ICounterStore Counters { get; }
 

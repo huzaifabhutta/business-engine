@@ -17,6 +17,12 @@ public interface IItemStore
     /// <returns>The item, or null.</returns>
     Task<Item?> FindAsync(Guid itemId, CancellationToken cancel);
 
+    /// <summary>Finds an item by its exact code.</summary>
+    /// <param name="code">The code.</param>
+    /// <param name="cancel">Stops the search.</param>
+    /// <returns>The item, or null.</returns>
+    Task<Item?> FindByCodeAsync(string code, CancellationToken cancel);
+
     /// <summary>Finds items that are still sold, by parts of their code or name.</summary>
     /// <param name="text">One or more words. Every word must be found.</param>
     /// <param name="limit">The most to return.</param>

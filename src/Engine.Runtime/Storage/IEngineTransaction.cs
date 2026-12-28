@@ -6,6 +6,12 @@ public interface IEngineTransaction : IAsyncDisposable
     /// <summary>The commands that were carried out.</summary>
     ICommandLog Commands { get; }
 
+    /// <summary>Who did what. Every command must add to it.</summary>
+    IAuditLog Audit { get; }
+
+    /// <summary>What the site knows about itself.</summary>
+    ISettingsStore Settings { get; }
+
     /// <summary>Numbers without gaps.</summary>
     ICounterStore Counters { get; }
 

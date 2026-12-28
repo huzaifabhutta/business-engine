@@ -27,13 +27,9 @@ internal sealed class SqlItemStore(SqlScope scope) : IItemStore
         ("active", item.IsActive ? 1L : 0L), ("attributes", JsonSerializer.Serialize(item.Attributes, EngineJson.Options)),
         ("business", scope.BusinessId), ("search", SearchText.From($"{item.Code} {item.Name}")));
 
-    public async Task<Item?> FindAsync(Guid itemId, CancellationToken cancel)
-    {
-        var found = await scope.Session.QueryAsync(
-            $"SELECT {Columns} FROM items WHERE business_id = @business AND item_id = @id",
-            Read, cancel, ("business", scope.BusinessId), ("id", itemId)).ConfigureAwait(false);
-        return found.Count == 0 ? null : found[0];
-    }
+    public Task<Item?> FindAsync(Guid itemId, CancellationToken cancel) => FindWhereAsync("item_id", itemId, cancel);
+
+    public Task<Item?> FindByCodeAsync(string code, CancellationToken cancel) => FindWhereAsync("code", code, cancel);
 
     public async Task<IReadOnlyList<Item>> SearchAsync(string text, int limit, CancellationToken cancel)
     {
@@ -49,6 +45,14 @@ internal sealed class SqlItemStore(SqlScope scope) : IItemStore
         return await scope.Session.QueryAsync(
             $"SELECT {Columns} FROM items WHERE business_id = @business AND is_active = 1{conditions} ORDER BY search_text, item_id LIMIT @limit",
             Read, cancel, values).ConfigureAwait(false);
+    }
+
+    private async Task<Item?> FindWhereAsync(string column, object value, CancellationToken cancel)
+    {
+        var found = await scope.Session.QueryAsync(
+            $"SELECT {Columns} FROM items WHERE business_id = @business AND {column} = @value",
+            Read, cancel, ("business", scope.BusinessId), ("value", value)).ConfigureAwait(false);
+        return found.Count == 0 ? null : found[0];
     }
 
     /// <summary>A typed % or _ means itself, not "anything".</summary>

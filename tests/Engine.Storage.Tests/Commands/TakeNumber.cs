@@ -24,6 +24,7 @@ internal sealed class TakeNumberHandler : CommandHandler<TakeNumber, TakenNumber
         {
             var number = await transaction.Counters.NextAsync("sample", cancel);
             await transaction.Events.AddAsync(new NewEvent("sample.taken", 1, new DateOnly(2026, 12, 28), $"{{\"number\":{number}}}"), cancel);
+            await transaction.Audit.AddAsync(context, "sample.taken", null, new { number }, cancel);
             await Task.Yield();
             return command.Failure switch
             {
