@@ -1,6 +1,6 @@
 # 015 Settings from cloud to site
 
-Status: doing
+Status: done
 Depends on: 014
 Requirements: SYN-7, OPS-6
 Needs from owner: none
@@ -46,11 +46,43 @@ Prices and staff must be managed in one place, and must never be half-updated at
 
 ## Acceptance criteria
 
-- [ ] AC-1: A price changed in the cloud reaches the site, and old bills do not change
-- [ ] AC-2: A download cut off at any point leaves the old settings working
-- [ ] AC-3: An open order follows a written rule when a price changes: it keeps the price from when the item was added
-- [ ] AC-4: Events saved from every earlier version are still accepted by the current cloud
+- [x] AC-1: A price changed in the cloud reaches the site, and old bills do not change
+- [x] AC-2: A download cut off at any point leaves the old settings working
+- [x] AC-3: An open order follows a written rule when a price changes: it keeps the price from when the item was added
+- [x] AC-4: Events saved from every earlier version are still accepted by the current cloud
 
 ## Result
 
-_Not started._
+An owner's items, prices, staff and settings can now be managed in the cloud, for all sites of a business. `App.Cloud --manage BUSINESS-ID` moves them there. The pages to change them online follow in plan 016.
+
+**Proof**
+
+| | |
+|---|---|
+| AC-1 | A price changed in the cloud is used at the site within 75 seconds of simulated time. With both real programs it took 44 s. A copy of an old bill has the same names and prices as before |
+| AC-2 | The download was cut after every single byte. The old settings stayed, and selling went on. Settings that the site could not work with are refused as a whole too |
+| AC-3 | An open order keeps its price. One more of the same dish costs the new price on a line of its own, also when the dish was taken off the menu for others |
+| AC-4 | A sample of everything that a site sends, with a row in each of the 32 tables, is kept in the project. The cloud accepts it, also when it is already newer. A change of what is sent fails the check until a new sample is added |
+
+27 deliberate mistakes in the code were all noticed by a test.
+
+**Found while testing**
+
+- Settings were first applied past the command engine. A rule of the project noticed it: there was no audit entry. It is a command of its own now, which no screen can send, not even for an owner.
+- A site that changed its settings before it heard of the move would have kept them for ever. The first version of the cloud is now far above every version of a site.
+- After a start that failed, the database stayed open, so Windows would not have let anyone move or restore it. This is fixed, inside the commit of T3.
+- The quick tests of storage came close to their limit of 30 s. They need a quarter less time now, with the same tests.
+
+**Decisions**
+
+- A business is managed either at its site or in the cloud. The databases refuse changes on the other side.
+- `ReceiveSettings` is the third command that asks for no person, after setting up a site and asking for a device. Its audit entry names nobody.
+- PINs, devices and customers stay at the site.
+
+**Known limits**
+
+- Nothing was released yet, and what a site sends has not changed since it could first send. So there is one sample so far.
+- What a site changed but did not send before the move is lost. The move should happen while the site is connected.
+- If a site refuses its settings, for example because its program is too old, it tries again every five minutes at most, and also sends its records only that often.
+- Changed staff names appear on a tablet after the next sign-in. Permissions count at once.
+- The new Urdu text was not checked by a native reader.
