@@ -6,10 +6,12 @@ using Engine.Runtime.Documents;
 using Engine.Runtime.Items;
 using Engine.Runtime.Labels;
 using Engine.Runtime.Orders;
+using Engine.Runtime.Receipts;
 using Engine.Runtime.Returns;
 using Engine.Runtime.Sales;
 using Engine.Runtime.Settings;
 using Engine.Runtime.Stock;
+using Engine.Runtime.Tickets;
 
 namespace Engine.Runtime;
 
@@ -31,6 +33,7 @@ public static class EngineHandlers
             new PlaceOrderHandler(time), new ChangeOrderHandler(time), new ChangeFulfilmentHandler(time),
             new CompleteSaleHandler(time, recorder, labels), new ReturnGoodsHandler(time, ids, recorder, labels),
             new MoveCashHandler(time), new ChangeStockHandler(time), new ReceiveCustomerPaymentHandler(time), new CloseDayHandler(time),
+            new IssueReceiptHandler(time), new QueueTicketHandler(time, ids), new MarkTicketHandler(),
         ];
     }
 }

@@ -154,3 +154,31 @@ CREATE TABLE cash_closings (
 --@ dated cash_entries
 --@ dated stock_entries
 --@ dated customer_entries
+
+CREATE TABLE receipt_issues (
+  document_id {id} NOT NULL REFERENCES documents (document_id),
+  copy_number BIGINT NOT NULL,
+  business_id {id} NOT NULL,
+  site_id {id} NOT NULL,
+  medium TEXT NOT NULL,
+  issued_at TEXT NOT NULL,
+  business_date TEXT NOT NULL,
+  user_id {id} NOT NULL,
+  PRIMARY KEY (document_id, copy_number)
+);
+CREATE INDEX receipt_issues_by_date ON receipt_issues (business_id, site_id, business_date);
+--@ protect receipt_issues
+
+CREATE TABLE tickets (
+  ticket_id {id} NOT NULL PRIMARY KEY,
+  business_id {id} NOT NULL,
+  site_id {id} NOT NULL,
+  destination TEXT NOT NULL,
+  title TEXT NOT NULL,
+  lines_json TEXT NOT NULL,
+  state TEXT NOT NULL,
+  queued_at TEXT NOT NULL,
+  user_id {id} NOT NULL
+);
+CREATE INDEX tickets_waiting ON tickets (business_id, site_id, queued_at) WHERE state <> 'Printed';
+--@ open tickets

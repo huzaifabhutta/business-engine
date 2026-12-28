@@ -53,9 +53,12 @@ Test names say what must be true, in plain words, and contain no requirement cod
 | QLT-6 | No_test_contains_the_address_of_a_tax_authority |
 | RCP-1 | Receipt_content_has_no_paper_size_font_or_printer_command |
 | RCP-2 | A_receipt_cannot_reach_todays_names_and_prices, A_receipt_shows_the_sale_as_it_was_saved |
-| RCP-3 | Only_a_fully_paid_sale_can_exist |
+| RCP-3 | Only_a_fully_paid_sale_can_exist, An_unpaid_order_has_no_receipt |
+| RCP-4 | Only_the_first_copy_is_the_original_and_all_copies_are_recorded, Asking_twice_with_one_command_gives_one_copy |
+| RCP-5 | Only_the_first_copy_is_the_original_and_all_copies_are_recorded |
 | RCP-7 | Each_tax_status_has_its_own_words |
 | RCP-9 | Notes_are_added_without_changing_any_amount |
+| RCP-10 | Tickets_wait_until_they_are_printed_also_after_a_restart, A_ticket_disappears_when_the_change_that_caused_it_fails |
 | REL-1 | A_program_killed_during_a_sale_never_loses_or_half_saves_one, Sqlite_keeps_a_log_and_waits_for_the_disk |
 | RPT-2 | Four_reports_agree_exactly_over_random_sales_and_returns |
 | RPT-3 | A_sale_after_midnight_is_reported_on_the_evening_before, Night_sales_count_towards_the_evening_before |

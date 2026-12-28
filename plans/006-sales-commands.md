@@ -55,8 +55,8 @@ Calculations and storage are not useful until staff can actually sell, return go
 - [x] T5.3: A closed day accepts nothing more, also by direct SQL
 
 ### T6 Receipts and tickets
-- [ ] T6.1: Copies are numbered, and every copy after the first is a duplicate
-- [ ] T6.2: Tickets wait in a queue after a restart, and disappear if their command fails
+- [x] T6.1: Copies are numbered, and every copy after the first is a duplicate
+- [x] T6.2: Tickets wait in a queue after a restart, and disappear if their command fails
 
 ### T7 The whole day
 - [ ] T7.1: A full day with every payment method ends with the right closing and reports that agree
