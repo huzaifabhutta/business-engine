@@ -26,7 +26,7 @@ public sealed class OnlineApiTests(PostgresServer server)
             cloud.Node.Operations.Where(o => o.IsCommand).Select(o => o.Name).Order(StringComparer.OrdinalIgnoreCase));
 
         using var owner = await cloud.JoinAsync();
-        foreach (var command in new[] { "CompleteSale", "ReturnGoods", "MoveCash", "CloseDay", "ReceiveSettings", "ContinueSite", "StartTaxRequest", "RecordTaxResult", "SetUpSite", "InviteFirstOwner", "SetPin", "ApproveDevice" })
+        foreach (var command in new[] { "CompleteSale", "ReturnGoods", "MoveCash", "CloseDay", "ReceiveSettings", "ContinueSite", "RenewAccess", "StartTaxRequest", "RecordTaxResult", "SetUpSite", "InviteFirstOwner", "SetPin", "ApproveDevice" })
         {
             using var answer = await owner.PostAsync($"/v1/commands/{command}", new { });
             Assert.Equal(System.Net.HttpStatusCode.NotFound, answer.StatusCode);
@@ -49,8 +49,8 @@ public sealed class OnlineApiTests(PostgresServer server)
         var addresses = cloud.Node.Addresses.Where(a => !pages.Contains(a.RoutePattern.RawText!)).ToArray();
         Assert.Equal(pages.Count, cloud.Node.Addresses.Count - addresses.Length);
 
-        // Besides the operations: health, description, site, pages, and three for the programs of sites.
-        Assert.Equal(cloud.Node.Operations.Count + 7, addresses.Length);
+        // Besides the operations: health, description, site, pages, and four for the programs of sites.
+        Assert.Equal(cloud.Node.Operations.Count + 8, addresses.Length);
         Assert.Subset(addresses.Select(a => a.RoutePattern.RawText!).ToHashSet(), open.ToHashSet());
 
         (owner.Business, owner.Site) = (other, otherSite);

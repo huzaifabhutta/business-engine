@@ -50,12 +50,24 @@ export async function findSite() {
   const start = await response.json();
   if (!response.ok) throw new Refused(start);
   networkAddress = start?.networkAddress ?? null;
+  if (start) connect(start);
   if (start && (identity?.businessId !== start.businessId || identity?.siteId !== start.siteId)) {
     identity = { businessId: start.businessId, siteId: start.siteId, deviceId: newId(), key: hex(crypto.getRandomValues(new Uint8Array(32))), isKnown: false };
     keep("device", identity);
     leave();
   }
   return start;
+}
+
+/** Takes over the counter that a link names. Only this computer itself can open such a link, because anyone could send one. */
+function connect(start) {
+  const [, page, deviceId, key] = location.hash.split("/");
+  if (page !== "connect" || !key) return;
+  history.replaceState(null, "", location.pathname);
+  if (!["127.0.0.1", "localhost", "[::1]"].includes(location.hostname)) return;
+  identity = { businessId: start.businessId, siteId: start.siteId, deviceId, key, isKnown: true };
+  keep("device", identity);
+  leave();
 }
 
 export async function introduce(name) {

@@ -16,12 +16,14 @@ public sealed record CloudNodeOptions(string Database)
         App.Cloud [--address http://127.0.0.1:5090]
         App.Cloud --prepare
         App.Cloud --allow BUSINESS-ID SITE-ID
+        App.Cloud --replace BUSINESS-ID SITE-ID
         App.Cloud --manage BUSINESS-ID
         App.Cloud --invite BUSINESS-ID SITE-ID OWNER-NAME
         App.Cloud --support NAME
 
         --prepare brings the database to the newest structure. It needs ENGINE_DATABASE_OWNER.
         --allow lets a site send its records, and prints its new key. An older key stops working.
+        --replace is for a site whose computer broke. It prints a code for App.Site --replace on the new one. The old one is refused at once.
         --manage moves the items, prices, staff and settings of a business here. Its sites cannot change them any more.
         --invite prints a link that lets an owner join once. It also helps an owner who lost their phone.
         --support makes a key for a member of our support. They also need a code from the owner each time.

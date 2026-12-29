@@ -1,6 +1,7 @@
 using App.Cloud;
 using App.Cloud.Online;
 using Engine.Contracts.Security;
+using Engine.Core.Refusals;
 using Engine.Runtime.Modules;
 using Engine.Runtime.Security;
 using Engine.Storage;
@@ -18,6 +19,18 @@ switch (args)
     case ["--allow", var business, var site] when options.Database.Length > 0 && Guid.TryParse(business, out var businessId) && Guid.TryParse(site, out var siteId):
         Console.WriteLine((await CloudNode.AllowAsync(options, businessId, siteId)).Reveal());
         return 0;
+    case ["--replace", var business, var site] when options.Database.Length > 0 && Guid.TryParse(business, out var businessId) && Guid.TryParse(site, out var siteId):
+        try
+        {
+            Console.WriteLine((await CloudNode.ReplaceAsync(options, businessId, siteId)).Text.Reveal());
+            return 0;
+        }
+        catch (RefusedException refusal)
+        {
+            await Console.Error.WriteLineAsync(refusal.Message);
+            return 1;
+        }
+
     case ["--manage", var business] when options.Database.Length > 0 && Guid.TryParse(business, out var businessId):
         Console.WriteLine(await CloudNode.ManageAsync(options, businessId) ? "The settings are managed here now." : "They were already managed here.");
         return 0;

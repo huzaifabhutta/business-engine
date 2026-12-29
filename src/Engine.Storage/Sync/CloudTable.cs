@@ -49,6 +49,33 @@ internal sealed record CloudTable(
     /// <summary>SQL that removes rows, given as one JSON text.</summary>
     public string Remove => $"DELETE FROM {Name} t USING {Rows} WHERE {SameKey}";
 
+    /// <summary>
+    /// SQL that reads what one site has, as JSON and with IDs as SQLite writes them. A table that says nothing about sites, such as the items,
+    /// belongs to the whole business. What the cloud recorded itself stays there.
+    /// </summary>
+    /// <param name="isFirst">Whether to begin with the first row, or after the one with the keys @key0, @key1 and so on.</param>
+    public string Select(bool isFirst)
+    {
+        var isPart = !Columns.Contains("site_id") && Columns.Contains("document_id");
+        var site = isPart ? "d.site_id = @site AND d.business_id = @business" : Columns.Contains("site_id") ? "t.site_id = @site" : "@site = @site";
+        var after = isFirst ? string.Empty : $"WHERE ({string.Join(", ", Keys.Select(Order))}) > ({string.Join(", ", Keys.Select((k, i) => $"@key{i}::text{Type(k)}"))})";
+
+        // First everything of the site, and then the part. As one question, PostgreSQL may walk through the records of all businesses in the order of
+        // the keys, which takes longer than anyone waits.
+        return $"""
+            WITH mine AS MATERIALIZED (
+              SELECT t.* FROM {(isPart ? $"documents d JOIN {Name} t ON t.document_id = d.document_id" : $"{Name} t")}
+              WHERE t.business_id = @business AND {site} AND {(Columns.Contains("node_id") ? "t.node_id <> @cloud" : "@cloud = @cloud")})
+            SELECT row_to_json(r)::text FROM (
+              SELECT {string.Join(", ", Columns.Select(c => Ids.Contains(c) ? $"upper(t.{c}::text) AS {c}" : $"t.{c}"))}
+              FROM mine t {after} ORDER BY {string.Join(", ", Keys.Select(Order))} LIMIT @limit) r
+            """;
+    }
+
+    private string Order(string key) => Ids.Contains(key) || Numbers.Contains(key) ? $"t.{key}" : $"t.{key} COLLATE \"C\"";
+
+    private string Type(string key) => Ids.Contains(key) ? "::uuid" : Numbers.Contains(key) ? "::int8" : string.Empty;
+
     private string Rows => $"json_populate_recordset(NULL::{Name}, @rows::json) r";
 
     private string SameKey => string.Join(" AND ", Keys.Select(k => $"t.{k} = r.{k}"));

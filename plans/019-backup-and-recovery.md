@@ -53,9 +53,9 @@ Branch computers fail. A restaurant that loses its records, or cannot sell for a
 - [x] T5.2: Each warning disappears by itself when the cause is gone
 
 ### T6 Replacement
-- [ ] T6.1: A new computer gets every record from the cloud, also over a connection that breaks, and sells on
-- [ ] T6.2: The old computer is refused from the moment that support makes the code
-- [ ] T6.3: The owner can sign in at the counter with a new PIN and a link that works on this computer
+- [x] T6.1: A new computer gets every record from the cloud, also over a connection that breaks, and sells on
+- [x] T6.2: The old computer is refused from the moment that support makes the code
+- [x] T6.3: The owner can sign in at the counter with a new PIN and a link that works on this computer
 
 ### T7 Recovery of unsent records
 - [ ] T7.1: Sales that the old computer had not sent reach the new one and the cloud once, however often it is repeated

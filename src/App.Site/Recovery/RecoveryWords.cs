@@ -24,5 +24,18 @@ internal static class RecoveryWords
         return string.Join(Environment.NewLine, lines);
     }
 
+    public static string Describe(ReplacedSite site) => string.Join(
+        Environment.NewLine,
+        $"This is now the main computer of the site. It has everything that the old one had sent until {Write(site.RecordsUntil)}.",
+        "Do not switch the old one on for selling. If it still works, or its disk does, support can get the records out that it had not sent.",
+        "Start the program with the same --cloud address. Tablets and phones have to ask for approval again, and staff need a new PIN.",
+        Describe(site.Access));
+
+    public static string Describe(NewAccess access) => string.Join(
+        Environment.NewLine,
+        $"The new PIN of {access.OwnerName} is {access.Pin.Reveal()}. It is shown only now.",
+        $"Start the program, and open this once in the browser of this computer. It becomes counter {access.StationCode}:",
+        access.Link.Reveal());
+
     private static string Write(DateTimeOffset time) => time.ToLocalTime().ToString("d MMMM yyyy, H:mm", CultureInfo.InvariantCulture);
 }

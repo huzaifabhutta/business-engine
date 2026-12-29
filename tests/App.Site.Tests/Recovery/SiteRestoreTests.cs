@@ -99,6 +99,7 @@ public sealed class SiteRestoreTests
         var backup = await BackUpAsync(node);
         await node.RestartAsync(async () =>
         {
+            await File.WriteAllTextAsync(Path.Combine(node.Folder, "being-replaced"), string.Empty, Cancel);
             var aside = Directory.CreateDirectory(Path.Combine(node.Folder, "before-20261229T030035Z")).FullName;
             foreach (var file in moved) File.Move(Path.Combine(node.Folder, file), Path.Combine(aside, file));
             await Assert.ThrowsAsync<IOException>(() => SiteNode.StartAsync(node.Options(), Cancel));

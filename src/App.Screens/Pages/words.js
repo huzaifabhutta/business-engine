@@ -49,6 +49,8 @@ const words = {
   "health": ["The main computer needs attention", "مرکزی کمپیوٹر پر توجہ دیں"],
   "health.records-damaged": ["The records are damaged. Call support now.", "ریکارڈ خراب ہے۔ ابھی سپورٹ کو فون کریں۔"],
   "health.records-damaged.do": ["The check at night found damage. Do not switch the computer off and do not delete anything until support says so.", "رات کی جانچ میں خرابی ملی۔ سپورٹ کے کہنے تک کمپیوٹر بند نہ کریں اور کچھ بھی ڈیلیٹ نہ کریں۔"],
+  "health.replaced": ["Another computer has replaced this one. Do not sell here.", "اس کمپیوٹر کی جگہ دوسرا کمپیوٹر لے چکا ہے۔ یہاں سیل نہ کریں۔"],
+  "health.replaced.do": ["What you sell here is missing at the new computer. Open the new one, and leave this one as it is for support.", "یہاں کی سیل نئے کمپیوٹر پر نظر نہیں آئے گی۔ نیا کمپیوٹر استعمال کریں اور اسے سپورٹ کے لیے ایسے ہی رہنے دیں۔"],
   "health.low-disk-space": ["The computer is nearly full.", "کمپیوٹر میں جگہ تقریباً ختم ہے۔"],
   "health.low-disk-space.do": ["Less than 2 GB are free. Empty the recycle bin, and move photos and videos somewhere else. When nothing is free, nothing can be sold.", "2 GB سے کم جگہ باقی ہے۔ ری سائیکل بِن خالی کریں اور تصویریں اور ویڈیوز کہیں اور منتقل کریں۔ جگہ ختم ہونے پر سیل نہیں ہو سکے گی۔"],
   "health.no-backup": ["No backup for two days.", "دو دن سے بیک اپ نہیں بنا۔"],
@@ -77,6 +79,7 @@ const words = {
   "copy.never": ["Never", "کبھی نہیں"],
   "copy.differences": ["The check found {count} differences. Please tell support.", "جانچ میں {count} فرق ملے۔ سپورٹ کو بتائیں۔"],
   "copy.problem": ["Sending does not work. Please tell support this code: {code}", "بھیجنا ممکن نہیں۔ سپورٹ کو یہ کوڈ بتائیں: {code}"],
+  "copy:sync.replaced": ["Another computer has replaced this one. Do not sell here any more.", "اس کمپیوٹر کی جگہ دوسرا کمپیوٹر لے چکا ہے۔ یہاں مزید سیل نہ کریں۔"],
   "copy:sync.no-connection": ["There is no internet connection at the moment. It is tried again by itself.", "اس وقت انٹرنیٹ نہیں ہے۔ خود بخود دوبارہ کوشش ہو گی۔"],
 
   // Bills without a tax number

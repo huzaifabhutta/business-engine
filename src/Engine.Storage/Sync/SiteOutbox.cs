@@ -1,4 +1,5 @@
 using System.Text;
+using Engine.Core.Health;
 using Engine.Core.Refusals;
 using Engine.Storage.Sql;
 
@@ -155,12 +156,17 @@ public sealed class SiteOutbox(SqliteDatabase database, Guid businessId, Guid si
             [.. Site, ("now", SqlText.From(time.GetUtcNow())), ("count", (long)differences)]),
         cancel);
 
-    /// <summary>Keeps the reason why sending does not work, for the people at the site.</summary>
+    /// <summary>
+    /// Keeps the reason why sending does not work, for the people at the site. A replaced computer stays one, also when its connection is gone later.
+    /// </summary>
     /// <param name="code">The fixed code of the problem.</param>
     /// <param name="cancel">Stops the work.</param>
     /// <returns>A task that ends when it was noted.</returns>
     public Task NoteProblemAsync(string code, CancellationToken cancel) => database.WriteAsync(
-        session => session.ExecuteAsync($"UPDATE sync_state SET problem = @code WHERE {OfThisSite}", cancel, [.. Site, ("code", code)]), cancel);
+        session => session.ExecuteAsync(
+            $"UPDATE sync_state SET problem = @code WHERE {OfThisSite} AND COALESCE(problem, '') <> @replaced",
+            cancel, [.. Site, ("code", code), ("replaced", SiteCondition.ReplacedCode)]),
+        cancel);
 
     /// <summary>Notes that the cloud has saved everything up to a number.</summary>
     internal Task ConfirmAsync(long number, CancellationToken cancel) => database.WriteAsync(

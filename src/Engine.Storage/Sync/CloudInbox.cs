@@ -152,9 +152,11 @@ public sealed class CloudInbox(PostgresDatabase database, IReadOnlyList<ModuleSt
     internal static async Task<(Guid? Node, SyncAnswer Known)> ReadSenderAsync(SqlSession session, SyncIdentity sender, CancellationToken cancel)
     {
         var found = await session.QueryAsync(
-            $"SELECT key_hash, node_id, last_number, last_fingerprint, (SELECT v.version FROM settings_versions v WHERE v.business_id = @business) FROM sync_sites WHERE {OfThisSite}",
-            r => (KeyHash: r.GetString(0), Node: r.GetGuidOrNull(1), Known: new SyncAnswer(r.GetInt64(2), r.GetString(3), r.IsDBNull(4) ? 0 : r.GetInt64(4))), cancel,
+            $"SELECT key_hash, node_id, last_number, last_fingerprint, (SELECT v.version FROM settings_versions v WHERE v.business_id = @business), replaced_keys FROM sync_sites WHERE {OfThisSite}",
+            r => (KeyHash: r.GetString(0), Node: r.GetGuidOrNull(1), Known: new SyncAnswer(r.GetInt64(2), r.GetString(3), r.IsDBNull(4) ? 0 : r.GetInt64(4)), Replaced: r.GetStringOrNull(5)), cancel,
             ("business", sender.BusinessId), ("site", sender.SiteId)).ConfigureAwait(false);
+        if (found is [{ Replaced: { } replaced }] && replaced.Split(';').Any(k => LongSecret.Matches(sender.Key, k)))
+            throw new RefusedException("sync.replaced", "Another computer has replaced this one. Do not sell here any more.");
         if (found.Count == 0 || !LongSecret.Matches(sender.Key, found[0].KeyHash))
             throw new RefusedException("sync.unknown-site", "The cloud does not know this site or its key.");
         if (found[0].Node is { } node && node != sender.NodeId)

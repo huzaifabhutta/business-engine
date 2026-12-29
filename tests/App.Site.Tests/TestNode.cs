@@ -120,6 +120,9 @@ internal sealed class TestNode : IAsyncDisposable
         Node = await SiteNode.StartAsync(Options() with { Address = address.ToString() }, TestContext.Current.CancellationToken);
     }
 
+    /// <summary>Starts a node that was stopped.</summary>
+    public async Task RestartOnNewAddressAsync() => Node = await SiteNode.StartAsync(Options(), TestContext.Current.CancellationToken);
+
     /// <summary>Changes the database behind the engine's back, on a connection of its own. The engine's may be for reading only.</summary>
     public async Task DamageAsync(string sql)
     {

@@ -74,6 +74,16 @@ public sealed class CloudConnection : IDisposable
     public Task<SettingsDownload> ReadSettingsAsync(long after, CancellationToken cancel) => AskAsync(
         HttpMethod.Get, string.Create(CultureInfo.InvariantCulture, $"{SyncHeaders.SettingsPath}?after={after}"), null, SyncMessage.UnpackSettingsAsync, cancel);
 
+    /// <summary>Asks for records of the site, for a computer that replaces another one.</summary>
+    /// <param name="table">The table.</param>
+    /// <param name="after">The keys of the last row that is here, or null.</param>
+    /// <param name="cancel">Stops waiting.</param>
+    /// <returns>The next rows.</returns>
+    /// <exception cref="CloudRefusedException">The cloud does not give any.</exception>
+    /// <exception cref="HttpRequestException">The cloud could not be reached, or has a problem of its own.</exception>
+    public Task<SyncRows> ReadRowsAsync(string table, string? after, CancellationToken cancel) => AskAsync(
+        HttpMethod.Get, $"{SyncHeaders.RecordsPath}?table={table}{(after is null ? string.Empty : $"&after={Uri.EscapeDataString(after)}")}", null, SyncMessage.UnpackRowsAsync, cancel);
+
     /// <inheritdoc/>
     public void Dispose() => _http.Dispose();
 

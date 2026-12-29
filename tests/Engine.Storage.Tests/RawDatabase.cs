@@ -1,5 +1,7 @@
+using System.Collections.Concurrent;
 using System.Data.Common;
 using System.Text;
+using Engine.Runtime.Modules;
 using Engine.Storage.Schema;
 using Engine.Storage.Sql;
 using Microsoft.Data.Sqlite;
@@ -11,7 +13,7 @@ namespace Engine.Storage.Tests;
 internal sealed class RawDatabase : IAsyncDisposable
 {
     // Creating all tables takes much longer than copying them.
-    private static readonly Lazy<Task<byte[]>> Prepared = new(PrepareAsync);
+    private static readonly ConcurrentDictionary<string, Lazy<Task<byte[]>>> Prepared = [];
     private readonly DirectoryInfo? _folder;
     private readonly PostgresServer? _server;
 
@@ -31,18 +33,27 @@ internal sealed class RawDatabase : IAsyncDisposable
 
     public SqlDialect Dialect => Kind == DatabaseKind.Sqlite ? new SqliteDialect() : new PostgresDialect();
 
-    public static async Task<RawDatabase> CreateAsync(DatabaseKind kind, PostgresServer server, bool withStructure = true)
+    /// <summary>The modules whose tables were there from the start.</summary>
+    public string PreparedFor { get; private init; } = string.Empty;
+
+    /// <summary>What makes the tables of some modules different from those of others.</summary>
+    public static string KeyOf(IReadOnlyList<ModuleStructure> modules) =>
+        string.Join('|', modules.Select(m => string.Join(';', ModuleTableRules.Check(m).Select(s => s.Checksum).Prepend(m.Module))));
+
+    public static async Task<RawDatabase> CreateAsync(DatabaseKind kind, PostgresServer server, bool withStructure = true, IReadOnlyList<ModuleStructure>? modules = null)
     {
+        var key = KeyOf(modules ?? []);
         if (kind == DatabaseKind.Postgres)
         {
-            var name = await server.CreateDatabaseAsync(withStructure);
-            return new RawDatabase(kind, server.ConnectionString(name, "owner"), server.ConnectionString(name, PostgresDialect.Role), null, server);
+            var name = await server.CreateDatabaseAsync(withStructure, modules);
+            return new RawDatabase(kind, server.ConnectionString(name, "owner"), server.ConnectionString(name, PostgresDialect.Role), null, server) { PreparedFor = key };
         }
 
         var folder = Directory.CreateTempSubdirectory("engine-db");
         var connection = $"Data Source={Path.Combine(folder.FullName, "site.db")}";
-        var database = new RawDatabase(kind, connection, connection, folder, null);
-        if (withStructure) await File.WriteAllBytesAsync(Path.Combine(folder.FullName, "site.db"), await Prepared.Value);
+        var database = new RawDatabase(kind, connection, connection, folder, null) { PreparedFor = key };
+        if (withStructure)
+            await File.WriteAllBytesAsync(Path.Combine(folder.FullName, "site.db"), await Prepared.GetOrAdd(key, _ => new(() => PrepareAsync(modules ?? []))).Value);
         return database;
     }
 
@@ -62,7 +73,7 @@ internal sealed class RawDatabase : IAsyncDisposable
         return connection;
     }
 
-    private static async Task<byte[]> PrepareAsync()
+    private static async Task<byte[]> PrepareAsync(IReadOnlyList<ModuleStructure> modules)
     {
         var folder = Directory.CreateTempSubdirectory("engine-db");
         var file = Path.Combine(folder.FullName, "site.db");
@@ -70,6 +81,8 @@ internal sealed class RawDatabase : IAsyncDisposable
         {
             await connection.OpenAsync();
             await StructureUpdater.UpdateAsync(connection, new SqliteDialect(), "engine", StructureStep.Engine, CancellationToken.None);
+            foreach (var module in modules)
+                await StructureUpdater.UpdateAsync(connection, new SqliteDialect(), module.Module, ModuleTableRules.Check(module), CancellationToken.None);
         }
 
         var bytes = await File.ReadAllBytesAsync(file);

@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
+using Engine.Runtime.Modules;
 using Engine.Storage.Schema;
 using Engine.Storage.Sql;
 using Npgsql;
@@ -11,7 +12,7 @@ namespace Engine.Storage.Tests;
 /// <summary>A private PostgreSQL for this test run. It cannot be reached over the network, and is removed afterwards.</summary>
 public sealed class PostgresServer : IAsyncLifetime
 {
-    private const string Template = "engine_template";
+    private const string Plain = "engine_template";
 
     // Every change to a table, column, rule, function or structure step leaves the number of its transaction behind.
     private const string Fingerprint =
@@ -32,8 +33,8 @@ public sealed class PostgresServer : IAsyncLifetime
         END $$;
         """;
     private readonly DirectoryInfo _folder = Directory.CreateTempSubdirectory("engine-pg");
-    private readonly ConcurrentBag<string> _emptied = [];
-    private string _untouched = string.Empty;
+    private readonly ConcurrentDictionary<string, Lazy<Task<Template>>> _templates = [];
+    private readonly ConcurrentDictionary<string, Template> _used = [];
     private int _databases;
 
     public async ValueTask InitializeAsync()
@@ -43,15 +44,16 @@ public sealed class PostgresServer : IAsyncLifetime
         Run("pg_ctl", "-D", data, "-l", Path.Combine(_folder.FullName, "log"), "-w", "start",
             "-o", $"-c listen_addresses='' -k {_folder.FullName} -c fsync=off -c full_page_writes=off -c synchronous_commit=off -c wal_level=minimal -c max_wal_senders=0 -c max_wal_size=4GB -c autovacuum=off -c max_connections=200");
 
-        await ExecuteAsync("postgres", $"CREATE DATABASE {Template}");
-        await using (var connection = new NpgsqlConnection(ConnectionString(Template, "owner") + ";Pooling=false"))
+        await ExecuteAsync("postgres", $"CREATE DATABASE {Plain}");
+        await using (var connection = new NpgsqlConnection(ConnectionString(Plain, "owner") + ";Pooling=false"))
         {
             await connection.OpenAsync();
             await StructureUpdater.UpdateAsync(connection, new PostgresDialect(), "engine", StructureStep.Engine, CancellationToken.None);
         }
 
         await ExecuteAsync("postgres", $"ALTER ROLE {PostgresDialect.Role} LOGIN");
-        _untouched = await ExecuteAsync(Template, Fingerprint);
+        var plain = new Template(Plain, await ExecuteAsync(Plain, Fingerprint), []);
+        _templates[string.Empty] = new(Task.FromResult(plain));
     }
 
     public ValueTask DisposeAsync()
@@ -63,17 +65,27 @@ public sealed class PostgresServer : IAsyncLifetime
         return ValueTask.CompletedTask;
     }
 
-    /// <summary>Gives an empty database, with or without the engine's structure.</summary>
-    internal async Task<string> CreateDatabaseAsync(bool withStructure = true)
+    /// <summary>Gives an empty database, with or without the engine's structure and that of some modules.</summary>
+    internal async Task<string> CreateDatabaseAsync(bool withStructure = true, IReadOnlyList<ModuleStructure>? modules = null)
     {
-        if (withStructure && _emptied.TryTake(out var used)) return used;
+        var template = withStructure ? await FindTemplateAsync(modules ?? []) : null;
+        if (template is not null && template.Emptied.TryTake(out var used)) return used;
         var name = $"test_{Interlocked.Increment(ref _databases)}";
 
         // Copying the files takes half as long as the usual way, which writes every page to the log first.
-        var template = withStructure ? $" TEMPLATE {Template}" : string.Empty;
-        await ExecuteAsync("postgres", $"CREATE DATABASE {name}{template} STRATEGY file_copy");
+        await ExecuteAsync("postgres", $"CREATE DATABASE {name}{(template is null ? string.Empty : $" TEMPLATE {template.Name}")} STRATEGY file_copy");
+        if (template is not null) _used[name] = template;
         return name;
     }
+
+    // Building the tables of a module takes longer than most tests, so it happens once.
+    private Task<Template> FindTemplateAsync(IReadOnlyList<ModuleStructure> modules) => _templates.GetOrAdd(RawDatabase.KeyOf(modules), _ => new(async () =>
+    {
+        var name = $"template_{Interlocked.Increment(ref _databases)}";
+        await ExecuteAsync("postgres", $"CREATE DATABASE {name} TEMPLATE {Plain} STRATEGY file_copy");
+        await PostgresDatabase.PrepareAsync(ConnectionString(name, "owner") + ";Pooling=false", modules, CancellationToken.None);
+        return new Template(name, await ExecuteAsync(name, Fingerprint), []);
+    })).Value;
 
     /// <summary>
     /// Takes a database back. Creating and removing one takes ten times as long as a usual test, so the next test gets it again,
@@ -84,10 +96,10 @@ public sealed class PostgresServer : IAsyncLifetime
         var name = new NpgsqlConnectionStringBuilder(connection).Database!;
         try
         {
-            if (await ExecuteAsync(name, Fingerprint) == _untouched)
+            if (_used.TryGetValue(name, out var template) && await ExecuteAsync(name, Fingerprint) == template.Fingerprint)
             {
                 await ExecuteAsync(name, Empty);
-                _emptied.Add(name);
+                template.Emptied.Add(name);
                 return;
             }
         }
@@ -130,4 +142,7 @@ public sealed class PostgresServer : IAsyncLifetime
 
         throw new DirectoryNotFoundException("Run tools/get_postgres.sh first.");
     }
+
+    /// <summary>A database that is copied for tests, and the copies that can be used again.</summary>
+    private sealed record Template(string Name, string Fingerprint, ConcurrentBag<string> Emptied);
 }

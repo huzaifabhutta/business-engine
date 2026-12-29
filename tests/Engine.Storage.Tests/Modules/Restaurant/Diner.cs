@@ -51,8 +51,7 @@ internal sealed class Diner : IAsyncDisposable
 
     public static async Task<Diner> OpenAsync(DatabaseKind kind, PostgresServer server, params IModule[] others)
     {
-        var site = await TestSite.CreateAsync(kind, server);
-        await site.InstallAsync([new RestaurantModule(), .. others]);
+        var site = await TestSite.CreateAsync(kind, server, [new RestaurantModule(), .. others]);
         var diner = new Diner(await Till.OpenAsync(site, [RestaurantModule.ModuleName, .. others.Select(m => m.Name)]));
         await diner.FillAsync();
         return diner;

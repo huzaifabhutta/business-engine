@@ -18,12 +18,17 @@ public sealed record SiteNodeOptions(string DataFolder)
         App.Site --cloud https://ADDRESS [--data FOLDER] [--address http://127.0.0.1:5080] [--backups FOLDER]
         App.Site --demo [--data FOLDER] [--address http://127.0.0.1:5080]
         App.Site --restore BACKUP-FILE [--data FOLDER]
+        App.Site --replace --cloud https://… [--data FOLDER]
+        App.Site --renew-access STATION [--data FOLDER]
         App.Site --write-api-file FILE
 
         --cloud sends a copy of all records there. The key of the site must be in the file cloud-key in the data folder.
         --backups names another place for the encrypted backups of each night, such as a second disk. Otherwise they are in the data folder.
         --restore puts a backup in the place of the records, while the program is stopped. The records that are there now are kept aside.
           On another computer, it asks for the recovery key, which is in the file recovery-key in the data folder of the first one.
+        --replace makes this computer the main computer of a site whose old one broke. It asks for the code of our support, and gets all
+          records from the cloud. If the connection breaks, do the same again.
+        --renew-access gives an owner a new PIN, and connects the browser of this computer as a counter. The program must be stopped.
         --demo makes an invented restaurant with two weeks of sales, in a folder of its own.
 
         Only this computer can connect, unless the address names another one of its own, such as http://0.0.0.0:5080.
@@ -65,6 +70,12 @@ public sealed record SiteNodeOptions(string DataFolder)
     /// <summary>The backup to restore, instead of starting.</summary>
     internal string? RestoreFile { get; init; }
 
+    /// <summary>Whether to get the records from the cloud, instead of starting.</summary>
+    internal bool IsReplacement { get; init; }
+
+    /// <summary>The counter to connect again, instead of starting.</summary>
+    internal string? AccessStation { get; init; }
+
     /// <summary>Whether to show an invented restaurant.</summary>
     internal bool IsDemonstration { get; init; }
 
@@ -81,6 +92,12 @@ public sealed record SiteNodeOptions(string DataFolder)
             args = [.. args.Where(a => a != "--demo")];
         }
 
+        if (args.Contains("--replace"))
+        {
+            options = options with { IsReplacement = true };
+            args = [.. args.Where(a => a != "--replace")];
+        }
+
         if (args.Count % 2 != 0) return null;
         for (var i = 0; i < args.Count; i += 2)
         {
@@ -89,6 +106,7 @@ public sealed record SiteNodeOptions(string DataFolder)
                 case "--data": options = options with { DataFolder = args[i + 1] }; break;
                 case "--address": options = options with { Address = args[i + 1] }; break;
                 case "--restore": options = options with { RestoreFile = args[i + 1] }; break;
+                case "--renew-access": options = options with { AccessStation = args[i + 1] }; break;
                 case "--backups": options = options with { BackupFolder = args[i + 1] }; break;
                 case "--cloud" when Uri.TryCreate(args[i + 1], UriKind.Absolute, out var cloud) && CloudConnection.IsSafe(cloud):
                     options = options with { Cloud = cloud };
@@ -98,6 +116,6 @@ public sealed record SiteNodeOptions(string DataFolder)
             }
         }
 
-        return options;
+        return options is { IsReplacement: true, Cloud: null } ? null : options;
     }
 }

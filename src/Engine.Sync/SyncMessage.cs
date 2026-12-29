@@ -12,8 +12,8 @@ public static class SyncMessage
     /// <summary>The most bytes that are read after unpacking. A small message could otherwise fill the memory.</summary>
     public const int MaxUnpackedBytes = 32_000_000;
 
-    /// <summary>The same for settings, which a site needs all at once. Even 100,000 items are far less.</summary>
-    private const int MaxUnpackedSettings = 128_000_000;
+    /// <summary>The same for what comes from the cloud. A site needs all settings at once, and even 100,000 items are far less.</summary>
+    private const int MaxUnpackedAnswer = 128_000_000;
 
     // Nothing may be missing or empty that the records promise.
     private static readonly JsonSerializerOptions Strict = new(JsonSerializerDefaults.Web)
@@ -59,13 +59,25 @@ public static class SyncMessage
     /// <returns>The bytes to send.</returns>
     public static byte[] Pack(SettingsDownload download) => Zip(json => JsonSerializer.Serialize(json, download, Strict));
 
+    /// <summary>Packs a part of a table.</summary>
+    /// <param name="rows">What to send.</param>
+    /// <returns>The bytes to send.</returns>
+    public static byte[] Pack(SyncRows rows) => Zip(json => JsonSerializer.Serialize(json, rows, Strict));
+
+    /// <summary>Unpacks a part of a table that came from the cloud.</summary>
+    /// <param name="packed">The bytes.</param>
+    /// <param name="cancel">Stops reading.</param>
+    /// <returns>The rows. Half of them are never returned.</returns>
+    /// <exception cref="RefusedException">They are too large, or not all of them came.</exception>
+    public static Task<SyncRows> UnpackRowsAsync(Stream packed, CancellationToken cancel) => ReadAsync(packed, Read<SyncRows>, cancel, MaxUnpackedAnswer);
+
     /// <summary>Unpacks settings that came from the cloud.</summary>
     /// <param name="packed">The bytes.</param>
     /// <param name="cancel">Stops reading.</param>
     /// <returns>The settings. Half of them are never returned.</returns>
     /// <exception cref="RefusedException">They are too large, or not all of them came.</exception>
     public static Task<SettingsDownload> UnpackSettingsAsync(Stream packed, CancellationToken cancel) =>
-        ReadAsync(packed, Read<SettingsDownload>, cancel, MaxUnpackedSettings);
+        ReadAsync(packed, Read<SettingsDownload>, cancel, MaxUnpackedAnswer);
 
     /// <summary>Unpacks a batch that someone sent. Nothing about it can be trusted.</summary>
     /// <param name="packed">The bytes.</param>

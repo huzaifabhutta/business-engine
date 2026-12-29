@@ -22,7 +22,19 @@ try
 {
     if (options.RestoreFile is { } backup)
     {
-        Console.WriteLine(RecoveryWords.Describe(await SiteRestore.RunAsync(options, backup, AskForKey, CancellationToken.None)));
+        Console.WriteLine(RecoveryWords.Describe(await SiteRestore.RunAsync(options, backup, () => Ask("Recovery key"), CancellationToken.None)));
+        return 0;
+    }
+
+    if (options.IsReplacement)
+    {
+        Console.WriteLine(RecoveryWords.Describe(await new SiteReplacement(options, () => Ask("Code of our support"), Console.WriteLine).RunAsync(CancellationToken.None)));
+        return 0;
+    }
+
+    if (options.AccessStation is { } station)
+    {
+        Console.WriteLine(RecoveryWords.Describe(await SiteAccess.RunAsync(options, station, CancellationToken.None)));
         return 0;
     }
 
@@ -50,8 +62,8 @@ catch (IOException problem)
     return 1;
 }
 
-static string? AskForKey()
+static string? Ask(string what)
 {
-    Console.Write("Recovery key: ");
+    Console.Write($"{what}: ");
     return Console.ReadLine();
 }

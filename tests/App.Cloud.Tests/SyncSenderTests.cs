@@ -1,5 +1,7 @@
+using Engine.Contracts.Health;
 using Engine.Contracts.Sales;
 using Engine.Contracts.Security;
+using Engine.Core.Health;
 using Engine.Runtime.Settings;
 using Engine.Storage.Sync;
 using Engine.Storage.Tests;
@@ -126,6 +128,33 @@ public sealed class SyncSenderTests(PostgresServer server)
         await pair.Till.Site.Raw.ExecuteAsync("UPDATE outbox SET number = number - 5; UPDATE sync_state SET confirmed_number = confirmed_number - 5");
         var refusal = await Assert.ThrowsAsync<Engine.Core.Refusals.RefusedException>(() => Sender(pair, connection).SendAllAsync(sayHello: true, Cancel));
         Assert.Equal("sync.records-differ", refusal.Code);
+    }
+
+    [Fact]
+    public async Task Staff_at_a_replaced_computer_are_told_not_to_sell_there_even_when_its_connection_is_gone_later()
+    {
+        await using var pair = await SyncPair.OpenAsync(server);
+        await pair.SendAllAsync();
+        await using var cloud = await CloudNode.StartAsync(Options(pair), Cancel);
+        await CloudNode.ReplaceAsync(Options(pair), pair.Sender.BusinessId, pair.Sender.SiteId, Cancel);
+        await SellAsync(pair);
+
+        var wire = new Wire();
+        using var connection = new CloudConnection(cloud.Address, pair.Sender, wire);
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(Cancel);
+        var problems = new List<string>();
+        var sender = new SyncSender(
+            pair.Outbox, connection, NoSettings,
+            async (_, _) =>
+            {
+                Assert.Equal([SiteWarnings.Replaced], (await pair.Till.Site.AskAsync(new ReadHealth())).Warnings);
+                wire.Failures = 1;
+                if (problems.Count == 2) await stop.CancelAsync();
+                stop.Token.ThrowIfCancellationRequested();
+            },
+            () => 50, (code, _) => problems.Add(code));
+        await sender.RunAsync(stop.Token);
+        Assert.Equal(["sync.replaced", SyncSender.NoConnection], problems);
     }
 
     [Theory]

@@ -65,7 +65,7 @@ public sealed partial class CloudNode : IAsyncDisposable
 
         // The server in front of this program says who really asks. Only one on this computer is believed.
         web.UseForwardedHeaders(new ForwardedHeadersOptions { ForwardedHeaders = ForwardedHeaders.XForwardedFor });
-        var (database, inbox, settings) = Open(options);
+        var (database, inbox, settings, copy) = Open(options);
         var log = web.Services.GetRequiredService<ILogger<CloudNode>>();
         web.MapPost(SyncHeaders.BatchPath, http => AnswerAsync(http, inbox, log, async sender =>
         {
@@ -92,6 +92,13 @@ public sealed partial class CloudNode : IAsyncDisposable
             LogSettings(log, sender.SiteId, download.Rows.Count, after, download.Version);
             return Results.Bytes(SyncMessage.Pack(download), "application/gzip");
         }));
+        web.MapGet(SyncHeaders.RecordsPath, http => AnswerAsync(http, inbox, log, async sender =>
+        {
+            var table = http.Request.Query["table"].ToString();
+            var rows = await copy.ReadAsync(sender, table, http.Request.Query["after"], http.RequestAborted).ConfigureAwait(false);
+            LogCopied(log, sender.SiteId, rows.Rows.Count, table);
+            return Results.Bytes(SyncMessage.Pack(rows), "application/gzip");
+        }));
         var api = OnlineApi.Create(options, database, web.Services.GetRequiredService<ILogger<EngineApi>>());
         api.Map(web, web.Lifetime.ApplicationStopping);
         ScreenPages.MapForOwners(web);
@@ -108,9 +115,23 @@ public sealed partial class CloudNode : IAsyncDisposable
     public static async Task<SecretText> AllowAsync(CloudNodeOptions options, Guid businessId, Guid siteId, CancellationToken cancel = default)
     {
         var key = LongSecret.Create(new SystemSecretSource());
-        var (database, inbox, _) = Open(options);
+        var (database, inbox, _, _) = Open(options);
         await using (database.ConfigureAwait(false)) await inbox.AllowAsync(businessId, siteId, key, cancel).ConfigureAwait(false);
         return key;
+    }
+
+    /// <summary>Lets another computer take the place of the one that a site had. The old one is refused from now on.</summary>
+    /// <param name="options">How to reach the database.</param>
+    /// <param name="businessId">The business.</param>
+    /// <param name="siteId">The site.</param>
+    /// <param name="cancel">Stops the work, and leaves everything as it was.</param>
+    /// <returns>What the new computer asks for. It is not saved anywhere, so nobody can read it again.</returns>
+    public static async Task<ReplacementCode> ReplaceAsync(CloudNodeOptions options, Guid businessId, Guid siteId, CancellationToken cancel = default)
+    {
+        var code = new ReplacementCode(businessId, siteId, LongSecret.Create(new SystemSecretSource()));
+        var (database, _, _, copy) = Open(options);
+        await using (database.ConfigureAwait(false)) await copy.ReplaceAsync(businessId, siteId, code.Key, cancel).ConfigureAwait(false);
+        return code;
     }
 
     /// <summary>Moves the settings of a business to the cloud. From then on its sites get them from here, and cannot change them.</summary>
@@ -120,7 +141,7 @@ public sealed partial class CloudNode : IAsyncDisposable
     /// <returns>True if they were managed at the site before.</returns>
     public static async Task<bool> ManageAsync(CloudNodeOptions options, Guid businessId, CancellationToken cancel = default)
     {
-        var (database, _, settings) = Open(options);
+        var (database, _, settings, _) = Open(options);
         await using (database.ConfigureAwait(false)) return await settings.ManageAsync(businessId, cancel).ConfigureAwait(false);
     }
 
@@ -134,7 +155,7 @@ public sealed partial class CloudNode : IAsyncDisposable
     public static async Task<string> InviteAsync(
         CloudNodeOptions options, Guid businessId, Guid siteId, string ownerName, CancellationToken cancel = default)
     {
-        var (database, _, _) = Open(options);
+        var (database, _, _, _) = Open(options);
         await using (database.ConfigureAwait(false))
             return (await OnlineApi.InviteAsync(options, database, businessId, siteId, ownerName, NullLogger.Instance, cancel).ConfigureAwait(false)).Link;
     }
@@ -152,12 +173,12 @@ public sealed partial class CloudNode : IAsyncDisposable
         await _database.DisposeAsync().ConfigureAwait(false);
     }
 
-    private static (PostgresDatabase Database, CloudInbox Inbox, CloudSettings Settings) Open(CloudNodeOptions options)
+    private static (PostgresDatabase Database, CloudInbox Inbox, CloudSettings Settings, CloudCopy Copy) Open(CloudNodeOptions options)
     {
         var ids = new SystemIdSource(options.Time);
         var database = new PostgresDatabase(options.Database, NodeId, options.Time, ids);
         var structures = new ModuleHost(options.Modules).Structures;
-        return (database, new CloudInbox(database, structures, options.Time), new CloudSettings(database, structures));
+        return (database, new CloudInbox(database, structures, options.Time), new CloudSettings(database, structures), new CloudCopy(database, structures));
     }
 
     private static async Task AnswerAsync(HttpContext http, CloudInbox inbox, ILogger log, Func<SyncIdentity, Task<IResult>> work)
@@ -180,7 +201,7 @@ public sealed partial class CloudNode : IAsyncDisposable
             LogRefused(log, site, refusal.Code);
             http.Response.StatusCode = refusal.Code switch
             {
-                "sync.unknown-site" => StatusCodes.Status401Unauthorized,
+                "sync.unknown-site" or "sync.replaced" => StatusCodes.Status401Unauthorized,
                 "request.invalid" => StatusCodes.Status400BadRequest,
                 "sync.too-large" => StatusCodes.Status413PayloadTooLarge,
                 _ => StatusCodes.Status409Conflict,
@@ -198,6 +219,9 @@ public sealed partial class CloudNode : IAsyncDisposable
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Site {Site} got {Count} settings after {After} and is at {Version}")]
     private static partial void LogSettings(ILogger log, Guid site, int count, long after, long version);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Site {Site} got {Count} rows of {Table} for another computer")]
+    private static partial void LogCopied(ILogger log, Guid site, int count, string table);
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Site {Site} has {Count} differences to the cloud")]
     private static partial void LogDifferences(ILogger log, Guid site, int count);

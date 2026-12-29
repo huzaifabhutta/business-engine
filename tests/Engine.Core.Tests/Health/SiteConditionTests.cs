@@ -45,5 +45,9 @@ public sealed class SiteConditionTests
         Assert.Empty(With(Fine with { BackupProblem = "backup.failed" }).FindWarnings(Now));
     }
 
+    [Fact]
+    public void At_a_replaced_computer_only_that_matters() => Assert.Equal(
+        [SiteWarnings.Replaced], (With(Fine with { FreeBytes = 5 }) with { SyncProblem = "sync.replaced" }).FindWarnings(Now));
+
     private static SiteCondition With(ComputerCondition computer) => Good with { Computer = computer };
 }

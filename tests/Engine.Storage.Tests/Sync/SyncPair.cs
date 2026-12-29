@@ -46,11 +46,9 @@ internal sealed class SyncPair : IAsyncDisposable
 
     public static async Task<SyncPair> OpenAsync(PostgresServer server)
     {
-        var site = await TestSite.CreateAsync(DatabaseKind.Sqlite, server);
-        await site.InstallAsync(new RestaurantModule());
+        var site = await TestSite.CreateAsync(DatabaseKind.Sqlite, server, [new RestaurantModule()]);
         site.Submission = Sample.Submission;
-        var cloud = await RawDatabase.CreateAsync(DatabaseKind.Postgres, server);
-        await PostgresDatabase.PrepareAsync(cloud.OwnerConnection, site.Modules.Structures, Cancel);
+        var cloud = await RawDatabase.CreateAsync(DatabaseKind.Postgres, server, modules: site.Modules.Structures);
         var pair = new SyncPair(await Till.OpenAsync(site, "restaurant"), cloud);
         pair.Sender = new SyncIdentity(site.Business, site.Site, Guid.NewGuid(), Key);
         await pair.Inbox.AllowAsync(site.Business, site.Site, Key, Cancel);

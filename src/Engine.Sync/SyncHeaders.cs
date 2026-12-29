@@ -12,6 +12,9 @@ public static class SyncHeaders
     /// <summary>Where a site asks for settings. The question says after which version.</summary>
     public const string SettingsPath = "/v1/sync/settings";
 
+    /// <summary>Where a computer that replaces another one gets the records. The question names the table, and the last row that it has.</summary>
+    public const string RecordsPath = "/v1/sync/records";
+
     /// <summary>The business.</summary>
     public const string BusinessId = "X-Business-Id";
 

@@ -5,13 +5,17 @@ namespace Engine.Core.Health;
 /// <param name="Computer">What the program saw of its computer, or null if it did not look yet.</param>
 /// <param name="IsConnected">Whether the site sends to the cloud at all.</param>
 /// <param name="LastSyncAt">When the cloud last confirmed something, or null if it never did.</param>
-public sealed record SiteCondition(DateTimeOffset WorkingSince, ComputerCondition? Computer, bool IsConnected, DateTimeOffset? LastSyncAt)
+/// <param name="SyncProblem">The code of why sending does not work now, or null if it does.</param>
+public sealed record SiteCondition(DateTimeOffset WorkingSince, ComputerCondition? Computer, bool IsConnected, DateTimeOffset? LastSyncAt, string? SyncProblem = null)
 {
     /// <summary>With less free space than this, a few busy weeks could fill the disk.</summary>
     public const long LowDiskSpace = 2L * 1024 * 1024 * 1024;
 
     /// <summary>The code of a backup that was not made because the records are damaged.</summary>
     public const string DamageCode = "backup.database-damaged";
+
+    /// <summary>The code of the cloud for a computer that was replaced.</summary>
+    public const string ReplacedCode = "sync.replaced";
 
     private static readonly TimeSpan LongestWithoutSync = TimeSpan.FromHours(24);
     private static readonly TimeSpan LongestWithoutBackup = TimeSpan.FromDays(2);
@@ -21,6 +25,8 @@ public sealed record SiteCondition(DateTimeOffset WorkingSince, ComputerConditio
     /// <returns>The codes of the warnings, the most urgent one first.</returns>
     public IReadOnlyList<string> FindWarnings(DateTimeOffset now)
     {
+        // Nothing else matters at a computer that nobody should use.
+        if (SyncProblem == ReplacedCode) return [SiteWarnings.Replaced];
         var warnings = new List<string>();
         if (Computer is not null)
         {

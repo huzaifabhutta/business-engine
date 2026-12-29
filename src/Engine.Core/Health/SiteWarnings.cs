@@ -6,6 +6,9 @@ public static class SiteWarnings
     /// <summary>The nightly check found damage in the records.</summary>
     public const string RecordsDamaged = "health.records-damaged";
 
+    /// <summary>Another computer has taken the place of this one, so what is sold here is missing there.</summary>
+    public const string Replaced = "health.replaced";
+
     /// <summary>The disk is nearly full.</summary>
     public const string LowDiskSpace = "health.low-disk-space";
 

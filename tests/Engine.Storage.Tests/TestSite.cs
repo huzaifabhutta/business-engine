@@ -83,6 +83,14 @@ internal sealed class TestSite : IAsyncDisposable
     public static async Task<TestSite> CreateAsync(DatabaseKind kind, PostgresServer server, params ICommandHandler[] handlers) =>
         On(await RawDatabase.CreateAsync(kind, server), handlers);
 
+    /// <summary>A site whose program has some modules from the start.</summary>
+    public static async Task<TestSite> CreateAsync(DatabaseKind kind, PostgresServer server, IModule[] modules)
+    {
+        var site = On(await RawDatabase.CreateAsync(kind, server, modules: new ModuleHost(modules).Structures));
+        await site.InstallAsync(modules);
+        return site;
+    }
+
     /// <summary>An engine on a database that a test has prepared.</summary>
     public static TestSite On(RawDatabase raw, params ICommandHandler[] handlers)
     {
@@ -125,7 +133,7 @@ internal sealed class TestSite : IAsyncDisposable
     {
         Modules = new ModuleHost(modules);
         if (Raw.Kind == DatabaseKind.Sqlite) await ((SqliteDatabase)Database).PrepareAsync(Modules.Structures, CancellationToken.None);
-        else await PostgresDatabase.PrepareAsync(Raw.OwnerConnection, Modules.Structures, CancellationToken.None);
+        else if (Raw.PreparedFor.Length == 0 || Raw.PreparedFor != RawDatabase.KeyOf(Modules.Structures)) await PostgresDatabase.PrepareAsync(Raw.OwnerConnection, Modules.Structures, CancellationToken.None);
         Use();
     }
 

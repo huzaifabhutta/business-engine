@@ -4,7 +4,7 @@ using Engine.Contracts.Security;
 using Engine.Runtime;
 using Engine.Runtime.Security;
 using Engine.Storage.Backups;
-using Microsoft.Data.Sqlite;
+using Engine.Sync;
 
 namespace App.Site;
 
@@ -46,6 +46,7 @@ internal sealed class DataFolder : IDisposable
     /// </summary>
     public Guid ReadNodeId(IIdSource ids)
     {
+        if (IsBeingReplaced) throw new IOException($"The records in {_path} were being replaced when the computer stopped. Please do the same again. Nothing is lost.");
         var file = NodeIdFile;
         if (File.Exists(file))
         {
@@ -55,8 +56,6 @@ internal sealed class DataFolder : IDisposable
         }
 
         if (File.Exists(Database)) throw new IOException($"The file {file} is missing, although there is a database. Please ask for support.");
-        if (Directory.EnumerateDirectories(_path, "before-*").Any())
-            throw new IOException($"The records in {_path} were being replaced when the computer stopped. Please do the same again. Nothing is lost.");
 
         var id = ids.Create();
         Save(file, $"{id}");
@@ -85,7 +84,13 @@ internal sealed class DataFolder : IDisposable
     private string RecoveryKeyFile => Path.Combine(_path, "recovery-key");
 
     /// <summary>A place for a database that may replace this one. What is still there afterwards is removed.</summary>
-    public CandidateFile CreateCandidate() => new(Path.Combine(_path, "site.db.next"));
+    public CandidateFile CreateCandidate() => new(Path.Combine(_path, "site.db.next"), isKept: false);
+
+    /// <summary>A place for a database that comes over the internet. It stays, so that the next try can go on with it.</summary>
+    public CandidateFile CreateDownload() => new(Path.Combine(_path, "site.db.download"), isKept: true);
+
+    /// <summary>Whether the computer stopped while one database was put in the place of another. Then the program must not start.</summary>
+    public bool IsBeingReplaced => File.Exists(Marker);
 
     /// <summary>Puts another database in the place of this one.</summary>
     /// <param name="candidate">The complete database. Nobody may have it open.</param>
@@ -94,7 +99,7 @@ internal sealed class DataFolder : IDisposable
     /// <returns>Where the old files are now, or null if there were none.</returns>
     public string? Replace(CandidateFile candidate, Guid nodeId, DateTimeOffset now)
     {
-        // The ID goes first and comes last. If the power fails in between, the program does not start, and the same work can be done again.
+        Save(Marker, "Records are being replaced.");
         string[] old = [.. new[] { NodeIdFile, Database, $"{Database}-wal", $"{Database}-shm" }.Where(File.Exists)];
         var name = now.UtcDateTime.ToString("'before-'yyyyMMdd'T'HHmmss'Z'", CultureInfo.InvariantCulture);
         var aside = Path.Combine(_path, name);
@@ -103,15 +108,48 @@ internal sealed class DataFolder : IDisposable
         foreach (var file in old) File.Move(file, Path.Combine(aside, Path.GetFileName(file)));
         File.Move(candidate.File, Database);
         Save(NodeIdFile, $"{nodeId}");
+        File.Delete(Marker);
         return old.Length > 0 ? aside : null;
     }
 
+    private string Marker => Path.Combine(_path, "being-replaced");
+
     private string NodeIdFile => Path.Combine(_path, "node-id");
+
+    /// <summary>The code of a replacement that was begun and not finished, and the ID that this computer has in it.</summary>
+    public (ReplacementCode Code, Guid NodeId)? FindReplacement() =>
+        File.Exists(ReplacementFile) && File.ReadAllLines(ReplacementFile) is [var code, var node] && ReplacementCode.Read(code) is { } known && Guid.TryParse(node, out var nodeId)
+            ? (known, nodeId) : null;
+
+    public void SaveReplacement(ReplacementCode code, Guid nodeId)
+    {
+        ForgetReplacement();
+        Save(ReplacementFile, $"{code.Text.Reveal()}\n{nodeId}");
+        CloseToOthers(ReplacementFile);
+    }
+
+    /// <summary>Also removes what was already downloaded.</summary>
+    public void ForgetReplacement()
+    {
+        File.Delete(ReplacementFile);
+        CreateDownload().Remove();
+    }
+
+    private string ReplacementFile => Path.Combine(_path, "replacement");
+
+    public void SaveCloudKey(SecretText key)
+    {
+        File.Delete(CloudKeyFile);
+        Save(CloudKeyFile, key.Reveal());
+        CloseToOthers(CloudKeyFile);
+    }
+
+    private string CloudKeyFile => Path.Combine(_path, "cloud-key");
 
     /// <summary>The key that proves to the cloud which site this is.</summary>
     public SecretText ReadCloudKey()
     {
-        var file = Path.Combine(_path, "cloud-key");
+        var file = CloudKeyFile;
         if (!File.Exists(file)) throw new IOException($"The file {file} is missing. The cloud program makes a key for each site.");
 
         CloseToOthers(file);
@@ -131,38 +169,12 @@ internal sealed class DataFolder : IDisposable
             stream.Flush(flushToDisk: true);
         }
 
-        File.Move(unfinished, file);
+        File.Move(unfinished, file, overwrite: true);
     }
 
     /// <summary>Nobody else on this computer needs to read it. On Windows, the folder itself is closed to others.</summary>
     private static void CloseToOthers(string file)
     {
         if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(file, UnixFileMode.UserRead | UnixFileMode.UserWrite);
-    }
-}
-
-/// <summary>A database that is prepared beside the one in use.</summary>
-internal sealed class CandidateFile : IDisposable
-{
-    public CandidateFile(string file)
-    {
-        File = file;
-        Remove();
-    }
-
-    public string File { get; }
-
-    /// <summary>How to open it.</summary>
-    public string Source => new SqliteConnectionStringBuilder { DataSource = File }.ConnectionString;
-
-    public void Dispose()
-    {
-        using (var pool = new SqliteConnection(Source)) SqliteConnection.ClearPool(pool);
-        Remove();
-    }
-
-    private void Remove()
-    {
-        foreach (var end in new[] { string.Empty, "-journal", "-wal", "-shm" }) System.IO.File.Delete(File + end);
     }
 }
