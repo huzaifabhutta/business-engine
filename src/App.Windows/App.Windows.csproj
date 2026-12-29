@@ -1,13 +1,16 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <!-- The only project that may use Windows features (PLT-2). It can also be built on a Mac. -->
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>BusinessEngine</AssemblyName>
     <TargetFramework>net10.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
     <!-- Only for the generated code that calls functions of Windows. -->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="../App.Site/App.Site.csproj" />
+    <ProjectReference Include="../App.Desk/App.Desk.csproj" />
   </ItemGroup>
 </Project>

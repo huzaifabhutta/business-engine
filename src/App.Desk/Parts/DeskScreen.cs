@@ -28,6 +28,9 @@ public abstract class DeskScreen : Observable
         }
     }
 
+    /// <summary>Whether Escape goes back from here.</summary>
+    public bool HasBack => Back is not null;
+
     /// <summary>What Escape does, or null for nothing.</summary>
     internal virtual Func<Task>? Back => null;
 

@@ -16,4 +16,11 @@ public interface ISecretProtection
     /// <returns>The secret.</returns>
     /// <exception cref="CryptographicException">It comes from another computer, or it was changed.</exception>
     SecretText Unprotect(string stored);
+
+    /// <summary>
+    /// Closes a folder to everyone except the person who runs the program and those who manage the computer. A folder that was closed
+    /// before stays as it is.
+    /// </summary>
+    /// <param name="folder">The folder. It exists.</param>
+    void CloseFolder(string folder);
 }

@@ -55,6 +55,22 @@ public sealed class PartTests
     }
 
     [Fact]
+    public void The_back_key_takes_the_last_letter_away_or_everything_that_is_marked()
+    {
+        var pin = new TextPart("PIN");
+        pin.Type("12");
+        pin.Erase();
+        Assert.Equal("1", pin.Text);
+        pin.Erase();
+        pin.Erase();
+        Assert.Equal(string.Empty, pin.Text);
+        pin.Type("48");
+        pin.Mark();
+        pin.Erase();
+        Assert.Equal(string.Empty, pin.Text);
+    }
+
+    [Fact]
     public void What_is_typed_first_takes_the_place_of_the_old_text_and_the_rest_is_added()
     {
         var name = new TextPart("Name", "old") { Longest = 5 };

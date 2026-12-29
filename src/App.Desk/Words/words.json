@@ -1,6 +1,11 @@
 {
   "desk.more": ["Everything else", "باقی سب"],
   "desk.more-hint": ["Bills, menu, devices and printers open in the browser.", "بل، مینو، ڈیوائسز اور پرنٹر براؤزر میں کھلتے ہیں۔"],
+  "desk.starting": ["Starting…", "شروع ہو رہا ہے…"],
+  "desk.not-started": ["The program cannot start.", "پروگرام شروع نہیں ہو سکا۔"],
+  "desk.start-again": ["Try again", "دوبارہ کوشش کریں"],
+  "desk.leave": ["Close the program", "پروگرام بند کریں"],
+  "desk.leave-hint": ["This is the main computer. Tablets, kitchen screens and printers stop working until the program is open here again.", "یہ مرکزی کمپیوٹر ہے۔ جب تک پروگرام یہاں دوبارہ نہ کھلے، ٹیبلٹ، کچن کی اسکرینیں اور پرنٹر کام نہیں کریں گے۔"],
   "desk.find-table": ["Table number", "میز کا نمبر"],
   "desk.order": ["Order", "آرڈر"],
   "desk.one-more": ["One more", "ایک اور"],

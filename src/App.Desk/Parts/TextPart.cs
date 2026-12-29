@@ -52,6 +52,9 @@ public class TextPart(string label, string text = "") : Part(label)
     /// <summary>Adds letters at the end, or in place of the old text if nobody typed yet.</summary>
     internal void Type(string letters) => Text = IsMarked ? letters : _text + letters;
 
+    /// <summary>Takes the last letter away, or everything if nobody typed yet.</summary>
+    internal void Erase() => Text = IsMarked || _text.Length == 0 ? string.Empty : _text[..^1];
+
     internal void Show(bool isShown) => Set(ref _isShown, isShown, nameof(IsShown));
 
     /// <summary>A list that the arrows and Enter work on while someone types here, such as what was found.</summary>

@@ -46,7 +46,7 @@ public static class ScreenPages
             http.Response.Headers.CacheControl = "no-store";
             var message = "The records on this computer are damaged. Nothing can be sold until they are repaired.";
             await http.Response.WriteAsJsonAsync(
-                new { code = DamageInfo.Code, message, damage.Details, damage.NewestBackup, damage.BackupFile, damage.HasOnlineCopy }, http.RequestAborted);
+                new { code = DamageInfo.Code, message, damage.Details, damage.NewestBackup, damage.BackupFile, damage.HasOnlineCopy, damage.Program }, http.RequestAborted);
         });
     }
 

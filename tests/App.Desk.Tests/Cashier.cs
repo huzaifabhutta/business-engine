@@ -25,7 +25,7 @@ internal sealed class Cashier : IAsyncDisposable
     /// <summary>The addresses that were opened in the browser.</summary>
     public List<Uri> Pages { get; } = [];
 
-    public static async Task<Cashier> StartAsync(Uri address, MemoryStore? store = null, BadLine? line = null)
+    public static async Task<Cashier> StartAsync(Uri address, MemoryStore? store = null, BadLine? line = null, Func<DeskOptions, DeskOptions>? change = null)
     {
         var cashier = new Cashier { Store = store ?? new MemoryStore() };
         var options = new DeskOptions(address, cashier.Store)
@@ -43,7 +43,7 @@ internal sealed class Cashier : IAsyncDisposable
         };
         cashier._desk = await cashier._window.DoAsync(() =>
         {
-            var desk = new Desk(options);
+            var desk = new Desk(change is null ? options : change(options));
             desk.Start();
             return desk;
         });
@@ -180,6 +180,13 @@ internal sealed class Cashier : IAsyncDisposable
     public Task SeesAsync(string words) => WaitAsync(() => Draw().Contains(words, StringComparison.Ordinal), () => $"'{words}' is missing.\n{Draw()}");
 
     public Task DoesNotSeeAsync(string words) => WaitAsync(() => !Draw().Contains(words, StringComparison.Ordinal), () => $"'{words}' is still there.\n{Draw()}");
+
+    /// <summary>Closes the window.</summary>
+    public Task LeaveAsync(Action end) => _window.DoAsync(() =>
+    {
+        _desk.Leave(end);
+        return true;
+    });
 
     /// <summary>Everything that the window would show.</summary>
     public Task<string> ReadAsync() => _window.DoAsync(Draw);

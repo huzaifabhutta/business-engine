@@ -1,0 +1,67 @@
+using System.Text.Json;
+using App.Site.Recovery;
+using App.Web.Description;
+using App.Web.Json;
+
+namespace App.Site;
+
+/// <summary>
+/// The program without a window. It runs the site until somebody stops it, or does the one thing that was asked for, such as restoring a
+/// backup. The Windows app uses it too, because it brings the encryption of Windows with it.
+/// </summary>
+public static class SiteProgram
+{
+    /// <summary>Does what the options say.</summary>
+    /// <param name="options">What was asked for.</param>
+    /// <returns>0 if it went well.</returns>
+    public static async Task<int> RunAsync(SiteNodeOptions options)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        try
+        {
+            if (await DoOneThingAsync(options).ConfigureAwait(false)) return 0;
+            var site = await RunningSite.StartAsync(options, Console.WriteLine, CancellationToken.None).ConfigureAwait(false);
+            await using (site.ConfigureAwait(false)) await site.Node.WaitForStopAsync().ConfigureAwait(false);
+            return 0;
+        }
+        catch (IOException problem)
+        {
+            await Console.Error.WriteLineAsync(problem.Message).ConfigureAwait(false);
+            return 1;
+        }
+    }
+
+    private static async Task<bool> DoOneThingAsync(SiteNodeOptions options)
+    {
+        if (options.DescriptionFile is { } file)
+        {
+            var json = new JsonSerializerOptions(ApiJson.Options) { WriteIndented = true };
+            await File.WriteAllTextAsync(file, ApiDescription.Create(SiteNode.DescribeOperations()).ToJsonString(json) + "\n").ConfigureAwait(false);
+        }
+        else if (options.RestoreFile is { } backup)
+        {
+            Console.WriteLine(RecoveryWords.Describe(await SiteRestore.RunAsync(options, backup, () => Ask("Recovery key"), CancellationToken.None).ConfigureAwait(false)));
+        }
+        else if (options.IsReplacement)
+        {
+            var replacement = new SiteReplacement(options, () => Ask("Code of our support"), Console.WriteLine);
+            Console.WriteLine(RecoveryWords.Describe(await replacement.RunAsync(CancellationToken.None).ConfigureAwait(false)));
+        }
+        else if (options.RecoverySource is { } source)
+        {
+            Console.WriteLine(RecoveryWords.Describe(await SiteRecovery.RunAsync(options, source, () => Ask("Recovery key"), CancellationToken.None).ConfigureAwait(false)));
+        }
+        else if (options.AccessStation is { } station)
+        {
+            Console.WriteLine(RecoveryWords.Describe(await SiteAccess.RunAsync(options, station, CancellationToken.None).ConfigureAwait(false)));
+        }
+
+        return options.IsForOneThing;
+    }
+
+    private static string? Ask(string what)
+    {
+        Console.Write($"{what}: ");
+        return Console.ReadLine();
+    }
+}

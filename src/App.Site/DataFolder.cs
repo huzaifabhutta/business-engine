@@ -30,14 +30,21 @@ internal sealed class DataFolder : IDisposable
     /// <summary>Claims the folder until it is disposed. The computer gives the claim back by itself if the program crashes.</summary>
     public static DataFolder Open(string path, ISecretProtection? protection = null)
     {
-        Directory.CreateDirectory(path);
         try
         {
+            Directory.CreateDirectory(path);
+
+            // Only at the very beginning. A folder with files of other people, such as a shared one, has to stay open for them.
+            if (!Directory.EnumerateFileSystemEntries(path).Any()) protection?.CloseFolder(path);
             return new DataFolder(path, new FileStream(Path.Combine(path, "in-use"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None), new SecretFiles(protection, OperatingSystem.IsWindows()));
         }
         catch (IOException problem)
         {
             throw new IOException($"The folder {path} cannot be used. Perhaps the program is already running.", problem);
+        }
+        catch (UnauthorizedAccessException problem)
+        {
+            throw new IOException($"The folder {path} belongs to another person of this computer. Please sign in to Windows as before, or as someone who manages it.", problem);
         }
     }
 

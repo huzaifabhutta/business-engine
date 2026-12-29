@@ -1,0 +1,186 @@
+using System.ComponentModel;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Threading;
+using App.Desk.Parts;
+using App.Desk.Payments;
+using DeskApp = App.Desk.Desk;
+
+namespace App.Windows.Views;
+
+/// <summary>
+/// Draws any screen of the app. What people work in stands in the large column. What belongs to it, such as the order with its total and
+/// its buttons, stands beside it.
+/// </summary>
+internal sealed class ScreenView : Decorator, IDisposable
+{
+    private const double SideWidth = 400;
+    private readonly DeskApp _desk;
+    private readonly DeskScreen _screen;
+    private readonly bool _isDialog;
+    private readonly Dictionary<Part, PartView> _views = [];
+    private readonly TextBlock _title = Look.Text(string.Empty, Look.Title, isBold: true);
+    private readonly Button _back;
+    private readonly FactsView _facts = new();
+    private readonly ActionsView _actions;
+    private readonly PictureView _picture = new();
+    private readonly Grid _body = new();
+    private readonly List<Panel> _panels = [];
+    private readonly List<ScrollViewer> _scrollers = [];
+    private Part[] _shown = [];
+    private bool? _hadPicture;
+    private bool _isWaiting;
+
+    public ScreenView(DeskApp desk, DeskScreen screen, bool isDialog)
+    {
+        (_desk, _screen, _isDialog) = (desk, screen, isDialog);
+        _actions = new ActionsView(() => _screen.Actions, desk.Click, new UniformGrid());
+        _back = Look.Button(isDialog ? "✕  Esc" : desk.IsRightToLeft ? "→  Esc" : "←  Esc", () => desk.Press(DeskKey.Escape));
+        _back.Margin = new Thickness(0, 0, Look.Gap, 0);
+        DockPanel.SetDock(_back, isDialog ? Dock.Right : Dock.Left);
+
+        var top = new DockPanel { Margin = new Thickness(0, 0, 0, Look.Gap), Children = { _back, _title } };
+        DockPanel.SetDock(top, Dock.Top);
+        Child = new DockPanel { Margin = new Thickness(Look.Gap * 1.5), Children = { top, _body } };
+        screen.PropertyChanged += Wait;
+        Draw();
+        Loaded += (_, _) => TakeKeyboard();
+    }
+
+    public void Dispose()
+    {
+        _screen.PropertyChanged -= Wait;
+        foreach (var part in _views.Keys.ToArray()) Forget(part);
+    }
+
+    /// <summary>Draws a moment later, and only once if several things changed.</summary>
+    private void Wait(object? sender, PropertyChangedEventArgs change)
+    {
+        if (_isWaiting) return;
+        _isWaiting = true;
+        _ = Dispatcher.BeginInvoke(DispatcherPriority.Render, () =>
+        {
+            _isWaiting = false;
+            Draw();
+            TakeKeyboard();
+        });
+    }
+
+    private void Draw()
+    {
+        _title.Text = Look.Clean(_screen.Title);
+        _back.Visibility = _isDialog || (_screen.HasBack && _screen.Actions.All(a => a.Key != DeskKey.Escape)) ? Visibility.Visible : Visibility.Collapsed;
+        _facts.Draw(_screen.Facts);
+        _actions.Draw();
+        var pages = (_screen as IPictureScreen)?.Picture ?? [];
+        _picture.Draw(pages);
+
+        // A part that is hidden now may appear when another one changes, so all of them are followed.
+        var parts = _screen.Parts;
+        foreach (var part in _views.Keys.Except(parts).ToArray()) Forget(part);
+        foreach (var part in parts.Where(p => !_views.ContainsKey(p)))
+        {
+            _views[part] = Create(part);
+            part.PropertyChanged += Wait;
+        }
+
+        Part[] shown = [.. parts.Where(p => p.IsShown)];
+        if (_hadPicture == pages.Count > 0 && shown.SequenceEqual(_shown)) return;
+        (_shown, _hadPicture) = (shown, pages.Count > 0);
+        Arrange([.. shown.Select(p => _views[p])], pages.Count > 0);
+    }
+
+    private PartView Create(Part part) => part switch
+    {
+        TextPart { IsSecret: true } secret => new PinView(_desk, secret),
+        TextPart field => new FieldView(_desk, field),
+        ListPart list => new RowsView(_desk, list),
+        TablePart table => new TableView(table),
+        _ => throw new NotSupportedException($"Nothing draws {part.GetType().Name}."),
+    };
+
+    private void Forget(Part part)
+    {
+        part.PropertyChanged -= Wait;
+        if (_views.Remove(part, out var view)) view.Dispose();
+    }
+
+    /// <summary>Puts everything in its place.</summary>
+    private void Arrange(PartView[] views, bool hasPicture)
+    {
+        foreach (var scroller in _scrollers) scroller.Content = null;
+        foreach (var panel in _panels) panel.Children.Clear();
+        _scrollers.Clear();
+        _panels.Clear();
+        _body.Children.Clear();
+        _body.ColumnDefinitions.Clear();
+        if (_isDialog || (views.Length == 0 && !hasPicture))
+        {
+            var all = Follow(new StackPanel { MaxWidth = 640 });
+            all.Children.Add(_facts);
+            foreach (var view in views) all.Children.Add(view);
+            all.Children.Add(_actions);
+            _body.Children.Add(Scroll(all));
+            return;
+        }
+
+        // Tiles and tables need the room. Another list, such as the lines of the order, stands beside them. A table that is still to
+        // come keeps its place, so that nothing jumps.
+        var large = views.Where(v => v.IsLarge).ToArray();
+        var main = large.FirstOrDefault(v => v is TableView or RowsView { IsTiled: true })
+            ?? (_screen.Parts.OfType<TablePart>().Any() ? null : large.FirstOrDefault());
+        var beside = large.Where(v => v != main).ToArray();
+        _body.ColumnDefinitions.Add(new ColumnDefinition());
+        _body.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(SideWidth) });
+
+        var work = Follow(new DockPanel { Margin = new Thickness(0, 0, Look.Gap * 1.5, 0) });
+        var few = Follow(new StackPanel());
+        foreach (var view in views.Where(v => !v.IsLarge)) few.Children.Add(view);
+        if (main is null && !hasPicture)
+        {
+            work.Children.Add(Scroll(few));
+        }
+        else
+        {
+            DockPanel.SetDock(few, Dock.Top);
+            work.Children.Add(few);
+            work.Children.Add(main is null ? _picture : main is TableView ? main : Scroll(main));
+        }
+
+        var side = Follow(new DockPanel());
+        var end = Follow(new StackPanel());
+        end.Children.Add(_facts);
+        end.Children.Add(_actions);
+        DockPanel.SetDock(end, beside.Length > 0 ? Dock.Bottom : Dock.Top);
+        side.Children.Add(end);
+        var lists = Follow(new StackPanel());
+        foreach (var view in beside) lists.Children.Add(view);
+        side.Children.Add(Scroll(lists));
+        Grid.SetColumn(side, 1);
+        _body.Children.Add(work);
+        _body.Children.Add(side);
+    }
+
+    private T Follow<T>(T panel)
+        where T : Panel
+    {
+        _panels.Add(panel);
+        return panel;
+    }
+
+    private ScrollViewer Scroll(UIElement content)
+    {
+        var scroller = new ScrollViewer { Content = content, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Focusable = false, PanningMode = PanningMode.VerticalOnly };
+        _scrollers.Add(scroller);
+        return scroller;
+    }
+
+    /// <summary>Letters go into the active field. All other keys come to the window by themselves.</summary>
+    public void TakeKeyboard()
+    {
+        if (!IsLoaded || !IsEnabled) return;
+        if (_screen.Active is { } active && _views.TryGetValue(active, out var view) && view.TakeKeyboard()) return;
+        Window.GetWindow(this)?.Focus();
+    }
+}

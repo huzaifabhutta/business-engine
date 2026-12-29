@@ -45,7 +45,10 @@ A cashier needs a fast, native Windows program that works with a keyboard, touch
 - **Screen logic** (`App.Desk`, no Windows features): one class for each screen, tested here. A screen is made of the same few parts: text fields, lists, actions and facts. All keys are handled there too, so the windows only draw it.
 - **The app talks to the site through the API**, like a tablet, also when the site runs inside it. So there is one way for everything, and a service or another computer makes no difference.
 - **Words** come from the word files of the browser pages.
-- **Windows** (`App.Windows`): only layout and binding. The technology is for the owner to confirm: WPF builds completely on this Mac, WinUI 3 does not, because its build tools are Windows programs. Tasks T1 to T12 are the same for both.
+- **Windows** (`App.Windows`): only layout and binding. WPF, because it builds completely on this Mac. WinUI 3 does not: its build tools are Windows programs. Another technology later would only replace `App.Windows/Views` and `MainWindow`. The window is written in C# instead of XAML, so that the compiler checks it here.
+- **Start** (`App.Desk/Start`, tested here): `OwnSite` connects to a site that already runs on this computer, waits for the Windows service if there is one, and otherwise runs the site inside the app. `--connect` opens the app for another computer, and `--service` runs the site without a window.
+- **Data folder**: on Windows, closed to everyone except the person who runs the program, the system and administrators.
+- **Build**: `tools/build_windows_app.sh` makes both kinds with .NET inside, and checks each file that belongs to one kind of computer.
 - **Not built:** other printer languages, printing from tablets directly, a designer for layouts.
 
 ## Tasks
@@ -101,8 +104,8 @@ A cashier needs a fast, native Windows program that works with a keyboard, touch
 - [x] T12.2: A manager chooses it from a list, and never has to type its name
 
 ### T13 Windows
-- [ ] T13.1: The app starts the site node inside itself, or connects to the one that runs as a Windows service
-- [ ] T13.2: It builds for x64 and ARM64 with 0 warnings and includes .NET
+- [x] T13.1: The app starts the site node inside itself, or connects to the one that runs as a Windows service
+- [x] T13.2: It builds for x64 and ARM64 with 0 warnings and includes .NET
 
 ## Result
 

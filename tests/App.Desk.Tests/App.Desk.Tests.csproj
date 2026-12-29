@@ -5,6 +5,7 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="../App.Site.Tests/ChangeListener.cs;../App.Site.Tests/RevealingConverter.cs;../App.Site.Tests/Screen.cs;../App.Site.Tests/TestNode.cs" LinkBase="Shared" />
+    <Compile Include="../App.Site.Tests/Secrets/ComputerProtection.cs" LinkBase="Shared" />
     <Compile Include="../App.Site.Tests/Taxes/PunjabSimulator.cs" LinkBase="Shared" />
     <Compile Include="../App.Screens.Tests/SmallRestaurant.cs" LinkBase="Shared" />
     <Compile Include="../Architecture.Tests/Repository.cs" LinkBase="Shared" />

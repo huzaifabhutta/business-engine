@@ -51,7 +51,7 @@ export async function start(app, whenReady) {
       h("p", { class: "device-code" }, shortCode(api.device().deviceId)), later(2000));
   }
 
-  function showDamage({ details, newestBackup, backupFile, hasOnlineCopy }) {
+  function showDamage({ details, newestBackup, backupFile, hasOnlineCopy, program }) {
     frame(h("h1", {}, t("damage.title")),
       h("ol", { class: "steps" }, ["damage.keep", "damage.paper", "damage.call"].map(step => h("li", {}, t(step)))),
       h("dl", {},
@@ -59,8 +59,8 @@ export async function start(app, whenReady) {
         h("dt", {}, t("copy")), h("dd", {}, t(hasOnlineCopy ? "yes" : "no"))),
       // This page is made anew every few seconds, also while someone reads it out.
       h("details", { open: isForSupport, ontoggle: event => { isForSupport = event.target.open; } }, h("summary", {}, t("damage.support")),
-        h("p", { class: "code", dir: "ltr" }, details), backupFile && h("p", { class: "code", dir: "ltr" }, `App.Site --restore "${backupFile}"`),
-        hasOnlineCopy && h("p", { class: "code", dir: "ltr" }, "App.Site --replace")),
+        h("p", { class: "code", dir: "ltr" }, details), backupFile && h("p", { class: "code", dir: "ltr" }, `${program} --restore "${backupFile}"`),
+        hasOnlineCopy && h("p", { class: "code", dir: "ltr" }, `${program} --replace`)),
       later(5000));
   }
 

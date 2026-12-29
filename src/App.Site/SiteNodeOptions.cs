@@ -58,6 +58,9 @@ public sealed record SiteNodeOptions(string DataFolder)
     /// <summary>Encrypts the secrets of this computer. On Windows, the program does not keep any without it.</summary>
     public ISecretProtection? Protection { get; init; }
 
+    /// <summary>What people type to start this program, for the instructions on the screen.</summary>
+    public string Program { get; init; } = "App.Site";
+
     /// <summary>The clock.</summary>
     public TimeProvider Time { get; init; } = TimeProvider.System;
 
@@ -98,7 +101,10 @@ public sealed record SiteNodeOptions(string DataFolder)
     internal string? AccessStation { get; init; }
 
     /// <summary>Whether to show an invented restaurant.</summary>
-    internal bool IsDemonstration { get; init; }
+    public bool IsDemonstration { get; init; }
+
+    /// <summary>Whether to do one thing and end, instead of running the site.</summary>
+    public bool IsForOneThing => DescriptionFile is not null || RestoreFile is not null || IsReplacement || RecoverySource is not null || AccessStation is not null;
 
     /// <summary>Reads what was typed after the name of the program.</summary>
     /// <param name="args">The words.</param>

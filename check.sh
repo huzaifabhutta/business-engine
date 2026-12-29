@@ -31,6 +31,7 @@ run format "$dotnet" format --verify-no-changes --no-restore
 # The time limits are requirement QLT-5. With all programs at once, each one mostly waits for the others.
 if [ "$1" = "--full" ]; then
   run tests tests_then_coverage
+  run windows-app tools/build_windows_app.sh
 else
   run tests "$dotnet" test --no-build --max-parallel-test-modules 2 --timeout 30s --filter-not-trait Speed=Slow
 fi

@@ -1,6 +1,7 @@
 using System.Threading.Channels;
 using App.Desk.Closing;
 using App.Desk.Connection;
+using App.Desk.Dialogs;
 using App.Desk.Parts;
 using App.Desk.Start;
 using App.Desk.Words;
@@ -91,8 +92,26 @@ public sealed class Desk : Observable, IAsyncDisposable
     /// <summary>What is still at work. Only tests need to know.</summary>
     internal bool IsBusy => _running.Count > 0;
 
-    /// <summary>Begins to look for the site.</summary>
-    public void Start() => Begin();
+    /// <summary>What to say while the site does not answer, or null.</summary>
+    public string? Trouble => IsConnected ? null : Words["offline"];
+
+    /// <summary>Prepares what is needed, and then looks for the site.</summary>
+    public void Start() => Run(new DeskStep(_options, PrepareAsync));
+
+    /// <summary>Someone wants to end the app. If others depend on it, they are asked once more.</summary>
+    /// <param name="end">Ends it.</param>
+    public void Leave(Action end)
+    {
+        ArgumentNullException.ThrowIfNull(end);
+        if (!_options.HoldsSite())
+        {
+            end();
+            return;
+        }
+
+        if (_dialogs.OfType<LeaveForm>().Any()) return;
+        Open(new LeaveForm(Words, end));
+    }
 
     /// <summary>Takes a key.</summary>
     /// <param name="key">The key.</param>
@@ -139,6 +158,9 @@ public sealed class Desk : Observable, IAsyncDisposable
         top.Activate(field);
         field.Type(text);
     }
+
+    /// <summary>Someone takes back the last letter of the active field.</summary>
+    public void Erase() => ((Dialog ?? _screen).Active as TextPart)?.Erase();
 
     /// <inheritdoc/>
     public async ValueTask DisposeAsync()
@@ -237,6 +259,24 @@ public sealed class Desk : Observable, IAsyncDisposable
 
         var site = await Client.ReadSiteAsync(Words.Language, _session.Token).ConfigureAwait(true);
         await WorkAsync(Speak(site), work.Person).ConfigureAwait(true);
+    }
+
+    private async Task PrepareAsync()
+    {
+        await GoAsync(new NoticeScreen(Words["desk.starting"])).ConfigureAwait(true);
+        try
+        {
+            await _options.Prepare(_end.Token).ConfigureAwait(true);
+        }
+        catch (IOException problem)
+        {
+            _options.Failed(problem);
+            var again = new DeskAction(Words["desk.start-again"], DeskKey.Enter, PrepareAsync) { IsMain = true };
+            await GoAsync(new NoticeScreen(Words["desk.not-started"], new Fact(string.Empty, problem.Message, FactKind.Warning)) { Do = [again] }).ConfigureAwait(true);
+            return;
+        }
+
+        Begin();
     }
 
     private async Task SignOutAsync()

@@ -1,0 +1,43 @@
+using App.Site;
+
+namespace App.Desk.Start;
+
+/// <summary>What someone wants from the program, by the words behind its name.</summary>
+/// <param name="Site">How the site of this computer runs.</param>
+public sealed record AppStart(SiteNodeOptions Site)
+{
+    /// <summary>Explains the program.</summary>
+    public const string Usage =
+        """
+        BusinessEngine                               opens the app, and runs the site if this computer has no service for it
+        BusinessEngine --connect http://192.168.1.10:5080
+                                                     opens the app for a site on another computer
+        BusinessEngine --service [...]               runs the site without a window, as a service of Windows
+
+        Everything else is as for App.Site:
+
+        """ + SiteNodeOptions.Usage;
+
+    /// <summary>The site on another computer, or null for the one on this computer.</summary>
+    public Uri? OtherComputer { get; private init; }
+
+    /// <summary>Whether to run without a window.</summary>
+    public bool HasNoWindow { get; private init; }
+
+    /// <summary>Reads the words.</summary>
+    /// <param name="args">The words behind the name of the program.</param>
+    /// <returns>What to do, or null if something is not understood.</returns>
+    public static AppStart? Read(IReadOnlyList<string> args)
+    {
+        ArgumentNullException.ThrowIfNull(args);
+        if (args is ["--connect", var address])
+        {
+            return Uri.TryCreate(address, UriKind.Absolute, out var other) && other.Scheme is "http" or "https"
+                ? new AppStart(SiteNodeOptions.Read([])!) { OtherComputer = other }
+                : null;
+        }
+
+        var isService = args.Contains("--service");
+        return SiteNodeOptions.Read([.. args.Where(a => a != "--service")]) is { } site ? new AppStart(site) { HasNoWindow = isService || site.IsForOneThing } : null;
+    }
+}

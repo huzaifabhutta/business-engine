@@ -13,6 +13,12 @@ public sealed record DeskOptions(Uri Address, IDeskStore Store)
     /// <summary>Hears of a fault that should not happen, so that it is written down.</summary>
     public Action<Exception> Failed { get; init; } = _ => { };
 
+    /// <summary>Runs before the app looks for the site, for example to start it. An <see cref="IOException"/> says why that is not possible.</summary>
+    public Func<CancellationToken, Task> Prepare { get; init; } = _ => Task.CompletedTask;
+
+    /// <summary>Whether other devices lose the site when this app ends.</summary>
+    public Func<bool> HoldsSite { get; init; } = () => false;
+
     /// <summary>The clock of this computer.</summary>
     public TimeProvider Time { get; init; } = TimeProvider.System;
 

@@ -15,7 +15,7 @@ public sealed class DamageScreenTests(Browser browser)
         await using var node = await RestaurantNode.OpenAsync(browser);
         var tablet = await node.AddAsync("Sana", RestaurantNode.StaffPin, width, height);
         var (file, copy) = (Path.Combine(node.Node.Folder, "site.db"), Path.Combine(node.Node.Folder, "good"));
-        node.Node.Change = options => options with { Modules = [new RestaurantModule()] };
+        node.Node.Change = options => options with { Modules = [new RestaurantModule()], Program = "BusinessEngine", Cloud = new Uri("https://cloud.example") };
         await node.Node.RestartAsync(async () =>
         {
             File.Copy(file, copy);
@@ -32,6 +32,7 @@ public sealed class DamageScreenTests(Browser browser)
         await tablet.Page.WaitForResponseAsync("**/screens/start.json");
         await tablet.Page.WaitForTimeoutAsync(300);
         await Assertions.Expect(tablet.Page.Locator("details .code").First).ToBeVisibleAsync();
+        await tablet.SeesAsync("BusinessEngine --replace");
         await tablet.PictureAsync($"damage-1-{width}");
         await tablet.PressExactlyAsync("اردو");
         await tablet.SeesAsync("سیل رک گئی ہے۔");
@@ -41,6 +42,7 @@ public sealed class DamageScreenTests(Browser browser)
         await tablet.PressExactlyAsync("English");
 
         // The same person goes on without a new PIN.
+        node.Node.Change = options => options with { Modules = [new RestaurantModule()] };
         await node.Node.RestartAsync(() =>
         {
             File.Copy(copy, file, overwrite: true);

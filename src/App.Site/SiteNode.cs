@@ -85,7 +85,7 @@ public sealed partial class SiteNode : IAsyncDisposable
                 var log = web.Services.GetRequiredService<ILogger<SiteNode>>();
                 LogDamage(log, damage);
                 var newest = backups.List() is [var first, ..] ? first : null;
-                ScreenPages.MapDamaged(web, new DamageInfo(damage, newest?.MadeAt, newest?.File, options.Cloud is not null));
+                ScreenPages.MapDamaged(web, new DamageInfo(damage, newest?.MadeAt, newest?.File, options.Cloud is not null, options.Program));
                 await web.StartAsync(cancel).ConfigureAwait(false);
                 return new SiteNode(folder, source, web, null, null, []) { Damage = damage };
             }

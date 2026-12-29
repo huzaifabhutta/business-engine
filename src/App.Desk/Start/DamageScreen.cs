@@ -17,8 +17,8 @@ internal static class DamageScreen
         var time = damage.NewestBackup is { } made ? DeskWords.DayAndTime(TimeZoneInfo.ConvertTime(made, desk.Time.LocalTimeZone).DateTime) : words["copy.never"];
         List<Fact> facts = [.. Steps.Select((step, i) => new Fact($"{i + 1}.", words[step], FactKind.Warning))];
         facts.AddRange([new(words["damage.backup"], time), new(words["copy"], words[damage.HasOnlineCopy ? "yes" : "no"]), new(words["damage.support"], damage.Details)]);
-        if (damage.BackupFile is { } file) facts.Add(new Fact(string.Empty, $"App.Site --restore \"{file}\"", FactKind.Hint));
-        if (damage.HasOnlineCopy) facts.Add(new Fact(string.Empty, "App.Site --replace", FactKind.Hint));
+        if (damage.BackupFile is { } file) facts.Add(new Fact(string.Empty, $"{damage.Program} --restore \"{file}\"", FactKind.Hint));
+        if (damage.HasOnlineCopy) facts.Add(new Fact(string.Empty, $"{damage.Program} --replace", FactKind.Hint));
         return new NoticeScreen(words["damage.title"], facts) { Do = [language] };
     }
 }
