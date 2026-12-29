@@ -99,6 +99,19 @@ public sealed partial class CloudNode : IAsyncDisposable
             LogCopied(log, sender.SiteId, rows.Rows.Count, table);
             return Results.Bytes(SyncMessage.Pack(rows), "application/gzip");
         }));
+        web.MapGet(SyncHeaders.UpdatePath, http => AnswerAsync(http, inbox, log, async sender =>
+        {
+            var signed = options.Releases is { } shelf ? await shelf.FindAsync(sender.SiteId, ReadWord(http, "kind"), http.RequestAborted).ConfigureAwait(false) : null;
+            return Results.Text(signed ?? string.Empty, "application/json");
+        }));
+        web.MapGet(SyncHeaders.UpdateFilePath, http => AnswerAsync(http, inbox, log, async sender =>
+        {
+            var version = ReadWord(http, "version");
+            var file = options.Releases is { } shelf ? await shelf.FindFileAsync(sender.SiteId, ReadWord(http, "kind"), version, http.RequestAborted).ConfigureAwait(false) : null;
+            if (file is null) throw new RefusedException("update.not-offered", "This version is not offered to this site any more.");
+            LogUpdate(log, sender.SiteId, version);
+            return Results.File(file, "application/zip", enableRangeProcessing: true);
+        }));
         var api = OnlineApi.Create(options, database, web.Services.GetRequiredService<ILogger<EngineApi>>());
         api.Map(web, web.Lifetime.ApplicationStopping);
         ScreenPages.MapForOwners(web);
@@ -221,6 +234,8 @@ public sealed partial class CloudNode : IAsyncDisposable
         }
     }
 
+    private static string ReadWord(HttpContext http, string name) => http.Request.Query[name].ToString();
+
     private static Guid ReadId(HttpContext http, string header) => Guid.TryParse(http.Request.Headers[header], out var id) && id != Guid.Empty
         ? id
         : throw new RefusedException("request.invalid", $"The header {header} is missing.");
@@ -233,6 +248,9 @@ public sealed partial class CloudNode : IAsyncDisposable
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Site {Site} got {Count} rows of {Table} for another computer")]
     private static partial void LogCopied(ILogger log, Guid site, int count, string table);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Site {Site} gets version {Version}")]
+    private static partial void LogUpdate(ILogger log, Guid site, string version);
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Site {Site} has {Count} differences to the cloud")]
     private static partial void LogDifferences(ILogger log, Guid site, int count);

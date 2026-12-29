@@ -1,4 +1,5 @@
 using App.Cloud.Online;
+using App.Cloud.Releases;
 using Engine.Contracts.Modules;
 using Engine.Contracts.Security;
 using Engine.Runtime.Security;
@@ -21,6 +22,9 @@ public sealed record CloudNodeOptions(string Database)
         App.Cloud --invite BUSINESS-ID SITE-ID OWNER-NAME
         App.Cloud --sites
         App.Cloud --support NAME
+        App.Cloud --release PACKAGE-FILE
+        App.Cloud --offer VERSION SITE-ID|everyone
+        App.Cloud --withdraw VERSION
 
         --prepare brings the database to the newest structure. It needs ENGINE_DATABASE_OWNER.
         --allow lets a site send its records, and prints its new key. An older key stops working.
@@ -30,7 +34,11 @@ public sealed record CloudNodeOptions(string Database)
         --sites shows how every site is: its version, when it last sent something, invoices without a tax number, errors and warnings. It needs
           ENGINE_DATABASE_OWNER, and shows nothing that a business sold.
         --support makes a key for a member of our support. They also need a code from the owner each time.
+        --release puts a signed package on the shelf of the cloud. Nobody gets it yet.
+        --offer lets one site get a version, or everyone. Begin with a few sites that you can call, and look at --sites the next day.
+        --withdraw stops a version. Sites that have not installed it will not. Those that use it already need a newer one.
 
+        ENGINE_RELEASES names the folder of the shelf. Without it, no site gets updates.
         The database is named by ENGINE_DATABASE, which must not be a user that owns the tables.
         ENGINE_SECRET_KEY encrypts the secrets of the second step. Make it once with "openssl rand -hex 32", and keep a copy elsewhere:
         without it, every owner has to be invited again.
@@ -52,6 +60,9 @@ public sealed record CloudNodeOptions(string Database)
 
     /// <summary>How long it takes to try out one password. Only tests use fewer rounds.</summary>
     internal int PasswordRounds { get; init; } = PinHasher.StandardRounds;
+
+    /// <summary>The versions of the site program, or null if this cloud has none.</summary>
+    public ReleaseShelf? Releases { get; init; }
 
     /// <summary>The clock.</summary>
     public TimeProvider Time { get; init; } = TimeProvider.System;

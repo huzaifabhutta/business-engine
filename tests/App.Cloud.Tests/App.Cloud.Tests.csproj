@@ -3,6 +3,7 @@
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <PackageReference Include="Microsoft.Playwright" />
     <ProjectReference Include="../../src/App.Cloud/App.Cloud.csproj" />
+    <ProjectReference Include="../../src/App.Release/App.Release.csproj" />
     <ProjectReference Include="../../src/App.Site/App.Site.csproj" />
   </ItemGroup>
   <ItemGroup>

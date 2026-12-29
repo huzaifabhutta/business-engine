@@ -146,7 +146,9 @@ public sealed partial class SiteNode : IAsyncDisposable
             // Only the launcher can install one. It has to stop before the backup that it uses.
             var updates = options.EndsWithInput
                 ? new UpdateWatch(new UpdateFolder(options.DataFolder), database, backup, options, web.Services.GetRequiredService<ILogger<UpdateWatch>>()) : null;
-            IAsyncDisposable?[] background = [updates, health, backup, taxes, printing, sending];
+            var download = options is { EndsWithInput: true, Programs: not null, Cloud: not null } && key is not null
+                ? new UpdateDownload(database, options, nodeId, key, web.Services.GetRequiredService<ILogger<UpdateDownload>>()) : null;
+            IAsyncDisposable?[] background = [updates, download, health, backup, taxes, printing, sending];
             return new SiteNode(folder, source, web, sharing, api, queries, [.. background.OfType<IAsyncDisposable>()]) { Printing = printing, UpdateReady = updates?.Ready };
         }
         catch (IOException problem) when (problem.InnerException is AddressInUseException)

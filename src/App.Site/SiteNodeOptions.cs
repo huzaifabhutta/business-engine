@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using App.Printing.Printers;
 using App.Site.Backups;
 using App.Site.Health;
@@ -84,7 +85,13 @@ public sealed record SiteNodeOptions(string DataFolder)
     /// <summary>How often to look whether a backup is due.</summary>
     internal BackupTimes BackupTimes { get; init; } = new();
 
-    /// <summary>How often to look whether an update can be installed.</summary>
+    /// <summary>The folder with all installed versions, or null if this program was not installed.</summary>
+    internal ProgramFolder? Programs { get; init; } = ProgramFolder.Around(AppContext.BaseDirectory);
+
+    /// <summary>The kind of this computer, as the names of updates have it.</summary>
+    internal string ComputerKind { get; init; } = RuntimeInformation.ProcessArchitecture.ToString().ToLowerInvariant();
+
+    /// <summary>How often to look for updates.</summary>
     internal UpdateTimes UpdateTimes { get; init; } = new();
 
     /// <summary>How often to look at the computer.</summary>

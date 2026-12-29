@@ -1,5 +1,6 @@
 using App.Cloud;
 using App.Cloud.Online;
+using App.Cloud.Releases;
 using Engine.Contracts.Security;
 using Engine.Core.Refusals;
 using Engine.Runtime.Modules;
@@ -9,6 +10,7 @@ using Engine.Storage;
 var options = new CloudNodeOptions(Environment.GetEnvironmentVariable("ENGINE_DATABASE") ?? string.Empty)
 {
     SecretKey = Environment.GetEnvironmentVariable("ENGINE_SECRET_KEY") is { Length: > 0 } key ? new SecretText(key) : null,
+    Releases = Environment.GetEnvironmentVariable("ENGINE_RELEASES") is { Length: > 0 } folder ? new ReleaseShelf(folder) : null,
     Support = SupportMember.Read(Environment.GetEnvironmentVariable("ENGINE_SUPPORT")),
 };
 switch (args)
@@ -47,6 +49,20 @@ switch (args)
         Console.WriteLine($"Send this link only to {owner}, with the address of the cloud in front. It works once, for 7 days:");
         Console.WriteLine(await CloudNode.InviteAsync(options, businessId, siteId, owner));
         return 0;
+    case ["--release", var file] when options.Releases is { } shelf:
+        return Try(() =>
+        {
+            var info = shelf.Add(file);
+            return $"Version {info.Version} for {info.Kind} is here. Offer it with --offer {info.Version} SITE-ID.";
+        });
+    case ["--offer", var version, var who] when options.Releases is { } shelf && (who == "everyone" || Guid.TryParse(who, out _)):
+        return Try(() =>
+        {
+            shelf.Offer(version, Guid.TryParse(who, out var one) ? one : null);
+            return $"Version {version} is offered to {who}.";
+        });
+    case ["--withdraw", var version] when options.Releases is { } shelf:
+        return Try(() => shelf.Withdraw(version) ? $"Version {version} is not offered any more." : $"Version {version} was not offered.");
     case [] or ["--address", _] when options is { Database.Length: > 0, SecretKey: not null }:
         await using (var node = await CloudNode.StartAsync(args.Length == 0 ? options : options with { Address = args[1] }))
         {
@@ -58,4 +74,18 @@ switch (args)
     default:
         await Console.Error.WriteLineAsync(CloudNodeOptions.Usage);
         return 2;
+}
+
+static int Try(Func<string> work)
+{
+    try
+    {
+        Console.WriteLine(work());
+        return 0;
+    }
+    catch (IOException problem)
+    {
+        Console.Error.WriteLine(problem.Message);
+        return 1;
+    }
 }

@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Net.Security;
@@ -12,6 +13,8 @@ namespace Engine.Sync;
 /// <summary>Reaches the cloud over the internet.</summary>
 public sealed class CloudConnection : IDisposable
 {
+    private static readonly TimeSpan LongestSilence = TimeSpan.FromSeconds(60);
+
     private readonly HttpClient _http;
     private readonly SyncIdentity _sender;
 
@@ -84,6 +87,46 @@ public sealed class CloudConnection : IDisposable
     public Task<SyncRows> ReadRowsAsync(string table, string? after, CancellationToken cancel) => AskAsync(
         HttpMethod.Get, $"{SyncHeaders.RecordsPath}?table={table}{(after is null ? string.Empty : $"&after={Uri.EscapeDataString(after)}")}", null, SyncMessage.UnpackRowsAsync, cancel);
 
+    /// <summary>Asks which version of the program this site may get.</summary>
+    /// <param name="kind">The kind of this computer.</param>
+    /// <param name="cancel">Stops waiting.</param>
+    /// <returns>The signed text about it, or null if there is none.</returns>
+    /// <exception cref="CloudRefusedException">The cloud does not answer this site.</exception>
+    /// <exception cref="HttpRequestException">The cloud could not be reached, or has a problem of its own.</exception>
+    public async Task<string?> FindUpdateAsync(string kind, CancellationToken cancel)
+    {
+        var text = await AskAsync(HttpMethod.Get, $"{SyncHeaders.UpdatePath}?kind={kind}", null, ReadAsync, cancel).ConfigureAwait(false);
+        return text.Length > 0 ? text : null;
+
+        static async Task<string> ReadAsync(Stream answer, CancellationToken stop)
+        {
+            using var reader = new StreamReader(answer);
+            return await reader.ReadToEndAsync(stop).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>Gets the file of a version, and goes on where an earlier try ended.</summary>
+    /// <param name="kind">The kind of this computer.</param>
+    /// <param name="version">The version.</param>
+    /// <param name="file">Where to write it. It already has the beginning, up to its position.</param>
+    /// <param name="cancel">Stops the download. What was written stays.</param>
+    /// <returns>A task that ends when all is there.</returns>
+    /// <exception cref="CloudRefusedException">The cloud does not offer this version any more.</exception>
+    /// <exception cref="HttpRequestException">The connection broke, or nothing came for a while.</exception>
+    public async Task DownloadUpdateAsync(string kind, string version, Stream file, CancellationToken cancel)
+    {
+        ArgumentNullException.ThrowIfNull(file);
+        using var request = CreateRequest(HttpMethod.Get, $"{SyncHeaders.UpdateFilePath}?kind={kind}&version={version}", null);
+        if (file.Position > 0) request.Headers.Range = new RangeHeaderValue(file.Position, null);
+        using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancel).ConfigureAwait(false);
+        await CheckAsync(response, cancel).ConfigureAwait(false);
+
+        // Something between us may ignore the wish and send all of it.
+        if (response.StatusCode != HttpStatusCode.PartialContent && file.Position > 0) file.SetLength(0);
+        var answer = await response.Content.ReadAsStreamAsync(cancel).ConfigureAwait(false);
+        await using (answer.ConfigureAwait(false)) await CopyAsync(answer, file, cancel).ConfigureAwait(false);
+    }
+
     /// <inheritdoc/>
     public void Dispose() => _http.Dispose();
 
@@ -102,15 +145,48 @@ public sealed class CloudConnection : IDisposable
 
     private async Task<T> AskAsync<T>(HttpMethod method, string path, HttpContent? content, Func<Stream, CancellationToken, Task<T>> read, CancellationToken cancel)
     {
-        using var request = new HttpRequestMessage(method, path) { Content = content };
+        using var request = CreateRequest(method, path, content);
+        using var response = await _http.SendAsync(request, cancel).ConfigureAwait(false);
+        await CheckAsync(response, cancel).ConfigureAwait(false);
+        return await read(await response.Content.ReadAsStreamAsync(cancel).ConfigureAwait(false), cancel).ConfigureAwait(false);
+    }
+
+    private HttpRequestMessage CreateRequest(HttpMethod method, string path, HttpContent? content)
+    {
+        var request = new HttpRequestMessage(method, path) { Content = content };
         request.Headers.Add(SyncHeaders.BusinessId, $"{_sender.BusinessId}");
         request.Headers.Add(SyncHeaders.SiteId, $"{_sender.SiteId}");
         request.Headers.Add(SyncHeaders.NodeId, $"{_sender.NodeId}");
         request.Headers.Add(SyncHeaders.SiteKey, _sender.Key.Reveal());
+        return request;
+    }
 
-        using var response = await _http.SendAsync(request, cancel).ConfigureAwait(false);
-        if (response.IsSuccessStatusCode)
-            return await read(await response.Content.ReadAsStreamAsync(cancel).ConfigureAwait(false), cancel).ConfigureAwait(false);
+    /// <summary>Copies a long file. A connection that is silent for a while is broken, however long the whole file takes.</summary>
+    private static async Task CopyAsync(Stream source, Stream target, CancellationToken cancel)
+    {
+        var buffer = new byte[81_920];
+        using var silence = CancellationTokenSource.CreateLinkedTokenSource(cancel);
+        while (true)
+        {
+            silence.CancelAfter(LongestSilence);
+            int count;
+            try
+            {
+                count = await source.ReadAsync(buffer, silence.Token).ConfigureAwait(false);
+            }
+            catch (Exception problem) when (problem is IOException || (problem is OperationCanceledException && !cancel.IsCancellationRequested))
+            {
+                throw new HttpRequestException("The connection to the cloud broke during a download.", problem);
+            }
+
+            if (count == 0) return;
+            await target.WriteAsync(buffer.AsMemory(0, count), cancel).ConfigureAwait(false);
+        }
+    }
+
+    private static async Task CheckAsync(HttpResponseMessage response, CancellationToken cancel)
+    {
+        if (response.IsSuccessStatusCode) return;
         if ((int)response.StatusCode is >= 400 and < 500 && response.Content.Headers.ContentType?.MediaType == "application/json"
             && await response.Content.ReadFromJsonAsync<Refusal>(cancel).ConfigureAwait(false) is { Code: not null, Message: not null } refusal)
         {

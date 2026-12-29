@@ -15,6 +15,12 @@ public static class SyncHeaders
     /// <summary>Where a computer that replaces another one gets the records. The question names the table, and the last row that it has.</summary>
     public const string RecordsPath = "/v1/sync/records";
 
+    /// <summary>Where a site asks which version of the program it may get. The question names the kind of its computer.</summary>
+    public const string UpdatePath = "/v1/sync/update";
+
+    /// <summary>Where it gets the file of that version. The question names the version too.</summary>
+    public const string UpdateFilePath = "/v1/sync/update/file";
+
     /// <summary>The business.</summary>
     public const string BusinessId = "X-Business-Id";
 

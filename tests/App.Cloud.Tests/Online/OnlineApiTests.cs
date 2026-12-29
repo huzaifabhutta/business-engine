@@ -49,8 +49,8 @@ public sealed class OnlineApiTests(PostgresServer server)
         var addresses = cloud.Node.Addresses.Where(a => !pages.Contains(a.RoutePattern.RawText!)).ToArray();
         Assert.Equal(pages.Count, cloud.Node.Addresses.Count - addresses.Length);
 
-        // Besides the operations: health, description, site, pages, and four for the programs of sites.
-        Assert.Equal(cloud.Node.Operations.Count + 8, addresses.Length);
+        // Besides the operations: health, description, site, pages, and six for the programs of sites.
+        Assert.Equal(cloud.Node.Operations.Count + 10, addresses.Length);
         Assert.Subset(addresses.Select(a => a.RoutePattern.RawText!).ToHashSet(), open.ToHashSet());
 
         (owner.Business, owner.Site) = (other, otherSite);

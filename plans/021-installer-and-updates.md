@@ -77,8 +77,8 @@ With hundreds of customers, nobody can visit each shop to install or update the 
 - [x] T7.3: An app that is still open changes to the new version by itself, as soon as nobody is signed in
 
 ### T8 Gradual release
-- [ ] T8.1: Support offers a version to chosen sites, then to all, and can take it back
-- [ ] T8.2: A site downloads only what it is offered, and goes on after a broken connection
+- [x] T8.1: Support offers a version to chosen sites, then to all, and can take it back
+- [x] T8.2: A site downloads only what it is offered, and goes on after a broken connection
 
 ### T9 Setup.exe
 - [ ] T9.1: One command builds the file for x64 and ARM64, and its content is checked
