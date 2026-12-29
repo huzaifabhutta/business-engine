@@ -58,8 +58,8 @@ public sealed class UpdateWatchTests
         await using var node = await OpenAsync(o => o with { BackupFolder = Path.Combine(o.DataFolder, "node-id") });
         Offer(node);
         _time.Now = Night(4);
+        await node.WaitForLogAsync("backup.failed");
         await StaysAsync(node);
-        Assert.Contains("backup.failed", node.ReadLogs(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -68,8 +68,8 @@ public sealed class UpdateWatchTests
         await using var node = await OpenAsync(o => o with { ReadFreeSpace = _ => 1_000 });
         Offer(node);
         _time.Now = Night(4);
+        await node.WaitForLogAsync("not enough free space for an update");
         await StaysAsync(node);
-        Assert.Contains("not enough free space for an update", node.ReadLogs(), StringComparison.Ordinal);
         Assert.Empty(Backups(node));
     }
 

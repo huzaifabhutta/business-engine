@@ -96,8 +96,7 @@ internal sealed partial class SitePrinting : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
-        // A node may be stopped twice.
-        if (!_stop.IsCancellationRequested) await _stop.CancelAsync().ConfigureAwait(false);
+        await _stop.CancelAsync().ConfigureAwait(false);
         Task[] work;
         lock (_guard) work = [.. _queues.Values.Select(q => q.Work)];
         await Task.WhenAll(work).ConfigureAwait(false);

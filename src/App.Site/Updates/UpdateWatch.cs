@@ -39,8 +39,7 @@ internal sealed partial class UpdateWatch : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
-        // A node may be stopped twice.
-        if (!_stop.IsCancellationRequested) await _stop.CancelAsync().ConfigureAwait(false);
+        await _stop.CancelAsync().ConfigureAwait(false);
         await _work.ConfigureAwait(false);
         _stop.Dispose();
     }

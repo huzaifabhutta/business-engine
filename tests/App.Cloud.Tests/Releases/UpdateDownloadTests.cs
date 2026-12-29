@@ -89,6 +89,9 @@ public sealed class UpdateDownloadTests(PostgresServer server) : IDisposable
         await using var node = await SiteNode.StartAsync(options with { Cloud = cloud.Address }, Cancel);
         await WaitAsync(() => updates.Find() is not null);
 
+        // The logs are complete when the program has stopped.
+        await node.DisposeAsync();
+
         // It goes on after the first half, and then notices that this was wrong. What is too long cannot be a beginning at all.
         Assert.Equal(length < bytes.Length, ReadLogs(options).Contains("The download is damaged. It begins again.", StringComparison.Ordinal));
         Assert.Equal(bytes, await File.ReadAllBytesAsync(updates.Find()!.Value.File, Cancel));

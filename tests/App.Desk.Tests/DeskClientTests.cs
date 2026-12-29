@@ -22,7 +22,7 @@ public sealed class DeskClientTests
         var client = await ConnectAsync(node, line);
         foreach (var spoil in new Action[] { () => line.Lost = 1, () => line.Cut = 1, () => line.Silent = 1 })
         {
-            line.Requests.Clear();
+            line.Forget();
             spoil();
             var result = await client.SendAsync(Sell(node, 100), Cancel);
             Assert.NotEmpty(result.InvoiceNumber);
@@ -39,7 +39,7 @@ public sealed class DeskClientTests
         await using var node = await TestNode.OpenAsync();
         using var line = new BadLine();
         var client = await ConnectAsync(node, line);
-        line.Requests.Clear();
+        line.Forget();
         line.Lost = 3;
         var sale = Sell(node, 100);
         await Assert.ThrowsAsync<NoConnectionException>(() => client.SendAsync(sale, Cancel));
@@ -153,7 +153,7 @@ public sealed class DeskClientTests
         var staff = (await client.ReadSiteAsync("en", Cancel)).Staff.Single(s => s.UserId == node.Staff[role]);
         var result = await client.SignInAsync(staff, new SecretText(pin ?? Cashier.OwnerPin), Cancel);
         Assert.Equal(SignInStatus.SignedIn, result.Status);
-        line.Requests.Clear();
+        line.Forget();
         return client;
     }
 }

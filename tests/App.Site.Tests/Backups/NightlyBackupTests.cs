@@ -44,6 +44,7 @@ public sealed class NightlyBackupTests
         using var content = new MemoryStream();
         await using (var file = File.OpenRead(backup.File)) await BackupFile.ReadAsync(file, content, key, Cancel);
         Assert.StartsWith("SQLite format 3", Encoding.ASCII.GetString(content.ToArray(), 0, 20), StringComparison.Ordinal);
+        Assert.NotEmpty(node.ReadLogs());
         Assert.DoesNotContain(key.Text.Reveal(), node.ReadLogs(), StringComparison.Ordinal);
         if (!OperatingSystem.IsWindows()) Assert.Equal(UnixFileMode.UserRead | UnixFileMode.UserWrite, File.GetUnixFileMode(keyFile));
         Assert.Empty(Directory.GetFiles(node.Folder, "*.copy*"));
@@ -56,8 +57,7 @@ public sealed class NightlyBackupTests
         await using var node = await TestNode.OpenAsync();
         node.Change = options => options with { ReadFreeSpace = _ => 5, BackupTimes = new BackupTimes { Pause = TimeSpan.FromMilliseconds(20) } };
         await node.RestartAsync();
-        for (var i = 0; !node.ReadLogs().Contains("backup.disk-full", StringComparison.Ordinal) && i < 500; i++) await Task.Delay(20, Cancel);
-        Assert.Contains("backup.disk-full", node.ReadLogs(), StringComparison.Ordinal);
+        await node.WaitForLogAsync("backup.disk-full");
         Assert.Single(await node.Counter.AskAsync(new Engine.Contracts.Items.FindItems("tea")));
     }
 

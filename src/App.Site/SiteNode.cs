@@ -46,9 +46,13 @@ public sealed partial class SiteNode : IAsyncDisposable
     private readonly EngineApi? _api;
     private readonly QueryEngine? _queries;
     private readonly IReadOnlyList<IAsyncDisposable> _background;
+    private readonly Lazy<Task> _stopped;
 
-    private SiteNode(DataFolder folder, string source, WebApplication web, SiteSharing sharing, EngineApi? api, QueryEngine? queries, IReadOnlyList<IAsyncDisposable> background) =>
+    private SiteNode(DataFolder folder, string source, WebApplication web, SiteSharing sharing, EngineApi? api, QueryEngine? queries, IReadOnlyList<IAsyncDisposable> background)
+    {
         (_folder, _source, _web, Sharing, _api, _queries, _background) = (folder, source, web, sharing, api, queries, [sharing, .. background]);
+        _stopped = new(EndAsync);
+    }
 
     /// <summary>What is damaged in the database, or null if nothing is. A damaged node only shows what to do.</summary>
     public string? Damage { get; private init; }
@@ -193,8 +197,11 @@ public sealed partial class SiteNode : IAsyncDisposable
     /// <returns>A task that ends then.</returns>
     public Task WaitForStopAsync() => _web.WaitForShutdownAsync();
 
-    /// <inheritdoc/>
-    public async ValueTask DisposeAsync()
+    /// <summary>Stops the node. Whoever stops it once more waits for the same end.</summary>
+    /// <returns>A task that ends when everything is stopped.</returns>
+    public ValueTask DisposeAsync() => new(_stopped.Value);
+
+    private async Task EndAsync()
     {
         foreach (var work in _background) await work.DisposeAsync().ConfigureAwait(false);
         await _web.StopAsync().ConfigureAwait(false);

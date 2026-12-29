@@ -6,6 +6,7 @@ namespace App.Desk.Tests;
 internal sealed class BadLine : DelegatingHandler
 {
     private readonly List<string> _answers = [];
+    private readonly List<(string Path, string? CommandId)> _requests = [];
 
     public BadLine() : base(new SocketsHttpHandler())
     {
@@ -32,27 +33,39 @@ internal sealed class BadLine : DelegatingHandler
     /// <summary>Runs before an answer is given, to hold it back.</summary>
     public Func<string, Task>? After { get; set; }
 
-    /// <summary>Every request with what it changes.</summary>
-    public List<(string Path, string? CommandId)> Requests { get; } = [];
+    /// <summary>Every request until now, with what it changes. The app may already send the next one.</summary>
+    public IReadOnlyList<(string Path, string? CommandId)> Requests
+    {
+        get
+        {
+            lock (_requests) return [.. _requests];
+        }
+    }
 
     /// <summary>What the site answered, except to the request that follows its changes.</summary>
     public string[] Answers
     {
         get
         {
-            lock (Requests) return [.. _answers];
+            lock (_requests) return [.. _answers];
         }
     }
 
     /// <summary>How many requests went to an address.</summary>
     public int Count(string path)
     {
-        lock (Requests) return Requests.Count(r => r.Path.EndsWith(path, StringComparison.Ordinal));
+        lock (_requests) return _requests.Count(r => r.Path.EndsWith(path, StringComparison.Ordinal));
+    }
+
+    /// <summary>Begins to count from here.</summary>
+    public void Forget()
+    {
+        lock (_requests) _requests.Clear();
     }
 
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
-        lock (Requests) Requests.Add((request.RequestUri!.AbsolutePath, request.Headers.TryGetValues("X-Command-Id", out var id) ? id.Single() : null));
+        lock (_requests) _requests.Add((request.RequestUri!.AbsolutePath, request.Headers.TryGetValues("X-Command-Id", out var id) ? id.Single() : null));
         var path = request.RequestUri!.AbsolutePath;
         if (Target is not null) request.RequestUri = new Uri(Target, request.RequestUri.PathAndQuery);
         if (Before is not null) await Before(path).WaitAsync(cancellationToken);
@@ -61,7 +74,7 @@ internal sealed class BadLine : DelegatingHandler
         {
             await response.Content.LoadIntoBufferAsync(cancellationToken);
             var answer = await response.Content.ReadAsStringAsync(cancellationToken);
-            lock (Requests) _answers.Add(answer);
+            lock (_requests) _answers.Add(answer);
         }
 
         if (After is not null) await After(path).WaitAsync(cancellationToken);

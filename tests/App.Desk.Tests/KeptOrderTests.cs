@@ -116,7 +116,9 @@ public sealed class KeptOrderTests
         await cashier.OpenTableAsync("5");
         await cashier.AddAsync("margarita");
         (line.Only, line.Lost) = ("PlaceOrder", 3);
-        line.Before = path => path.EndsWith("ListOpenOrders", StringComparison.Ordinal) && line.Count("PlaceOrder") < 4
+
+        // The app must not hear that its order arrived, also not from a question that is already on its way.
+        line.Before = line.After = path => path.EndsWith("ListOpenOrders", StringComparison.Ordinal) && line.Count("PlaceOrder") < 4
             ? Task.FromException(new HttpRequestException("No network."))
             : Task.CompletedTask;
         await cashier.PressAsync(DeskKey.F5);
@@ -128,6 +130,7 @@ public sealed class KeptOrderTests
         Assert.Equal(2, Assert.Single((await node.Counter.AskAsync(new ListOpenOrders())).Single().Content.Lines).Quantity);
 
         // A move that never arrived is not a change that waits to be saved.
+        line.After = null;
         line.Before = path => path.EndsWith("ChangeOrder", StringComparison.Ordinal) ? Task.FromException(new HttpRequestException("No network.")) : Task.CompletedTask;
         await cashier.PressAsync(DeskKey.F7, DeskKey.Enter);
         await cashier.SeesAsync("! No connection. Nothing is lost.");

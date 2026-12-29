@@ -161,7 +161,14 @@ internal sealed class TestNode : IAsyncDisposable
     }
 
     /// <summary>Everything in the logs. The node must be stopped, so that all lines are written.</summary>
-    public string ReadLogs() => string.Concat(Directory.GetFiles(Path.Combine(Folder, "logs")).Order().Select(ReadShared));
+    public string ReadLogs() => !Directory.Exists(Path.Combine(Folder, "logs")) ? string.Empty : string.Concat(Directory.GetFiles(Path.Combine(Folder, "logs")).Order().Select(ReadShared));
+
+    /// <summary>Waits until a running node has written something into its logs, which it does whenever it has time.</summary>
+    public async Task WaitForLogAsync(string text)
+    {
+        for (var i = 0; !ReadLogs().Contains(text, StringComparison.Ordinal) && i < 500; i++) await Task.Delay(20, TestContext.Current.CancellationToken);
+        Assert.Contains(text, ReadLogs(), StringComparison.Ordinal);
+    }
 
     private static string ReadShared(string file)
     {
