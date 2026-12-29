@@ -17,6 +17,7 @@ using Engine.Runtime.Returns;
 using Engine.Runtime.Sales;
 using Engine.Runtime.Security;
 using Engine.Runtime.Settings;
+using Engine.Runtime.Settlements;
 using Engine.Runtime.Stock;
 using Engine.Runtime.Sync;
 
@@ -63,6 +64,7 @@ public static class EngineHandlers
             new InviteFirstOwnerHandler(maker), new InviteOwnerHandler(maker), new JoinOnlineHandler(secrets, hasher, box, time),
             new SignInOnlineHandler(secrets, box, time), new CopyReceiptHandler(),
             new AllowSupportHandler(secrets, ids), new EndSupportHandler(), new VisitBusinessHandler(secrets, time),
+            new EnterSettlementHandler(), new ImportSettlementsHandler(), new SaveSettlementTermsHandler(),
         ];
     }
 
@@ -78,5 +80,5 @@ public static class EngineHandlers
 
     /// <summary>What can only be asked over the internet, in the cloud.</summary>
     /// <returns>One handler for each query.</returns>
-    public static IReadOnlyList<IQueryHandler> CreateOnlineQueries() => [new ListSitesHandler(), new ReadNightHandler(), new ReadSupportHandler()];
+    public static IReadOnlyList<IQueryHandler> CreateOnlineQueries() => [new ListSitesHandler(), new ReadNightHandler(), new ReadSupportHandler(), new ReadStatementHandler()];
 }

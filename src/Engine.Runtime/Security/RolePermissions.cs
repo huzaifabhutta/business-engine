@@ -13,7 +13,7 @@ public static class RolePermissions
         EnginePermissions.ChangeStock, EnginePermissions.ManageDevices, EnginePermissions.ViewReports,
     ];
 
-    private static readonly string[] Owner = [.. Manager, EnginePermissions.ViewAllSites, EnginePermissions.ChangeSettings];
+    private static readonly string[] Owner = [.. Manager, EnginePermissions.ViewAllSites, EnginePermissions.ManageSettlements, EnginePermissions.ChangeSettings];
 
     /// <summary>Tells whether a role has a permission.</summary>
     /// <param name="role">The role.</param>

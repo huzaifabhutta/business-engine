@@ -33,6 +33,9 @@ public static class EnginePermissions
     /// <summary>See the reports of every site.</summary>
     public const string ViewAllSites = "reports.all-sites";
 
+    /// <summary>Enter money received from banks and wallets, and decide what it belongs to.</summary>
+    public const string ManageSettlements = "settlements.manage";
+
     /// <summary>Change prices, staff and settings.</summary>
     public const string ChangeSettings = "settings.change";
 }

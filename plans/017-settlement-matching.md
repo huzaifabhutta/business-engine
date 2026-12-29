@@ -40,8 +40,8 @@ Card, Raast and wallet payments can go missing for days, and nobody notices beca
 - [x] T2.1: Dates and amounts as Pakistani statements write them are read, and lines that cannot be read are named instead of left out silently
 
 ### T3 Money received
-- [ ] T3.1: Money is entered by hand or imported. The same file twice, or an overlapping one, adds nothing new
-- [ ] T3.2: Terms are saved by method and from a date. Only an owner can do this, only in the cloud, and nothing received can be changed or deleted
+- [x] T3.1: Money is entered by hand or imported. The same file twice, or an overlapping one, adds nothing new
+- [x] T3.2: Terms are saved by method and from a date. Only an owner can do this, only in the cloud, and nothing received can be changed or deleted
 
 ### T4 Decisions
 - [ ] T4.1: One question gives the state of every payment and all money received, whatever period is asked for

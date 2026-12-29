@@ -63,6 +63,9 @@ public interface IEngineTransaction : IAsyncDisposable
     /// <summary>Who may sign in over the internet. Only the cloud uses it.</summary>
     IOnlineStore Online { get; }
 
+    /// <summary>Money received from banks and wallets. Only the cloud uses it.</summary>
+    ISettlementStore Settlements { get; }
+
     /// <summary>Saves everything.</summary>
     /// <returns>A task that ends when the disk has it.</returns>
     Task CommitAsync();
