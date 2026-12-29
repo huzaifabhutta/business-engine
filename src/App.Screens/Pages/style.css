@@ -115,7 +115,7 @@ header :focus-visible { outline-color: var(--amber); outline-offset: -3px; }
 
 /* Above open sheets, and away from the buttons of an order. */
 #messages { position: fixed; inset: auto; inset-inline-start: 16px; bottom: 16px; margin: 0; padding: 0; border: 0; background: none; overflow: visible; pointer-events: none; }
-.message { background: var(--ink); color: #fff; padding: 12px 20px; border-radius: var(--radius); max-width: min(90vw, 34rem); font-weight: 600; box-shadow: 0 6px 24px #0004; }
+.message { background: #24382f; border: 1px solid #ffffff4d; color: #fff; padding: 12px 20px; border-radius: var(--radius); max-width: min(90vw, 34rem); font-weight: 600; box-shadow: 0 6px 24px #0004; }
 .message.bad { background: var(--red); }
 
 /* Starting */
@@ -195,10 +195,13 @@ header :focus-visible { outline-color: var(--amber); outline-offset: -3px; }
 /* The height is fixed, because a row that can scroll sideways is otherwise squashed when the page is full. */
 .groups { display: flex; gap: 8px; overflow-x: auto; min-height: 50px; padding-bottom: 2px; scrollbar-width: none; }
 .groups button { white-space: nowrap; flex-shrink: 0; }
+@media (min-width: 641px) { .menu-side .groups { flex-wrap: wrap; max-height: 172px; overflow-y: auto; } }
 .groups button[aria-pressed=true] { background: var(--ink); border-color: var(--ink); color: #fff; }
 .groups.searching button { background: var(--card); color: inherit; border-color: var(--line); }
 .dishes { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; align-content: start; overflow-y: auto; min-height: 0; padding-bottom: 16px; }
 .dish { display: grid; align-content: space-between; gap: 8px; justify-items: start; text-align: start; min-height: 88px; padding: 12px; overflow-wrap: anywhere; }
+.dish { position: relative; }
+.dish-count { position: absolute; bottom: 10px; inset-inline-end: 10px; display: grid; place-items: center; min-width: 28px; height: 28px; padding: 0 7px; border-radius: 14px; background: var(--green); color: #fff; font-size: .9rem; line-height: 1; }
 .dish:disabled { opacity: .55; }
 .segments input:disabled + span { opacity: .55; }
 .dish span { font-weight: 500; color: var(--soft-ink); }
@@ -208,15 +211,21 @@ header :focus-visible { outline-color: var(--amber); outline-offset: -3px; }
 .ticket-head h1 { font-size: 1.3rem; overflow-wrap: anywhere; }
 :dir(rtl) .ticket-head > button { transform: scaleX(-1); }
 .lines { list-style: none; overflow-y: auto; }
-.lines button { width: 100%; display: flex; align-items: baseline; gap: 10px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; text-align: start; font-weight: 500; padding: 12px 16px; }
-.lines .new button { background: var(--green-soft); }
+.lines li { display: flex; align-items: center; border-bottom: 1px solid var(--line); }
+.lines li > button { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 10px; border: 0; border-radius: 0; background: none; text-align: start; font-weight: 500; padding: 12px 16px; }
+.line-steps { display: flex; gap: 6px; padding-inline-end: 12px; }
+:dir(rtl) .line-steps { padding-inline: 12px 0; }
+.line-steps button { width: 46px; min-height: 46px; padding: 0; font-size: 1.35rem; }
+.lines .new { background: var(--green-soft); }
 .line-count { min-width: 1.75rem; font-weight: 700; }
 .line-name { flex: 1; overflow-wrap: anywhere; }
 .line-name small { display: block; }
 .line-name .is-gone { color: var(--red); font-weight: 700; }
 .line-name .is-new { color: var(--green-dark); font-weight: 700; }
 .line-total { white-space: nowrap; }
-.ticket > .empty { grid-row: 2; }
+.ticket > .empty { grid-row: 2; padding: 24px 16px; }
+.ticket-foot .alone { display: grid; }
+.ticket-foot .main { min-height: 56px; font-size: 1.05rem; }
 .ticket-foot .pair { align-items: stretch; }
 .ticket-foot .pair button { padding-inline: 8px; }
 .ticket-foot { display: grid; gap: 10px; padding: 14px 16px; border-top: 1px solid var(--line); }
@@ -374,7 +383,9 @@ textarea { font: inherit; width: 100%; padding: 10px 12px; border: 1px solid var
   header nav { position: fixed; inset: auto 0 0; z-index: 2; height: var(--bar); flex-direction: row; gap: 0; padding: 4px 4px env(safe-area-inset-bottom); background: var(--ink); overflow: visible; }
   header nav > * { flex: 1 1 0; min-width: 0; min-height: 56px; padding: 2px; font-size: .75rem; }
   .page-order { grid-template-columns: minmax(0, 1fr) 300px; }
-  body:has(.frame) #messages { inset: 64px 12px auto; width: fit-content; margin-inline: auto; }
+  body:has(.frame) #messages { inset: 4px 8px auto; width: fit-content; margin-inline: auto; }
+  body:has(.frame) .message { padding: 8px 14px; font-size: .9rem; line-height: 1.3; }
+  body:has(.frame) .message:lang(ur) { padding-block: 2px; font-size: .8rem; line-height: 1.8; }
 }
 @media (max-width: 640px) {
   header .business { display: none; }
@@ -391,8 +402,12 @@ textarea { font: inherit; width: 100%; padding: 10px 12px; border: 1px solid var
   .page-receipt { padding: 16px; }
   .page-pay .ticket { border: 0; }
   .toggle { display: block; position: fixed; inset-inline: 12px; bottom: calc(var(--bar) + 10px); min-height: 52px; }
+  .ticket-open .toggle { background: var(--card); color: var(--ink); border-color: var(--line); }
   .tables { grid-template-columns: repeat(2, 1fr); }
   .size-row { grid-template-columns: 1fr 6rem auto; }
+
+  /* Sheets come from below, where the thumb is. */
+  .sheet, .sheet.wide { width: 100%; max-width: 100%; margin: auto 0 0; border-radius: 20px 20px 0 0; padding-bottom: env(safe-area-inset-bottom); }
 }
 @media (prefers-reduced-motion: no-preference) {
   .sheet[open] { animation: rise .16s ease-out; }

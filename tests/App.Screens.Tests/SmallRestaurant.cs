@@ -30,9 +30,9 @@ internal static class SmallRestaurant
         await counter.SendAsync(new SaveExtra(new Extra(Guid.NewGuid(), "Boneless", 250.50m, true, [main])));
     }
 
-    private static Task<Guid> AddGroupAsync(Screen counter, string name, int position) => counter.SendAsync(new SaveMenuGroup(new MenuGroup(Guid.NewGuid(), name, position, true)));
+    public static Task<Guid> AddGroupAsync(Screen counter, string name, int position) => counter.SendAsync(new SaveMenuGroup(new MenuGroup(Guid.NewGuid(), name, position, true)));
 
-    private static async Task AddDishAsync(Screen counter, Guid group, int position, string name, params (string? Name, decimal Price)[] sizes)
+    public static async Task AddDishAsync(Screen counter, Guid group, int position, string name, params (string? Name, decimal Price)[] sizes)
     {
         var item = Sample.Item($"{group:N}"[^4..] + position, name, sizes.Min(s => s.Price));
         await counter.SendAsync(new SaveItem(item));

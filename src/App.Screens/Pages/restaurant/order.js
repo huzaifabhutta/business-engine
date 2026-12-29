@@ -1,7 +1,7 @@
 // One order: the menu on one side, and what was ordered on the other.
 
 import * as api from "../api.js";
-import { count, lineTotal, rupees, toPaisa } from "../amounts.js";
+import { count, lineTotal, rupees, toPaisa, toThousandths } from "../amounts.js";
 import { askForApproval, needsApproval } from "../approval.js";
 import { action, field, h, openSheet, say, show } from "../dom.js";
 import { stepper } from "../parts.js";
@@ -24,6 +24,9 @@ export const orderPage = {
 
     // Remembered, because an order that was cancelled or joined can no longer say whether it had a table.
     let home = listOf(draft);
+
+    // How many of each dish are in the order, on the dishes that the menu shows.
+    let badges = new Map();
     const goBack = () => { location.hash = `#/${home}`; };
     const problem = error => {
       draft.isLeaving = false;
@@ -66,12 +69,22 @@ export const orderPage = {
       const all = data.dishes.filter(isShown);
       const found = words.length ? all.filter(d => words.every(w => `${d.code} ${d.name}`.toLowerCase().includes(w))) : all.filter(d => d.groupId === lastGroup);
       groups.classList.toggle("searching", words.length > 0);
+      badges = new Map(found.map(dish => [dish.itemId, h("b", { class: "dish-count" })]));
+      renderBadges();
       show(dishes, found.map(dish => {
         const isGone = dish.sizes.every(size => isSoldOut(dish, size));
         return h("button", { type: "button", class: "dish", disabled: isGone, onclick: () => choose(dish) },
-          h("strong", {}, dish.name), h("span", {}, isGone ? t("sold-out") : priceOf(dish)));
+          h("strong", {}, dish.name), h("span", {}, isGone ? t("sold-out") : priceOf(dish)), badges.get(dish.itemId));
       }),
       found.length === 0 && h("p", { class: "empty" }, all.length ? t("nothing-found") : [t("empty-menu"), " ", api.person().role === "Owner" && t("empty-menu-owner")]));
+    }
+
+    function renderBadges() {
+      for (const [itemId, badge] of badges) {
+        const ordered = linesOf(draft).filter(line => line.itemId === itemId).reduce((sum, line) => sum + toThousandths(line.quantity), 0);
+        badge.hidden = ordered === 0;
+        badge.textContent = count(ordered / 1000);
+      }
     }
 
     function choose(dish) {
@@ -121,13 +134,16 @@ export const orderPage = {
           h("button", { type: "button", onclick: () => openLine(line) },
             h("span", { class: "line-count" }, count(line.quantity)),
             h("span", { class: "line-name" }, line.name, line.attributes?.note && h("small", {}, line.attributes.note),
-              line.isNew && h("small", { class: "is-new" }, t("new-line")),
+              line.isNew && h("small", {}, rupees(lineTotal(line)), " · ", h("span", { class: "is-new" }, t("new-line"))),
               line.isNew && isSoldOut(line, { sizeId: line.variantId }) && h("small", { class: "is-gone" }, t("sold-out"))),
-            h("span", { class: "line-total" }, rupees(lineTotal(line))))))),
+            !line.isNew && h("span", { class: "line-total" }, rupees(lineTotal(line)))),
+          line.isNew && h("div", { class: "line-steps", dir: "ltr" },
+            h("button", { type: "button", "aria-label": `${t("less")}: ${line.name}`, onclick: () => stepLine(line, -1) }, "−"),
+            h("button", { type: "button", "aria-label": `${t("more")}: ${line.name}`, onclick: () => stepLine(line, 1) }, "+"))))),
         lines.length === 0 && h("p", { class: "empty" }, t("order-empty")),
         h("div", { class: "ticket-foot" },
           h("p", { class: "total" }, h("span", {}, t("total")), h("strong", {}, rupees(totalOf(lines)))),
-          h("div", { class: draft.isNew ? null : "pair" },
+          h("div", { class: draft.isNew ? "alone" : "pair" },
             h("button", { type: "button", class: hasChanges(draft) || draft.isNew ? "main" : null, disabled: lines.length === 0 || !hasChanges(draft), onclick: action(saveOrder, problem) },
               t(isSent() ? "send-order" : "save-order")),
             !draft.isNew && h("button", { type: "button", class: hasChanges(draft) ? null : "main", disabled: lines.length === 0, onclick: goToPay }, t("pay"))),
@@ -135,6 +151,15 @@ export const orderPage = {
             h("button", { type: "button", onclick: moveOrJoin }, t("move")),
             h("button", { type: "button", onclick: cancelOrder }, t("cancel-order")))));
       show(toggle, page.classList.contains("ticket-open") ? t("show-menu") : `${t("show-order")} · ${rupees(totalOf(lines))}`);
+      renderBadges();
+    }
+
+    // Only for what was not sent yet. Taking away what the kitchen may have begun needs more than a tap.
+    function stepLine({ lineId }, by) {
+      const thousandths = toThousandths(draft.added.find(line => line.lineId === lineId)?.quantity ?? "0") + by * 1000;
+      if (thousandths > 0) changeLine(draft, lineId, { quantity: count(thousandths / 1000) });
+      else removeLine(draft, lineId);
+      renderTicket();
     }
 
     function goToPay() {

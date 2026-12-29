@@ -47,9 +47,9 @@ The owner asked for a better look and easier use. A walk through a busy evening 
 - [x] T1.3: Contrast and height of buttons are measured on every staff page, in both languages
 
 ### T2 Taking an order
-- [ ] T2.1: Plus and minus stand beside each dish that was not sent, and minus takes the last one away
-- [ ] T2.2: The menu shows how many of each dish are in the order, and all parts of the menu can be seen on a tablet
-- [ ] T2.3: No message covers a button of the order
+- [x] T2.1: Plus and minus stand beside each dish that was not sent, and minus takes the last one away
+- [x] T2.2: The menu shows how many of each dish are in the order, and all parts of the menu can be seen on a tablet
+- [x] T2.3: No message covers a button of the order
 
 ### T3 Tables
 - [ ] T3.1: Staff can show only their own tables, and see how many are free and taken
