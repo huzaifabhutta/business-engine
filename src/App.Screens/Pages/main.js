@@ -4,7 +4,7 @@ import * as api from "./api.js";
 import { billsPage } from "./bills.js";
 import { cashPage } from "./cash.js";
 import { copyState } from "./copy.js";
-import { clear, h, say, show } from "./dom.js";
+import { h, say, show, turnTo } from "./dom.js";
 import { healthState } from "./health.js";
 import { ownPrinter, printerState } from "./printers.js";
 import { receiptPage } from "./receipt.js";
@@ -32,7 +32,8 @@ function begin() {
 
 async function work(site) {
   const status = h("p", { class: "offline", hidden: true }, t("offline"));
-  const page = h("main", { class: "page" });
+  let page = h("main", { class: "page" });
+  let opened = null;
   const tabs = h("nav", {});
   const copy = copyState();
   const tax = taxState();
@@ -68,6 +69,9 @@ async function work(site) {
   stopListening = () => { stopChanges(); copy.stop(); tax.stop(); health.stop(); printers.stop(); };
 
   function open() {
+    // The browser can report an address that is open already. Opening it again would close it first, and an order that is still empty would be gone.
+    if (location.hash === opened) return;
+    opened = location.hash;
     const [name, ...rest] = location.hash.slice(2).split("/");
     const found = pages.find(p => p.name === name) ?? pages[0];
     if (!found) return;
@@ -76,9 +80,7 @@ async function work(site) {
     show(tabs, pages.filter(p => p.title).map(p =>
       h("a", { href: `#/${p.name}`, "aria-current": p.name === tab ? "page" : null }, t(p.title))));
     current?.close?.();
-    clear(page);
-    page.className = `page page-${found.name}`;
+    page = turnTo(page, found.name);
     current = found.open(page, args) ?? null;
-    page.scrollTop = 0;
   }
 }

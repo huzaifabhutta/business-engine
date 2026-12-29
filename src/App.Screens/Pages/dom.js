@@ -48,6 +48,13 @@ export function show(parent, ...children) {
   add(parent, children);
 }
 
+// Another page begins, in a place of its own. An answer that comes too late draws into the old place, where nobody sees it.
+export function turnTo(old, name) {
+  const page = h("main", { class: `page page-${name}` });
+  old.replaceWith(page);
+  return page;
+}
+
 // Empties a place at once, and forgets what was waiting to be drawn there.
 export function clear(parent) {
   waiting.delete(parent);

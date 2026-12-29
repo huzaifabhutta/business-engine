@@ -73,6 +73,20 @@ public sealed class OrderScreenTests(Browser browser)
     }
 
     [Fact]
+    public async Task An_order_that_is_still_empty_stays_open_when_the_browser_reports_its_address_twice()
+    {
+        await using var node = await RestaurantNode.OpenAsync(browser);
+        var tablet = await node.AddAsync("Sana", RestaurantNode.StaffPin);
+        await tablet.PressTableAsync("1");
+        await Assertions.Expect(tablet.Page.GetByPlaceholder("Find a dish")).ToBeVisibleAsync();
+
+        // It does so when someone taps a table in the moment in which the language changes.
+        await tablet.Page.EvaluateAsync("window.dispatchEvent(new HashChangeEvent('hashchange'))");
+        await tablet.Page.WaitForTimeoutAsync(300);
+        await Assertions.Expect(tablet.Page.GetByPlaceholder("Find a dish")).ToBeVisibleAsync();
+    }
+
+    [Fact]
     public async Task Takeaway_and_phone_orders_are_taken_with_a_name_a_number_and_an_address()
     {
         await using var node = await RestaurantNode.OpenAsync(browser);

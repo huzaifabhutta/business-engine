@@ -2,7 +2,7 @@
 
 import * as api from "../api.js";
 import { billsPage } from "../bills.js";
-import { clear, h, show } from "../dom.js";
+import { h, show, turnTo } from "../dom.js";
 import { receiptPage } from "../receipt.js";
 import { reportsPage } from "../reports.js";
 import { restaurant } from "../restaurant/restaurant.js";
@@ -54,7 +54,8 @@ async function work() {
     receiptPage("bills", { take: documentId => api.send("CopyReceipt", { documentId }), readTax: null }),
   ];
 
-  const page = h("main", { class: "page" });
+  let page = h("main", { class: "page" });
+  let opened = null;
   const tabs = h("nav", {});
   const choice = h("select", { "aria-label": t("owner.which"), onchange: () => goTo(choice.value, location.hash) },
     sites.map(s => h("option", { value: s.siteId, selected: s.siteId === api.device().siteId }, s.name)));
@@ -82,15 +83,15 @@ async function work() {
   function open() {
     const [name, ...rest] = location.hash.slice(2).split("/");
     if (name === "join") return begin();
+    if (location.hash === opened) return;
+    opened = location.hash;
     const found = pages.find(p => p.name === name) ?? pages[0];
     const args = rest.map(decodeURIComponent);
     const tab = found.tabOf?.(args) ?? found.name;
     show(tabs, pages.filter(p => p.title).map(p => h("a", { href: `#/${p.name}`, "aria-current": p.name === tab ? "page" : null }, t(p.title))));
     tabs.querySelector("[aria-current]")?.scrollIntoView({ block: "nearest", inline: "center" });
     current?.close?.();
-    clear(page);
-    page.className = `page page-${found.name}`;
+    page = turnTo(page, found.name);
     current = found.open(page, args) ?? null;
-    page.scrollTop = 0;
   }
 }

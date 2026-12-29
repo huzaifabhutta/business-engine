@@ -9,6 +9,31 @@ namespace App.Screens.Tests;
 public sealed class KitchenScreenTests(Browser browser)
 {
     [Fact]
+    public async Task An_answer_that_comes_after_someone_left_the_page_does_not_cover_the_next_one()
+    {
+        await using var node = await RestaurantNode.OpenAsync(browser);
+        await node.OpenKitchensAsync();
+        var tablet = await node.AddAsync("Sana", RestaurantNode.StaffPin);
+        var (asked, answer) = (new TaskCompletionSource(), new TaskCompletionSource());
+        await tablet.Page.RouteAsync("**/restaurant.ListKitchenTickets", async route =>
+        {
+            asked.TrySetResult();
+            await answer.Task;
+            await route.ContinueAsync();
+        });
+        await tablet.GoToAsync("Kitchen");
+        await asked.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+        await tablet.GoToAsync("Tables");
+        await Assertions.Expect(tablet.TableCard("1")).ToBeVisibleAsync();
+        var late = tablet.Page.WaitForResponseAsync("**/restaurant.ListKitchenTickets");
+        answer.SetResult();
+        await (await late).FinishedAsync();
+        await tablet.Page.WaitForTimeoutAsync(300);
+        await Assertions.Expect(tablet.TableCard("1")).ToBeVisibleAsync();
+        Assert.DoesNotContain("Nothing to make", await tablet.Page.Locator("main").InnerTextAsync());
+    }
+
+    [Fact]
     public async Task A_new_order_is_on_the_right_kitchen_screen_within_a_second()
     {
         await using var node = await RestaurantNode.OpenAsync(browser);
