@@ -69,7 +69,10 @@ internal sealed class TestNode : IAsyncDisposable
         return node;
     }
 
-    public SiteNodeOptions Options(params IModule[] modules) => new(Folder) { Address = "http://127.0.0.1:0", Modules = modules, Connectors = TaxService is null ? [] : [new PunjabConnector(TaxService)], TaxTimes = TaxTimes };
+    /// <summary>What is different at the next start.</summary>
+    public Func<SiteNodeOptions, SiteNodeOptions> Change { get; set; } = options => options;
+
+    public SiteNodeOptions Options(params IModule[] modules) => Change(new(Folder) { Address = "http://127.0.0.1:0", Modules = modules, Connectors = TaxService is null ? [] : [new PunjabConnector(TaxService)], TaxTimes = TaxTimes });
 
     public SetUpSite SetUp(params string[] modules) =>
         new(CreateSettings() with { Modules = modules }, OwnerPin, "Counter", Counter?.Key ?? new SecretText(new string('k', 40)), "1");
@@ -127,7 +130,13 @@ internal sealed class TestNode : IAsyncDisposable
     }
 
     /// <summary>Everything in the logs. The node must be stopped, so that all lines are written.</summary>
-    public string ReadLogs() => string.Concat(Directory.GetFiles(Path.Combine(Folder, "logs")).Order().Select(File.ReadAllText));
+    public string ReadLogs() => string.Concat(Directory.GetFiles(Path.Combine(Folder, "logs")).Order().Select(ReadShared));
+
+    private static string ReadShared(string file)
+    {
+        using var reader = new StreamReader(new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite));
+        return reader.ReadToEnd();
+    }
 
     public async ValueTask DisposeAsync()
     {

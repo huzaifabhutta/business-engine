@@ -6,8 +6,6 @@ namespace Engine.Storage.Stores;
 
 internal sealed class SqlCounterStore(SqlScope scope) : ICounterStore
 {
-    // Without letters and digits that look alike, because people read these numbers to each other.
-    private const string Alphabet = "23456789ABCDEFGHJKMNPQRSTVWXYZ";
     private const int CodeLength = 5;
 
     public async Task<long> NextAsync(string name, CancellationToken cancel)
@@ -41,7 +39,7 @@ internal sealed class SqlCounterStore(SqlScope scope) : ICounterStore
     /// one is known here, the database refuses the second.
     /// </summary>
     internal static string CreateCode(Guid nodeId) =>
-        string.Concat(SHA256.HashData(nodeId.ToByteArray()).Take(CodeLength).Select(b => Alphabet[b % Alphabet.Length]));
+        ReadableCode.From(SHA256.HashData(nodeId.ToByteArray()).Take(CodeLength));
 
     // Every computer writes into the audit log before it sells anything. Two short searches, because one with <> would read the whole log.
     private async Task<bool> HasOtherNodesAsync(CancellationToken cancel) => (await scope.Session.QueryAsync(

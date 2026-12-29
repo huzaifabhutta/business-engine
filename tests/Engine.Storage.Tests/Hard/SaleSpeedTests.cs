@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using Engine.Contracts.Receipts;
 using Engine.Contracts.Sales;
+using Engine.Storage.Tests.Backups;
 using Engine.Storage.Tests.Sales;
 
 namespace Engine.Storage.Tests.Hard;
@@ -32,6 +33,27 @@ public sealed class SaleSpeedTests(PostgresServer server)
             $"95% of sales within {Percentile95(sales):0.0} ms, slowest {sales.Max():0.0} ms. 95% of receipts within {Percentile95(receipts):0.0} ms");
         Assert.True(Percentile95(sales) < 200, $"95% of sales took {Percentile95(sales):0.0} ms or less.");
         Assert.True(Percentile95(receipts) < 50, $"95% of receipts took {Percentile95(receipts):0.0} ms or less.");
+    }
+
+    [Fact]
+    [Trait("Speed", "Slow")]
+    public async Task Sales_stay_fast_while_two_years_of_data_are_backed_up()
+    {
+        await using var till = await Till.OpenAsync(DatabaseKind.Sqlite, server);
+        await History.TwoYears.FillAsync(till.Site.Raw, till.Site.Business, till.Site.Site);
+        await History.TwoYears.FillEntriesAsync(till.Site.Raw, till.Site.Business, till.Site.Site, till.Small.ItemId);
+
+        var start = Stopwatch.GetTimestamp();
+        var backup = Task.Run(() => BackupMakerTests.Maker(till.Site).MakeAsync(till.Site.Time.Now, TestContext.Current.CancellationToken), TestContext.Current.CancellationToken);
+        var sales = new List<double>();
+        while (!backup.IsCompleted) sales.Add(await MeasureAsync(() => till.SendAsync(new CompleteSale(till.Example(Till.Pay(PaymentMethod.Cash, 2_204))))));
+        var made = await backup;
+
+        TestContext.Current.SendDiagnosticMessage(
+            $"Database {new FileInfo(Path.Combine(till.Site.Raw.Folder, "site.db")).Length / 1e6:0} MB, backup {new FileInfo(made.File).Length / 1e6:0} MB in "
+            + $"{Stopwatch.GetElapsedTime(start).TotalSeconds:0.0} s. {sales.Count} sales, 95% within {Percentile95(sales):0.0} ms, slowest {sales.Max():0.0} ms");
+        Assert.True(sales.Count > 50, $"Only {sales.Count} sales were possible.");
+        Assert.True(Percentile95(sales) < 200, $"95% of sales took {Percentile95(sales):0.0} ms or less.");
     }
 
     private static async Task<double> MeasureAsync(Func<Task> work)

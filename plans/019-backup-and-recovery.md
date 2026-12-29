@@ -34,10 +34,10 @@ Branch computers fail. A restaurant that loses its records, or cannot sell for a
 - [x] T1.2: The codes go to the cloud with the other records
 
 ### T2 Backup
-- [ ] T2.1: A backup made while sales are saved holds one moment, and gives identical totals
-- [ ] T2.2: Nobody can read it without the key, and a changed or shortened file is noticed
-- [ ] T2.3: One is made each night, or at the next start. The last 14 are kept, and nothing is removed when the new one is not good
-- [ ] T2.4: The site program makes them by itself, also in another folder
+- [x] T2.1: A backup made while sales are saved holds one moment, and gives identical totals
+- [x] T2.2: Nobody can read it without the key, and a changed or shortened file is noticed
+- [x] T2.3: One is made each night, or at the next start. The last 14 are kept, and nothing is removed when the new one is not good
+- [x] T2.4: The site program makes them by itself, also in another folder
 
 ### T3 Restore
 - [ ] T3.1: A backup is restored with its key, and the files that were there are kept

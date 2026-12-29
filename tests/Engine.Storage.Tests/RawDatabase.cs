@@ -46,6 +46,14 @@ internal sealed class RawDatabase : IAsyncDisposable
         return database;
     }
 
+    /// <summary>A folder for a SQLite file that a test puts there itself.</summary>
+    public static RawDatabase CreateEmpty()
+    {
+        var folder = Directory.CreateTempSubdirectory("engine-db");
+        var connection = $"Data Source={Path.Combine(folder.FullName, "site.db")}";
+        return new RawDatabase(DatabaseKind.Sqlite, connection, connection, folder, null);
+    }
+
     public async Task<DbConnection> OpenAsync(bool asOwner = false)
     {
         var text = asOwner ? OwnerConnection : AppConnection;
@@ -134,6 +142,27 @@ internal sealed class RawDatabase : IAsyncDisposable
         command.CommandText = sql;
         command.CommandTimeout = 120;
         await command.ExecuteNonQueryAsync();
+    }
+
+    /// <summary>Destroys the page where the finished documents begin, as a broken disk could.</summary>
+    public Task DamageAsync() => DamageAsync(Path.Combine(Folder, "site.db"));
+
+    /// <summary>The same for any file that nobody uses at the moment.</summary>
+    public static async Task DamageAsync(string file)
+    {
+        long page, size;
+        await using (var connection = new SqliteConnection($"Data Source={file};Pooling=False"))
+        {
+            await connection.OpenAsync();
+            var session = new SqlSession(connection, null);
+            await session.QueryAsync("PRAGMA wal_checkpoint(TRUNCATE)", _ => 0, CancellationToken.None);
+            page = (await session.QueryAsync("SELECT rootpage FROM sqlite_master WHERE name = 'documents'", r => r.GetInt64(0), CancellationToken.None)).Single();
+            size = (await session.QueryAsync("PRAGMA page_size", r => r.GetInt64(0), CancellationToken.None)).Single();
+        }
+
+        await using var bytes = new FileStream(file, FileMode.Open, FileAccess.Write, FileShare.ReadWrite);
+        bytes.Position = (page - 1) * size;
+        await bytes.WriteAsync(Enumerable.Repeat((byte)0xA5, (int)size).ToArray());
     }
 
     /// <summary>Changes protected rows, as someone with full access to the database could.</summary>

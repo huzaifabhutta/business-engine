@@ -55,7 +55,7 @@ internal sealed class TestSite : IAsyncDisposable
     public NoticeList Notices { get; } = new();
 
     /// <summary>One person for each role.</summary>
-    public IReadOnlyDictionary<StaffRole, Guid> Staff { get; } = Enum.GetValues<StaffRole>().ToDictionary(r => r, _ => Guid.NewGuid());
+    public IReadOnlyDictionary<StaffRole, Guid> Staff { get; private set; } = Enum.GetValues<StaffRole>().ToDictionary(r => r, _ => Guid.NewGuid());
 
     /// <summary>The role of the person who sends the next commands.</summary>
     public StaffRole Role { get; set; } = StaffRole.Owner;
@@ -103,6 +103,13 @@ internal sealed class TestSite : IAsyncDisposable
 
     /// <summary>Works for another business on the same database from now on.</summary>
     public void SwitchTo(Guid business) => (Business, Site) = (business, business);
+
+    /// <summary>Works for the same site, with the same people and devices, on a copy of its database.</summary>
+    public void ActAs(TestSite other)
+    {
+        (Business, Site, Staff, Device, Role) = (other.Business, other.Site, other.Staff, other.Device, other.Role);
+        Time.Now = other.Time.Now;
+    }
 
     /// <summary>Adds commands that only exist in tests to the engine's own.</summary>
     [MemberNotNull(nameof(Engine))]

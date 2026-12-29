@@ -1,4 +1,5 @@
 using App.Screens;
+using App.Site.Backups;
 using App.Site.Logs;
 using App.Web;
 using App.Web.Operations;
@@ -11,6 +12,7 @@ using Engine.Runtime.Modules;
 using Engine.Runtime.Queries;
 using Engine.Runtime.Security;
 using Engine.Storage;
+using Engine.Storage.Backups;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Connections;
 using Microsoft.AspNetCore.Hosting;
@@ -36,9 +38,11 @@ public sealed class SiteNode : IAsyncDisposable
     private readonly string _source;
     private readonly CloudSending? _sending;
     private readonly TaxSending _taxes;
+    private readonly NightlyBackup _backup;
 
-    private SiteNode(DataFolder folder, string source, WebApplication web, EngineApi api, QueryEngine queries, CloudSending? sending, TaxSending taxes) =>
-        (_folder, _source, _web, _api, Queries, _sending, _taxes) = (folder, source, web, api, queries, sending, taxes);
+    private SiteNode(
+        DataFolder folder, string source, WebApplication web, EngineApi api, QueryEngine queries, CloudSending? sending, TaxSending taxes, NightlyBackup backup) =>
+        (_folder, _source, _web, _api, Queries, _sending, _taxes, _backup) = (folder, source, web, api, queries, sending, taxes, backup);
 
     /// <summary>Carries out commands. Screens learn about each one.</summary>
     public IEngine Engine => _api.Engine;
@@ -85,7 +89,12 @@ public sealed class SiteNode : IAsyncDisposable
                 ? new CloudSending(database, api.Engine, cloud, nodeId, key, options.Time, web.Services.GetRequiredService<ILogger<CloudSending>>()) : null;
             var taxes = new TaxSending(
                 database, api.Engine, api.NextChangeAsync, options.Connectors, nodeId, ids, options.TaxTimes, web.Services.GetRequiredService<ILogger<TaxSending>>());
-            return new SiteNode(folder, source, web, api, queries, sending, taxes);
+            var backups = new BackupFolder(options.BackupFolder ?? folder.Backups);
+            var secrets = new SystemSecretSource();
+            var backup = new NightlyBackup(
+                database, backups, () => new BackupMaker(source, folder.WorkFile, backups, folder.ReadRecoveryKey(secrets), secrets, options.ReadFreeSpace),
+                options.BackupTimes, options.Time, web.Services.GetRequiredService<ILogger<NightlyBackup>>());
+            return new SiteNode(folder, source, web, api, queries, sending, taxes, backup);
         }
         catch (IOException problem) when (problem.InnerException is AddressInUseException)
         {
@@ -113,6 +122,7 @@ public sealed class SiteNode : IAsyncDisposable
     /// <inheritdoc/>
     public async ValueTask DisposeAsync()
     {
+        await _backup.DisposeAsync().ConfigureAwait(false);
         await _taxes.DisposeAsync().ConfigureAwait(false);
         if (_sending is not null) await _sending.DisposeAsync().ConfigureAwait(false);
         await _web.StopAsync().ConfigureAwait(false);
