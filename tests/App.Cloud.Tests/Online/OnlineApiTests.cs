@@ -20,8 +20,8 @@ public sealed class OnlineApiTests(PostgresServer server)
         await using var cloud = await OnlineCloud.StartAsync(server);
         Assert.Equal(
             [
-                "AllowSupport", "ApplySettings", "CopyReceipt", "EndSupport", "EnterSettlement", "ImportSettlements", "InviteOwner", "Join", "RemoveStaffMember", "restaurant.SaveArea", "restaurant.SaveDish", "restaurant.SaveExtra",
-                "restaurant.SaveMenuGroup", "restaurant.SavePlace", "restaurant.SaveTable", "SaveItem", "SaveSettlementTerms", "SaveStaffMember", "SignInWithPassword", "SignOut", "VisitAsSupport",
+                "AllowSupport", "ApplySettings", "BringSettlementBack", "CopyReceipt", "EndSupport", "EnterSettlement", "ImportSettlements", "InviteOwner", "Join", "MatchSettlement", "RemoveStaffMember", "restaurant.SaveArea", "restaurant.SaveDish", "restaurant.SaveExtra",
+                "restaurant.SaveMenuGroup", "restaurant.SavePlace", "restaurant.SaveTable", "SaveItem", "SaveSettlementTerms", "SaveStaffMember", "SetSettlementAside", "SignInWithPassword", "SignOut", "UndoSettlementMatch", "VisitAsSupport",
             ],
             cloud.Node.Operations.Where(o => o.IsCommand).Select(o => o.Name).Order(StringComparer.OrdinalIgnoreCase));
 

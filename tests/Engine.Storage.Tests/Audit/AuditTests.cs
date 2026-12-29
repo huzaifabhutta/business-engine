@@ -8,31 +8,6 @@ namespace Engine.Storage.Tests.Audit;
 
 public sealed class AuditTests(PostgresServer server)
 {
-    /// <summary>What someone with full access to the database could try.</summary>
-    public static TheoryData<DatabaseKind, string> Tampering
-    {
-        get
-        {
-            var data = new TheoryData<DatabaseKind, string>();
-            foreach (var kind in Enum.GetValues<DatabaseKind>())
-            {
-                foreach (var column in new[] { "user_id", "device_id", "subject_id", "command_id" }) Add(column, "(SELECT command_id FROM audit_entries WHERE sequence = 2)");
-                foreach (var column in new[] { "action", "details_json", "previous_fingerprint" }) Add(column, "'other'");
-                Add("written_at", "'2026-01-01T00:00:00.0000000Z'");
-
-                foreach (var sequence in new[] { 1, 3, 5 }) data.Add(kind, $"DELETE FROM audit_entries WHERE sequence = {sequence}");
-                data.Add(kind, "DELETE FROM audit_entries");
-
-                void Add(string column, string value)
-                {
-                    foreach (var sequence in new[] { 1, 3, 5 }) data.Add(kind, $"UPDATE audit_entries SET {column} = {value} WHERE sequence = {sequence}");
-                }
-            }
-
-            return data;
-        }
-    }
-
     [Theory]
     [OnEachDatabase]
     public async Task An_untouched_log_has_no_problem_and_shows_who_did_what(DatabaseKind kind)
@@ -49,13 +24,31 @@ public sealed class AuditTests(PostgresServer server)
     }
 
     [Theory]
-    [MemberData(nameof(Tampering))]
-    public async Task Any_changed_or_removed_entry_is_found(DatabaseKind kind, string sql)
+    [OnEachDatabase]
+    public async Task Any_changed_or_removed_entry_is_found(DatabaseKind kind)
     {
+        // What someone with full access to the database could try.
+        var values = new Dictionary<string, string> { ["written_at"] = "'2026-01-01T00:00:00.0000000Z'" };
+        foreach (var column in new[] { "user_id", "device_id", "subject_id", "command_id" }) values[column] = "(SELECT command_id FROM untouched WHERE sequence = 2)";
+        foreach (var column in new[] { "action", "details_json", "previous_fingerprint" }) values[column] = "'other'";
+        string[] attempts =
+        [
+            .. new[] { 1, 3, 5 }.SelectMany(n => values.Select(v => $"UPDATE audit_entries SET {v.Key} = {v.Value} WHERE sequence = {n}")
+                .Append($"DELETE FROM audit_entries WHERE sequence = {n}")),
+            "DELETE FROM audit_entries",
+        ];
+        Assert.Equal(28, attempts.Length);
+
+        // All of them use one database. After each, the entries are put back.
         await using var site = await FiveEntriesAsync(kind);
-        await site.Raw.TamperAsync("audit_entries", sql);
-        await using var transaction = await site.Database.BeginAsync(site.Business, site.Site, CancellationToken.None);
-        Assert.NotNull(await AuditChecker.CheckAsync(transaction.Audit, CancellationToken.None));
+        await site.Raw.TamperAsync("audit_entries", "CREATE TABLE untouched AS SELECT * FROM audit_entries; UPDATE untouched SET sequence = sequence");
+        foreach (var attempt in attempts)
+        {
+            await site.Raw.TamperAsync("audit_entries", attempt);
+            Assert.True(await FindProblemAsync(site) is not null, $"Nobody noticed: {attempt}");
+            await site.Raw.TamperAsync("audit_entries", "DELETE FROM audit_entries; INSERT INTO audit_entries SELECT * FROM untouched");
+            Assert.Null(await FindProblemAsync(site));
+        }
     }
 
     [Theory]
@@ -66,6 +59,12 @@ public sealed class AuditTests(PostgresServer server)
         site.Use(new SilentHandler());
         await Assert.ThrowsAsync<InvalidOperationException>(() => site.SendAsync(new Silent()));
         Assert.Equal(0, await site.Raw.ReadAsync<int>("SELECT COUNT(*) FROM counters"));
+    }
+
+    private static async Task<object?> FindProblemAsync(TestSite site)
+    {
+        await using var transaction = await site.Database.BeginAsync(site.Business, site.Site, CancellationToken.None);
+        return await AuditChecker.CheckAsync(transaction.Audit, CancellationToken.None);
     }
 
     private async Task<TestSite> FiveEntriesAsync(DatabaseKind kind)

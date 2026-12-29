@@ -332,6 +332,32 @@ public sealed class SettlementMatcherTests
     public void Nothing_is_matched_twice_and_the_order_of_the_input_does_not_matter() =>
         RandomCases.Run(20_000, random => new SettlementMatcherTests().CheckRandomCase(random));
 
+    [Fact]
+    public void The_period_that_is_read_does_not_change_the_state_of_a_payment() => RandomCases.Run(3_000, random =>
+    {
+        // Few references and amounts, so that one state often depends on the next.
+        string? Reference() => random.Next(3) == 0 ? null : $"{random.Next(1, 3)}000{random.Next(1, 4)}";
+        var example = new SettlementMatcherTests();
+        for (var i = 0; i < 60; i++)
+        {
+            example.Pay(random.Next(1, 4) * 100, random.Next(-200, 200), Reference());
+            example.Receive(random.Next(1, 4) * 100, random.Next(-200, 200), Reference());
+        }
+
+        var whole = example.Match();
+        var (from, to) = (Day(-SettlementMatcher.Neighbourhood), Day(SettlementMatcher.Neighbourhood));
+        example._payments.RemoveAll(p => p.Date < from || p.Date > to);
+        example._received.RemoveAll(r => r.Date < from || r.Date > to);
+        var part = example.Match();
+        Assert.Equal(whole.Payments.Where(p => p.Payment.Date == Day(0)), part.Payments.Where(p => p.Payment.Date == Day(0)));
+        foreach (var money in part.Received.Where(m => m.Money.Date == Day(0)))
+        {
+            var same = Of(whole, money.Money.SettlementId);
+            Assert.Equal((same.Status, same.Payment, same.Reason), (money.Status, money.Payment, money.Reason));
+            Assert.Equal(same.Candidates, money.Candidates);
+        }
+    });
+
     private static (SettlementStatus Status, Guid? Money) Of(SettlementResult result, PaymentKey payment)
     {
         var found = result.Payments.Single(p => p.Payment.Key == payment);

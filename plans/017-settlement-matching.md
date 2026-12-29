@@ -44,8 +44,8 @@ Card, Raast and wallet payments can go missing for days, and nobody notices beca
 - [x] T3.2: Terms are saved by method and from a date. Only an owner can do this, only in the cloud, and nothing received can be changed or deleted
 
 ### T4 Decisions
-- [ ] T4.1: One question gives the state of every payment and all money received, whatever period is asked for
-- [ ] T4.2: A match can be made and undone, and money can be set aside with a reason. Each action is recorded with the person
+- [x] T4.1: One question gives the state of every payment and all money received, whatever period is asked for
+- [x] T4.2: A match can be made and undone, and money can be set aside with a reason. Each action is recorded with the person
 
 ### T5 The report
 - [ ] T5.1: "Unmatched money" is offered in the cloud only and agrees with the owner's page and the nightly report

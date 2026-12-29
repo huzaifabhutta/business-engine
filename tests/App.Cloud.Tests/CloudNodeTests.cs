@@ -130,6 +130,9 @@ public sealed class CloudNodeTests(PostgresServer server)
     }
 
     [Fact]
+    public void Passwords_take_as_long_to_try_out_as_the_advice_says() => Assert.Equal(600_000, new CloudNodeOptions("").PasswordRounds);
+
+    [Fact]
     public void The_cloud_knows_the_same_modules_as_the_site_program() =>
         Assert.Equal(ShippedModules.All.Select(m => m.GetType()), new CloudNodeOptions("").Modules.Select(m => m.GetType()));
 

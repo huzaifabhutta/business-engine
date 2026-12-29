@@ -65,6 +65,7 @@ public static class EngineHandlers
             new SignInOnlineHandler(secrets, box, time), new CopyReceiptHandler(),
             new AllowSupportHandler(secrets, ids), new EndSupportHandler(), new VisitBusinessHandler(secrets, time),
             new EnterSettlementHandler(), new ImportSettlementsHandler(), new SaveSettlementTermsHandler(),
+            new MatchSettlementHandler(), new UndoSettlementMatchHandler(), new SetSettlementAsideHandler(), new BringSettlementBackHandler(),
         ];
     }
 
@@ -80,5 +81,9 @@ public static class EngineHandlers
 
     /// <summary>What can only be asked over the internet, in the cloud.</summary>
     /// <returns>One handler for each query.</returns>
-    public static IReadOnlyList<IQueryHandler> CreateOnlineQueries() => [new ListSitesHandler(), new ReadNightHandler(), new ReadSupportHandler(), new ReadStatementHandler()];
+    public static IReadOnlyList<IQueryHandler> CreateOnlineQueries() =>
+    [
+        new ListSitesHandler(), new ReadNightHandler(), new ReadSupportHandler(), new ReadStatementHandler(),
+        new ReadSettlementsHandler(),
+    ];
 }

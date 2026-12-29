@@ -1,6 +1,7 @@
 using App.Cloud.Online;
 using Engine.Contracts.Modules;
 using Engine.Contracts.Security;
+using Engine.Runtime.Security;
 using Modules.Restaurant;
 
 namespace App.Cloud;
@@ -43,6 +44,9 @@ public sealed record CloudNodeOptions(string Database)
 
     /// <summary>Who may visit a business when its owner allows it.</summary>
     public IReadOnlyList<SupportMember> Support { get; init; } = [];
+
+    /// <summary>How long it takes to try out one password. Only tests use fewer rounds.</summary>
+    internal int PasswordRounds { get; init; } = PinHasher.StandardRounds;
 
     /// <summary>The clock.</summary>
     public TimeProvider Time { get; init; } = TimeProvider.System;

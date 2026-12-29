@@ -47,7 +47,8 @@ public sealed record SettlementTerms
 
         var down = decimal.Floor(left * 100) / 100;
         var up = decimal.Ceiling(left * 100) / 100;
-        return new HashSet<Money>([paid, Signed(down), Signed(up)]);
+        if (down == size) return [paid];
+        return down == up ? [paid, Signed(down)] : [paid, Signed(down), Signed(up)];
 
         Money Signed(decimal amount) => new(paid < Money.Zero ? -amount : amount);
     }

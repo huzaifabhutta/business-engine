@@ -143,7 +143,7 @@ public sealed class SyncSenderTests(PostgresServer server)
         else Assert.Throws<ArgumentException>(() => new CloudConnection(new Uri(address), identity));
     }
 
-    internal static CloudNodeOptions Options(SyncPair pair) => new(pair.Cloud.AppConnection) { Address = "http://127.0.0.1:0", Time = pair.Till.Site.Time, SecretKey = new SecretText(new string('A', 64)) };
+    internal static CloudNodeOptions Options(SyncPair pair) => new(pair.Cloud.AppConnection) { Address = "http://127.0.0.1:0", Time = pair.Till.Site.Time, SecretKey = new SecretText(new string('A', 64)), PasswordRounds = 10 };
 
     internal static Task SellAsync(SyncPair pair) => pair.Till.SendAsync(new CompleteSale(pair.Till.Example(Till.Pay(PaymentMethod.Cash, 2_204))));
 

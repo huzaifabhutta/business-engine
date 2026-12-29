@@ -141,7 +141,7 @@ internal sealed class RawDatabase : IAsyncDisposable
     {
         await using var connection = await OpenAsync(asOwner: true);
         await using var command = connection.CreateCommand();
-        command.CommandText = Kind == DatabaseKind.Sqlite ? $"DROP TRIGGER {table}_refuse_update; DROP TRIGGER {table}_refuse_delete; {sql}" : sql;
+        command.CommandText = Kind == DatabaseKind.Sqlite ? $"DROP TRIGGER IF EXISTS {table}_refuse_update; DROP TRIGGER IF EXISTS {table}_refuse_delete; {sql}" : sql;
         Assert.True(await command.ExecuteNonQueryAsync() > 0, "Nothing was changed.");
     }
 

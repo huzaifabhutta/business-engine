@@ -27,6 +27,7 @@ public static class OperationList
     private static readonly HashSet<Type> OnlineToo =
     [
         typeof(SignOut), typeof(CopyReceipt), typeof(EndSupport), typeof(EnterSettlement), typeof(ImportSettlements), typeof(SaveSettlementTerms),
+        typeof(MatchSettlement), typeof(UndoSettlementMatch), typeof(SetSettlementAside), typeof(BringSettlementBack),
     ];
 
     // They are about the numbers and the connection of the site's own computer.

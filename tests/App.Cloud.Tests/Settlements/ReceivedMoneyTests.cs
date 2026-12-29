@@ -85,18 +85,24 @@ public sealed class ReceivedMoneyTests(PostgresServer server)
         Assert.Equal((1, 3, 1), await ImportAsync(owner, September));
     }
 
-    [Theory]
-    [InlineData("Cash", "2026-09-21", 5, "x", "settlement.method-invalid")]
-    [InlineData("Card", "2026-12-30", 5, "x", "settlement.date-invalid")]
-    [InlineData("Card", "2024-12-27", 5, "x", "settlement.date-invalid")]
-    [InlineData("Card", "2026-09-21", 0, "x", "settlement.amount-missing")]
-    [InlineData("Card", "2026-09-21", 5.005, "x", "money.too-precise")]
-    [InlineData("Card", "2026-09-21", 5, "x1234567890123456789012345678901234567890123456789012345678901", "settlement.reference-invalid")]
-    public async Task A_wrong_entry_is_refused(string method, string date, decimal amount, string reference, string code)
+    [Fact]
+    public async Task A_wrong_entry_is_refused()
     {
         await using var cloud = await OnlineCloud.StartAsync(server);
         using var owner = await cloud.JoinAsync();
-        Assert.Equal(code, await owner.RefusalAsync("commands/EnterSettlement", new { method, date, amount, reference }));
+        foreach (var (method, date, amount, reference, code) in new[]
+        {
+            ("Cash", "2026-09-21", 5, "x", "settlement.method-invalid"),
+            ("Card", "2026-12-30", 5, "x", "settlement.date-invalid"),
+            ("Card", "2024-12-27", 5, "x", "settlement.date-invalid"),
+            ("Card", "2026-09-21", 0, "x", "settlement.amount-missing"),
+            ("Card", "2026-09-21", 5.005m, "x", "money.too-precise"),
+            ("Card", "2026-09-21", 5, new string('1', 61), "settlement.reference-invalid"),
+        })
+        {
+            Assert.Equal(code, await owner.RefusalAsync("commands/EnterSettlement", new { method, date, amount, reference }));
+        }
+
         Assert.Empty(await RowsAsync(cloud));
     }
 

@@ -11,6 +11,12 @@ public static class SettlementMatcher
     /// <summary>For so many days after a payment, its money is looked for.</summary>
     public const int Reach = 30;
 
+    /// <summary>
+    /// How many days before and after a period have to be read as well. The state of a payment depends on its neighbours, and
+    /// theirs on others: the rule works in 3 rounds, and each looks <see cref="Reach"/> days further.
+    /// </summary>
+    public const int Neighbourhood = 4 * Reach;
+
     // Shorter ends are the same by chance too often.
     private const int ShortestEnd = 4;
 

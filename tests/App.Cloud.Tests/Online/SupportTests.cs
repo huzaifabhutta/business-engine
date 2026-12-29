@@ -45,7 +45,7 @@ public sealed class SupportTests(PostgresServer server)
         await support.VisitAsync(Visit(await AllowAsync(owner)));
 
         Assert.Single((await support.AskAsync("ReadNight", new { date = (string?)null })).GetProperty("sites").EnumerateArray());
-        foreach (var command in new[] { "ApplySettings", "AllowSupport", "EndSupport", "InviteOwner", "CopyReceipt", "RemoveStaffMember", "SignOut", "EnterSettlement", "ImportSettlements", "SaveSettlementTerms" })
+        foreach (var command in new[] { "ApplySettings", "AllowSupport", "EndSupport", "InviteOwner", "CopyReceipt", "RemoveStaffMember", "SignOut", "EnterSettlement", "ImportSettlements", "SaveSettlementTerms", "MatchSettlement", "UndoSettlementMatch", "SetSettlementAside", "BringSettlementBack" })
             Assert.Equal("support.only-looks", await support.RefusalAsync($"commands/{command}", new { }));
 
         // Leaving out the ID of the command does not make it a question.

@@ -29,6 +29,35 @@ public interface ISettlementStore
     /// <returns>When it is done.</returns>
     Task AddAsync(PaymentMethod method, IReadOnlyList<NewSettlement> settlements, EntryStamp stamp, string userName, CancellationToken cancel);
 
+    /// <summary>Finds one line of money received.</summary>
+    /// <param name="settlementId">Which one.</param>
+    /// <param name="cancel">Stops reading.</param>
+    /// <returns>Its method and day, or null when there is none.</returns>
+    Task<(PaymentMethod Method, DateOnly Date)?> FindReceivedAsync(Guid settlementId, CancellationToken cancel);
+
+    /// <summary>Reads the payments of a method, the oldest first.</summary>
+    /// <param name="method">The method.</param>
+    /// <param name="siteIds">The sites.</param>
+    /// <param name="firstDay">The first business date.</param>
+    /// <param name="lastDay">The last business date.</param>
+    /// <param name="cancel">Stops reading.</param>
+    /// <returns>The payments. Paid back amounts are below zero.</returns>
+    Task<IReadOnlyList<SettledPayment>> ReadPaymentsAsync(
+        PaymentMethod method, IReadOnlyList<Guid> siteIds, DateOnly firstDay, DateOnly lastDay, CancellationToken cancel);
+
+    /// <summary>Reads what people decided.</summary>
+    /// <param name="cancel">Stops reading.</param>
+    /// <returns>All decisions of the business, the oldest first.</returns>
+    Task<IReadOnlyList<RecordedDecision>> ReadDecisionsAsync(CancellationToken cancel);
+
+    /// <summary>Adds a decision.</summary>
+    /// <param name="position">Its number, one more than the last one.</param>
+    /// <param name="decision">The decision.</param>
+    /// <param name="userId">Who made it.</param>
+    /// <param name="cancel">Stops saving.</param>
+    /// <returns>When it is done.</returns>
+    Task AddDecisionAsync(int position, RecordedDecision decision, Guid userId, CancellationToken cancel);
+
     /// <summary>Reads the terms of a method.</summary>
     /// <param name="method">The method.</param>
     /// <param name="cancel">Stops reading.</param>

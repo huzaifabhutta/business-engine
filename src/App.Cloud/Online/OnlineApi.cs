@@ -17,7 +17,7 @@ internal static class OnlineApi
     public static EngineApi Create(CloudNodeOptions options, PostgresDatabase database, ILogger<EngineApi> log)
     {
         var (modules, box, secrets) = (new ModuleHost(options.Modules), CreateBox(options), new SystemSecretSource());
-        var (hasher, reader) = (new PinHasher(secrets), new OnlineReader(database, box, options.Time));
+        var (hasher, reader) = (new PinHasher(secrets, options.PasswordRounds), new OnlineReader(database, box, options.Time));
         var queries = new QueryEngine(
             database, options.Time, modules, [.. EngineHandlers.CreateQueries(), .. EngineHandlers.CreateOnlineQueries()], isOnline: true);
         return new EngineApi(
@@ -31,7 +31,7 @@ internal static class OnlineApi
     {
         var owner = await FindOwnerAsync(database, businessId, siteId, ownerName, cancel).ConfigureAwait(false);
         var modules = new ModuleHost(options.Modules);
-        var engine = CreateEngine(options, database, modules, new PinHasher(new SystemSecretSource()), CreateBox(options), log);
+        var engine = CreateEngine(options, database, modules, new PinHasher(new SystemSecretSource(), options.PasswordRounds), CreateBox(options), log);
 
         // Nobody of the business sends this, so the audit entry has no person.
         var context = new CommandContext(Guid.NewGuid(), businessId, siteId, CloudNode.NodeId, Guid.Empty, options.Time.GetUtcNow());
