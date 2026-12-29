@@ -36,7 +36,7 @@ internal static class RequestPlacing
     }
 
     /// <summary>
-    /// The staff checked it when they accepted, and the customer was told. So nothing can refuse it any more, even if the menu has changed since.
+    /// The staff checked it when they accepted, and the customer was told. So nothing can refuse it any more, even if what is offered has changed since.
     /// </summary>
     public static async Task PlaceAsync(ListedRequest listed, Guid? userId, SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel)
     {

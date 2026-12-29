@@ -16,7 +16,7 @@ internal sealed class SiteCatalog
 
     private const decimal LargestQuantity = 100;
 
-    /// <summary>Fits on a kitchen slip and on a small screen.</summary>
+    /// <summary>Fits on a printed work slip and on a small screen.</summary>
     private const int LongestNote = 200;
 
     private readonly IReadOnlyDictionary<Guid, Item> _items;

@@ -4,6 +4,7 @@ using App.Site.Recovery;
 using Engine.Storage.Tests;
 using Engine.Storage.Tests.Hard;
 using Engine.Storage.Tests.Sync;
+using Modules.SelfOrdering;
 
 namespace App.Cloud.Tests.Hard;
 
@@ -13,7 +14,7 @@ public sealed class ReplacementSpeedTests(PostgresServer server)
     [Trait("Speed", "Slow")]
     public async Task Two_years_of_sales_are_at_the_new_computer_long_before_an_hour_has_passed()
     {
-        await using var pair = await SyncPair.OpenAsync(server);
+        await using var pair = await SyncPair.OpenAsync(server, new SelfOrderingModule());
         await pair.SendAllAsync();
         await History.TwoYears.FillAsync(pair.Cloud, pair.Sender.BusinessId, pair.Sender.SiteId);
         await History.TwoYears.FillEntriesAsync(pair.Cloud, pair.Sender.BusinessId, pair.Sender.SiteId, pair.Till.Small.ItemId);

@@ -9,7 +9,7 @@ namespace Engine.Runtime.Items.Presentation;
 /// <summary>Carries out <see cref="ChangePicture"/>.</summary>
 public sealed class ChangePictureHandler : CommandHandler<ChangePicture, ItemDescription>
 {
-    /// <summary>In bytes. Enough for a phone, and a whole menu still loads over a slow connection.</summary>
+    /// <summary>In bytes. Enough for a phone, and a whole page of them still loads over a slow connection.</summary>
     public const int LargestPicture = 80_000;
 
     /// <summary>All settings of a business have to fit into one answer of the cloud when a computer is replaced.</summary>

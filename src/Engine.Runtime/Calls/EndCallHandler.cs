@@ -16,7 +16,7 @@ public sealed class EndCallHandler : CommandHandler<EndCall, bool>
     /// <inheritdoc/>
     protected override async Task<bool> HandleAsync(EndCall command, SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel)
     {
-        // Two waiters must not both walk there.
+        // Two people must not both walk there.
         if (!await transaction.Calls.EndAsync(command.CallId, moment.Time, cancel).ConfigureAwait(false))
             throw new RefusedException("call.ended", "Somebody already takes care of this.");
         await transaction.Events.AddAsync("call.ended", moment, command, cancel).ConfigureAwait(false);
