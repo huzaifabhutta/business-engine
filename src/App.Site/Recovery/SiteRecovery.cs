@@ -19,7 +19,7 @@ internal static class SiteRecovery
     /// <exception cref="IOException">It did not work, and the message says why.</exception>
     public static async Task<RecoveredSite> RunAsync(SiteNodeOptions options, string source, Func<string?> askForKey, CancellationToken cancel)
     {
-        using var folder = DataFolder.Open(options.DataFolder);
+        using var folder = DataFolder.Open(options.DataFolder, options.Protection);
         if (!File.Exists(folder.Database)) throw new IOException($"There are no records in {options.DataFolder}. First make this the main computer of the site.");
         var ids = new SystemIdSource(options.Time);
         var nodeId = folder.ReadNodeId(ids);

@@ -31,7 +31,7 @@ internal sealed class SiteReplacement(SiteNodeOptions options, Func<string?> ask
     /// <exception cref="IOException">It did not work, and the message says why.</exception>
     public async Task<ReplacedSite> RunAsync(CancellationToken cancel)
     {
-        using var folder = DataFolder.Open(options.DataFolder);
+        using var folder = DataFolder.Open(options.DataFolder, options.Protection);
         if (!folder.IsBeingReplaced && await HasSiteAsync(folder, cancel).ConfigureAwait(false))
             throw new IOException($"There are already records of a site in {options.DataFolder}. A new computer begins with an empty folder.");
 

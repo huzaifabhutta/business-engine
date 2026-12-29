@@ -70,7 +70,7 @@ public sealed partial class SiteNode : IAsyncDisposable
     /// <returns>The node. Dispose it to stop.</returns>
     public static async Task<SiteNode> StartAsync(SiteNodeOptions options, CancellationToken cancel = default)
     {
-        var folder = DataFolder.Open(options.DataFolder);
+        var folder = DataFolder.Open(options.DataFolder, options.Protection);
         var source = new SqliteConnectionStringBuilder { DataSource = folder.Database }.ConnectionString;
         WebApplication? web = null;
         SitePrinting? printing = null;

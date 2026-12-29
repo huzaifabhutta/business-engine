@@ -2,6 +2,7 @@ using App.Printing.Printers;
 using App.Site.Backups;
 using App.Site.Health;
 using App.Site.Printing;
+using App.Site.Secrets;
 using Engine.Contracts.Modules;
 using Engine.Contracts.Tax;
 using Engine.Runtime.Taxes;
@@ -53,6 +54,9 @@ public sealed record SiteNodeOptions(string DataFolder)
 
     /// <summary>The tax authorities that can be reached. None unless the program names them, so that no test ever sends an invoice by accident.</summary>
     public IReadOnlyList<ITaxConnector> Connectors { get; init; } = [];
+
+    /// <summary>Encrypts the secrets of this computer. On Windows, the program does not keep any without it.</summary>
+    public ISecretProtection? Protection { get; init; }
 
     /// <summary>The clock.</summary>
     public TimeProvider Time { get; init; } = TimeProvider.System;

@@ -21,7 +21,7 @@ internal static class SiteAccess
     /// <exception cref="IOException">It did not work, and the message says why.</exception>
     public static async Task<NewAccess> RunAsync(SiteNodeOptions options, string station, CancellationToken cancel)
     {
-        using var folder = DataFolder.Open(options.DataFolder);
+        using var folder = DataFolder.Open(options.DataFolder, options.Protection);
         if (!File.Exists(folder.Database)) throw new IOException($"There are no records in {options.DataFolder}.");
         using var file = new OpenedFile(folder.Database);
         var ids = new SystemIdSource(options.Time);

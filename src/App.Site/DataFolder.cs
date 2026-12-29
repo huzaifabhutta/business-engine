@@ -1,5 +1,5 @@
 using System.Globalization;
-using System.Text;
+using App.Site.Secrets;
 using Engine.Contracts.Security;
 using Engine.Runtime;
 using Engine.Runtime.Security;
@@ -13,8 +13,9 @@ internal sealed class DataFolder : IDisposable
 {
     private readonly string _path;
     private readonly FileStream _claim;
+    private readonly SecretFiles _secrets;
 
-    private DataFolder(string path, FileStream claim) => (_path, _claim) = (path, claim);
+    private DataFolder(string path, FileStream claim, SecretFiles secrets) => (_path, _claim, _secrets) = (path, claim, secrets);
 
     public string Database => Path.Combine(_path, "site.db");
 
@@ -27,12 +28,12 @@ internal sealed class DataFolder : IDisposable
     public string WorkFile => Path.Combine(_path, "site.db.copy");
 
     /// <summary>Claims the folder until it is disposed. The computer gives the claim back by itself if the program crashes.</summary>
-    public static DataFolder Open(string path)
+    public static DataFolder Open(string path, ISecretProtection? protection = null)
     {
         Directory.CreateDirectory(path);
         try
         {
-            return new DataFolder(path, new FileStream(Path.Combine(path, "in-use"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None));
+            return new DataFolder(path, new FileStream(Path.Combine(path, "in-use"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None), new SecretFiles(protection, OperatingSystem.IsWindows()));
         }
         catch (IOException problem)
         {
@@ -58,7 +59,7 @@ internal sealed class DataFolder : IDisposable
         if (File.Exists(Database)) throw new IOException($"The file {file} is missing, although there is a database. Please ask for support.");
 
         var id = ids.Create();
-        Save(file, $"{id}");
+        SafeFile.Write(file, $"{id}");
         return id;
     }
 
@@ -74,11 +75,11 @@ internal sealed class DataFolder : IDisposable
     public RecoveryKey? FindRecoveryKey() => !File.Exists(RecoveryKeyFile) ? null : RecoveryKey.Read(File.ReadAllText(RecoveryKeyFile))
         ?? throw new IOException($"The file {RecoveryKeyFile} is damaged. Write the recovery key into it, or move it away to get a new one for new backups.");
 
-    /// <summary>Keeps the key, so that the next backups have the same one.</summary>
+    /// <summary>Keeps the key, so that the next backups have the same one. It stays readable, because the owner has to copy it to paper.</summary>
     public void SaveRecoveryKey(RecoveryKey key)
     {
-        Save(RecoveryKeyFile, key.Text.Reveal());
-        CloseToOthers(RecoveryKeyFile);
+        SafeFile.Write(RecoveryKeyFile, key.Text.Reveal());
+        if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(RecoveryKeyFile, UnixFileMode.UserRead | UnixFileMode.UserWrite);
     }
 
     private string RecoveryKeyFile => Path.Combine(_path, "recovery-key");
@@ -99,7 +100,7 @@ internal sealed class DataFolder : IDisposable
     /// <returns>Where the old files are now, or null if there were none.</returns>
     public string? Replace(CandidateFile candidate, Guid nodeId, DateTimeOffset now)
     {
-        Save(Marker, "Records are being replaced.");
+        SafeFile.Write(Marker, "Records are being replaced.");
         string[] old = [.. new[] { NodeIdFile, Database, $"{Database}-wal", $"{Database}-shm" }.Where(File.Exists)];
         var name = now.UtcDateTime.ToString("'before-'yyyyMMdd'T'HHmmss'Z'", CultureInfo.InvariantCulture);
         var aside = Path.Combine(_path, name);
@@ -107,7 +108,7 @@ internal sealed class DataFolder : IDisposable
         if (old.Length > 0) Directory.CreateDirectory(aside);
         foreach (var file in old) File.Move(file, Path.Combine(aside, Path.GetFileName(file)));
         File.Move(candidate.File, Database);
-        Save(NodeIdFile, $"{nodeId}");
+        SafeFile.Write(NodeIdFile, $"{nodeId}");
         File.Delete(Marker);
         return old.Length > 0 ? aside : null;
     }
@@ -118,14 +119,13 @@ internal sealed class DataFolder : IDisposable
 
     /// <summary>The code of a replacement that was begun and not finished, and the ID that this computer has in it.</summary>
     public (ReplacementCode Code, Guid NodeId)? FindReplacement() =>
-        File.Exists(ReplacementFile) && File.ReadAllLines(ReplacementFile) is [var code, var node] && ReplacementCode.Read(code) is { } known && Guid.TryParse(node, out var nodeId)
-            ? (known, nodeId) : null;
+        File.Exists(ReplacementFile) && _secrets.Read(ReplacementFile).Reveal().Split('\n') is [var code, var node]
+        && ReplacementCode.Read(code.Trim()) is { } known && Guid.TryParse(node, out var nodeId) ? (known, nodeId) : null;
 
     public void SaveReplacement(ReplacementCode code, Guid nodeId)
     {
         ForgetReplacement();
-        Save(ReplacementFile, $"{code.Text.Reveal()}\n{nodeId}");
-        CloseToOthers(ReplacementFile);
+        _secrets.Save(ReplacementFile, new SecretText($"{code.Text.Reveal()}\n{nodeId}"));
     }
 
     /// <summary>Also removes what was already downloaded.</summary>
@@ -140,14 +140,9 @@ internal sealed class DataFolder : IDisposable
     /// <summary>Which printers this computer uses. They belong to the computer, so they are not in the database and not in backups.</summary>
     public string Printers => Path.Combine(_path, "printers.json");
 
-    public void SavePrinters(string text) => Save(Printers, text);
+    public void SavePrinters(string text) => SafeFile.Write(Printers, text);
 
-    public void SaveCloudKey(SecretText key)
-    {
-        File.Delete(CloudKeyFile);
-        Save(CloudKeyFile, key.Reveal());
-        CloseToOthers(CloudKeyFile);
-    }
+    public void SaveCloudKey(SecretText key) => _secrets.Save(CloudKeyFile, key);
 
     private string CloudKeyFile => Path.Combine(_path, "cloud-key");
 
@@ -157,29 +152,9 @@ internal sealed class DataFolder : IDisposable
         var file = CloudKeyFile;
         if (!File.Exists(file)) throw new IOException($"The file {file} is missing. The cloud program makes a key for each site.");
 
-        CloseToOthers(file);
-        var key = File.ReadAllText(file).Trim();
-        return key.Length >= LongSecret.MinimumLength ? new SecretText(key) : throw new IOException($"The file {file} holds no complete key.");
+        var key = _secrets.Read(file);
+        return key.Reveal().Length >= LongSecret.MinimumLength ? key : throw new IOException($"The file {file} holds no complete key.");
     }
 
     public void Dispose() => _claim.Dispose();
-
-    /// <summary>Writes a file completely or not at all, also when the power fails.</summary>
-    private static void Save(string file, string text)
-    {
-        var unfinished = $"{file}.new";
-        using (var stream = new FileStream(unfinished, FileMode.Create))
-        {
-            stream.Write(Encoding.UTF8.GetBytes(text));
-            stream.Flush(flushToDisk: true);
-        }
-
-        File.Move(unfinished, file, overwrite: true);
-    }
-
-    /// <summary>Nobody else on this computer needs to read it. On Windows, the folder itself is closed to others.</summary>
-    private static void CloseToOthers(string file)
-    {
-        if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(file, UnixFileMode.UserRead | UnixFileMode.UserWrite);
-    }
 }

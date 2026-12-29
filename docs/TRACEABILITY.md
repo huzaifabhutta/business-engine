@@ -60,7 +60,7 @@ Test names say what must be true, in plain words, and contain no requirement cod
 | OPS-2 | The_logs_of_a_full_day_contain_every_command_but_no_pin_key_code_or_phone_number |
 | OPS-6 | The_cloud_accepts_what_a_site_sent_with_every_earlier_version, A_cloud_that_is_already_newer_still_accepts_it_and_finds_no_differences, Whoever_changes_what_a_site_sends_adds_a_sample_of_it |
 | PLT-1 | Every_project_targets_dotnet_10 |
-| PLT-2 | Engine_projects_have_one_build_for_every_platform |
+| PLT-2 | Engine_projects_have_one_build_for_every_platform, Only_the_windows_app_uses_features_of_windows |
 | PLT-3 | Each_step_runs_once_and_in_order, Finished_records_cannot_be_changed_or_deleted |
 | PLT-4 | A_node_that_is_started_again_has_the_same_id_and_records, The_node_also_runs_as_a_program_of_its_own_and_only_listens_to_this_computer |
 | PRF-1 | Sales_stay_fast_with_two_years_of_data, A_week_without_the_tax_service_slows_neither_selling_nor_the_sending_afterwards |
@@ -112,6 +112,7 @@ Test names say what must be true, in plain words, and contain no requirement cod
 | SEC-4 | An_owner_joins_reads_the_day_and_opens_a_receipt, An_owner_joins_with_a_link_and_signs_in_with_password_and_second_step, A_wrong_password_a_wrong_code_and_a_used_code_get_the_same_answer |
 | SEC-5 | Pins_are_stored_as_slow_hashes_that_differ_each_time, No_pin_key_or_code_can_be_read_in_the_database |
 | SEC-6 | Nothing_is_sent_where_others_could_read_it, A_cloud_with_a_certificate_that_nobody_vouches_for_gets_nothing |
+| SEC-8 | Every_secret_is_encrypted_from_the_beginning_and_comes_back, A_cloud_key_that_a_person_put_there_is_encrypted_at_the_first_start, A_program_on_windows_without_protection_keeps_and_uses_no_secret |
 | SEC-9 | Any_changed_or_removed_entry_is_found, A_command_that_writes_no_audit_entry_is_not_saved |
 | SEC-10 | The_logs_of_a_full_day_contain_every_command_but_no_pin_key_code_or_phone_number, Long_numbers_are_hidden_but_ids_stay |
 | SEC-11 | Packages_are_checked_for_known_security_problems |

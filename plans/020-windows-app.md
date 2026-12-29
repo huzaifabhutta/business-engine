@@ -38,7 +38,9 @@ A cashier needs a fast, native Windows program that works with a keyboard, touch
 - **The engine gets two commands**, once: `OpenDrawer`, which puts an opening without a sale among the exceptions, and `RecordJobState`, with which the program notes how far a job came.
 - **Printer settings** are commands of the site program (`SavePrinters`, `PrintTestPage`, `ReadPrinters`). The engine only checks who may send them.
 - **A job that breaks off three times** is given up until somebody changes the printers or starts the program again, so nothing prints all night.
-- **Tax keys**: `ISecretProtection` with Windows protection on Windows. Elsewhere, a key file that only the user can read.
+- **Tax keys**: `ISecretProtection` with Windows protection on Windows. Elsewhere, a key file that only the user can read. All secrets go through `SecretFiles`: today the cloud key and the code of a replacement. Punjab's service needs no key, only the registration number.
+- **The recovery key stays readable**, because the owner has to copy it to paper. It opens backups only, and the records beside it are readable too.
+- **Tablet connections**: `docs/decisions/tablet-connections.md`.
 - **Screen logic** (`App.Desk`, no Windows features): one class for each window, tested here.
 - **Windows** (`App.Windows`): only layout and binding. The technology is for the owner to confirm: WPF builds completely on this Mac, WinUI 3 does not, because its build tools are Windows programs. Tasks T1 to T8 are the same for both.
 - **Not built:** other printer languages, printing from tablets directly, a designer for layouts.
@@ -72,8 +74,8 @@ A cashier needs a fast, native Windows program that works with a keyboard, touch
 - [x] T6.2: Staff see which printer needs help
 
 ### T7 Secrets and safe connections
-- [ ] T7.1: Tax keys and the cloud key are never on the disk as plain text on Windows
-- [ ] T7.2: The decision about secure tablet connections is written down with its reasons
+- [x] T7.1: Tax keys and the cloud key are never on the disk as plain text on Windows
+- [x] T7.2: The decision about secure tablet connections is written down with its reasons
 
 ### T8 Screen logic
 - [ ] T8.1: Sign-in, orders, payment, closing and reports work in tests without a window

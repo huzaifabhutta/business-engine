@@ -18,7 +18,7 @@ internal static class SiteRestore
     /// <exception cref="IOException">It did not work, and the message says why.</exception>
     public static async Task<RestoredSite> RunAsync(SiteNodeOptions options, string file, Func<string?> askForKey, CancellationToken cancel)
     {
-        using var folder = DataFolder.Open(options.DataFolder);
+        using var folder = DataFolder.Open(options.DataFolder, options.Protection);
         var secrets = new SystemSecretSource();
         var known = folder.FindRecoveryKey();
         using var candidate = folder.CreateCandidate();

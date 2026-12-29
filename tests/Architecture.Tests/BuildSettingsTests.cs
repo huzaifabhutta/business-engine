@@ -29,6 +29,15 @@ public sealed class BuildSettingsTests
     }
 
     [Fact]
+    public void Only_the_windows_app_uses_features_of_windows()
+    {
+        var others = Repository.Files("src", "*.cs").Where(p => !p.Contains($"{Path.DirectorySeparatorChar}App.Windows{Path.DirectorySeparatorChar}", StringComparison.Ordinal)).ToArray();
+        Assert.NotEmpty(others);
+        Assert.All(others, p => Assert.DoesNotMatch("ProtectedData|Microsoft\\.Win32|System\\.Windows|DllImport|LibraryImport", File.ReadAllText(p)));
+        Assert.All(Projects.Where(p => !IsWindowsApp(p)), p => Assert.DoesNotContain("App.Windows.csproj", File.ReadAllText(p), StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void Package_versions_are_exact_and_in_one_file()
     {
         var versions = XDocument.Parse(Repository.Read("Directory.Packages.props")).Descendants("PackageVersion").ToArray();
