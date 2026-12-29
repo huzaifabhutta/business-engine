@@ -10,6 +10,7 @@ import { reportsPage } from "./reports.js";
 import { restaurant } from "./restaurant/restaurant.js";
 import { devicesPage } from "./settings.js";
 import { languageButton, start } from "./start.js";
+import { taxPage, taxState } from "./tax.js";
 import { explain, speak, t } from "./words.js";
 
 const app = document.getElementById("app");
@@ -32,18 +33,19 @@ async function work(site) {
   const page = h("main", { class: "page" });
   const tabs = h("nav", {});
   const copy = copyState();
+  const tax = taxState();
   const role = api.person().role;
   const business = site.modules.includes("restaurant") ? restaurant(site) : { pages: [], setup: [], home: "settings", refresh: async () => {} };
   const money = site.isStation || role !== "Operator" ? [billsPage(site)] : [];
   const pages = [
-    ...business.pages, ...money, ...(site.isStation ? [cashPage(site)] : []), reportsPage(site, business.hiddenReports), receiptPage(business.home),
+    ...business.pages, ...money, ...(site.isStation ? [cashPage(site)] : []), reportsPage(site, business.hiddenReports), receiptPage(business.home), taxPage(),
     ...business.setup, devicesPage(site),
   ].filter(p => !p.roles || p.roles.includes(role));
 
   show(app,
     h("header", { class: pages.filter(p => p.title).length > 6 ? "many" : null },
       h("strong", { class: "business" }, site.businessName), tabs,
-      h("div", { class: "who" }, copy.button, h("span", {}, api.person().name), languageButton(begin),
+      h("div", { class: "who" }, tax.button, copy.button, h("span", {}, api.person().name), languageButton(begin),
         h("button", { type: "button", class: "quiet", onclick: () => api.signOut().catch(() => {}).then(begin) }, t("sign-out")))),
     status, page);
 
@@ -56,9 +58,10 @@ async function work(site) {
     try {
       await business.refresh(type);
       await current?.update?.(type);
+      if (type === null || type === "tax.result") await tax.update();
     } catch { /* The next change, or the next connection, reads everything again. */ }
   }, isConnected => { status.hidden = isConnected; });
-  stopListening = () => { stopChanges(); copy.stop(); };
+  stopListening = () => { stopChanges(); copy.stop(); tax.stop(); };
 
   function open() {
     const [name, ...rest] = location.hash.slice(2).split("/");

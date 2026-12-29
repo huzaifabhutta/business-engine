@@ -22,9 +22,9 @@ internal sealed class RestaurantNode : IAsyncDisposable
 
     public TestNode Node { get; }
 
-    public static async Task<RestaurantNode> OpenAsync(Browser browser, bool isFilled = true)
+    public static async Task<RestaurantNode> OpenAsync(Browser browser, bool isFilled = true, Uri? taxService = null)
     {
-        var restaurant = new RestaurantNode(browser, await TestNode.OpenAsync(new RestaurantModule()));
+        var restaurant = new RestaurantNode(browser, await TestNode.OpenAsync(taxService, new RestaurantModule()));
         await restaurant.Node.Counter.SendAsync(new SetPin(restaurant.Node.Staff[StaffRole.Operator], new SecretText(StaffPin)));
         await restaurant.Node.Counter.SendAsync(new SetPin(restaurant.Node.Staff[StaffRole.Manager], new SecretText(StaffPin)));
         if (isFilled) await restaurant.FillAsync();

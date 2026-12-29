@@ -18,8 +18,26 @@ export function showReceipt(documentId, { amount = 0, amountTitle = "pay.change"
   location.hash = `#/receipt/${documentId}`;
 }
 
-// The cloud gives out only copies, so it has a way of its own to take one.
-export function receiptPage(start, take = documentId => api.send("IssueReceipt", { documentId, medium: "Paper" })) {
+const pause = time => new Promise(go => setTimeout(go, time));
+
+// The tax authority usually answers within a second. Nobody at the counter waits longer than 5 seconds for it, and hardly at all
+// when it is already known why there is no answer.
+async function waitForTax(readTax, documentId, isOpen) {
+  const start = Date.now();
+  let patience = 4500;
+  while (isOpen() && Date.now() - start < patience) {
+    const result = await Promise.race([readTax(documentId).catch(() => null), pause(patience - (Date.now() - start))]);
+    if (result?.status !== "Pending") return;
+    if (result.message) patience = 1000;
+    await pause(200);
+  }
+}
+
+// The cloud gives out only copies, so it has a way of its own to take one, and there is no tax number to wait for.
+export function receiptPage(start, {
+  take = documentId => api.send("IssueReceipt", { documentId, medium: "Paper" }),
+  readTax = documentId => api.ask("ReadTaxResult", { documentId }),
+} = {}) {
   const homeOf = documentId => afterwards.get(documentId)?.home ?? start;
   return {
     name: "receipt",
@@ -27,11 +45,13 @@ export function receiptPage(start, take = documentId => api.send("IssueReceipt",
     open(page, [documentId]) {
       const { amount = 0, amountTitle, next } = afterwards.get(documentId) ?? {};
       const place = h("div", {});
+      let isOpen = true;
       const issue = async () => {
         given.set(documentId, { receipt: await take(documentId), isPrinted: false });
         show(place, draw(given.get(documentId).receipt));
       };
       const print = action(async () => {
+        await first;
         if (!given.has(documentId) || given.get(documentId).isPrinted) await issue();
         given.get(documentId).isPrinted = true;
         window.print();
@@ -44,8 +64,29 @@ export function receiptPage(start, take = documentId => api.send("IssueReceipt",
           next && h("button", { type: "button", class: "main", onclick: go(next.hash) }, next.title),
           h("button", { type: "button", class: next ? null : "main", onclick: go(`#/${homeOf(documentId)}`) }, t("receipt.done"))),
         place);
-      if (given.has(documentId)) show(place, draw(given.get(documentId).receipt));
-      else issue().catch(error => { show(place, h("p", { class: "empty" }, t("receipt.missing"))); problem(error); });
+      const first = showFirst().catch(error => { show(place, h("p", { class: "empty" }, t("receipt.missing"))); problem(error); });
+      return { close: () => { isOpen = false; }, update: type => type === null || type === "tax.result" ? addNumber() : null };
+
+      async function showFirst() {
+        if (!given.has(documentId)) {
+          show(place, h("p", { class: "empty" }, t("receipt.waiting")));
+          if (readTax) await waitForTax(readTax, documentId, () => isOpen);
+          if (!isOpen) return;
+          if (!given.has(documentId)) return issue();
+        }
+        show(place, draw(given.get(documentId).receipt));
+        await addNumber();
+      }
+
+      // The number came after the receipt appeared. As long as it is not on paper, it is still the same receipt.
+      async function addNumber() {
+        const shown = given.get(documentId);
+        if (!readTax || !shown || shown.isPrinted || shown.receipt.taxResult.taxNumber) return;
+        const taxResult = await readTax(documentId);
+        if (!isOpen || shown.isPrinted || given.get(documentId) !== shown) return;
+        shown.receipt = { ...shown.receipt, taxResult };
+        show(place, draw(shown.receipt));
+      }
     },
   };
 }

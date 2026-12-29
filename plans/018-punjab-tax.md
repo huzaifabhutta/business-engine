@@ -59,8 +59,8 @@ Each sale may need a tax number from PRA, but a slow or broken tax service must 
 - [x] T5.2: An uncertain or refused invoice can be sent again or given its number by a manager, with a record of who did it. No other invoice can
 
 ### T6 On the screen
-- [ ] T6.1: After paying, the receipt appears with the tax number, or after at most 5 seconds with its status
-- [ ] T6.2: The manager's page works in English and Urdu on tablet and desktop, and a test receipt stays marked when it has a number
+- [x] T6.1: After paying, the receipt appears with the tax number, or after at most 5 seconds with its status
+- [x] T6.2: The manager's page works in English and Urdu on tablet and desktop, and a test receipt stays marked when it has a number
 
 ## Acceptance criteria
 

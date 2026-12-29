@@ -51,7 +51,7 @@ async function work() {
   const pages = [
     nightPage(sites, goTo), moneyPage(sites), reportsPage(site, business.hiddenReports), billsPage(site, { hasReceipts: !isVisitor, findDay: async () => (await api.ask("ReadNight", { date: null })).date }), ...business.setup, staffPage(site, begin),
     ...(isVisitor ? [] : [accessPage(site)]),
-    receiptPage("bills", documentId => api.send("CopyReceipt", { documentId })),
+    receiptPage("bills", { take: documentId => api.send("CopyReceipt", { documentId }), readTax: null }),
   ];
 
   const page = h("main", { class: "page" });

@@ -168,6 +168,6 @@ internal sealed class RawDatabase : IAsyncDisposable
             _folder.Delete(recursive: true);
         }
 
-        if (_server is not null) await _server.DropDatabaseAsync(OwnerConnection);
+        if (_server is not null) await _server.ReturnDatabaseAsync(OwnerConnection);
     }
 }

@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Engine.Contracts.Tax;
 using Microsoft.Playwright;
 
 namespace App.Screens.Tests;
@@ -16,6 +17,7 @@ public sealed partial class WordTests(Browser browser)
             "async () => { await import('/screens/restaurant/words.js'); return (await import('/screens/words.js')).allWords(); }");
 
         Assert.True(words.Count > 100);
+        Assert.All(typeof(TaxReasons).GetFields().Select(f => (string)f.GetValue(null)!), reason => Assert.Contains($"tax:{reason}", words.Keys));
         Assert.All(words.Where(w => w.Key != "language" && !w.Key.StartsWith("role.Operator", StringComparison.Ordinal)), word =>
         {
             Assert.Equal(2, word.Value.Length);

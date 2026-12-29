@@ -55,6 +55,39 @@ const words = {
   "copy.problem": ["Sending does not work. Please tell support this code: {code}", "بھیجنا ممکن نہیں۔ سپورٹ کو یہ کوڈ بتائیں: {code}"],
   "copy:sync.no-connection": ["There is no internet connection at the moment. It is tried again by itself.", "اس وقت انٹرنیٹ نہیں ہے۔ خود بخود دوبارہ کوشش ہو گی۔"],
 
+  // Bills without a tax number
+  "tax": ["Bills without a tax number", "ٹیکس نمبر کے بغیر بل"],
+  "tax.short": ["Tax", "ٹیکس"],
+  "tax.count": ["{count} to decide", "{count} پر فیصلہ کریں"],
+  "tax.explain": ["These bills are not sent again by themselves. Look for each one at the tax authority. If it is there, enter its number. If not, send it again.", "یہ بل خود بخود دوبارہ نہیں بھیجے جاتے۔ ہر بل ٹیکس ادارے کے پاس تلاش کریں۔ اگر مل جائے تو اس کا نمبر لکھیں، ورنہ دوبارہ بھیجیں۔"],
+  "tax.none": ["Nothing to decide.", "کوئی فیصلہ باقی نہیں۔"],
+  "tax.not-connected": ["Bills are not sent to the tax authority from here.", "یہاں سے بل ٹیکس ادارے کو نہیں بھیجے جاتے۔"],
+  "tax.waiting": ["Waiting", "انتظار میں"],
+  "tax.waiting-explain": ["These are sent by themselves, one after the other.", "یہ ایک ایک کر کے خود بخود بھیجے جاتے ہیں۔"],
+  "tax.none-waiting": ["Nothing is waiting.", "کچھ انتظار میں نہیں۔"],
+  "tax.belongs-to": ["for", "برائے"],
+  "tax.soon": ["Is sent next.", "اگلی باری پر بھیجا جائے گا۔"],
+  "tax.answer": ["The tax authority says:", "ٹیکس ادارے کا جواب:"],
+  "tax.enter": ["Enter number", "نمبر لکھیں"],
+  "tax.enter-explain": ["Copy the number that the tax authority shows for this bill.", "وہ نمبر لکھیں جو ٹیکس ادارہ اس بل کے لیے دکھاتا ہے۔"],
+  "tax.number": ["Number of the tax authority", "ٹیکس ادارے کا نمبر"],
+  "tax.save": ["Save", "محفوظ کریں"],
+  "tax.entered": ["The number is saved.", "نمبر محفوظ ہو گیا۔"],
+  "tax.again": ["Send again", "دوبارہ بھیجیں"],
+  "tax.again-refused": ["The tax authority refused this bill. Send it again once the reason is gone.", "ٹیکس ادارے نے یہ بل مسترد کیا۔ وجہ دور ہونے کے بعد دوبارہ بھیجیں۔"],
+  "tax.again-uncertain": ["The tax authority may already have this bill. Look there first. If you send it twice, you owe the tax twice.", "ممکن ہے یہ بل ٹیکس ادارے کے پاس پہنچ چکا ہو۔ پہلے وہاں دیکھیں۔ دو بار بھیجنے پر ٹیکس بھی دو بار دینا ہو گا۔"],
+  "tax.not-there": ["It is not there. Send again", "وہاں نہیں ہے۔ دوبارہ بھیجیں"],
+  "tax.sent-again": ["The bill is sent again.", "بل دوبارہ بھیجا جا رہا ہے۔"],
+  "tax:tax.sale-waits": ["Waits until the bill it belongs to has a number.", "اصل بل کا نمبر آنے کا انتظار ہے۔"],
+  "tax:tax.registration-mixed": ["The number of this counter was used for testing and for real sales. Please tell support.", "اس کاؤنٹر کا نمبر آزمائش اور اصل سیل دونوں میں استعمال ہوا۔ سپورٹ کو بتائیں۔"],
+  "tax:tax.registration-missing": ["The tax authority's number for this counter is missing or wrong. Please tell support.", "اس کاؤنٹر کا ٹیکس ادارے والا نمبر موجود نہیں یا غلط ہے۔ سپورٹ کو بتائیں۔"],
+  "tax:tax.classification-missing": ["The tax code of something on this bill is missing or wrong. Please tell support.", "اس بل کی کسی چیز کا ٹیکس کوڈ موجود نہیں یا غلط ہے۔ سپورٹ کو بتائیں۔"],
+  "tax:tax.connector-missing": ["This program cannot send to this tax authority. Please tell support.", "یہ پروگرام اس ٹیکس ادارے کو نہیں بھیج سکتا۔ سپورٹ کو بتائیں۔"],
+  "tax:tax.service-off": ["The tax authority's program on this computer does not answer. It is tried again by itself.", "اس کمپیوٹر پر ٹیکس ادارے کا پروگرام جواب نہیں دے رہا۔ خود بخود دوبارہ کوشش ہو گی۔"],
+  "tax:tax.no-answer": ["It was sent, but no answer came.", "بھیج دیا گیا، لیکن جواب نہیں آیا۔"],
+  "tax:tax.answer-unclear": ["It was sent, but the answer was not clear.", "بھیج دیا گیا، لیکن جواب واضح نہیں تھا۔"],
+  "tax:tax.interrupted": ["The program stopped while it was being sent.", "بھیجتے وقت پروگرام بند ہو گیا۔"],
+
   // Devices and staff
   "devices": ["Devices", "ڈیوائسز"],
   "devices.approve": ["Approve", "منظور کریں"],
@@ -106,6 +139,7 @@ const words = {
   // Receipts
   "receipt.print": ["Print", "پرنٹ کریں"],
   "receipt.done": ["Done", "مکمل"],
+  "receipt.waiting": ["Waiting for the tax number…", "ٹیکس نمبر کا انتظار ہے…"],
   "receipt.missing": ["The payment is saved. Press Print to get the receipt.", "ادائیگی محفوظ ہے۔ رسید کے لیے پرنٹ دبائیں۔"],
 
   "approval-locked": ["Too many wrong PINs. Please wait a while.", "بہت زیادہ غلط پن۔ کچھ دیر انتظار کریں۔"],
@@ -237,6 +271,9 @@ const words = {
   "refused:device.name-missing": ["Please give a name.", "نام لکھیں۔"],
   "refused:device.station-used": ["This code belongs to another device.", "یہ کوڈ دوسری ڈیوائس کا ہے۔"],
   "refused:settings.managed-in-cloud": ["This is changed online now, not here. The change then comes to all tablets by itself.", "یہ اب یہاں نہیں بلکہ آن لائن تبدیل ہوتا ہے۔ تبدیلی پھر خود بخود تمام ٹیبلٹس پر آ جاتی ہے۔"],
+  "refused:tax.nothing-to-decide": ["This bill needs no decision any more.", "اس بل پر اب کسی فیصلے کی ضرورت نہیں۔"],
+  "refused:tax.number-invalid": ["This is not a number of the tax authority. It has at least 10 digits.", "یہ ٹیکس ادارے کا نمبر نہیں۔ اس میں کم از کم 10 ہندسے ہوتے ہیں۔"],
+  "refused:tax.number-used": ["Another bill already has this number.", "یہ نمبر پہلے ہی کسی دوسرے بل کا ہے۔"],
   "refused:settings.code-invalid": ["A code has 1 to 10 capital letters or digits.", "کوڈ میں 1 سے 10 بڑے حروف یا ہندسے ہوتے ہیں۔"],
 };
 
