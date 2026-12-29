@@ -34,6 +34,9 @@ internal sealed class PrintedPaper
         {
             case (0x1B, 0x40):
                 return 2;
+            case (0x10, 0x04) or (0x1D, 0x72):
+                // Questions leave nothing on the paper.
+                return bytes.Count < 3 ? 0 : 3;
             case (0x1B, 0x70):
                 if (bytes.Count < 5) return 0;
                 DrawerPulses++;
