@@ -1,4 +1,3 @@
-using Engine.Contracts.Catalog;
 using Engine.Contracts.Commands;
 using Engine.Core.Refusals;
 using Engine.Runtime.Modules;
@@ -28,31 +27,12 @@ public sealed class CatalogReader(IEngineDatabase database, TimeProvider time, M
             await using (transaction.ConfigureAwait(false))
             {
                 var moment = await SiteMoment.ReadForProgramAsync(time, modules, isOnline: true, context, transaction, cancel).ConfigureAwait(false);
-                return await ReadAsync(moment, transaction, cancel).ConfigureAwait(false);
+                return (await SiteCatalog.ReadAsync(moment, transaction, cancel).ConfigureAwait(false)).Content;
             }
         }
         catch (RefusedException refusal)
         {
             throw new CommandRefusedException(refusal.Code, refusal.Message, refusal);
         }
-    }
-
-    private static async Task<CatalogContent> ReadAsync(SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel)
-    {
-        var active = await transaction.Items.ReadActiveAsync(cancel).ConfigureAwait(false);
-        var offers = await moment.Modules.ReadCatalogAsync(moment, transaction, cancel).ConfigureAwait(false)
-            ?? new CatalogOffers([], [.. active.Select(i => new CatalogOffer(i.ItemId, null, [new CatalogVariant(null, null, i.Price.Amount)], []))]);
-        var (items, soldOut) = (active.ToDictionary(i => i.ItemId), await transaction.Items.ReadSoldOutAsync(moment.Time, cancel).ConfigureAwait(false));
-
-        // A module does not know which items are no longer sold.
-        CatalogEntry[] entries =
-        [
-            .. offers.Offers.Where(o => items.ContainsKey(o.ItemId)).Select(o => new CatalogEntry(
-                o.ItemId, items[o.ItemId].Name, o.GroupId, [.. o.Variants.Select(v => v with { IsSoldOut = IsSoldOut(o.ItemId, v.VariantId) })], o.Options)),
-        ];
-        var used = entries.Select(e => e.GroupId).ToHashSet();
-        return new CatalogContent([.. offers.Groups.Where(g => used.Contains(g.GroupId))], entries);
-
-        bool IsSoldOut(Guid itemId, Guid? variantId) => soldOut.Any(s => s.ItemId == itemId && (s.VariantId is null || s.VariantId == variantId));
     }
 }

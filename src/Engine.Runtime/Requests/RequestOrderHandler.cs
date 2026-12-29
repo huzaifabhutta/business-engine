@@ -1,3 +1,4 @@
+using Engine.Contracts.Orders;
 using Engine.Core.Refusals;
 using Engine.Runtime.Commands;
 using Engine.Runtime.Orders;
@@ -10,9 +11,12 @@ namespace Engine.Runtime.Requests;
 public sealed class RequestOrderHandler : ProgramCommandHandler<RequestOrder, DateTimeOffset>
 {
     /// <inheritdoc/>
-    protected override async Task<DateTimeOffset> HandleAsync(RequestOrder command, SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel)
+    protected override Task<DateTimeOffset> HandleAsync(RequestOrder command, SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel) =>
+        RequestAsync(command.Order, moment, transaction, cancel);
+
+    /// <summary>Checks an order as the site will, and keeps it for the site.</summary>
+    internal static async Task<DateTimeOffset> RequestAsync(OrderDraft content, SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel)
     {
-        var content = command.Order;
         if (!await transaction.Requests.IsOpenAsync(moment.Time, cancel).ConfigureAwait(false))
             throw new RefusedException("request.site-closed", "This place takes no orders over the internet at the moment.");
         if (await transaction.Requests.FindAsync(content.OrderId, cancel).ConfigureAwait(false) is not null

@@ -1,5 +1,6 @@
 using Engine.Contracts.Catalog;
 using Engine.Contracts.Modules;
+using Modules.Restaurant.Orders;
 
 namespace Modules.Restaurant.Menu;
 
@@ -21,5 +22,13 @@ internal sealed class MenuCatalog : ICatalogSource
                        d.ItemId, g.GroupId, [.. d.Sizes.Select(s => new CatalogVariant(s.SizeId, s.Name, s.Price))],
                        [.. extras.Where(e => e.GroupIds.Contains(g.GroupId)).Select(e => new CatalogOption(e.ExtraId, e.Name, e.Price))]),
             ]);
+    }
+
+    public IReadOnlyDictionary<string, string> Describe(IReadOnlyList<Guid> optionIds, string? note)
+    {
+        var attributes = new Dictionary<string, string>();
+        if (optionIds.Count > 0) attributes[LineAttributes.Extras] = string.Join(',', optionIds);
+        if (note is not null) attributes[LineAttributes.Note] = note;
+        return attributes;
     }
 }

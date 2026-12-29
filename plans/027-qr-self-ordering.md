@@ -51,7 +51,7 @@ At busy times guests wait for a menu, wait to order and wait again to add someth
 - [x] T1.2: A business without a menu offers its active items, without a change to the engine
 
 ### T2 Choices
-- [ ] T2.1: The engine turns choices into the same lines as the staff would, and refuses another price, a quantity of zero or less, and what is not offered
+- [x] T2.1: The engine turns choices into the same lines as the staff would, and refuses another price, a quantity of zero or less, and what is not offered
 
 ### T3 Spots and codes
 - [ ] T3.1: Each spot has a code. A changed, foreign or replaced code opens nothing

@@ -57,6 +57,15 @@ internal sealed class Diner : IAsyncDisposable
         return diner;
     }
 
+    /// <summary>The same restaurant at a site that is there already. Whoever made the site also ends it.</summary>
+    public static async Task<Diner> FillAsync(Till till)
+    {
+        var diner = new Diner(till);
+        till.Site.Role = StaffRole.Owner;
+        await diner.FillAsync();
+        return diner;
+    }
+
     public static SaleLine Line(Item dish, DishSize size, decimal quantity = 1, params Extra[] extras) =>
         Till.Line(dish, quantity) with
         {

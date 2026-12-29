@@ -10,4 +10,10 @@ public interface ICatalogSource
     /// <param name="cancel">Set when the time limit for modules has passed.</param>
     /// <returns>The offers.</returns>
     ValueTask<CatalogOffers> ReadAsync(ModuleContext context, CancellationToken cancel);
+
+    /// <summary>Writes down what was chosen, in the same way as the screens of the staff do.</summary>
+    /// <param name="optionIds">The options, in the order of the offer.</param>
+    /// <param name="note">A wish of the customer, or null.</param>
+    /// <returns>The attributes of the line. Can be empty.</returns>
+    IReadOnlyDictionary<string, string> Describe(IReadOnlyList<Guid> optionIds, string? note);
 }

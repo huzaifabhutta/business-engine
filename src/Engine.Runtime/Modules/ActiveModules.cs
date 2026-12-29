@@ -93,6 +93,11 @@ public sealed class ActiveModules
                 .ConfigureAwait(false)
             : null;
 
+    /// <summary>The attributes of a line that a customer chose. Without a catalogue of a module, there are no options.</summary>
+    internal IReadOnlyDictionary<string, string> DescribeChoice(IReadOnlyList<Guid> optionIds, string? note) =>
+        _modules.FirstOrDefault(m => m.Catalog is not null)?.Catalog?.Describe(optionIds, note)
+        ?? (note is null ? new Dictionary<string, string>() : new Dictionary<string, string> { ["note"] = note });
+
     internal async Task CheckSaleAsync(SaleDraft sale, SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel)
     {
         foreach (var (module, check) in _modules.SelectMany(m => m.SaleChecks.Select(c => (m, c))))
