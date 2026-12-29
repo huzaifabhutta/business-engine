@@ -2,10 +2,10 @@ using System.Globalization;
 using App.Printing;
 using App.Printing.Printers;
 using App.Printing.Tests.Printers;
-using App.Site.Printing;
+using App.Site.Tests;
 using Engine.Contracts.Jobs;
 
-namespace App.Site.Tests.Printing;
+namespace App.Site.Printing.Tests;
 
 public sealed class JobPrintingTests
 {

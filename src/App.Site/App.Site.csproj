@@ -17,6 +17,7 @@
     <InternalsVisibleTo Include="App.Desk" />
     <InternalsVisibleTo Include="App.Desk.Tests" />
     <InternalsVisibleTo Include="App.Screens.Tests" />
+    <InternalsVisibleTo Include="App.Site.Printing.Tests" />
     <InternalsVisibleTo Include="App.Site.Tests" />
   </ItemGroup>
 </Project>

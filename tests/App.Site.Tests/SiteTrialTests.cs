@@ -2,8 +2,8 @@ using System.Net;
 using System.Net.Sockets;
 using App.Site.Backups;
 using App.Site.Printing;
+using App.Site.Printing.Tests;
 using App.Site.Sharing;
-using App.Site.Tests.Printing;
 using Engine.Contracts.Items;
 using Engine.Storage.Tests;
 

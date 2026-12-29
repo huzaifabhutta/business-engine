@@ -2,7 +2,6 @@ using System.Globalization;
 using System.Net.Http.Json;
 using App.Printing;
 using App.Printing.Tests.Printers;
-using App.Site.Printing;
 using Engine.Contracts.Cash;
 using Engine.Contracts.Orders;
 using Engine.Contracts.Receipts;
@@ -13,7 +12,7 @@ using Modules.Restaurant.Kitchen;
 using Modules.Restaurant.Menu;
 using Modules.Restaurant.Tables;
 
-namespace App.Site.Tests.Printing;
+namespace App.Site.Printing.Tests;
 
 public sealed class ReceiptPrintingTests
 {

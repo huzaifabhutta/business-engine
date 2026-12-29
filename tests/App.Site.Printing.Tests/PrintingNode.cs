@@ -1,13 +1,13 @@
 using System.Diagnostics;
 using App.Printing;
 using App.Printing.Printers;
-using App.Site.Printing;
+using App.Site.Tests;
 using Engine.Contracts.Jobs;
 using Engine.Contracts.Modules;
 using Engine.Contracts.Receipts;
 using Engine.Contracts.Sales;
 
-namespace App.Site.Tests.Printing;
+namespace App.Site.Printing.Tests;
 
 /// <summary>What the tests of printing need from a site.</summary>
 internal static class PrintingNode

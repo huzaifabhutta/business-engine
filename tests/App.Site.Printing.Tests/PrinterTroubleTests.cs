@@ -1,11 +1,10 @@
 using App.Printing;
 using App.Printing.Printers;
 using App.Printing.Tests.Printers;
-using App.Site.Printing;
 using Engine.Contracts.Receipts;
 using Engine.Contracts.Sales;
 
-namespace App.Site.Tests.Printing;
+namespace App.Site.Printing.Tests;
 
 public sealed class PrinterTroubleTests
 {

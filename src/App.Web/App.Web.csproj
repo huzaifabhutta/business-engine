@@ -4,6 +4,7 @@
     <ProjectReference Include="../Engine.Runtime/Engine.Runtime.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="App.Site.Printing.Tests" />
     <InternalsVisibleTo Include="App.Site.Tests" />
   </ItemGroup>
 </Project>
