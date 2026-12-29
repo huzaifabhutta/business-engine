@@ -90,7 +90,7 @@ public sealed class UnmatchedMoneyTests(PostgresServer server)
 
     private static async Task<IEnumerable<string>> NightAsync(SettlementCloud shop, string date) =>
         (await shop.Owner.AskAsync("ReadMissingMoney", new { date })).EnumerateArray()
-            .Select(s => $"{Text(s, "siteId")} {s.GetProperty("payments").GetInt32()} {Text(s, "amount")}");
+            .Select(s => $"{Text(s, "siteId")} {(Text(s, "method") == "Card" ? "" : "another method")}{s.GetProperty("payments").GetInt32()} {Text(s, "amount")}");
 
     private static string? Text(JsonElement element, string name) => element.GetProperty(name).GetString();
 }

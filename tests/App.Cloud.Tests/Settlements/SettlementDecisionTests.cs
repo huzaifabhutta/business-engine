@@ -28,6 +28,11 @@ public sealed class SettlementDecisionTests(PostgresServer server)
         Assert.Equal(shop.Owner.Site, matched.GetProperty("payment").GetProperty("siteId").GetGuid());
         Assert.NotEmpty(matched.GetProperty("payment").GetProperty("invoiceNumber").GetString()!);
 
+        // Whoever asks for the day of the sales also sees the money that came for them later.
+        var day = await shop.ReadAsync("2026-12-28", "2026-12-28");
+        Assert.Equal(["Matched", "Matched"], day.GetProperty("received").EnumerateArray().Select(m => m.GetProperty("status").GetString()));
+        Assert.Equal(0, day.GetProperty("money").GetArrayLength());
+
         var open = await shop.ReadAsync(withMatched: false);
         Assert.Equal((1, 1), (open.GetProperty("expected").GetArrayLength(), open.GetProperty("received").GetArrayLength()));
         Assert.Equal(Totals(info, "payments"), Totals(open, "payments"));
@@ -56,6 +61,11 @@ public sealed class SettlementDecisionTests(PostgresServer server)
     {
         await using var shop = await SettlementCloud.StartAsync(server, null, null);
         await shop.ReceiveAsync(2_052, null);
+
+        // Without days, the last 30 count, up to the date on the wall. After midnight, that is already the next one.
+        shop.Cloud.Time.Now += TimeSpan.FromHours(10);
+        var usual = await shop.Owner.AskAsync("ReadSettlements", new { method = "Card", from = (string?)null, to = (string?)null, withMatched = true });
+        Assert.Equal(("2026-12-05", "2027-01-03", "2027-01-03"), (usual.GetProperty("from").GetString(), usual.GetProperty("to").GetString(), usual.GetProperty("today").GetString()));
 
         // Two payments are possible, also when only the day of the money is asked for.
         var day = await shop.ReadAsync("2026-12-29", "2026-12-29");

@@ -10,6 +10,7 @@ import { languageButton } from "../start.js";
 import { currentLanguage, explain, speak, t } from "../words.js";
 import { accessPage } from "./access.js";
 import { enter } from "./door.js";
+import { moneyPage } from "./money.js";
 import { nightPage } from "./night.js";
 import { staffPage } from "./staff.js";
 import "./words.js";
@@ -48,7 +49,7 @@ async function work() {
   const business = site.modules.includes("restaurant") ? restaurant(site) : { setup: [], refresh: async () => {}, hiddenReports: [] };
   const goTo = (siteId, hash) => { api.moveTo(siteId); location.hash = hash; begin(); };
   const pages = [
-    nightPage(sites, goTo), reportsPage(site, business.hiddenReports), billsPage(site, { hasReceipts: !isVisitor, findDay: async () => (await api.ask("ReadNight", { date: null })).date }), ...business.setup, staffPage(site, begin),
+    nightPage(sites, goTo), moneyPage(sites), reportsPage(site, business.hiddenReports), billsPage(site, { hasReceipts: !isVisitor, findDay: async () => (await api.ask("ReadNight", { date: null })).date }), ...business.setup, staffPage(site, begin),
     ...(isVisitor ? [] : [accessPage(site)]),
     receiptPage("bills", documentId => api.send("CopyReceipt", { documentId })),
   ];

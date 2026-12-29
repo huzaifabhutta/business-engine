@@ -21,18 +21,18 @@ run() {
 }
 # Coverage changes the compiled engine while it measures, so it has to wait for the tests.
 tests_then_coverage() {
-  "$dotnet" test --no-build --timeout 10m &&
+  "$dotnet" test --no-build --max-parallel-test-modules 4 --timeout 10m &&
     "$dotnet" test --project tests/Engine.Core.Tests --no-build --timeout 10m --coverlet \
       --coverlet-output-format cobertura --coverlet-include '[Engine.Core]*' --results-directory "$logs/coverage-report" &&
     python3 tools/check_coverage.py "$logs/coverage-report"
 }
 
 run format "$dotnet" format --verify-no-changes --no-restore
-# The time limits are requirement QLT-5.
+# The time limits are requirement QLT-5. With all programs at once, each one mostly waits for the others.
 if [ "$1" = "--full" ]; then
   run tests tests_then_coverage
 else
-  run tests "$dotnet" test --no-build --timeout 30s --filter-not-trait Speed=Slow
+  run tests "$dotnet" test --no-build --max-parallel-test-modules 4 --timeout 30s --filter-not-trait Speed=Slow
 fi
 wait
 

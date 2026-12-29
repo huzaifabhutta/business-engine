@@ -162,7 +162,7 @@ public sealed partial class OwnerPagesTests(PostgresServer server, Browser brows
         await using var phone = await JoinAsync(cloud, isUrdu: true);
         await Assertions.Expect(phone.Page.Locator("html")).ToHaveAttributeAsync("dir", "rtl");
         await phone.SeesAsync("حتمی");
-        foreach (var (tab, picture) in new[] { ("دن", "day"), ("رپورٹیں", "reports"), ("بل", "bills"), ("مینو", "menu"), ("میزوں کا نقشہ", "plan"), ("عملہ", "staff"), ("رسائی", "access") })
+        foreach (var (tab, picture) in new[] { ("دن", "day"), ("رپورٹیں", "reports"), ("بل", "bills"), ("مینو", "menu"), ("میزوں کا نقشہ", "plan"), ("عملہ", "staff"), ("رقم", "money"), ("رسائی", "access") })
         {
             await phone.GoToAsync(tab);
             await CheckAsync(phone, $"owner-urdu-{picture}");

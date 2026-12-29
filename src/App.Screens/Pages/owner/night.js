@@ -29,8 +29,8 @@ export function nightPage(sites, goTo) {
         show(place, night.sites.length > 1 && together(night.sites), night.sites.map(site => card(site, night.date, missing.get(site.siteId))));
 
         // Comparing a month of payments takes longer than the figures of one day, so it comes afterwards.
-        for (const { siteId, payments, amount } of await api.ask("ReadMissingMoney", { date: night.date }))
-          show(missing.get(siteId), h("p", { class: "warning" }, t("night.missing"), " ", h("b", {}, h("bdi", { dir: "ltr" }, `${payments} × `), rupees(toPaisa(amount)))));
+        const late = await api.ask("ReadMissingMoney", { date: night.date });
+        for (const [siteId, box] of missing) show(box, late.filter(m => m.siteId === siteId).map(m => lateMoney(m, night.date)));
       }
     },
   };
@@ -41,6 +41,11 @@ export function nightPage(sites, goTo) {
       h("div", { class: "night-head" }, h("h2", {}, t("night.together")), h("span", { class: "badge" }, open ? t("night.not-final", { count: open }) : t("night:Complete"))),
       h("strong", { class: "night-total" }, rupees(sumOf(all, "total"))),
       h("dl", {}, h("dt", {}, t("column.Bills")), h("dd", {}, all.reduce((sum, s) => sum + s.bills, 0))));
+  }
+
+  function lateMoney({ method, from, payments, amount }, date) {
+    return h("a", { class: "warning", href: `#/money/${method}/${from}/${date}/Missing` },
+      t("night.missing", { method: t(`method.${method}`), count: payments }), " ", h("b", {}, rupees(toPaisa(amount))));
   }
 
   function card(site, date, missing) {

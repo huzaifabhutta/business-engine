@@ -167,9 +167,11 @@ function headers(commandId, hasBody, as = session) {
 }
 
 async function reach(path, options) {
+  // A large file takes longer to send with a weak signal. This allows for 20 KB in a second.
+  const patience = 10000 + (options?.body?.length ?? 0) / 20;
   for (let attempt = 0; ; attempt++) {
     try {
-      return await fetch(path, { ...options, signal: AbortSignal.timeout(10000) });
+      return await fetch(path, { ...options, signal: AbortSignal.timeout(patience) });
     } catch {
       if (attempt === 2) throw new NoConnection();
       await new Promise(go => setTimeout(go, 400 * 2 ** attempt));

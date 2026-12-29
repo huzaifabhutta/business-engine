@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using static Engine.Core.Tests.Billing.BillExamples;
 
 namespace Engine.Core.Tests.Billing;
@@ -14,9 +13,10 @@ public sealed class BillSpeedTests
 
         var times = Enumerable.Range(0, 200).Select(_ =>
         {
-            var start = Stopwatch.GetTimestamp();
+            // The processor's time, because other programs would count in the time on the clock.
+            var start = Environment.CpuUsage.TotalTime;
             Calculate(lines, 10);
-            return Stopwatch.GetElapsedTime(start);
+            return Environment.CpuUsage.TotalTime - start;
         }).Order().ToArray();
 
         Assert.True(times[190] < TimeSpan.FromMilliseconds(5), $"95% took up to {times[190].TotalMilliseconds} ms.");

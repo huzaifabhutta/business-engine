@@ -51,7 +51,7 @@ Card, Raast and wallet payments can go missing for days, and nobody notices beca
 - [x] T5.1: "Unmatched money" is offered in the cloud only and agrees with the owner's page and the nightly report
 
 ### T6 The owner's page
-- [ ] T6.1: On a phone, an owner imports a file, decides between two matches, undoes one and changes the fee, in English and Urdu
+- [x] T6.1: On a phone, an owner imports a file, decides between two matches, undoes one and changes the fee, in English and Urdu
 
 ## Acceptance criteria
 

@@ -11,6 +11,7 @@ namespace Engine.Runtime.Settlements;
 public sealed class ReadSettlementsHandler : QueryHandler<ReadSettlements, SettlementInfo>
 {
     private const int LongestPeriod = 92;
+    private const int UsualPeriod = 30;
 
     /// <inheritdoc/>
     public override string Permission => EnginePermissions.ManageSettlements;
@@ -28,23 +29,27 @@ public sealed class ReadSettlementsHandler : QueryHandler<ReadSettlements, Settl
     protected override async Task<SettlementInfo> HandleAsync(ReadSettlements query, SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel)
     {
         SettledMethods.Require(query.Method);
-        CheckPeriod(query.From, query.To);
-        var view = await SettlementView.ReadAsync(query.Method, query.From, query.To, moment, transaction, cancel).ConfigureAwait(false);
+        var last = query.To ?? moment.CalendarDate;
+        var first = query.From ?? last.AddDays(1 - UsualPeriod);
+        CheckPeriod(first, last);
+        var view = await SettlementView.ReadAsync(query.Method, first, last, moment, transaction, cancel).ConfigureAwait(false);
         var payments = view.Result.Payments.Where(p => IsAskedFor(p.Payment.Date)).ToList();
         var money = view.Result.Received.Where(m => IsAskedFor(m.Money.Date)).ToList();
 
         var outcomes = view.Result.Payments.ToDictionary(p => p.Payment.Key);
         var received = view.Result.Received.ToDictionary(m => m.Money.SettlementId, m => m.Money.Amount.Amount);
         var decisions = view.Decisions.GroupBy(d => d.Decision.SettlementId).ToDictionary(d => d.Key, d => d.Last());
+        var shown = view.Result.Received.Where(m => IsAskedFor(m.Money.Date) || (m.Payment is { } key && IsAskedFor(outcomes[key].Payment.Date)));
         return new SettlementInfo(
+            first, last, moment.CalendarDate,
             [.. view.Terms.Select(t => new TermsInfo(t.StartsOn, t.FeePercent, t.FixedFee.Amount, t.NormalDays))],
             [.. payments.GroupBy(p => p.Status).OrderBy(g => g.Key).Select(g => new SettlementTotal(g.Key, g.Count(), g.Sum(p => p.Payment.Amount.Amount)))],
             [.. money.GroupBy(m => m.Status).OrderBy(g => g.Key).Select(g => new SettlementTotal(g.Key, g.Count(), g.Sum(m => m.Money.Amount.Amount)))],
             payments.Where(p => p.SettlementId is not null).Sum(p => p.Payment.Amount.Amount - received[p.SettlementId!.Value]),
             [.. payments.Where(p => query.WithMatched || p.Status != SettlementStatus.Matched).Select(p => Describe(p.Payment.Key))],
-            [.. money.Where(m => query.WithMatched || m.Status != SettlementStatus.Matched).Select(DescribeMoney)]);
+            [.. shown.Where(m => query.WithMatched || m.Status != SettlementStatus.Matched).Select(DescribeMoney)]);
 
-        bool IsAskedFor(DateOnly date) => date >= query.From && date <= query.To;
+        bool IsAskedFor(DateOnly date) => date >= first && date <= last;
 
         PaymentInfo Describe(PaymentKey key)
         {
