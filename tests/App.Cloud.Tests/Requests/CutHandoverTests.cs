@@ -32,7 +32,7 @@ public sealed class CutHandoverTests(PostgresServer server)
             new WaitingRequests(pair.Till.Site.Database, pair.Sender.BusinessId, pair.Sender.SiteId), connection,
             async (list, _) =>
             {
-                await pair.Till.Site.Engine.ExecuteAsync(new ReceiveRequests(list), pair.Till.Site.Context() with { UserId = Guid.Empty }, Cancel);
+                await pair.Till.Site.Engine.ExecuteAsync(new ReceiveRequests(list.Requests) { Calls = list.Calls }, pair.Till.Site.Context() with { UserId = Guid.Empty }, Cancel);
                 Interlocked.Exchange(ref _change, new(TaskCreationOptions.RunContinuationsAsynchronously)).SetResult();
             },
             () => _change.Task, (_, stop) => Task.Delay(1, stop), () => 50, problems.Enqueue);

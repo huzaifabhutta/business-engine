@@ -1,6 +1,7 @@
 using Engine.Contracts.Commands;
 using Engine.Contracts.Orders;
 using Engine.Contracts.Sales;
+using Engine.Runtime.Calls;
 using Engine.Runtime.Commands;
 using Engine.Runtime.Requests;
 using Engine.Runtime.Storage;
@@ -36,7 +37,7 @@ internal sealed class RequestCloud(SyncPair pair) : IAsyncDisposable
 
     /// <summary>A program of its own in the cloud, with its own connection to the database.</summary>
     public CommandEngine CreateEngine(PostgresDatabase? database = null) => new(
-        database ?? pair.CloudDatabase, Till.Site.Time, Till.Site.Modules, [new RequestOrderHandler(), new RequestChoicesHandler(new SystemIdSource(Till.Site.Time)), new WithdrawRequestHandler(), new AnswerRequestsHandler()], isOnline: true);
+        database ?? pair.CloudDatabase, Till.Site.Time, Till.Site.Modules, [new RequestOrderHandler(), new RequestChoicesHandler(new SystemIdSource(Till.Site.Time)), new WithdrawRequestHandler(), new AnswerRequestsHandler(), new CallStaffHandler(), new EndCallsHandler()], isOnline: true);
 
     /// <summary>Nobody is signed in when the cloud sends something for a customer.</summary>
     public CommandContext Context() => Till.Site.Context() with { DeviceId = Guid.NewGuid(), UserId = Guid.Empty };

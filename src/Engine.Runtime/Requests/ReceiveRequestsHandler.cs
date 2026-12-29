@@ -1,3 +1,4 @@
+using Engine.Contracts.Calls;
 using Engine.Runtime.Commands;
 using Engine.Runtime.Settings;
 using Engine.Runtime.Storage;
@@ -46,7 +47,26 @@ public sealed class ReceiveRequestsHandler : ProgramCommandHandler<ReceiveReques
             await transaction.Events.AddAsync("request.ended", moment, new { orderId = id }, cancel).ConfigureAwait(false);
         }
 
-        await transaction.Audit.AddAsync(moment.Context, "requests.received", null, new { added, placed, ended = known.Count }, cancel).ConfigureAwait(false);
+        await ReceiveCallsAsync(command.Calls, moment, transaction, cancel).ConfigureAwait(false);
+        await transaction.Audit.AddAsync(moment.Context, "requests.received", null, new { added, placed, ended = known.Count, calls = command.Calls.Count }, cancel).ConfigureAwait(false);
         return placed;
+    }
+
+    private static async Task ReceiveCallsAsync(IReadOnlyList<CustomerCall> calls, SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel)
+    {
+        var known = (await transaction.Calls.ReadAsync(DateTimeOffset.MinValue, cancel).ConfigureAwait(false)).ToDictionary(c => c.Call.CallId);
+        foreach (var call in calls)
+        {
+            if (known.Remove(call.CallId)) continue;
+            await transaction.Calls.AddAsync(call, cancel).ConfigureAwait(false);
+            await transaction.Events.AddAsync("call.received", moment, call, cancel).ConfigureAwait(false);
+        }
+
+        // The cloud knows now that somebody took care of them, or nobody did for too long.
+        foreach (var (id, call) in known)
+        {
+            await transaction.Calls.RemoveAsync(id, cancel).ConfigureAwait(false);
+            if (!call.IsEnded) await transaction.Events.AddAsync("call.ended", moment, new { callId = id }, cancel).ConfigureAwait(false);
+        }
     }
 }

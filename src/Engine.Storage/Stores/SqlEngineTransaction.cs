@@ -42,6 +42,7 @@ internal sealed class SqlEngineTransaction : IEngineTransaction
         Settlements = new SqlSettlementStore(scope);
         Requests = new SqlRequestStore(scope);
         Waiting = new SqlWaitingStore(scope);
+        Calls = new SqlCallStore(scope);
     }
 
     /// <summary>Work that belongs to saving on this kind of database.</summary>
@@ -64,6 +65,8 @@ internal sealed class SqlEngineTransaction : IEngineTransaction
     public IRequestStore Requests { get; }
 
     public IWaitingStore Waiting { get; }
+
+    public ICallStore Calls { get; }
 
     public IDocumentStore Documents { get; }
 

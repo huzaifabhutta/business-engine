@@ -1,6 +1,8 @@
 using App.Web;
+using Engine.Contracts.Calls;
 using Engine.Contracts.Commands;
 using Engine.Contracts.Orders;
+using Engine.Runtime.Calls;
 using Engine.Runtime.Requests;
 using Engine.Storage.Sync;
 
@@ -25,6 +27,11 @@ internal sealed class RequestDesk(CloudRequests inbox, RequestReader reader, Eng
     public Task<RequestState> WithdrawAsync(Guid businessId, Guid siteId, Guid orderId, CancellationToken cancel) =>
         SendAsync(new WithdrawRequest(orderId), businessId, siteId, cancel);
 
+    /// <summary>Calls the staff of a site.</summary>
+    /// <returns>The call, or the one that waits there already.</returns>
+    /// <exception cref="CommandRefusedException">The site is closed.</exception>
+    public Task<CustomerCall> CallAsync(Guid businessId, Guid siteId, CallStaff call, CancellationToken cancel) => SendAsync(call, businessId, siteId, cancel);
+
     /// <summary>What the customer sees of their order, or null if there is no such order.</summary>
     public Task<RequestStatus?> FindAsync(Guid businessId, Guid siteId, Guid orderId, CancellationToken cancel) => reader.FindAsync(businessId, siteId, orderId, cancel);
 
@@ -39,6 +46,7 @@ internal sealed class RequestDesk(CloudRequests inbox, RequestReader reader, Eng
     public async Task<RequestList> AnswerAsync(SyncIdentity site, RequestQuestion question, CancellationToken cancel)
     {
         if (question.Answers.Count > 0) await SendAsync(new AnswerRequests(question.Answers), site.BusinessId, site.SiteId, cancel).ConfigureAwait(false);
+        if (question.EndedCalls.Count > 0) await SendAsync(new EndCalls(question.EndedCalls), site.BusinessId, site.SiteId, cancel).ConfigureAwait(false);
 
         // How long somebody waits is real time, also where the clock of the business is not.
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancel);
@@ -50,11 +58,13 @@ internal sealed class RequestDesk(CloudRequests inbox, RequestReader reader, Eng
                 // Taken before reading, so that nothing in between is missed.
                 var change = api.NextChangeAsync(site.SiteId);
                 var requests = await inbox.ReadAsync(site, cancel).ConfigureAwait(false);
-                var list = RequestList.Create(requests);
+                var calls = await reader.ReadCallsAsync(site.BusinessId, site.SiteId, cancel).ConfigureAwait(false);
+                var list = RequestList.Create(requests, calls);
                 if (list.Version != question.Known || end.IsCompleted) return list;
 
                 // One that nobody answers has to leave the screens of the site too.
-                var next = requests.Where(r => r.State == RequestState.Requested).Select(r => r.AnswerBy - time.GetUtcNow()).DefaultIfEmpty(hold).Min();
+                var next = requests.Where(r => r.State == RequestState.Requested).Select(r => r.AnswerBy).Concat(calls.Select(c => c.EndsAt))
+                    .Select(end => end - time.GetUtcNow()).DefaultIfEmpty(hold).Min();
                 var runsOut = Task.Delay(next > TimeSpan.Zero ? next : TimeSpan.Zero, stop.Token);
                 await Task.WhenAny(change, end, runsOut).ConfigureAwait(false);
                 cancel.ThrowIfCancellationRequested();

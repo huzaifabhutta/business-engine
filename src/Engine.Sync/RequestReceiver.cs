@@ -3,7 +3,7 @@ using Engine.Runtime.Requests;
 namespace Engine.Sync;
 
 /// <summary>
-/// Gets orders from the internet for a site, and brings the answers of the staff to the cloud, for as long as the program runs. Only the cloud
+/// Gets orders and calls from the internet for a site, and brings the answers of the staff to the cloud, for as long as the program runs. Only the cloud
 /// decides what counts, so whatever is cut off is simply asked again.
 /// </summary>
 /// <param name="waiting">What waits at the site.</param>
@@ -14,7 +14,7 @@ namespace Engine.Sync;
 /// <param name="choosePercent">Gives a random number from 50 to 100, so that sites do not all come back at the same moment.</param>
 /// <param name="report">Gets every problem, for the log.</param>
 public sealed class RequestReceiver(
-    WaitingRequests waiting, CloudConnection cloud, Func<IReadOnlyList<ListedRequest>, CancellationToken, Task> receive, Func<Task> nextChange,
+    WaitingRequests waiting, CloudConnection cloud, Func<RequestList, CancellationToken, Task> receive, Func<Task> nextChange,
     Func<TimeSpan, CancellationToken, Task> wait, Func<int> choosePercent, Action<Exception> report)
 {
     /// <summary>The longest time between two tries. A site is closed for customers until it asks again.</summary>
@@ -36,7 +36,7 @@ public sealed class RequestReceiver(
                     // Null when the staff answered meanwhile. Then the next question brings what they said.
                     if (await AskAsync(known, cancel).ConfigureAwait(false) is { } list)
                     {
-                        if (await waiting.IsNewsAsync(list, cancel).ConfigureAwait(false)) await receive(list.Requests, cancel).ConfigureAwait(false);
+                        if (await waiting.IsNewsAsync(list, cancel).ConfigureAwait(false)) await receive(list, cancel).ConfigureAwait(false);
                         known = list.Version;
                     }
 
@@ -63,12 +63,17 @@ public sealed class RequestReceiver(
     {
         var change = nextChange();
         var answers = await waiting.ReadAnswersAsync(cancel).ConfigureAwait(false);
+        var calls = await waiting.ReadEndedCallsAsync(cancel).ConfigureAwait(false);
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancel);
-        var reply = cloud.AskForRequestsAsync(new RequestQuestion(answers, known), stop.Token);
+        var reply = cloud.AskForRequestsAsync(new RequestQuestion(answers, known) { EndedCalls = calls }, stop.Token);
         while (await Task.WhenAny(reply, change).ConfigureAwait(false) != reply)
         {
             change = nextChange();
-            if ((await waiting.ReadAnswersAsync(cancel).ConfigureAwait(false)).All(answers.Contains)) continue;
+            if ((await waiting.ReadAnswersAsync(cancel).ConfigureAwait(false)).All(answers.Contains)
+                && (await waiting.ReadEndedCallsAsync(cancel).ConfigureAwait(false)).All(calls.Contains))
+            {
+                continue;
+            }
 
             // The staff must not wait until the cloud has something to say.
             await stop.CancelAsync().ConfigureAwait(false);

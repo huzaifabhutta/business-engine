@@ -14,6 +14,13 @@ public sealed class WaitingRequests(IEngineDatabase database, Guid businessId, G
     public Task<IReadOnlyList<RequestAnswer>> ReadAnswersAsync(CancellationToken cancel) => ReadAsync<IReadOnlyList<RequestAnswer>>(
         async transaction => [.. (await transaction.Waiting.ReadAsync(cancel).ConfigureAwait(false)).Select(w => w.Answer).OfType<RequestAnswer>()], cancel);
 
+    /// <summary>Reads the calls that the staff took care of, and which the cloud still lists.</summary>
+    /// <param name="cancel">Stops reading.</param>
+    /// <returns>The IDs of the calls.</returns>
+    public Task<IReadOnlyList<Guid>> ReadEndedCallsAsync(CancellationToken cancel) => ReadAsync<IReadOnlyList<Guid>>(
+        async transaction => [.. (await transaction.Calls.ReadAsync(DateTimeOffset.MinValue, cancel).ConfigureAwait(false)).Where(c => c.IsEnded).Select(c => c.Call.CallId)],
+        cancel);
+
     /// <summary>Finds out whether a list of the cloud changes anything here.</summary>
     /// <param name="list">The list.</param>
     /// <param name="cancel">Stops reading.</param>
@@ -23,6 +30,8 @@ public sealed class WaitingRequests(IEngineDatabase database, Guid businessId, G
         {
             var known = (await transaction.Waiting.ReadAsync(cancel).ConfigureAwait(false)).Select(w => w.Listed.Content.OrderId).ToHashSet();
             if (!known.SetEquals(list.Requests.Where(r => !r.IsAccepted).Select(r => r.Content.OrderId))) return true;
+            var calls = (await transaction.Calls.ReadAsync(DateTimeOffset.MinValue, cancel).ConfigureAwait(false)).Select(c => c.Call.CallId).ToHashSet();
+            if (!calls.SetEquals(list.Calls.Select(c => c.CallId))) return true;
             foreach (var accepted in list.Requests.Where(r => r.IsAccepted))
             {
                 if (await transaction.Orders.FindAsync(accepted.Content.OrderId, cancel).ConfigureAwait(false) is null) return true;

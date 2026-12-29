@@ -1,8 +1,9 @@
+using Engine.Contracts.Calls;
 using Engine.Runtime.Storage;
 
 namespace Engine.Runtime.Requests;
 
-/// <summary>Reads for a customer. Nobody is signed in, so it only gives what the customer who knows the order may see.</summary>
+/// <summary>Reads for customers and for the programs of sites. Nobody is signed in, so whoever asks decides what may be shown.</summary>
 /// <param name="database">The database of the cloud.</param>
 /// <param name="time">The clock.</param>
 public sealed class RequestReader(IEngineDatabase database, TimeProvider time)
@@ -30,6 +31,15 @@ public sealed class RequestReader(IEngineDatabase database, TimeProvider time)
     /// <returns>False if it has had no contact for a while.</returns>
     public Task<bool> IsOpenAsync(Guid businessId, Guid siteId, CancellationToken cancel) => ReadAsync(
         businessId, siteId, transaction => transaction.Requests.IsOpenAsync(time.GetUtcNow(), cancel), cancel);
+
+    /// <summary>Reads who waits for the staff of a site.</summary>
+    /// <param name="businessId">The business.</param>
+    /// <param name="siteId">The site.</param>
+    /// <param name="cancel">Stops reading.</param>
+    /// <returns>The calls, the longest wait first.</returns>
+    public Task<IReadOnlyList<CustomerCall>> ReadCallsAsync(Guid businessId, Guid siteId, CancellationToken cancel) => ReadAsync<IReadOnlyList<CustomerCall>>(
+        businessId, siteId,
+        async transaction => [.. (await transaction.Calls.ReadAsync(time.GetUtcNow(), cancel).ConfigureAwait(false)).Where(c => !c.IsEnded).Select(c => c.Call)], cancel);
 
     private async Task<T> ReadAsync<T>(Guid businessId, Guid siteId, Func<IEngineTransaction, Task<T>> read, CancellationToken cancel)
     {

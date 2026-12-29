@@ -62,7 +62,7 @@ At busy times guests wait for a menu, wait to order and wait again to add someth
 - [x] T4.2: After the bill is paid, or if the business wants to see each order, the next one waits again
 
 ### T5 Calls
-- [ ] T5.1: A call for a waiter or for the bill reaches the site within a second, and leaves the list when it is done
+- [x] T5.1: A call for a waiter or for the bill reaches the site within a second, and leaves the list when it is done
 
 ### T6 What guests can reach
 - [ ] T6.1: Without an account, a phone can read what is offered, order, call, and see its own spot, and nothing else

@@ -46,7 +46,7 @@ internal sealed partial class CloudSending : IAsyncDisposable
             // While there is no connection, the sender already says so.
             var requests = new RequestReceiver(
                 new WaitingRequests(database, businessId, siteId), connection,
-                (list, cancel) => engine.ExecuteAsync(new ReceiveRequests(list), CreateContext(), cancel), () => nextChange(siteId), WaitAsync, ChoosePercent,
+                (list, cancel) => engine.ExecuteAsync(new ReceiveRequests(list.Requests) { Calls = list.Calls }, CreateContext(), cancel), () => nextChange(siteId), WaitAsync, ChoosePercent,
                 problem => LogRequests(log, problem));
             await Task.WhenAll(sender.RunAsync(_stop.Token), requests.RunAsync(_stop.Token)).ConfigureAwait(false);
 
