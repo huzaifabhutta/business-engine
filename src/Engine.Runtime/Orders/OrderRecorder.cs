@@ -5,6 +5,7 @@ using Engine.Core.Amounts;
 using Engine.Core.Closing;
 using Engine.Core.Refusals;
 using Engine.Runtime.Cash;
+using Engine.Runtime.Items;
 using Engine.Runtime.Settings;
 using Engine.Runtime.Storage;
 
@@ -49,6 +50,7 @@ internal static class OrderRecorder
         if (content.Fulfilment.Method == FulfilmentMethod.Delivery && string.IsNullOrWhiteSpace(content.Fulfilment.Address))
             throw new RefusedException("order.address-missing", "A delivery needs an address.");
         await SoldItems.FindAsync(content.Lines, transaction, cancel).ConfigureAwait(false);
+        await SoldOutCheck.CheckAsync(content.Lines, before?.Lines ?? [], moment.Time, transaction, cancel).ConfigureAwait(false);
         await moment.Modules.CheckOrderAsync(content, before, moment, transaction, cancel).ConfigureAwait(false);
     }
 

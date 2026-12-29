@@ -43,6 +43,28 @@ internal sealed class SqlItemStore(SqlScope scope) : IItemStore
             Read, cancel, [("business", scope.BusinessId), ("limit", (long)limit), .. words.Values]).ConfigureAwait(false);
     }
 
+    public Task SaveSoldOutAsync(SoldOut soldOut, CancellationToken cancel) => scope.Session.ExecuteAsync(
+        """
+        INSERT INTO sold_out (business_id, site_id, thing_id, item_id, variant_id, ends_at, marked_at, user_id)
+        VALUES (@business, @site, @thing, @item, @variant, @end, @at, @user)
+        ON CONFLICT (business_id, site_id, thing_id) DO UPDATE SET ends_at = excluded.ends_at, marked_at = excluded.marked_at, user_id = excluded.user_id
+        """,
+        cancel, ("business", scope.BusinessId), ("site", scope.SiteId), ("thing", soldOut.VariantId ?? soldOut.ItemId), ("item", soldOut.ItemId),
+        ("variant", soldOut.VariantId), ("end", soldOut.EndsAt is { } end ? SqlText.From(end) : null), ("at", SqlText.From(soldOut.MarkedAt)), ("user", soldOut.UserId));
+
+    public Task RemoveSoldOutAsync(Guid itemId, Guid? variantId, CancellationToken cancel) => scope.Session.ExecuteAsync(
+        "DELETE FROM sold_out WHERE business_id = @business AND site_id = @site AND thing_id = @thing", cancel,
+        ("business", scope.BusinessId), ("site", scope.SiteId), ("thing", variantId ?? itemId));
+
+    public async Task<IReadOnlyList<SoldOut>> ReadSoldOutAsync(DateTimeOffset now, CancellationToken cancel) => await scope.Session.QueryAsync(
+        """
+        SELECT item_id, variant_id, ends_at, marked_at, user_id FROM sold_out
+        WHERE business_id = @business AND site_id = @site AND (ends_at IS NULL OR ends_at > @now) ORDER BY marked_at, thing_id
+        """,
+        r => new SoldOut(
+            r.GetGuid(0), r.GetGuidOrNull(1), r.GetStringOrNull(2) is { } end ? SqlText.ToTime(end) : null, SqlText.ToTime(r.GetString(3)), r.GetGuid(4)),
+        cancel, ("business", scope.BusinessId), ("site", scope.SiteId), ("now", SqlText.From(now))).ConfigureAwait(false);
+
     private async Task<Item?> FindWhereAsync(string column, object value, CancellationToken cancel)
     {
         var found = await scope.Session.QueryAsync(

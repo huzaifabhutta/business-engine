@@ -1,5 +1,6 @@
 using Engine.Contracts.Cash;
 using Engine.Contracts.Customers;
+using Engine.Contracts.Items;
 using Engine.Contracts.Orders;
 using Engine.Contracts.Receipts;
 using Engine.Contracts.Reports;
@@ -28,6 +29,7 @@ internal static class MixedWork
         await till.SendAsync(new MoveCash(till.Site.Device, CashMoveKind.OpeningFloat, 5_000, null));
         await till.SendAsync(new PlaceOrder(new OrderDraft(
             Guid.NewGuid(), "counter", [Till.Line(till.Large, 1)], new Fulfilment(FulfilmentMethod.Immediate, null, null, null), [])));
+        await till.SendAsync(new ChangeAvailability(till.Small.ItemId, null, Availability.SoldOutToday));
         var onCredit = till.Example(Till.Pay(PaymentMethod.Cash, 2_000), Till.Pay(PaymentMethod.CustomerCredit, 204));
         await till.SendAsync(new CompleteSale(onCredit));
 

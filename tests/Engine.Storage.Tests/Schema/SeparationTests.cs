@@ -1,4 +1,5 @@
 using Engine.Contracts.Cash;
+using Engine.Contracts.Items;
 using Engine.Contracts.Jobs;
 using Engine.Contracts.Orders;
 using Engine.Contracts.Receipts;
@@ -105,6 +106,8 @@ public sealed class SeparationTests(PostgresServer server)
             await till.SendAsync(new QueueJob("back", "Title", [new JobLine(1, "Text", null)]));
             await till.SendAsync(new CloseDay(new DateOnly(2026, 12, 27 + i), [new(site.Device, 2_000)]));
         }
+
+        await till.SendAsync(new ChangeAvailability(till.Large.ItemId, null, Availability.SoldOut));
 
         // No command of a site fills these. They belong to the cloud and to sending records there.
         await site.Raw.ExecuteAsync(
