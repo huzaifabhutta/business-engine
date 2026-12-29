@@ -25,28 +25,31 @@ namespace App.Site;
 /// The engine of one site with its database and API. It can be started by the Windows app, which then uses <see cref="Engine"/>
 /// directly, or run by itself as a program or Windows service.
 /// </summary>
-public sealed class SiteNode : IAsyncDisposable
+public sealed partial class SiteNode : IAsyncDisposable
 {
     /// <summary>More than any real order needs, and too little to fill the memory.</summary>
     private const long LargestRequest = 1_000_000;
 
     private readonly DataFolder _folder;
     private readonly WebApplication _web;
-    private readonly EngineApi _api;
     private readonly string _source;
-    private readonly CloudSending? _sending;
-    private readonly TaxSending _taxes;
-    private readonly NightlyBackup _backup;
+    private readonly EngineApi? _api;
+    private readonly QueryEngine? _queries;
+    private readonly IReadOnlyList<IAsyncDisposable> _background;
 
-    private SiteNode(
-        DataFolder folder, string source, WebApplication web, EngineApi api, QueryEngine queries, CloudSending? sending, TaxSending taxes, NightlyBackup backup) =>
-        (_folder, _source, _web, _api, Queries, _sending, _taxes, _backup) = (folder, source, web, api, queries, sending, taxes, backup);
+    private SiteNode(DataFolder folder, string source, WebApplication web, EngineApi? api, QueryEngine? queries, IReadOnlyList<IAsyncDisposable> background) =>
+        (_folder, _source, _web, _api, _queries, _background) = (folder, source, web, api, queries, background);
+
+    /// <summary>What is damaged in the database, or null if nothing is. A damaged node only shows what to do.</summary>
+    public string? Damage { get; private init; }
 
     /// <summary>Carries out commands. Screens learn about each one.</summary>
-    public IEngine Engine => _api.Engine;
+    /// <exception cref="InvalidOperationException">The database is damaged.</exception>
+    public IEngine Engine => _api?.Engine ?? throw new InvalidOperationException($"The database is damaged: {Damage}");
 
     /// <summary>Answers queries.</summary>
-    public IEngineQueries Queries { get; }
+    /// <exception cref="InvalidOperationException">The database is damaged.</exception>
+    public IEngineQueries Queries => _queries ?? throw new InvalidOperationException($"The database is damaged: {Damage}");
 
     /// <summary>Where it listens.</summary>
     public Uri Address => new(_web.Urls.First());
@@ -67,6 +70,18 @@ public sealed class SiteNode : IAsyncDisposable
         {
             var ids = new SystemIdSource(options.Time);
             var nodeId = folder.ReadNodeId(ids);
+            var backups = new BackupFolder(options.BackupFolder ?? folder.Backups);
+            if (await FindDamageAsync(folder, source, backups, cancel).ConfigureAwait(false) is { } damage)
+            {
+                web = CreateWeb(options, folder);
+                var log = web.Services.GetRequiredService<ILogger<SiteNode>>();
+                LogDamage(log, damage);
+                var newest = backups.List() is [var first, ..] ? first : null;
+                ScreenPages.MapDamaged(web, new DamageInfo(damage, newest?.MadeAt, newest?.File, options.Cloud is not null));
+                await web.StartAsync(cancel).ConfigureAwait(false);
+                return new SiteNode(folder, source, web, null, null, []) { Damage = damage };
+            }
+
             var modules = new ModuleHost(options.Modules);
             var database = new SqliteDatabase(source, nodeId, options.Time, ids);
             await database.PrepareAsync(modules.Structures, cancel).ConfigureAwait(false);
@@ -87,12 +102,11 @@ public sealed class SiteNode : IAsyncDisposable
                 ? new CloudSending(database, api.Engine, cloud, nodeId, key, options.Time, web.Services.GetRequiredService<ILogger<CloudSending>>()) : null;
             var taxes = new TaxSending(
                 database, api.Engine, api.NextChangeAsync, options.Connectors, nodeId, ids, options.TaxTimes, web.Services.GetRequiredService<ILogger<TaxSending>>());
-            var backups = new BackupFolder(options.BackupFolder ?? folder.Backups);
             var secrets = new SystemSecretSource();
             var backup = new NightlyBackup(
                 database, backups, () => new BackupMaker(source, folder.WorkFile, backups, folder.ReadRecoveryKey(secrets), secrets, options.ReadFreeSpace),
                 options.BackupTimes, options.Time, web.Services.GetRequiredService<ILogger<NightlyBackup>>());
-            return new SiteNode(folder, source, web, api, queries, sending, taxes, backup);
+            return new SiteNode(folder, source, web, api, queries, sending is null ? [backup, taxes] : [backup, taxes, sending]);
         }
         catch (IOException problem) when (problem.InnerException is AddressInUseException)
         {
@@ -120,14 +134,19 @@ public sealed class SiteNode : IAsyncDisposable
     /// <inheritdoc/>
     public async ValueTask DisposeAsync()
     {
-        await _backup.DisposeAsync().ConfigureAwait(false);
-        await _taxes.DisposeAsync().ConfigureAwait(false);
-        if (_sending is not null) await _sending.DisposeAsync().ConfigureAwait(false);
+        foreach (var work in _background) await work.DisposeAsync().ConfigureAwait(false);
         await _web.StopAsync().ConfigureAwait(false);
         await _web.DisposeAsync().ConfigureAwait(false);
-        _api.Dispose();
+        _api?.Dispose();
 
         Close(_source, _folder);
+    }
+
+    /// <summary>Checks the database before anything uses it. A file that is gone although there are backups is damage too, not a new site.</summary>
+    private static async Task<string?> FindDamageAsync(DataFolder folder, string source, BackupFolder backups, CancellationToken cancel)
+    {
+        if (new FileInfo(folder.Database) is not { Exists: true, Length: > 0 }) return backups.List().Count > 0 ? "The file of the database is empty or missing." : null;
+        return await SqliteDatabase.FindDamageAsync(source, cancel).ConfigureAwait(false);
     }
 
     private static void Close(string source, DataFolder folder)
@@ -162,4 +181,7 @@ public sealed class SiteNode : IAsyncDisposable
         builder.Logging.AddProvider(new LogFileProvider(folder.Logs, options.Time));
         return builder.Build();
     }
+
+    [LoggerMessage(Level = LogLevel.Critical, Message = "The database is damaged, so nothing can be sold: {Damage}")]
+    private static partial void LogDamage(ILogger log, string damage);
 }

@@ -56,6 +56,19 @@ public sealed class SaleSpeedTests(PostgresServer server)
         Assert.True(Percentile95(sales) < 200, $"95% of sales took {Percentile95(sales):0.0} ms or less.");
     }
 
+    [Fact]
+    [Trait("Speed", "Slow")]
+    public async Task Two_years_of_data_are_checked_for_damage_before_anyone_gets_impatient()
+    {
+        await using var till = await Till.OpenAsync(DatabaseKind.Sqlite, server);
+        await History.TwoYears.FillAsync(till.Site.Raw, till.Site.Business, till.Site.Site);
+        await History.TwoYears.FillEntriesAsync(till.Site.Raw, till.Site.Business, till.Site.Site, till.Small.ItemId);
+        var file = Path.Combine(till.Site.Raw.Folder, "site.db");
+        var time = await MeasureAsync(async () => Assert.Null(await SqliteDatabase.FindDamageAsync($"Data Source={file}", TestContext.Current.CancellationToken)));
+        TestContext.Current.SendDiagnosticMessage($"{new FileInfo(file).Length / 1e6:0} MB checked in {time:0} ms");
+        Assert.True(time < 5_000, $"The check took {time:0} ms.");
+    }
+
     private static async Task<double> MeasureAsync(Func<Task> work)
     {
         var start = Stopwatch.GetTimestamp();

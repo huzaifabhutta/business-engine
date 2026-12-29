@@ -95,6 +95,12 @@ header :focus-visible { outline-color: var(--amber); outline-offset: -3px; }
 .start-card { background: var(--card); border-radius: 16px; padding: 28px; width: min(100%, 26rem); display: grid; gap: 16px; }
 .start-card h1 { font-size: 1.5rem; }
 .start-card form { display: grid; gap: 14px; }
+.steps { margin: 0; padding-inline-start: 1.4rem; display: grid; gap: 10px; font-size: 1.1rem; }
+.start-card dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; }
+.start-card dt { color: var(--soft-ink); }
+.start-card dd { margin: 0; font-weight: 600; }
+.start-card summary { min-height: 44px; align-content: center; cursor: pointer; }
+.code { font-family: ui-monospace, Consolas, monospace; font-size: .9rem; overflow-wrap: anywhere; user-select: all; }
 .place { color: var(--soft-ink); }
 .device-code { font-size: 2.75rem; font-weight: 700; letter-spacing: .15em; text-align: center; direction: ltr; }
 .people { display: grid; gap: 10px; }

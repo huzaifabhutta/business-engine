@@ -45,8 +45,8 @@ Branch computers fail. A restaurant that loses its records, or cannot sell for a
 - [x] T3.3: Invoices that waited for a tax number are not sent again by themselves
 
 ### T4 Damage
-- [ ] T4.1: With a damaged database nothing can be sold, and every page shows the steps in both languages
-- [ ] T4.2: A database that is fine starts as before, and the check is fast enough for years of sales
+- [x] T4.1: With a damaged database nothing can be sold, and every page shows the steps in both languages
+- [x] T4.2: A database that is fine starts as before, and the check is fast enough for years of sales
 
 ### T5 Warnings
 - [ ] T5.1: Staff see a warning below 2 GB, after 24 hours without sync, and after 2 days without a backup

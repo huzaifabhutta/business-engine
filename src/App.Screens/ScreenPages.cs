@@ -34,6 +34,22 @@ public static class ScreenPages
         });
     }
 
+    /// <summary>Answers everything with the damage, so that nobody sells and every page shows what to do.</summary>
+    /// <param name="routes">The web program.</param>
+    /// <param name="damage">What to show.</param>
+    public static void MapDamaged(IEndpointRouteBuilder routes, DamageInfo damage)
+    {
+        MapFiles(routes, "index.html");
+        routes.Map("/{**path}", async (HttpContext http) =>
+        {
+            http.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
+            http.Response.Headers.CacheControl = "no-store";
+            var message = "The records on this computer are damaged. Nothing can be sold until they are repaired.";
+            await http.Response.WriteAsJsonAsync(
+                new { code = DamageInfo.Code, message, damage.Details, damage.NewestBackup, damage.BackupFile, damage.HasOnlineCopy }, http.RequestAborted);
+        });
+    }
+
     /// <summary>Adds the pages for owners, who can be anywhere.</summary>
     /// <param name="routes">The web program.</param>
     public static void MapForOwners(IEndpointRouteBuilder routes) => MapFiles(routes, "owner.html");

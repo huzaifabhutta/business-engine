@@ -28,6 +28,7 @@ try
 
     var demo = options.IsDemonstration ? await Demonstration.PrepareAsync(options, Console.WriteLine) : null;
     await using var node = await SiteNode.StartAsync(options with { Connectors = ShippedConnectors.All });
+    if (node.Damage is { } damage) Console.WriteLine($"The database is damaged, so nothing can be sold. The address below shows what to do. {damage}");
     Console.WriteLine($"Ready at {node.Address}");
     if (node.AddressForOthers is { } others) Console.WriteLine($"Tablets and phones in the same network open {others}");
     using var stop = new CancellationTokenSource();

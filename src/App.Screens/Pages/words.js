@@ -42,6 +42,17 @@ const words = {
   "offline": ["No connection. Trying again…", "رابطہ نہیں ہے۔ دوبارہ کوشش ہو رہی ہے…"],
   "failed": ["Something went wrong. Please try again.", "کچھ غلط ہو گیا۔ دوبارہ کوشش کریں۔"],
 
+  "yes": ["Yes", "ہاں"],
+  "no": ["No", "نہیں"],
+
+  // The records cannot be read any more
+  "damage.title": ["Selling has stopped. The records on the main computer are damaged.", "سیل رک گئی ہے۔ مرکزی کمپیوٹر کا ریکارڈ خراب ہو گیا ہے۔"],
+  "damage.keep": ["Do not delete anything, and do not install the program again. Leave the computer as it is.", "کچھ بھی ڈیلیٹ نہ کریں اور پروگرام دوبارہ انسٹال نہ کریں۔ کمپیوٹر کو ایسے ہی رہنے دیں۔"],
+  "damage.paper": ["Write every bill on paper until this page is gone, and keep the papers.", "جب تک یہ صفحہ نظر آئے، ہر بل کاغذ پر لکھیں اور کاغذ سنبھال کر رکھیں۔"],
+  "damage.call": ["Call support now, and read this out to them:", "ابھی سپورٹ کو فون کریں اور انہیں یہ پڑھ کر سنائیں:"],
+  "damage.backup": ["Newest backup", "تازہ ترین بیک اپ"],
+  "damage.support": ["For support", "سپورٹ کے لیے"],
+
   // The copy on the internet
   "copy": ["Online copy", "آن لائن کاپی"],
   "copy.good": ["up to date", "تازہ ترین"],

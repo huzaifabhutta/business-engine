@@ -1,10 +1,13 @@
 // Talks to the engine. Every change has an ID, and a repeated ID never does anything twice, so sending again is always safe.
 
 export class Refused extends Error {
-  constructor(code, message) { super(message); this.code = code; }
+  constructor({ code, message, ...details }) { super(message); this.code = code; this.details = details; }
 }
 
 export class NoConnection extends Error {}
+
+/** The main computer cannot read its records any more. Whoever is signed in stays so until it can again. */
+export const damaged = "database.damaged";
 
 const unanswered = new Map();
 let networkAddress = null;
@@ -43,7 +46,9 @@ export const onChanged = run => { whenChanged = run; };
 export const addressForOthers = () => networkAddress;
 
 export async function findSite() {
-  const start = await (await reach("/screens/start.json", { cache: "no-store" })).json();
+  const response = await reach("/screens/start.json", { cache: "no-store" });
+  const start = await response.json();
+  if (!response.ok) throw new Refused(start);
   networkAddress = start?.networkAddress ?? null;
   if (start && (identity?.businessId !== start.businessId || identity?.siteId !== start.siteId)) {
     identity = { businessId: start.businessId, siteId: start.siteId, deviceId: newId(), key: hex(crypto.getRandomValues(new Uint8Array(32))), isKnown: false };
@@ -152,7 +157,7 @@ async function call(path, body, commandId, as = session) {
     leave();
     whenSignedOut();
   }
-  throw new Refused(answer.code, answer.message);
+  throw new Refused(answer);
 }
 
 function headers(commandId, hasBody, as = session) {
@@ -190,7 +195,11 @@ export function listen(changed, connected) {
       try {
         const response = await fetch("/v1/changes", { headers: { ...headers(null, false), Accept: "text/event-stream" }, signal: stop.signal });
         if (response.ok) await readAll(response.body.getReader());
-        else if ((await response.json()).code === "staff.signed-out") { leave(); whenSignedOut(); return; }
+        else {
+          const { code } = await response.json();
+          if (code === "staff.signed-out") leave();
+          if (code === "staff.signed-out" || code === damaged) { whenSignedOut(); return; }
+        }
       } catch { /* The connection ended. The line below says so. */ }
       if (stop.signal.aborted) return;
       connected(false);

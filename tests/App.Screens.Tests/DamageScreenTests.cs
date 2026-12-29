@@ -1,0 +1,51 @@
+using Engine.Storage.Tests;
+using Microsoft.Playwright;
+using Modules.Restaurant;
+
+namespace App.Screens.Tests;
+
+[Trait("Speed", "Slow")]
+public sealed class DamageScreenTests(Browser browser)
+{
+    [Theory]
+    [InlineData(1280, 800)]
+    [InlineData(390, 844)]
+    public async Task Every_page_shows_what_to_do_in_both_languages_until_the_records_are_repaired(int width, int height)
+    {
+        await using var node = await RestaurantNode.OpenAsync(browser);
+        var tablet = await node.AddAsync("Sana", RestaurantNode.StaffPin, width, height);
+        var (file, copy) = (Path.Combine(node.Node.Folder, "site.db"), Path.Combine(node.Node.Folder, "good"));
+        node.Node.Change = options => options with { Modules = [new RestaurantModule()] };
+        await node.Node.RestartAsync(async () =>
+        {
+            File.Copy(file, copy);
+            await DamagedFile.MakeAsync(file);
+        });
+
+        // The page was open all the time, and nobody pressed anything.
+        await tablet.SeesAsync("Selling has stopped.");
+        await tablet.SeesAsync("Do not delete anything");
+        await tablet.SeesAsync("Write every bill on paper");
+        await tablet.SeesAsync("Call support now");
+        await Assertions.Expect(tablet.Page.GetByRole(AriaRole.Link)).ToHaveCountAsync(0);
+        await tablet.Page.GetByText("For support").ClickAsync();
+        await tablet.Page.WaitForResponseAsync("**/screens/start.json");
+        await tablet.Page.WaitForTimeoutAsync(300);
+        await Assertions.Expect(tablet.Page.Locator("details .code").First).ToBeVisibleAsync();
+        await tablet.PictureAsync($"damage-1-{width}");
+        await tablet.PressExactlyAsync("اردو");
+        await tablet.SeesAsync("سیل رک گئی ہے۔");
+        await Assertions.Expect(tablet.Page.Locator(".steps li")).ToHaveCountAsync(3);
+        Assert.True(await tablet.Page.EvaluateAsync<bool>("document.documentElement.scrollWidth <= innerWidth"));
+        await tablet.PictureAsync($"damage-2-urdu-{width}");
+        await tablet.PressExactlyAsync("English");
+
+        // The same person goes on without a new PIN.
+        await node.Node.RestartAsync(() =>
+        {
+            File.Copy(copy, file, overwrite: true);
+            return Task.CompletedTask;
+        });
+        await Assertions.Expect(tablet.TableCard("1")).ToBeVisibleAsync(new() { Timeout = 15_000 });
+    }
+}

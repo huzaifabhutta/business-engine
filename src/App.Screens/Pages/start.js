@@ -2,6 +2,7 @@
 
 import * as api from "./api.js";
 import { action, field, h, say, show } from "./dom.js";
+import { dateAndTime } from "./parts.js";
 import { currentLanguage, explain, speak, t } from "./words.js";
 
 const problem = error => say(explain(error), "bad");
@@ -11,6 +12,7 @@ export const shortCode = deviceId => deviceId.slice(-4).toUpperCase();
 
 export async function start(app, whenReady) {
   let timer = 0;
+  let isForSupport = false;
   await next();
 
   async function next() {
@@ -24,6 +26,7 @@ export async function start(app, whenReady) {
     } catch (error) {
       if (error.code === "device.not-recognised") return askForApproval();
       if (error.code === "device.not-approved") return waitForApproval();
+      if (error.code === api.damaged) return showDamage(error.details);
       if (error.code === "device.blocked") return frame(h("h1", {}, t("connect.blocked")), later(30000));
       frame(h("h1", {}, error.code ? explain(error) : t("offline")), later(3000));
     }
@@ -46,6 +49,19 @@ export async function start(app, whenReady) {
   function waitForApproval() {
     frame(h("h1", {}, t("connect.waiting")), h("p", {}, t("connect.waiting-explain")),
       h("p", { class: "device-code" }, shortCode(api.device().deviceId)), later(2000));
+  }
+
+  function showDamage({ details, newestBackup, backupFile, hasOnlineCopy }) {
+    frame(h("h1", {}, t("damage.title")),
+      h("ol", { class: "steps" }, ["damage.keep", "damage.paper", "damage.call"].map(step => h("li", {}, t(step)))),
+      h("dl", {},
+        h("dt", {}, t("damage.backup")), h("dd", {}, newestBackup ? h("bdi", {}, dateAndTime(newestBackup)) : t("copy.never")),
+        h("dt", {}, t("copy")), h("dd", {}, t(hasOnlineCopy ? "yes" : "no"))),
+      // This page is made anew every few seconds, also while someone reads it out.
+      h("details", { open: isForSupport, ontoggle: event => { isForSupport = event.target.open; } }, h("summary", {}, t("damage.support")),
+        h("p", { class: "code", dir: "ltr" }, details), backupFile && h("p", { class: "code", dir: "ltr" }, `App.Site --restore "${backupFile}"`),
+        hasOnlineCopy && h("p", { class: "code", dir: "ltr" }, "App.Site --replace")),
+      later(5000));
   }
 
   function chooseName(site) {
