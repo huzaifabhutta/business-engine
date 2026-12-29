@@ -1,4 +1,5 @@
 using System.Buffers.Text;
+using Engine.Contracts.Commands;
 using Engine.Contracts.Security;
 using Engine.Runtime.Queries;
 using Engine.Storage.Tests.Sales;
@@ -10,6 +11,8 @@ namespace Engine.Storage.Tests.Modules.SelfOrdering;
 
 public sealed class SpotTests(PostgresServer server)
 {
+    private const string Page = "https://orders.example.com/o";
+
     private static readonly Dictionary<string, string> Place = new() { ["room"] = "12", ["نوٹ"] = "کھڑکی" };
 
     [Theory]
@@ -48,6 +51,44 @@ public sealed class SpotTests(PostgresServer server)
         await till.SendAsync(new SaveSpot(window with { IsActive = false }));
         Assert.Equal("selfordering.code-unknown", await RefusalAsync(till, next));
         Assert.Equal("selfordering.spot-unknown", await till.RefusalAsync(new ReplaceCode(Guid.NewGuid())));
+    }
+
+    [Theory]
+    [OnEachDatabase]
+    public async Task Codes_are_drawn_for_all_spots_in_use_or_for_one(DatabaseKind kind)
+    {
+        await using var till = await OpenAsync(kind);
+        var (window, door) = (Create("Window"), Create("Door"));
+        var code = await till.SendAsync(new SaveSpot(window));
+        await till.SendAsync(new SaveSpot(door));
+        await till.SendAsync(new SaveSpot(Create("Closed") with { IsActive = false }));
+        var all = await till.Site.AskAsync(new DrawCodes(Page, null));
+        Assert.Equal(["Door", "Window"], all.Select(c => c.Name));
+        var drawn = Assert.Single(await till.Site.AskAsync(new DrawCodes(Page, window.SpotId)));
+        Assert.Equal((window.SpotId, $"{Page}#{code}"), (drawn.SpotId, drawn.Link));
+
+        // A square with a light border of four, and in three of its corners the large marks that every phone looks for.
+        Assert.All(drawn.Rows, r => Assert.Equal(drawn.Rows.Count, r.Length));
+        var border = new string('0', drawn.Rows.Count);
+        Assert.Equal([border, border, border, border], drawn.Rows.Take(4));
+        Assert.StartsWith("00001111111", drawn.Rows[4], StringComparison.Ordinal);
+        Assert.EndsWith("11111110000", drawn.Rows[4], StringComparison.Ordinal);
+        Assert.StartsWith("00001111111", drawn.Rows[^5], StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Codes_only_lead_to_an_encrypted_page()
+    {
+        await using var till = await OpenAsync(DatabaseKind.Sqlite);
+        await till.SendAsync(new SaveSpot(Create("Window")));
+        foreach (var address in new[] { "", "guest", "http://example.com/o", "javascript:alert(1)", $"{Page}#x", $"{Page}?{new string('x', 200)}" })
+            Assert.Equal("selfordering.address-invalid", await AskRefusalAsync(new DrawCodes(address, null)));
+        Assert.Single(await till.Site.AskAsync(new DrawCodes("http://127.0.0.1:5000/o", null)));
+        Assert.Equal("selfordering.spot-unknown", await AskRefusalAsync(new DrawCodes(Page, Guid.NewGuid())));
+        till.Site.Role = StaffRole.Operator;
+        Assert.Equal("permission.missing", await AskRefusalAsync(new DrawCodes(Page, null)));
+
+        async Task<string> AskRefusalAsync(DrawCodes query) => (await Assert.ThrowsAsync<CommandRefusedException>(() => till.Site.AskAsync(query))).Code;
     }
 
     [Fact]

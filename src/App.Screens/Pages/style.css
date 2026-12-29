@@ -256,6 +256,30 @@ body:has(.page-pay, .page-receipt) #messages { inset-inline: auto 16px; }
   .receipt { width: 72mm; padding: 0; box-shadow: none; }
 }
 
+/* Codes for the tables */
+.code-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); gap: 16px; max-width: 60rem; }
+.page section.code-card { display: grid; justify-items: center; align-content: center; gap: 4px; padding: 16px; background: #fff; border: 1px dashed #8b9a96; text-align: center; }
+.qr { width: 100%; max-width: 15rem; }
+.code-business { font-weight: 600; }
+.code-table { font-size: 1.7rem; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
+@media print {
+  .no-print, .guest-line, .health, .printer-state { display: none !important; }
+  .code-cards { grid-template-columns: 1fr 1fr; gap: 0; max-width: none; }
+  .page section.code-card { height: 88mm; padding: 4mm; break-inside: avoid; }
+  .code-card .qr { width: 52mm; }
+}
+
+/* Guests with a phone */
+.guest-line { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px 20px; min-height: 52px; border: 0; border-radius: 0; padding: 8px 16px; background: var(--green-dark); color: #fff; font-size: 1.05rem; }
+.guest-answer { text-decoration: underline; text-underline-offset: 3px; }
+.guest-list { display: grid; gap: 14px; }
+.guest-list .guest-card { display: grid; gap: 10px; padding: 14px; border: 1px solid var(--line); border-radius: var(--radius); }
+.guest-list .call { background: var(--amber-soft); border-color: var(--amber); }
+.guest-list h3 { margin: 0; font-size: 1.2rem; }
+.guest-list li { display: flex; gap: 8px; }
+.guest-list form { display: grid; gap: 10px; }
+.check small.block { display: block; font-weight: 400; }
+
 /* Sheets */
 .sheet { border: 0; border-radius: 16px; padding: 0; width: min(94vw, 30rem); max-height: 92vh; color: inherit; }
 .sheet.wide { width: min(94vw, 44rem); }

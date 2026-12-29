@@ -10,6 +10,9 @@ import { createDraft, draftsOfTable, keepDrafts, newDrafts } from "./draft.js";
 
 const problem = error => say(explain(error), "bad");
 const isOwner = () => api.person().role !== "Operator";
+
+// Nobody of the staff wrote down what guests ordered themselves.
+const waiterOf = order => nameOf(order.content.attributes?.waiter) ?? t("by-guest");
 const goTo = orderId => { location.hash = `#/order/${orderId}`; };
 
 export const floorPage = {
@@ -34,7 +37,7 @@ function card(table) {
     h("span", { class: "table-name" }, table.name),
     first
       ? [h("span", { class: "table-total" }, rupees(orders.reduce((sum, o) => sum + totalOf(o.content.lines), 0))),
-        h("span", { class: "table-more" }, orders.length > 1 ? t("order-count", { count: orders.length }) : nameOf(first.content.attributes?.waiter), " · ",
+        h("span", { class: "table-more" }, orders.length > 1 ? t("order-count", { count: orders.length }) : waiterOf(first), " · ",
           t("minutes", { count: minutesSince(first.placedAt) }))]
       : h("span", { class: "table-more" }, t("free"), " · ", t("seats", { count: table.seats })),
     isUnsaved && h("span", { class: "badge" }, t("not-sent")));
@@ -50,7 +53,7 @@ function openTable(table) {
     const choose = run => () => { close(); run(); };
     return h("div", { class: "choices" },
       orders.map(o => h("button", { type: "button", onclick: choose(() => goTo(o.content.orderId)) },
-        h("strong", {}, rupees(totalOf(o.content.lines))), h("span", {}, nameOf(o.content.attributes?.waiter), " · ", t("minutes", { count: minutesSince(o.placedAt) })))),
+        h("strong", {}, rupees(totalOf(o.content.lines))), h("span", {}, waiterOf(o), " · ", t("minutes", { count: minutesSince(o.placedAt) })))),
       unsaved.map(d => h("button", { type: "button", onclick: choose(() => goTo(d.orderId)) }, h("strong", {}, t("not-sent")))));
   });
 }

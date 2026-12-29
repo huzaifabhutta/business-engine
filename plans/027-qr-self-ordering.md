@@ -75,8 +75,8 @@ At busy times guests wait for a menu, wait to order and wait again to add someth
 - [x] T8.1: An owner adds a picture and a few words to a dish, and guests see them
 
 ### T9 Staff in the browser
-- [ ] T9.1: Waiting orders and calls are seen on every page, and are answered there
-- [ ] T9.2: Codes are printed for all tables or one, and replaced
+- [x] T9.1: Waiting orders and calls are seen on every page, and are answered there
+- [x] T9.2: Codes are printed for all tables or one, and replaced
 
 ### T10 Staff in the Windows app
 - [ ] T10.1: Waiting orders and calls are seen on every screen, and are answered with the keyboard

@@ -19,6 +19,9 @@ internal sealed class HandoverSite(SyncPair pair, CloudNode cloud, SiteNode site
 
     public CloudNode Cloud => cloud;
 
+    /// <summary>Where the staff find their pages.</summary>
+    public Uri Address => site.Address;
+
     private static CancellationToken Cancel => TestContext.Current.CancellationToken;
 
     public static async Task<HandoverSite> StartAsync(PostgresServer server, Func<Till, Task>? prepare = null, params IModule[] others)

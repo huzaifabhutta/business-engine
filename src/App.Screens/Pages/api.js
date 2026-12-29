@@ -34,6 +34,7 @@ export function newId() {
   return [text.slice(0, 8), text.slice(8, 12), text.slice(12, 16), text.slice(16, 20), text.slice(20)].join("-");
 }
 
+let online = null;
 export const device = () => identity;
 export const person = () => session;
 export const onSignedOut = run => { whenSignedOut = run; };
@@ -41,11 +42,15 @@ export const onSignedOut = run => { whenSignedOut = run; };
 /** For pages without "listen": runs after each change that this browser made itself. */
 export const onChanged = run => { whenChanged = run; };
 
+/** Where guests find the menu, or null. An owner who came in over the internet is there already. */
+export const onlineAddress = () => identity?.deviceId ? online : location.origin;
+
 export async function findSite() {
   const response = await reach("/screens/start.json", { cache: "no-store" });
   const start = await response.json();
   if (!response.ok) throw new Refused(start);
   if (start) connect(start);
+  online = start?.onlineAddress ?? null;
   if (start && (identity?.businessId !== start.businessId || identity?.siteId !== start.siteId)) {
     identity = { businessId: start.businessId, siteId: start.siteId, deviceId: newId(), key: hex(crypto.getRandomValues(new Uint8Array(32))), isKnown: false };
     keep("device", identity);

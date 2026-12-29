@@ -1,5 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
+    <PackageReference Include="QRCoder" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="../Engine.Contracts/Engine.Contracts.csproj" />
   </ItemGroup>
 </Project>

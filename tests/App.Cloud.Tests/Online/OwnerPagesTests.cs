@@ -7,6 +7,7 @@ using Engine.Runtime.Security;
 using Engine.Storage.Tests;
 using Engine.Storage.Tests.Sync;
 using Microsoft.Playwright;
+using Modules.SelfOrdering;
 
 namespace App.Cloud.Tests.Online;
 
@@ -123,6 +124,26 @@ public sealed partial class OwnerPagesTests(PostgresServer server, Browser brows
         await CheckAsync(phone, "owner-10-access");
         await support.Page.ReloadAsync();
         await support.SeesAsync("Sign in to your business");
+    }
+
+    [Fact]
+    public async Task An_owner_starts_orders_by_phone_and_prints_the_codes_from_anywhere()
+    {
+        await using var cloud = await OnlineCloud.StartAsync(server, null, MixedWork.DineAsync, new SelfOrderingModule());
+        await using var phone = await JoinAsync(cloud);
+        await phone.GoToAsync("Table plan");
+        await phone.PressAsync("Table codes");
+        await phone.PressAsync("Stop orders by phone");
+        await phone.Page.Locator("dialog .danger").ClickAsync();
+        await phone.PressAsync("Use this");
+        await phone.PressAsync("Print all codes");
+        var card = phone.Page.Locator(".code-card");
+        await Assertions.Expect(card).ToHaveCountAsync(1);
+        await CheckAsync(phone, "owner-12-codes");
+
+        await using var guest = await browser.OpenAsync(cloud.Node.Address, 360, 640);
+        await guest.Page.GotoAsync((await card.Locator("svg").GetAttributeAsync("aria-label"))!);
+        await guest.SeesAsync("Chicken Karahi");
     }
 
     [Fact]

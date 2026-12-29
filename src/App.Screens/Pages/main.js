@@ -5,6 +5,7 @@ import { billsPage } from "./bills.js";
 import { cashPage } from "./cash.js";
 import { copyState } from "./copy.js";
 import { h, say, show, turnTo, untilReleased } from "./dom.js";
+import { guestState } from "./guests.js";
 import { healthState } from "./health.js";
 import { ownPrinter, printerState } from "./printers.js";
 import { receiptPage } from "./receipt.js";
@@ -41,7 +42,8 @@ async function work(site) {
   const health = healthState();
   const printers = printerState();
   const role = api.person().role;
-  const business = site.modules.includes("restaurant") ? restaurant(site) : { pages: [], setup: [], home: "settings", refresh: async () => {}, printing: () => [] };
+  const business = site.modules.includes("restaurant") ? restaurant(site) : { pages: [], setup: [], home: "settings", refresh: async () => {}, printing: () => [], placeOf: () => null };
+  const guests = guestState(business.placeOf);
   const money = site.isStation || role !== "Operator" ? [billsPage(site)] : [];
   const pages = [
     ...business.pages, ...money, ...(site.isStation ? [cashPage(site)] : []), reportsPage(site, business.hiddenReports), receiptPage(business.home, { ownPrinter }), taxPage(),
@@ -53,7 +55,7 @@ async function work(site) {
       h("strong", { class: "business" }, site.businessName), tabs,
       h("div", { class: "who" }, tax.button, copy.button, h("span", {}, api.person().name), languageButton(begin),
         h("button", { type: "button", class: "quiet", onclick: () => api.signOut().catch(() => {}).then(begin) }, t("sign-out")))),
-    status, health.line, printers.line, page);
+    status, health.line, printers.line, guests.line, page);
 
   await business.refresh(null).catch(problem => say(explain(problem), "bad"));
   window.onhashchange = open;
@@ -65,9 +67,10 @@ async function work(site) {
       await business.refresh(type);
       await current?.update?.(type);
       if (type === null || type === "tax.result") await tax.update();
+      await guests.update(type);
     } catch { /* The next change, or the next connection, reads everything again. */ }
   }, isConnected => { status.hidden = isConnected; });
-  stopListening = () => { stopChanges(); copy.stop(); tax.stop(); health.stop(); printers.stop(); };
+  stopListening = () => { stopChanges(); copy.stop(); tax.stop(); health.stop(); printers.stop(); guests.stop(); };
 
   function open() {
     // The browser can report an address that is open already. Opening it again would close it first, and an order that is still empty would be gone.

@@ -36,6 +36,7 @@ public sealed class SelfOrderingModule : IModule
         registry.AddQuery(new ReadAcceptanceHandler());
         registry.AddRequestRule(new SpotRequestRule());
         registry.AddQuery(new ListSpotsHandler());
+        registry.AddQuery(new DrawCodesHandler());
         registry.AddPublicQuery(new OpenSpotHandler());
     }
 }

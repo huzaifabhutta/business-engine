@@ -32,7 +32,7 @@ public sealed partial class PageFileTests
         await using var empty = await App.Site.Tests.TestNode.StartAsync();
         await using var node = await App.Site.Tests.TestNode.OpenAsync();
         Assert.Equal("null", await ReadStartAsync(empty));
-        Assert.Equal($$"""{"businessId":"{{node.Business}}","siteId":"{{node.Site}}","networkAddress":null}""", await ReadStartAsync(node));
+        Assert.Equal($$"""{"businessId":"{{node.Business}}","siteId":"{{node.Site}}","networkAddress":null,"onlineAddress":null}""", await ReadStartAsync(node));
 
         // Changing an item later does not change which site this is.
         await node.Counter.SendAsync(new SaveItem(node.Tea));
@@ -59,6 +59,6 @@ public sealed partial class PageFileTests
         return await http.GetStringAsync("/screens/start.json", TestContext.Current.CancellationToken);
     }
 
-    [GeneratedRegex(@"innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\(|new Function|https?://")]
+    [GeneratedRegex(@"innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\(|new Function|https?://(?!www\.w3\.org/2000/svg)")]
     private static partial Regex Unsafe();
 }

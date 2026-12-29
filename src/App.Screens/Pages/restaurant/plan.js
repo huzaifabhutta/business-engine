@@ -3,6 +3,7 @@
 import * as api from "../api.js";
 import { action, field, h, openSheet, say, show } from "../dom.js";
 import { explain, t } from "../words.js";
+import { keepSpot } from "./codes.js";
 import { data, placeOf, refresh } from "./data.js";
 
 const problem = error => say(explain(error), "bad");
@@ -16,7 +17,8 @@ export const planPage = {
       h("div", { class: "actions" },
         h("button", { type: "button", onclick: () => editArea() }, t("new-area")),
         data.areas.some(a => a.isActive) && h("button", { type: "button", class: "main", onclick: () => editTable() }, t("new-table")),
-        h("button", { type: "button", onclick: () => editPlace() }, t("new-place"))),
+        h("button", { type: "button", onclick: () => editPlace() }, t("new-place")),
+        h("button", { type: "button", onclick: () => { location.hash = "#/codes"; } }, t("codes"))),
       data.areas.map(area => h("section", { class: area.isActive ? null : "off" },
         h("h1", {}, area.name, " ", h("button", { type: "button", class: "quiet", onclick: () => editArea(area) }, t("change"))),
         h("div", { class: "tables" }, data.tables.filter(table => table.areaId === area.areaId).map(table =>
@@ -55,7 +57,9 @@ function editTable(table) {
   const area = h("select", {}, data.areas.filter(a => a.isActive || a.areaId === table?.areaId).map(a => h("option", { value: a.areaId, selected: a.areaId === table?.areaId }, a.name)));
   const isActive = h("input", { type: "checkbox", checked: table?.isActive ?? true });
   openSheet(table ? t("table", { name: table.name }) : t("new-table"), close => h("form", { onsubmit: action(async () => {
-    await api.send("restaurant.SaveTable", { table: { tableId: table?.tableId ?? api.newId(), areaId: area.value, name: name.value, seats: Number(seats.value), isActive: isActive.checked } });
+    const next = { tableId: table?.tableId ?? api.newId(), areaId: area.value, name: name.value, seats: Number(seats.value), isActive: isActive.checked };
+    await api.send("restaurant.SaveTable", { table: next });
+    await keepSpot(next);
     await saved(close);
   }, problem) }, field(t("name"), name), h("div", { class: "pair" }, field(t("seats-count"), seats), field(t("area"), area)),
   table && h("label", { class: "check" }, isActive, t("in-use")), h("button", { class: "main" }, t("save"))));

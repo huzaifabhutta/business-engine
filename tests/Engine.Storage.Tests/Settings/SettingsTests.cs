@@ -6,6 +6,8 @@ using Engine.Core.Taxes;
 using Engine.Runtime.Items;
 using Engine.Runtime.Json;
 using Engine.Runtime.Settings;
+using Modules.Restaurant;
+using Modules.SelfOrdering;
 
 namespace Engine.Storage.Tests.Settings;
 
@@ -41,6 +43,28 @@ public sealed class SettingsTests(PostgresServer server)
         var latest = await transaction.Settings.FindLatestAsync(CancellationToken.None);
 
         Assert.Equal(JsonSerializer.Serialize(ofSite with { SiteName = "نیا نام" }, EngineJson.Options), JsonSerializer.Serialize(latest, EngineJson.Options));
+    }
+
+    [Theory]
+    [OnEachDatabase]
+    public async Task An_owner_switches_a_module_on_and_off_and_nothing_else_changes(DatabaseKind kind)
+    {
+        await using var site = await TestSite.CreateAsync(kind, server, [new RestaurantModule(), new SelfOrderingModule()]);
+        await site.SetUpAsync();
+        await site.SendAsync(new ApplySettings(Sample.Settings(site.Staff) with { Modules = ["restaurant"] }));
+        for (var i = 0; i < 2; i++) Assert.Equal(["restaurant", "selfordering"], await site.SendAsync(new SwitchModule("selfordering", true)));
+        Assert.Equal("module.missing", await RefusalAsync(new SwitchModule("pharmacy", true)));
+        site.Role = StaffRole.Manager;
+        Assert.Equal("permission.missing", await RefusalAsync(new SwitchModule("selfordering", false)));
+        site.Role = StaffRole.Owner;
+        Assert.Equal(["restaurant"], await site.SendAsync(new SwitchModule("selfordering", false)));
+
+        await using var transaction = await site.Database.BeginAsync(site.Business, site.Site, CancellationToken.None);
+        var latest = await transaction.Settings.FindLatestAsync(CancellationToken.None);
+        Assert.Equal(
+            JsonSerializer.Serialize(Sample.Settings(site.Staff) with { Modules = ["restaurant"] }, EngineJson.Options), JsonSerializer.Serialize(latest, EngineJson.Options));
+
+        async Task<string> RefusalAsync(SwitchModule command) => (await Assert.ThrowsAsync<CommandRefusedException>(() => site.SendAsync(command))).Code;
     }
 
     [Theory]

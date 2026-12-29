@@ -1,4 +1,6 @@
 import "./words.js";
+import { t } from "../words.js";
+import { codesPage } from "./codes.js";
 import { data, refresh } from "./data.js";
 import { floorPage, othersPage } from "./floor.js";
 import { kitchenPage } from "./kitchen.js";
@@ -13,7 +15,14 @@ export function restaurant(site) {
     refresh,
     home: "tables",
     pages: [floorPage, othersPage, kitchenPage, orderPage, payPage],
-    setup: [menuPage, planPage],
+    setup: [menuPage, planPage, codesPage],
+
+    // Where an order from a phone comes from, as the staff call it.
+    placeOf({ attributes }) {
+      const table = data.tables.find(one => one.tableId === attributes?.table);
+      return table ? t("table", { name: table.name }) : null;
+    },
+
     printing: () => data.places.filter(p => p.isActive && p.hasPrinter).map(p => p.name),
 
     // The report by dish says the same without the extras in the name. Nothing on this menu is counted in stock yet.

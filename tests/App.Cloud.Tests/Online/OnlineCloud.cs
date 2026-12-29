@@ -1,5 +1,6 @@
 using App.Cloud.Online;
 using Engine.Contracts.Commands;
+using Engine.Contracts.Modules;
 using Engine.Contracts.Security;
 using Engine.Runtime;
 using Engine.Runtime.Commands;
@@ -23,9 +24,9 @@ internal sealed class OnlineCloud(SyncPair pair, CloudNode node) : IAsyncDisposa
 
     private static CancellationToken Cancel => TestContext.Current.CancellationToken;
 
-    public static async Task<OnlineCloud> StartAsync(PostgresServer server, IReadOnlyList<SupportMember>? support = null, Func<Till, Task>? prepare = null)
+    public static async Task<OnlineCloud> StartAsync(PostgresServer server, IReadOnlyList<SupportMember>? support = null, Func<Till, Task>? prepare = null, params IModule[] others)
     {
-        var pair = await SyncPair.OpenAsync(server);
+        var pair = await SyncPair.OpenAsync(server, others);
 
         // From then on, the cloud owns the menu and takes no more changes of it from the site.
         if (prepare is not null) await prepare(pair.Till);
