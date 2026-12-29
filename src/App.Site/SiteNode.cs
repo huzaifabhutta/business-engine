@@ -2,6 +2,7 @@ using App.Screens;
 using App.Site.Backups;
 using App.Site.Health;
 using App.Site.Logs;
+using App.Site.Printing;
 using App.Web;
 using App.Web.Operations;
 using Engine.Contracts.Commands;
@@ -31,6 +32,8 @@ public sealed partial class SiteNode : IAsyncDisposable
     /// <summary>More than any real order needs, and too little to fill the memory.</summary>
     private const long LargestRequest = 1_000_000;
 
+    private static readonly TimeSpan UntilSetUp = TimeSpan.FromMilliseconds(500);
+
     private readonly DataFolder _folder;
     private readonly WebApplication _web;
     private readonly string _source;
@@ -52,6 +55,9 @@ public sealed partial class SiteNode : IAsyncDisposable
     /// <exception cref="InvalidOperationException">The database is damaged.</exception>
     public IEngineQueries Queries => _queries ?? throw new InvalidOperationException($"The database is damaged: {Damage}");
 
+    /// <summary>The printers of this computer, or null if the database is damaged.</summary>
+    internal SitePrinting? Printing { get; private init; }
+
     /// <summary>Where it listens.</summary>
     public Uri Address => new(_web.Urls.First());
 
@@ -67,6 +73,7 @@ public sealed partial class SiteNode : IAsyncDisposable
         var folder = DataFolder.Open(options.DataFolder);
         var source = new SqliteConnectionStringBuilder { DataSource = folder.Database }.ConnectionString;
         WebApplication? web = null;
+        SitePrinting? printing = null;
         try
         {
             var (ids, errors) = (new SystemIdSource(options.Time), new ErrorCounter(options.Time));
@@ -91,7 +98,17 @@ public sealed partial class SiteNode : IAsyncDisposable
             var notices = new LoggedNotices(web.Services.GetRequiredService<ILogger<LoggedNotices>>());
             var commands = SiteEngine.Create(database, options, modules, notices);
             var queries = new QueryEngine(database, options.Time, modules, EngineHandlers.CreateQueries());
-            var api = new EngineApi(commands, queries, database, modules, options.Time, web.Services.GetRequiredService<ILogger<EngineApi>>());
+            var api = new EngineApi(commands, queries, database, modules, options.Time, web.Services.GetRequiredService<ILogger<EngineApi>>(),
+                carriedOut: (context, command, result) => printing?.Note(context, command, result));
+            async Task<PrintSource> FindPrintsAsync(CancellationToken stop)
+            {
+                (Guid BusinessId, Guid SiteId)? site;
+                while ((site = await database.FindSiteAsync(stop).ConfigureAwait(false)) is null) await Task.Delay(UntilSetUp, stop).ConfigureAwait(false);
+                return new PrintSource(database, api.Engine, modules, new PrintSite(site.Value.BusinessId, site.Value.SiteId, nodeId), ids, options.Time, api.NextChangeAsync);
+            }
+
+            printing = new SitePrinting(
+                folder, FindPrintsAsync, options, web.Services.GetRequiredService<ILogger<SitePrinting>>());
             api.Map(web, web.Lifetime.ApplicationStopping);
             var listening = web;
             ScreenPages.Map(web, async stop => await database.FindSiteAsync(stop) is { } site
@@ -110,7 +127,7 @@ public sealed partial class SiteNode : IAsyncDisposable
             var health = new HealthWatch(
                 database, () => HealthWatch.Look(folder.Database, options.ReadFreeSpace, backups, backup.Problem, errors.CountLastDay(), options.Time.GetUtcNow()),
                 options.HealthTimes, options.Time, web.Services.GetRequiredService<ILogger<HealthWatch>>());
-            return new SiteNode(folder, source, web, api, queries, sending is null ? [health, backup, taxes] : [health, backup, taxes, sending]);
+            return new SiteNode(folder, source, web, api, queries, sending is null ? [health, backup, taxes, printing] : [health, backup, taxes, printing, sending]) { Printing = printing };
         }
         catch (IOException problem) when (problem.InnerException is AddressInUseException)
         {
@@ -126,6 +143,7 @@ public sealed partial class SiteNode : IAsyncDisposable
 
         async Task StopAsync()
         {
+            if (printing is not null) await printing.DisposeAsync().ConfigureAwait(false);
             if (web is not null) await web.DisposeAsync().ConfigureAwait(false);
             Close(source, folder);
         }

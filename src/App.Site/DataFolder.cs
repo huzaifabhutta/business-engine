@@ -137,6 +137,11 @@ internal sealed class DataFolder : IDisposable
 
     private string ReplacementFile => Path.Combine(_path, "replacement");
 
+    /// <summary>Which printers this computer uses. They belong to the computer, so they are not in the database and not in backups.</summary>
+    public string Printers => Path.Combine(_path, "printers.json");
+
+    public void SavePrinters(string text) => Save(Printers, text);
+
     public void SaveCloudKey(SecretText key)
     {
         File.Delete(CloudKeyFile);

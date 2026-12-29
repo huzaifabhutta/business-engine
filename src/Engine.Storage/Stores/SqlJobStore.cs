@@ -29,8 +29,8 @@ internal sealed class SqlJobStore(SqlScope scope) : IJobStore
     public async Task<Job?> FindAsync(Guid jobId, CancellationToken cancel) =>
         (await ReadWhereAsync("job_id = @id", cancel, ("id", jobId)).ConfigureAwait(false)).SingleOrDefault();
 
-    public async Task<IReadOnlyList<Job>> ReadWaitingAsync(CancellationToken cancel) =>
-        await ReadWhereAsync("state <> 'Printed'", cancel).ConfigureAwait(false);
+    public async Task<IReadOnlyList<Job>> ReadWaitingAsync(DateTimeOffset since, CancellationToken cancel) =>
+        await ReadWhereAsync("state <> 'Printed' AND queued_at >= @since", cancel, ("since", SqlText.From(since))).ConfigureAwait(false);
 
     private Task<List<Job>> ReadWhereAsync(string condition, CancellationToken cancel, params (string, object?)[] values) => scope.Session.QueryAsync(
         $"""

@@ -6,17 +6,21 @@ namespace App.Printing.Tests.Printers;
 /// <summary>A network printer that behaves as badly as real ones do.</summary>
 internal sealed class SimulatedPrinter : IAsyncDisposable
 {
-    private readonly TcpListener _listener = new(IPAddress.Loopback, 0);
+    private readonly TcpListener _listener;
     private readonly CancellationTokenSource _stop = new();
     private readonly Task _work;
 
-    public SimulatedPrinter()
+    /// <summary>Switches the printer on.</summary>
+    /// <param name="port">Where it was before, or 0 for a new place.</param>
+    public SimulatedPrinter(int port = 0)
     {
+        _listener = new TcpListener(IPAddress.Loopback, port);
         _listener.Start();
+        Port = ((IPEndPoint)_listener.LocalEndpoint).Port;
         _work = Task.Run(WorkAsync);
     }
 
-    public int Port => ((IPEndPoint)_listener.LocalEndpoint).Port;
+    public int Port { get; }
 
     public PrintedPaper Paper { get; } = new();
 
@@ -42,12 +46,13 @@ internal sealed class SimulatedPrinter : IAsyncDisposable
     /// <summary>How many bytes came that were no questions.</summary>
     public int Received { get; private set; }
 
+    /// <summary>Switches it off. Doing it twice does no harm.</summary>
     public async ValueTask DisposeAsync()
     {
+        if (_stop.IsCancellationRequested) return;
         await _stop.CancelAsync();
         await _work;
         _listener.Stop();
-        _stop.Dispose();
     }
 
     private async Task WorkAsync()

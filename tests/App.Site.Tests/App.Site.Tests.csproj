@@ -6,6 +6,7 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="../Engine.Storage.Tests/Sample.cs;../Engine.Storage.Tests/DamagedFile.cs" LinkBase="Shared" />
+    <Compile Include="../App.Printing.Tests/Printers/SimulatedPrinter.cs;../App.Printing.Tests/Printers/PrintedPaper.cs" LinkBase="Shared" />
     <Compile Include="../Architecture.Tests/Repository.cs" LinkBase="Shared" />
   </ItemGroup>
 </Project>

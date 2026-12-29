@@ -17,4 +17,7 @@ public enum ExceptionKind
 
     /// <summary>A receipt was issued once more.</summary>
     DuplicateReceipt,
+
+    /// <summary>The cash drawer was opened without a sale.</summary>
+    DrawerOpened,
 }

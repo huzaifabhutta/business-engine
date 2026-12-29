@@ -24,6 +24,7 @@ public sealed class JobTests(PostgresServer server)
         Assert.Equal([first, second], waiting.Select(t => t.JobId));
         Assert.Equal((Example.Destination, Example.Title, false), (waiting[1].Content.Destination, waiting[1].Content.Title, waiting[1].IsReprint));
         Assert.Equal(Example.Lines, waiting[1].Content.Lines);
+        Assert.Equal([second], (await WaitingAsync(till, restarted: false, waiting[1].QueuedAt)).Select(t => t.JobId));
 
         await till.SendAsync(new MarkJob(first, JobState.Printed));
         await till.SendAsync(new MarkJob(second, JobState.MayHavePrinted));
@@ -32,6 +33,27 @@ public sealed class JobTests(PostgresServer server)
         await till.SendAsync(new MarkJob(second, JobState.Printed));
         Assert.Empty(await WaitingAsync(till, restarted: false));
         Assert.Equal("job.state-impossible", await till.RefusalAsync(new MarkJob(second, JobState.Waiting)));
+    }
+
+    [Theory]
+    [OnEachDatabase]
+    public async Task The_program_notes_how_far_a_job_came_but_never_back(DatabaseKind kind)
+    {
+        await using var till = await Till.OpenAsync(kind, server);
+        var job = await till.SendAsync(Example);
+        Assert.True(await SaveAsync(new RecordJobState(job, JobState.MayHavePrinted)));
+        Assert.False(await SaveAsync(new RecordJobState(job, JobState.MayHavePrinted)));
+        Assert.True((await WaitingAsync(till, restarted: true)).Single().IsReprint);
+        Assert.True(await SaveAsync(new RecordJobState(job, JobState.Printed)));
+        Assert.False(await SaveAsync(new RecordJobState(job, JobState.MayHavePrinted)));
+        Assert.Empty(await WaitingAsync(till, restarted: true));
+
+        Assert.Equal("job.unknown", await till.RefusalAsync(new RecordJobState(Guid.NewGuid(), JobState.Printed)));
+        Assert.Equal(2, await till.Site.Raw.ReadAsync<long>("SELECT COUNT(*) FROM events WHERE type = 'job.marked'"));
+
+        // Nobody is signed in when the program prints.
+        Task<bool> SaveAsync(RecordJobState command) =>
+            till.Site.Engine.ExecuteAsync(command, till.Site.Context() with { UserId = Guid.Empty }, TestContext.Current.CancellationToken);
     }
 
     [Theory]
@@ -54,11 +76,11 @@ public sealed class JobTests(PostgresServer server)
         Assert.Equal("job.unknown", await till.RefusalAsync(new MarkJob(Guid.NewGuid(), JobState.Printed)));
     }
 
-    private static async Task<IReadOnlyList<Job>> WaitingAsync(Till till, bool restarted)
+    private static async Task<IReadOnlyList<Job>> WaitingAsync(Till till, bool restarted, DateTimeOffset since = default)
     {
         var database = restarted ? TestSite.On(till.Site.Raw).Database : till.Site.Database;
         await using var transaction = await database.BeginAsync(till.Site.Business, till.Site.Site, CancellationToken.None);
-        return await transaction.Jobs.ReadWaitingAsync(CancellationToken.None);
+        return await transaction.Jobs.ReadWaitingAsync(since, CancellationToken.None);
     }
 
     private sealed record JobThenFailure : ICommand<bool>;

@@ -296,7 +296,7 @@ The engine supplies the reports every business needs:
 | Sales by item | Quantity and amount for each item and variant |
 | Payments by method | Cash, card, Raast, wallets, customer credit |
 | Tax | Taxable amount and tax by rate, and sales still without a tax number |
-| Exceptions | Discounts, prices below the item's price, returns, cancellations and duplicate receipts, by operator |
+| Exceptions | Discounts, prices below the item's price, returns, cancellations, duplicate receipts and drawers opened without a sale, by operator |
 | Stock | Quantity before the period, in, out and on hand |
 | Unmatched money | Missing and unknown payments. Cloud only, because settlements are kept there |
 
@@ -560,6 +560,9 @@ public sealed record ListSales(DateOnly? BusinessDate) : IQuery<IReadOnlyList<Sa
 
 public sealed record MoveCash(Guid HolderId, CashMoveKind Kind, decimal Amount, string? Reason) : ICommand<DateOnly>;
 
+/// <summary>Opens the drawer of this station without a sale. It is recorded first.</summary>
+public sealed record OpenDrawer(string Reason) : ICommand<DateOnly>;
+
 public sealed record CloseDay(DateOnly BusinessDate, IReadOnlyList<CashCount> Counts) : ICommand<DayClosing>;
 
 public sealed record ChangeStock(
@@ -776,7 +779,7 @@ public sealed record ClosingRecord(
 public sealed record StockRecord(
     Guid SiteId, Guid ItemId, Guid? VariantId, string? StockTag, string Location, string ItemName, string Unit, decimal Before, decimal In, decimal Out);
 
-public enum ExceptionKind { Discount, LowerPrice, Return, Cancellation, DuplicateReceipt }
+public enum ExceptionKind { Discount, LowerPrice, Return, Cancellation, DuplicateReceipt, DrawerOpened }
 
 /// <summary>Something an owner should notice. Saved, with its event, together with the thing itself.</summary>
 public sealed record ExceptionRecord(
@@ -815,6 +818,7 @@ public sealed record ReportInfo(string Name);
 | Discount above the set limit | No | Yes | Yes |
 | Return, or cancel after work has started | No | Yes | Yes |
 | Reprint a receipt from today | Yes, recorded | Yes, recorded | Yes, recorded |
+| Open the drawer without a sale | Yes, recorded | Yes, recorded | Yes, recorded |
 | Reprint an older receipt | No | Yes, recorded | Yes, recorded |
 | Decide about invoices without a tax number | No | Yes, recorded | Yes, recorded |
 | See reports | Own closing | Own site | All sites |

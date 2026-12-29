@@ -4,6 +4,7 @@
   </PropertyGroup>
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="../App.Printing/App.Printing.csproj" />
     <ProjectReference Include="../App.Screens/App.Screens.csproj" />
     <ProjectReference Include="../App.Web/App.Web.csproj" />
     <ProjectReference Include="../Connectors.Punjab/Connectors.Punjab.csproj" />

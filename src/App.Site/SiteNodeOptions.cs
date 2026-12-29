@@ -1,5 +1,7 @@
+using App.Printing.Printers;
 using App.Site.Backups;
 using App.Site.Health;
+using App.Site.Printing;
 using Engine.Contracts.Modules;
 using Engine.Contracts.Tax;
 using Engine.Runtime.Taxes;
@@ -57,6 +59,12 @@ public sealed record SiteNodeOptions(string DataFolder)
 
     /// <summary>How long to wait for a tax authority.</summary>
     internal TaxSenderTimes TaxTimes { get; init; } = new();
+
+    /// <summary>Makes the connection to a printer. The Windows app also knows printers without a network address.</summary>
+    public Func<LinkedPrinter, IPrinter> ConnectPrinter { get; init; } = PrinterConnection.Create;
+
+    /// <summary>How long printing waits.</summary>
+    internal PrintTimes PrintTimes { get; init; } = new();
 
     /// <summary>How often to look whether a backup is due.</summary>
     internal BackupTimes BackupTimes { get; init; } = new();

@@ -27,7 +27,8 @@ public interface IJobStore
     Task<Job?> FindAsync(Guid jobId, CancellationToken cancel);
 
     /// <summary>Reads the jobs that are not printed yet, oldest first.</summary>
+    /// <param name="since">Leaves out older ones. A site without a printer has very many that were never printed.</param>
     /// <param name="cancel">Stops reading.</param>
     /// <returns>The queue.</returns>
-    Task<IReadOnlyList<Job>> ReadWaitingAsync(CancellationToken cancel);
+    Task<IReadOnlyList<Job>> ReadWaitingAsync(DateTimeOffset since, CancellationToken cancel);
 }

@@ -16,7 +16,7 @@ public sealed class ListWaitingJobsHandler : QueryHandler<ListWaitingJobs, IRead
     protected override async Task<IReadOnlyList<JobInfo>> HandleAsync(
         ListWaitingJobs query, SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel) =>
         [
-            .. (await transaction.Jobs.ReadWaitingAsync(cancel).ConfigureAwait(false))
+            .. (await transaction.Jobs.ReadWaitingAsync(DateTimeOffset.MinValue, cancel).ConfigureAwait(false))
                 .Where(t => query.Destination is null || t.Content.Destination == query.Destination)
                 .Select(t => new JobInfo(t.JobId, t.Content, t.State, t.QueuedAt)),
         ];

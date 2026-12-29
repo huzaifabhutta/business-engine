@@ -1,0 +1,137 @@
+using System.Text.Json;
+using App.Printing.Printers;
+using Engine.Contracts.Cash;
+using Engine.Contracts.Commands;
+using Engine.Contracts.Receipts;
+using Engine.Contracts.Sales;
+using Engine.Runtime.Json;
+using Microsoft.Extensions.Logging;
+
+namespace App.Site.Printing;
+
+/// <summary>Prints jobs and receipts of the site, and opens drawers. All of it happens after the engine has saved its work, and never holds it up.</summary>
+internal sealed partial class SitePrinting : IAsyncDisposable
+{
+    private readonly CancellationTokenSource _stop = new();
+    private readonly Lock _guard = new();
+    private readonly Dictionary<string, (PrinterQueue Queue, Task Work)> _queues = new(StringComparer.Ordinal);
+    private readonly RecentCommands _seen = new();
+    private readonly DataFolder _folder;
+    private readonly DateTimeOffset _startedAt;
+    private readonly Func<string, PrinterQueue> _create;
+    private readonly ILogger _log;
+    private TaskCompletionSource _changed = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    /// <summary>Reads the links of this computer and starts.</summary>
+    /// <param name="folder">Where the links are.</param>
+    /// <param name="find">Finds what is to be printed, when the site is set up.</param>
+    /// <param name="options">How to reach printers, and how long to wait.</param>
+    /// <param name="log">Where to write what went wrong.</param>
+    public SitePrinting(DataFolder folder, Func<CancellationToken, Task<PrintSource>> find, SiteNodeOptions options, ILogger<SitePrinting> log)
+    {
+        (_folder, _log, _startedAt) = (folder, log, options.Time.GetUtcNow());
+        var source = Task.Run(() => find(_stop.Token));
+        _create = name => new PrinterQueue(name, () => Settings, options.ConnectPrinter, source, NextSettingsAsync, options.PrintTimes, log);
+        Use(Read());
+    }
+
+    /// <summary>The printers of this computer.</summary>
+    public PrinterSettings Settings { get; private set; } = PrinterSettings.None;
+
+    /// <summary>The printers that need help, by name, and what is wrong with them.</summary>
+    public IReadOnlyDictionary<string, PrinterProblem> Problems
+    {
+        get
+        {
+            lock (_guard)
+            {
+                return Settings.Printers.Select(p => (p.Name, _queues[p.Name].Queue.Problem)).Where(p => p.Problem is not null)
+                    .ToDictionary(p => p.Name, p => p.Problem!.Value, StringComparer.Ordinal);
+            }
+        }
+    }
+
+    /// <summary>Changes the printers.</summary>
+    /// <param name="settings">All of them.</param>
+    public void Save(PrinterSettings settings)
+    {
+        _folder.SavePrinters(JsonSerializer.Serialize(settings, EngineJson.Options));
+        Use(settings);
+    }
+
+    /// <summary>Hears of each command that was carried out. It only puts things in a queue.</summary>
+    /// <param name="context">Who sent it, and from where.</param>
+    /// <param name="command">The command.</param>
+    /// <param name="result">Its result.</param>
+    public void Note(CommandContext context, object command, object? result)
+    {
+        var print = (command, result) switch
+        {
+            // A receipt from before the start was already printed, or somebody saw that it was not.
+            (IssueReceipt issue, Receipt receipt) when receipt.IssuedAt >= _startedAt => new CounterPrint(
+                issue.Medium == ReceiptMedium.Paper ? receipt : null, !receipt.IsDuplicate && receipt.Payments.Any(p => p.Method == PaymentMethod.Cash), Now),
+            (OpenDrawer, _) => new CounterPrint(null, true, Now),
+            _ => null,
+        };
+        if (print is null || Settings.Stations.FirstOrDefault(s => s.DeviceId == context.DeviceId) is not { } link) return;
+
+        // A browser that got no answer sends the same command again, and the engine gives the same answer.
+        if (!_seen.Add(context.CommandId)) return;
+        lock (_guard)
+        {
+            if (_queues.TryGetValue(link.Printer, out var found)) found.Queue.Add(print with { OpensDrawer = print.OpensDrawer && link.HasDrawer });
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        // A node may be stopped twice.
+        if (!_stop.IsCancellationRequested) await _stop.CancelAsync().ConfigureAwait(false);
+        Task[] work;
+        lock (_guard) work = [.. _queues.Values.Select(q => q.Work)];
+        await Task.WhenAll(work).ConfigureAwait(false);
+        _stop.Dispose();
+    }
+
+    private static long Now => TimeProvider.System.GetTimestamp();
+
+    private Task NextSettingsAsync()
+    {
+        lock (_guard) return _changed.Task;
+    }
+
+    private void Use(PrinterSettings settings)
+    {
+        lock (_guard)
+        {
+            Settings = settings;
+            foreach (var printer in settings.Printers.Where(p => !_queues.ContainsKey(p.Name)))
+            {
+                var queue = _create(printer.Name);
+                _queues.Add(printer.Name, (queue, Task.Run(() => queue.RunAsync(_stop.Token))));
+            }
+
+            var before = _changed;
+            _changed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            before.SetResult();
+        }
+    }
+
+    /// <summary>A shop that cannot print still sells. So a file that nobody can read is no reason not to start.</summary>
+    private PrinterSettings Read()
+    {
+        try
+        {
+            return File.Exists(_folder.Printers)
+                ? JsonSerializer.Deserialize<PrinterSettings>(File.ReadAllText(_folder.Printers), EngineJson.Options) ?? PrinterSettings.None : PrinterSettings.None;
+        }
+        catch (Exception problem) when (problem is JsonException or IOException or UnauthorizedAccessException)
+        {
+            LogUnreadable(problem, _folder.Printers);
+            return PrinterSettings.None;
+        }
+    }
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "The printers in {File} cannot be read, so nothing is printed. Please set them up again")]
+    private partial void LogUnreadable(Exception problem, string file);
+}

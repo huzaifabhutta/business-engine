@@ -186,7 +186,7 @@ public sealed class KitchenTests(PostgresServer server)
         async Task<Job> AfterRestartAsync()
         {
             await using var transaction = await TestSite.On(diner.Site.Raw).Database.BeginAsync(diner.Site.Business, diner.Site.Site, CancellationToken.None);
-            return Assert.Single(await transaction.Jobs.ReadWaitingAsync(CancellationToken.None));
+            return Assert.Single(await transaction.Jobs.ReadWaitingAsync(default, CancellationToken.None));
         }
     }
 

@@ -34,7 +34,9 @@ A cashier needs a fast, native Windows program that works with a keyboard, touch
 - **Printer language**: `ReceiptPrinterCode` turns an image into ESC/POS: raster image, cut, drawer pulse. It is sent over the network (port 9100) or to a Windows printer. `IPrinter` is the outside boundary.
 - **Printing** (`App.Site/Printing`): runs beside the engine and starts after the sale is saved. Jobs wait in the engine's queue. They become *MayHavePrinted* before the first byte is sent, and *Printed* after the printer says so.
 - **A receipt that never reached a printer** can be sent again as the same copy until the program stops. After the first byte, every further one is a new copy, marked Duplicate.
-- **Printer links** belong to the computer, not to the business: a file in the data folder, changed by a manager. `Engine.*` does not change.
+- **Printer links** belong to the computer, not to the business: a file in the data folder, changed by a manager. Another printer never changes `Engine.*`.
+- **The engine gets two commands**, once: `OpenDrawer`, which puts an opening without a sale among the exceptions, and `RecordJobState`, with which the program notes how far a job came.
+- **A job that breaks off three times** is given up until somebody changes the printers or starts the program again, so nothing prints all night.
 - **Tax keys**: `ISecretProtection` with Windows protection on Windows. Elsewhere, a key file that only the user can read.
 - **Screen logic** (`App.Desk`, no Windows features): one class for each window, tested here.
 - **Windows** (`App.Windows`): only layout and binding. The technology is for the owner to confirm: WPF builds completely on this Mac, WinUI 3 does not, because its build tools are Windows programs. Tasks T1 to T8 are the same for both.
@@ -60,9 +62,9 @@ A cashier needs a fast, native Windows program that works with a keyboard, touch
 - [x] T4.2: It is known whether anything can have been printed
 
 ### T5 Printing at the site
-- [ ] T5.1: Each job is printed once at the printer of its destination, waits while that is off, and is marked Reprint if it may have printed
-- [ ] T5.2: A receipt comes out at the printer of its station, and a failure changes nothing about the sale
-- [ ] T5.3: The drawer opens for cash, and every opening without a sale is recorded
+- [x] T5.1: Each job is printed once at the printer of its destination, waits while that is off, and is marked Reprint if it may have printed
+- [x] T5.2: A receipt comes out at the printer of its station, and a failure changes nothing about the sale
+- [x] T5.3: The drawer opens for cash, and every opening without a sale is recorded
 
 ### T6 Printer settings
 - [ ] T6.1: A manager links destinations and stations to printers, chooses the paper, and prints a test page

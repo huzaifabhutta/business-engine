@@ -7,6 +7,7 @@ using Engine.Contracts.Security;
 using Engine.Contracts.Sync;
 using Engine.Contracts.Tax;
 using Engine.Runtime.Commands;
+using Engine.Runtime.Jobs;
 using Engine.Runtime.Online;
 using Engine.Runtime.Queries;
 using Engine.Runtime.Recovery;
@@ -27,8 +28,8 @@ public static class OperationList
         [typeof(SignIn)] = ProofNeeded.Device,
     };
 
-    // The settings of the cloud, what the tax authority answered, and where the records come from. Nobody may invent these.
-    private static readonly HashSet<Type> OnlyForTheProgram = [typeof(ReceiveSettings), typeof(StartTaxRequest), typeof(RecordTaxResult), typeof(ContinueSite), typeof(RenewAccess), typeof(RecoverRecords)];
+    // The settings of the cloud, what the tax authority and the printers answered, and where the records come from. Nobody may invent these.
+    private static readonly HashSet<Type> OnlyForTheProgram = [typeof(ReceiveSettings), typeof(StartTaxRequest), typeof(RecordTaxResult), typeof(RecordJobState), typeof(ContinueSite), typeof(RenewAccess), typeof(RecoverRecords)];
 
     // Signing out ends only the browser that asks. A copy of a receipt changes nothing of the sale, and settlements are kept in the cloud only.
     private static readonly HashSet<Type> OnlineToo =

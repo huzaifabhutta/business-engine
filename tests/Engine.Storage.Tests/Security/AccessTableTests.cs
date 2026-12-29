@@ -97,6 +97,14 @@ public sealed class AccessTableTests(PostgresServer server)
     }
 
     [Fact]
+    public async Task Everyone_opens_the_drawer_and_it_is_recorded()
+    {
+        await using var till = await Till.OpenAsync(DatabaseKind.Sqlite, server);
+        Assert.Equal("yes yes yes", await TryAsAllAsync(till, () => till.SendAsync(new OpenDrawer("Change"))));
+        Assert.Equal(3, await till.Site.Raw.ReadAsync<long>("SELECT COUNT(*) FROM audit_entries WHERE action = 'drawer.opened'"));
+    }
+
+    [Fact]
     public async Task Operators_see_no_reports_managers_their_site_and_owners_all()
     {
         await using var till = await Till.OpenAsync(DatabaseKind.Sqlite, server);

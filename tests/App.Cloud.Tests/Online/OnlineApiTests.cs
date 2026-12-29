@@ -26,7 +26,7 @@ public sealed class OnlineApiTests(PostgresServer server)
             cloud.Node.Operations.Where(o => o.IsCommand).Select(o => o.Name).Order(StringComparer.OrdinalIgnoreCase));
 
         using var owner = await cloud.JoinAsync();
-        foreach (var command in new[] { "CompleteSale", "ReturnGoods", "MoveCash", "CloseDay", "ReceiveSettings", "ContinueSite", "RenewAccess", "RecoverRecords", "StartTaxRequest", "RecordTaxResult", "SetUpSite", "InviteFirstOwner", "SetPin", "ApproveDevice" })
+        foreach (var command in new[] { "CompleteSale", "ReturnGoods", "MoveCash", "OpenDrawer", "RecordJobState", "CloseDay", "ReceiveSettings", "ContinueSite", "RenewAccess", "RecoverRecords", "StartTaxRequest", "RecordTaxResult", "SetUpSite", "InviteFirstOwner", "SetPin", "ApproveDevice" })
         {
             using var answer = await owner.PostAsync($"/v1/commands/{command}", new { });
             Assert.Equal(System.Net.HttpStatusCode.NotFound, answer.StatusCode);

@@ -89,5 +89,6 @@ public sealed class RestaurantModule : IModule
         ("Station", "Counter", "کاؤنٹر"),
         ("Site", "Branch", "برانچ"),
         ("Contact", "Customer", "گاہک"),
+        ("Table", "Table", "میز"),
     ];
 }

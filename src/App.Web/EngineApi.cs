@@ -45,15 +45,16 @@ public sealed partial class EngineApi : IDisposable
     /// <param name="time">The clock.</param>
     /// <param name="log">Where to write what happened.</param>
     /// <param name="online">Only in the cloud: how owners sign in there.</param>
+    /// <param name="carriedOut">Hears of each command after it was saved, with its result. It must be quick and not fail.</param>
     public EngineApi(CommandEngine commands, QueryEngine queries, IEngineDatabase database, ModuleHost modules, TimeProvider time, ILogger<EngineApi> log,
-        OnlineAccess? online = null)
+        OnlineAccess? online = null, Action<CommandContext, object, object?>? carriedOut = null)
     {
         (_queries, _time, _log) = (queries, time, log);
         _isOnline = online is not null;
         _identifier = online?.Identifier ?? new Identifier(new Authenticator(database, time), time);
         _pages = new AnswerPages(time);
         _sites = new SiteInfoReader(database, modules);
-        Engine = new AnnouncingEngine(commands, _signal);
+        Engine = new AnnouncingEngine(commands, _signal, carriedOut);
         Operations = online is null
             ? OperationList.Create(commands.Handlers, queries, Engine)
             : OperationList.CreateOnline(commands.Handlers, queries, Engine, online.CreateDoors(Engine));

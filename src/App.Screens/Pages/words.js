@@ -279,6 +279,7 @@ const words = {
   "exception.Return": ["Return", "واپسی"],
   "exception.Cancellation": ["Cancelled", "منسوخ"],
   "exception.DuplicateReceipt": ["Receipt given out again", "رسید دوبارہ دی گئی"],
+  "exception.DrawerOpened": ["Drawer opened without a sale", "بغیر فروخت دراز کھولی گئی"],
 
   // Refusals that people can meet. All others show the engine's own words.
   "refused:permission.missing": ["You may not do this. Please ask a manager.", "آپ کو اس کی اجازت نہیں۔ مینیجر سے کہیں۔"],
