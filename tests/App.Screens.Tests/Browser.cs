@@ -17,10 +17,12 @@ public sealed class Browser : IAsyncLifetime
     /// <param name="address">The site node.</param>
     /// <param name="width">In points.</param>
     /// <param name="height">In points.</param>
+    /// <param name="kind">What the browser says about itself, or null for what it is.</param>
     /// <returns>The page. Problems in it make the test fail.</returns>
-    public async Task<Tablet> OpenAsync(Uri address, int width = 1280, int height = 800)
+    public async Task<Tablet> OpenAsync(Uri address, int width = 1280, int height = 800, string? kind = null)
     {
-        var context = await (await _chrome.Value).Chrome.NewContextAsync(new() { BaseURL = address.ToString(), ViewportSize = new() { Width = width, Height = height } });
+        var context = await (await _chrome.Value).Chrome.NewContextAsync(
+            new() { BaseURL = address.ToString(), ViewportSize = new() { Width = width, Height = height }, UserAgent = kind, HasTouch = kind is not null });
         context.SetDefaultTimeout(8_000);
         return new Tablet(await context.NewPageAsync());
     }

@@ -128,6 +128,7 @@ const words = {
   "devices.Blocked": ["Blocked", "بند"],
   "devices.this": ["This device", "یہ ڈیوائس"],
   "devices.connect": ["To connect a tablet, open this address on it:", "ٹیبلٹ جوڑنے کے لیے اس پر یہ پتہ کھولیں:"],
+  "devices.compare": ["Before it asks for the certificate, it shows a code. It must be this one:", "سرٹیفکیٹ مانگنے سے پہلے وہاں ایک کوڈ نظر آئے گا۔ وہ یہی ہونا چاہیے:"],
   "devices.only-here": ["At the moment, only this computer can connect.", "ابھی صرف یہی کمپیوٹر جڑ سکتا ہے۔"],
   "staff": ["Staff", "عملہ"],
 

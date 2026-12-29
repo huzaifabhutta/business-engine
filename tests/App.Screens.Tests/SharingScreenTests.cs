@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Security.Cryptography.X509Certificates;
 using App.Site.Sharing;
 using Microsoft.Playwright;
 using Modules.Restaurant;
@@ -22,12 +24,78 @@ public sealed class SharingScreenTests(Browser browser)
         await manager.PressAsync("Share over Wi-Fi");
         var address = $"http://[::1]:{restaurant.Node.Node.Address.Port}";
         await manager.SeesAsync(address);
+        var code = (await restaurant.Node.Counter.AskAsync(new ReadSharing())).Fingerprint!;
+        await manager.SeesAsync(code);
 
         if (language == "ur") await manager.PressAsync("اردو");
         await manager.PictureAsync($"sharing-on-{width}");
         await manager.Page.GetByRole(AriaRole.Button, new() { Name = language == "ur" ? "شیئر کرنا بند کریں" : "Stop sharing" }).ClickAsync();
         await Assertions.Expect(manager.Page.GetByText(address)).ToHaveCountAsync(0);
         Assert.False(File.Exists(Path.Combine(restaurant.Node.Folder, "shared-over-network")));
+    }
+
+    [Theory]
+    [InlineData("Mozilla/5.0 (Linux; Android 15; SM-X210) AppleWebKit/537.36 Chrome/143.0.0.0 Safari/537.36", "Android", "Install anyway", 800, 1280)]
+    [InlineData("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/26.0 Safari/605.1.15", "iPad, iPhone", "Certificate Trust Settings", 820, 1180)]
+    [InlineData("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/143.0.0.0 Safari/537.36", "Windows", "Trusted Root Certification Authorities", 390, 844)]
+    public async Task A_new_tablet_is_led_through_its_own_steps_and_goes_on_once_it_trusts_the_certificate(string agent, string kind, string words, int width, int height)
+    {
+        await using var restaurant = await RestaurantNode.OpenAsync(browser);
+        restaurant.Node.Change = options => options with { ReadNetworks = () => ["[::1]"], SharingPause = TimeSpan.FromMilliseconds(50) };
+        await restaurant.Node.RestartAsync(null, new RestaurantModule());
+        await restaurant.Node.Counter.SendAsync(new ShareOverNetwork(true));
+        for (var i = 0; restaurant.Node.Node.AddressForOthers is null && i < 200; i++) await Task.Delay(20, TestContext.Current.CancellationToken);
+
+        await using var tablet = await browser.OpenAsync(new Uri(restaurant.Node.Node.AddressForOthers!), width, height, agent);
+        await tablet.Page.GotoAsync("/");
+        await Assertions.Expect(tablet.Page.GetByRole(AriaRole.Button, new() { Name = kind })).ToHaveAttributeAsync("aria-pressed", "true");
+        await tablet.SeesAsync(words);
+        await tablet.SeesAsync((await restaurant.Node.Counter.AskAsync(new ReadSharing())).Fingerprint!);
+        await tablet.SeesAsync("does not trust the certificate yet");
+        await tablet.PictureAsync($"offer-{width}-en");
+        await tablet.PressAsync("اردو");
+        await tablet.SeesAsync("یہ ڈیوائس ابھی سرٹیفکیٹ پر بھروسہ نہیں کرتی۔");
+        await tablet.SeesAsync(words);
+        Assert.True(await tablet.Page.EvaluateAsync<bool>("document.documentElement.scrollWidth <= innerWidth"));
+        await tablet.PictureAsync($"offer-{width}-ur");
+        await tablet.PressAsync("English");
+
+        // It tries again and again, and stays here as long as the browser would only show a warning.
+        for (var i = 0; i < 2; i++) await tablet.Page.WaitForResponseAsync("**/screens/offer.json");
+        await tablet.SeesAsync("does not trust the certificate yet");
+        Assert.StartsWith("http://", tablet.Page.Url, StringComparison.Ordinal);
+
+        // The certificate is what the page says it is.
+        var file = await tablet.Page.RunAndWaitForDownloadAsync(() => tablet.Page.GetByRole(AriaRole.Link, new() { Name = "Get the certificate" }).ClickAsync());
+        Assert.Equal("main-computer.crt", file.SuggestedFilename);
+        using var certificate = X509CertificateLoader.LoadCertificateFromFile(await file.PathAsync());
+        await tablet.SeesAsync(string.Join(' ', certificate.GetCertHashString(HashAlgorithmName.SHA256)[..20].Chunk(4).Select(c => new string(c))));
+        if (kind == "iPad, iPhone") await tablet.SeesAsync(certificate.GetNameInfo(X509NameType.SimpleName, false));
+
+        // A browser of a test cannot install it. Another way to trust it stands for that.
+        var devtools = await tablet.Page.Context.NewCDPSessionAsync(tablet.Page);
+        await devtools.SendAsync("Security.setIgnoreCertificateErrors", new() { ["ignore"] = true });
+        await tablet.SeesAsync("Name of this device");
+        Assert.StartsWith("https://[::1]:", tablet.Page.Url, StringComparison.Ordinal);
+        await tablet.FillAsync("Name of this device", "Tablet 1");
+        await tablet.PressAsync("Ask for approval");
+        await tablet.SeesAsync("Waiting for approval");
+    }
+
+    [Fact]
+    public async Task Every_word_of_the_page_is_there_in_english_and_urdu_with_the_same_words_of_the_device()
+    {
+        await using var restaurant = await RestaurantNode.OpenAsync(browser, isFilled: false);
+        var tablet = await restaurant.AddUnknownAsync();
+        var words = await tablet.Page.EvaluateAsync<Dictionary<string, string[]>>("async () => (await import('/screens/offer/words.js')).allWords()");
+        Assert.All(words.Where(w => w.Key != "language" && !w.Key.StartsWith("kind.", StringComparison.Ordinal)), word =>
+        {
+            Assert.Equal(2, word.Value.Length);
+            Assert.Matches(@"\p{IsArabic}", word.Value[1]);
+            var (english, urdu) = (word.Value[0].Split('|'), word.Value[1].Split('|'));
+            Assert.Equal((1, 1), (english.Length % 2, urdu.Length % 2));
+            Assert.Equal(english.Where((_, i) => i % 2 == 1), urdu.Where((_, i) => i % 2 == 1));
+        });
     }
 
     [Fact]

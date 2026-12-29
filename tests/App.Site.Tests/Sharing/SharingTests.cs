@@ -162,7 +162,7 @@ public sealed class SharingTests
         await node.Counter.SendAsync(new ShareOverNetwork(true));
         var open = new Uri(await WaitForAddressAsync(node));
         using var http = new HttpClient { BaseAddress = open };
-        foreach (var path in ScreenPages.Files.Select(f => $"/screens/{f}").Concat(["/screens/start.json", "/v1/health", "/v1/changes", "/v1/commands/SignIn", "/v1/queries/ReadSharing"]))
+        foreach (var path in ScreenPages.Files.Except(ScreenPages.OfferFiles).Select(f => $"/screens/{f}").Concat(["/screens/start.json", "/v1/health", "/v1/changes", "/v1/commands/SignIn", "/v1/queries/ReadSharing"]))
         {
             using var answer = await http.GetAsync(path, Cancel);
             using var sent = await http.PostAsJsonAsync(path, new { }, Cancel);

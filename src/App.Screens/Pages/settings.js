@@ -41,7 +41,7 @@ export function devicesPage(site, printing) {
 // Whoever switches it off on a tablet would lock themselves out, so the button is only on the main computer.
 const isMainComputer = ["127.0.0.1", "localhost", "[::1]"].includes(location.hostname);
 
-function address({ isOn, canChange, address: others }, update) {
+function address({ isOn, canChange, address: others, fingerprint }, update) {
   const change = async () => {
     await api.send("ShareOverNetwork", { isOn: !isOn });
 
@@ -55,6 +55,7 @@ function address({ isOn, canChange, address: others }, update) {
   };
   return [
     h("p", { class: "hint" }, others ? [t("devices.connect"), " ", h("strong", { dir: "ltr" }, others)] : t(isOn ? "sharing.no-network" : "devices.only-here")),
+    fingerprint && h("p", { class: "hint" }, t("devices.compare"), " ", h("strong", { dir: "ltr" }, fingerprint)),
     isMainComputer && canChange && h("button", { type: "button", onclick: action(change, problem) }, t(isOn ? "sharing.stop" : "sharing.start")),
     isMainComputer && canChange && !isOn && h("p", { class: "hint" }, t("sharing.explain")),
   ];

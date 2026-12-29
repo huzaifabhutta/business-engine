@@ -5,6 +5,7 @@ using App.Desk.Parts;
 using App.Desk.Start;
 using App.Site;
 using App.Site.Printing;
+using App.Site.Sharing;
 using App.Site.Tests;
 using Engine.Contracts.Devices;
 using Engine.Contracts.Security;
@@ -40,6 +41,7 @@ public sealed class ControlTests : IDisposable
         await manager.PressAsync(DeskKey.F5);
         await manager.SeesAsync($"open this address on it: http://[::1]:{node.Node.Address.Port}");
         await manager.SeesAsync("this Wi-Fi has to be a private network");
+        await manager.SeesAsync($"It must be this one: {(await node.Counter.AskAsync(new ReadSharing())).Fingerprint}");
         Assert.Single(await PictureAsync(manager));
 
         using var tablet = await Screen.ConnectAsync(node.Node.AddressForOthers!, node.Business, node.Site);

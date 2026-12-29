@@ -45,8 +45,8 @@ Tablets open the pages of the main computer without encryption. Whoever is in th
 - [x] T2.3: An address for everyone at the start opens nothing unencrypted either
 
 ### T3 The page for tablets
-- [ ] T3.1: In English and Urdu, it leads through the steps for the kind of device, and moves on by itself once the certificate is trusted
-- [ ] T3.2: The fingerprint on it is the one that a manager sees on the main computer, in the browser and in the Windows app
+- [x] T3.1: In English and Urdu, it leads through the steps for the kind of device, and moves on by itself once the certificate is trusted
+- [x] T3.2: The fingerprint on it is the one that a manager sees on the main computer, in the browser and in the Windows app
 
 ### T4 Around it
 - [ ] T4.1: The setup lets both ports through, the Windows app on a second computer works over the encrypted address, and the instructions are right

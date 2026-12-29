@@ -107,6 +107,7 @@ internal sealed class ControlScreen : DeskScreen, IPictureScreen
     {
         if (sharing.Address is { } address) facts.Add(new Fact(_desk.Words["devices.connect"], address, FactKind.Large));
         else facts.Add(new Fact(string.Empty, _desk.Words[sharing.IsOn ? "sharing.no-network" : "devices.only-here"], sharing.IsOn ? FactKind.Warning : FactKind.Plain));
+        if (sharing.Fingerprint is { } fingerprint) facts.Add(new Fact(_desk.Words["devices.compare"], fingerprint));
         if (sharing.Address is not null && _isManager) facts.Add(new Fact(string.Empty, _desk.Words["desk.control.private"], FactKind.Hint));
         if (sharing is { IsOn: false, CanChange: true }) facts.Add(new Fact(string.Empty, _desk.Words["sharing.explain"], FactKind.Hint));
     }

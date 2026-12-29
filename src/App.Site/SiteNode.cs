@@ -182,7 +182,7 @@ public sealed partial class SiteNode : IAsyncDisposable
                 var encrypted = CreateDoor(address.EncryptedPort, log, address.Address, certificate);
                 map(encrypted);
                 var open = CreateDoor(address.OpenPort, log, address.Address, null);
-                ScreenPages.MapOffer(open, new OfferInfo(address.Encrypted, authority.Fingerprint), authority.File);
+                ScreenPages.MapOffer(open, new OfferInfo(address.Encrypted, authority.Name, authority.Fingerprint), authority.File);
 
                 // A tablet that sees the open one can go on at once.
                 return [encrypted, open];

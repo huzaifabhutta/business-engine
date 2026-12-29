@@ -14,6 +14,9 @@ public static class ScreenPages
     /// <summary>Only our own files run, and no other page can put ours in a frame.</summary>
     private const string Policy = "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
 
+    /// <summary>This page also tries whether the encrypted address opens already.</summary>
+    private const string OfferPolicy = $"{Policy}; connect-src 'self' https:";
+
     private const string Folder = "Pages/";
 
     /// <summary>Where the page for guests is. The code follows after a #, so it is short, and never part of a visited address.</summary>
@@ -23,6 +26,9 @@ public static class ScreenPages
     public const string CertificateAddress = "/main-computer.crt";
 
     private static readonly FileExtensionContentTypeProvider Types = new();
+
+    /// <summary>All that a tablet gets before it is encrypted, besides the page itself.</summary>
+    public static IReadOnlyList<string> OfferFiles { get; } = ["dom.js", "icon.svg", "offer/main.js", "offer/style.css", "offer/words.js", "style.css"];
 
     /// <summary>The names of all files.</summary>
     public static IReadOnlyList<string> Files { get; } =
@@ -48,6 +54,8 @@ public static class ScreenPages
     /// <param name="certificate">What the tablet installs.</param>
     public static void MapOffer(IEndpointRouteBuilder routes, OfferInfo offer, byte[] certificate)
     {
+        MapFile(routes, "offer.html", "/", OfferPolicy);
+        foreach (var file in OfferFiles) MapFile(routes, file, $"/screens/{file}");
         routes.MapGet("/screens/offer.json", (HttpContext http) =>
         {
             http.Response.Headers.CacheControl = "no-store";
@@ -89,14 +97,14 @@ public static class ScreenPages
         foreach (var file in Files) MapFile(routes, file, file == start ? "/" : $"/screens/{file}");
     }
 
-    private static void MapFile(IEndpointRouteBuilder routes, string file, string address)
+    private static void MapFile(IEndpointRouteBuilder routes, string file, string address, string policy = Policy)
     {
         var content = Read(file);
         var tag = new EntityTagHeaderValue($"\"{Convert.ToHexString(SHA256.HashData(content))[..32]}\"");
         var type = Types.TryGetContentType(file, out var known) ? known : "application/octet-stream";
         routes.MapGet(address, (HttpContext http) =>
         {
-            http.Response.Headers.ContentSecurityPolicy = Policy;
+            http.Response.Headers.ContentSecurityPolicy = policy;
             http.Response.Headers.XContentTypeOptions = "nosniff";
             http.Response.Headers["Referrer-Policy"] = "no-referrer";
 

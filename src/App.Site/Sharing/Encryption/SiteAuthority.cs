@@ -43,6 +43,9 @@ internal sealed class SiteAuthority : IDisposable
     /// <summary>What tablets install. It holds no secret.</summary>
     public byte[] File => _certificate.RawData;
 
+    /// <summary>How the settings of a tablet call it.</summary>
+    public string Name => _certificate.GetNameInfo(X509NameType.SimpleName, forIssuer: false);
+
     /// <summary>
     /// The beginning of its SHA-256, which people compare on two screens. With 80 bits, nobody finds another certificate that begins in the
     /// same way.
