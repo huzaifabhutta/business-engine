@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="../App.Site/App.Site.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Words/words.json" LogicalName="words.json" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="App.Desk.Tests" />
+  </ItemGroup>
+</Project>

@@ -41,8 +41,10 @@ A cashier needs a fast, native Windows program that works with a keyboard, touch
 - **Tax keys**: `ISecretProtection` with Windows protection on Windows. Elsewhere, a key file that only the user can read. All secrets go through `SecretFiles`: today the cloud key and the code of a replacement. Punjab's service needs no key, only the registration number.
 - **The recovery key stays readable**, because the owner has to copy it to paper. It opens backups only, and the records beside it are readable too.
 - **Tablet connections**: `docs/decisions/tablet-connections.md`.
-- **Screen logic** (`App.Desk`, no Windows features): one class for each window, tested here.
-- **Windows** (`App.Windows`): only layout and binding. The technology is for the owner to confirm: WPF builds completely on this Mac, WinUI 3 does not, because its build tools are Windows programs. Tasks T1 to T8 are the same for both.
+- **Screen logic** (`App.Desk`, no Windows features): one class for each screen, tested here. A screen is made of the same few parts: text fields, lists, actions and facts. All keys are handled there too, so the windows only draw it.
+- **The app talks to the site through the API**, like a tablet, also when the site runs inside it. So there is one way for everything, and a service or another computer makes no difference.
+- **Words** come from the word files of the browser pages.
+- **Windows** (`App.Windows`): only layout and binding. The technology is for the owner to confirm: WPF builds completely on this Mac, WinUI 3 does not, because its build tools are Windows programs. Tasks T1 to T11 are the same for both.
 - **Not built:** other printer languages, printing from tablets directly, a designer for layouts.
 
 ## Tasks
@@ -77,13 +79,25 @@ A cashier needs a fast, native Windows program that works with a keyboard, touch
 - [x] T7.1: Tax keys and the cloud key are never on the disk as plain text on Windows
 - [x] T7.2: The decision about secure tablet connections is written down with its reasons
 
-### T8 Screen logic
-- [ ] T8.1: Sign-in, orders, payment, closing and reports work in tests without a window
-- [ ] T8.2: Everything can be done with the keyboard, and all words exist in English and Urdu
+### T8 Connection and sign-in without a window
+- [x] T8.1: A new computer asks for approval, and people sign in with their PIN. Every other answer of the site has its own screen
+- [x] T8.2: All words exist in English and Urdu, and are the same ones as in the browser
 
-### T9 Windows
-- [ ] T9.1: The app starts the site node inside itself, or connects to the one that runs as a Windows service
-- [ ] T9.2: It builds for x64 and ARM64 with 0 warnings and includes .NET
+### T9 Orders
+- [ ] T9.1: Tables, takeaway and phone orders are taken, changed, moved, joined and cancelled, as in the browser
+- [ ] T9.2: What is not saved survives a restart, and two people can change one order
+
+### T10 Payment
+- [ ] T10.1: Cash, digital, shared and by dish: the right amount is taken once, also when an answer is lost
+- [ ] T10.2: The receipt comes out at the printer of the counter, and can be seen and printed again
+
+### T11 Closing and reports
+- [ ] T11.1: Cash is counted before the expected amount is known, and every report can be read
+- [ ] T11.2: A whole evening works with the keyboard alone
+
+### T12 Windows
+- [ ] T12.1: The app starts the site node inside itself, or connects to the one that runs as a Windows service
+- [ ] T12.2: It builds for x64 and ARM64 with 0 warnings and includes .NET
 
 ## Result
 

@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/src/">
     <Project Path="src/App.Cloud/App.Cloud.csproj" />
+    <Project Path="src/App.Desk/App.Desk.csproj" />
     <Project Path="src/App.Printing/App.Printing.csproj" />
     <Project Path="src/App.Screens/App.Screens.csproj" />
     <Project Path="src/App.Site/App.Site.csproj" />
@@ -16,6 +17,7 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/App.Cloud.Tests/App.Cloud.Tests.csproj" />
+    <Project Path="tests/App.Desk.Tests/App.Desk.Tests.csproj" />
     <Project Path="tests/App.Printing.Tests/App.Printing.Tests.csproj" />
     <Project Path="tests/App.Screens.Tests/App.Screens.Tests.csproj" />
     <Project Path="tests/App.Site.Tests/App.Site.Tests.csproj" />

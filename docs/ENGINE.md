@@ -59,6 +59,7 @@ One engine holds the rules every business shares: items, billing, tax, payments,
 | `App.Screens` | The pages for browsers. They use only the API, like any other device | Nothing |
 | `App.Printing` | Draws receipts and jobs for each paper size, and speaks the language of the printers | Contracts |
 | `App.Site` | The site node: a class for the Windows app to start, and a program or Windows service. It lists the modules that are shipped | Everything above |
+| `App.Desk` | The app for the main computer without its window: every screen, key and rule, so it is tested on any computer. It uses only the API, like a tablet | App.Site and below |
 | `App.Windows`, `App.Cloud` | Screens, printing, charts, PDF and Excel files, start-up | Everything above |
 
 An automated test fails the build if `Engine.*` refers to `Modules.*`, if one module refers to another, or if a domain word such as *kitchen*, *medicine* or *rider* appears in engine code.

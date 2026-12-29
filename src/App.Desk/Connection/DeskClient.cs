@@ -1,0 +1,265 @@
+using System.Collections.Concurrent;
+using System.Net.Http.Headers;
+using System.Net.ServerSentEvents;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using App.Screens;
+using App.Web.Identity;
+using Engine.Contracts.Commands;
+using Engine.Contracts.Devices;
+using Engine.Contracts.Queries;
+using Engine.Contracts.Security;
+using Engine.Runtime;
+using Engine.Runtime.Json;
+using Engine.Runtime.Security;
+
+namespace App.Desk.Connection;
+
+/// <summary>
+/// Talks to the site as a tablet does. Every change has an ID, and a repeated ID never does anything twice, so sending again is always safe.
+/// </summary>
+/// <param name="http">Reaches the site.</param>
+/// <param name="store">Remembers who this computer is.</param>
+/// <param name="ids">Makes new IDs.</param>
+/// <param name="secrets">Makes the key of this computer.</param>
+/// <param name="times">How long to wait.</param>
+internal sealed class DeskClient(HttpClient http, IDeskStore store, IIdSource ids, ISecretSource secrets, ClientTimes times)
+{
+    private const string IdentityName = "device";
+    private const int Tries = 3;
+    private const int KeyLength = 32;
+    private static readonly JsonSerializerOptions Json = CreateJson();
+    private readonly ConcurrentDictionary<string, Guid> _unanswered = [];
+    private DeskIdentity? _identity = store.Read(IdentityName) is { } known ? JsonSerializer.Deserialize<DeskIdentity>(known) : null;
+
+    /// <summary>This computer. It is known after the site was found.</summary>
+    public DeskIdentity Identity => _identity ?? throw new InvalidOperationException("The site was not found yet.");
+
+    /// <summary>Who is signed in, or null.</summary>
+    public DeskPerson? Person { get; private set; }
+
+    /// <summary>Makes a new ID.</summary>
+    public Guid CreateId() => ids.Create();
+
+    /// <summary>Finds the site of the main computer. Null means that it is not set up yet.</summary>
+    public async Task<StartInfo?> FindSiteAsync(CancellationToken cancel)
+    {
+        var site = (await CallAsync(HttpMethod.Get, "/screens/start.json", null, null, null, cancel).ConfigureAwait(false)).Deserialize<StartInfo>(JsonSerializerOptions.Web);
+        if (site is null || (_identity?.BusinessId == site.BusinessId && _identity.SiteId == site.SiteId)) return site;
+
+        _identity = new DeskIdentity(site.BusinessId, site.SiteId, ids.Create(), Convert.ToHexString(secrets.Create(KeyLength)));
+        store.Write(IdentityName, JsonSerializer.Serialize(_identity));
+        Person = null;
+        return site;
+    }
+
+    /// <summary>Asks a manager to approve this computer.</summary>
+    public Task IntroduceAsync(string name, CancellationToken cancel) => SendAsync(new RequestDevice(name, new SecretText(Identity.Key)), cancel);
+
+    /// <summary>What this site is called, and who works there.</summary>
+    public async Task<SiteInfo> ReadSiteAsync(string language, CancellationToken cancel) =>
+        Result<SiteInfo>(await CallAsync(HttpMethod.Get, $"/v1/site?language={language}", null, null, null, cancel).ConfigureAwait(false));
+
+    public async Task<SignInResult> SignInAsync(StaffInfo user, SecretText pin, CancellationToken cancel)
+    {
+        var result = await SignInAsAsync(user, pin, cancel).ConfigureAwait(false);
+        Person = result is { Status: SignInStatus.SignedIn, Code: { } code } ? new DeskPerson(user, code.Reveal()) : null;
+        return result;
+    }
+
+    /// <summary>Signs out. If the site does not answer, this computer forgets the person all the same.</summary>
+    public async Task SignOutAsync(CancellationToken cancel)
+    {
+        var person = Person;
+        Person = null;
+        if (person is not null) await SignOutAsync(person, cancel).ConfigureAwait(false);
+    }
+
+    /// <summary>Someone else approves one change here. The person who is signed in stays signed in.</summary>
+    /// <param name="helper">Who approves it.</param>
+    /// <param name="pin">Their PIN.</param>
+    /// <param name="work">Sends the change with the rights of the helper.</param>
+    /// <param name="cancel">Stops it.</param>
+    public async Task<SignInResult> WithHelpOfAsync(StaffInfo helper, SecretText pin, Func<DeskPerson, Task> work, CancellationToken cancel)
+    {
+        var result = await SignInAsAsync(helper, pin, cancel).ConfigureAwait(true);
+        if (result is not { Status: SignInStatus.SignedIn, Code: { } code }) return result;
+        var person = new DeskPerson(helper, code.Reveal());
+        try
+        {
+            await work(person).ConfigureAwait(true);
+        }
+        finally
+        {
+            await SignOutAsync(person, CancellationToken.None).ConfigureAwait(true);
+        }
+
+        return result;
+    }
+
+    /// <summary>Asks something. Long lists and reports come in pages, and are put together here.</summary>
+    public async Task<TResult> AskAsync<TResult>(IQuery<TResult> query, CancellationToken cancel)
+    {
+        var answer = await CallAsync(HttpMethod.Post, $"/v1/queries/{NameOf(query)}", Write(query), null, Person, cancel).ConfigureAwait(false);
+        var all = answer!["result"];
+        while (answer["next"] is { } next)
+        {
+            answer = (await CallAsync(HttpMethod.Get, $"/v1/pages/{next}", null, null, Person, cancel).ConfigureAwait(false))!;
+            var rows = RowsOf(answer["result"]!);
+            foreach (var row in rows.ToArray())
+            {
+                rows.Remove(row);
+                RowsOf(all!).Add(row);
+            }
+        }
+
+        return all.Deserialize<TResult>(Json)!;
+
+        static JsonArray RowsOf(JsonNode result) => result as JsonArray ?? result["rows"]!.AsArray();
+    }
+
+    /// <summary>Changes something. If the answer was lost, the same content is sent again with the same ID, also when a person tries again.</summary>
+    /// <param name="command">What to do.</param>
+    /// <param name="cancel">Stops waiting.</param>
+    /// <param name="helper">Who does it, if not the person who is signed in.</param>
+    public async Task<TResult> SendAsync<TResult>(ICommand<TResult> command, CancellationToken cancel, DeskPerson? helper = null)
+    {
+        var (name, body, person) = (NameOf(command), Write(command), helper ?? Person);
+        var content = $"{person?.Info.UserId} {name} {body}";
+
+        // A PIN is not remembered. Signing in twice does no harm.
+        var id = command is SignIn ? ids.Create() : _unanswered.GetOrAdd(content, _ => ids.Create());
+        try
+        {
+            var answer = await CallAsync(HttpMethod.Post, $"/v1/commands/{name}", body, id, person, cancel).ConfigureAwait(false);
+            _unanswered.TryRemove(content, out _);
+            return Result<TResult>(answer);
+        }
+        catch (SiteRefusedException)
+        {
+            _unanswered.TryRemove(content, out _);
+            throw;
+        }
+    }
+
+    /// <summary>Listens to what happens at the site until the connection ends.</summary>
+    /// <param name="changed">Gets the type of each change, and null when anything can have changed.</param>
+    /// <param name="cancel">Ends it.</param>
+    public async Task ListenAsync(Action<string?> changed, CancellationToken cancel)
+    {
+        using var request = CreateRequest(HttpMethod.Get, "/v1/changes", null, null, Person);
+        request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("text/event-stream"));
+        using var response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancel).ConfigureAwait(false);
+        if (!response.IsSuccessStatusCode) await ReadAsync(response, cancel).ConfigureAwait(false);
+        using var silence = CancellationTokenSource.CreateLinkedTokenSource(cancel);
+        var stream = await response.Content.ReadAsStreamAsync(cancel).ConfigureAwait(false);
+        await using (stream.ConfigureAwait(false))
+        {
+            // The site says something at least every 15 seconds. A longer silence means that the network is gone.
+            silence.CancelAfter(times.Silence);
+            var watched = new WatchedStream(stream, () => silence.CancelAfter(times.Silence));
+            await foreach (var item in SseParser.Create(watched).EnumerateAsync(silence.Token).ConfigureAwait(false))
+            {
+                if (item.EventType == "refused") throw SignedOut();
+                if (item.EventType == "start") changed(null);
+                if (item.EventType == "change") changed((string?)JsonNode.Parse(item.Data)!["type"]);
+            }
+        }
+    }
+
+    /// <summary>Forgets who was signed in, because the site did.</summary>
+    public void Forget() => Person = null;
+
+    private async Task<SignInResult> SignInAsAsync(StaffInfo user, SecretText pin, CancellationToken cancel) =>
+        await SendAsync(new SignIn(pin), cancel, new DeskPerson(user, string.Empty)).ConfigureAwait(false);
+
+    private async Task SignOutAsync(DeskPerson person, CancellationToken cancel)
+    {
+        try
+        {
+            await SendAsync(new SignOut(), cancel, person).ConfigureAwait(false);
+        }
+        catch (Exception problem) when (problem is SiteRefusedException or NoConnectionException)
+        {
+            // The site ends it by itself after a while.
+        }
+    }
+
+    private async Task<JsonNode?> CallAsync(HttpMethod method, string path, string? body, Guid? commandId, DeskPerson? person, CancellationToken cancel)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            using var patience = CancellationTokenSource.CreateLinkedTokenSource(cancel);
+            patience.CancelAfter(times.Answer);
+            try
+            {
+                using var request = CreateRequest(method, path, body, commandId, person);
+                using var response = await http.SendAsync(request, patience.Token).ConfigureAwait(false);
+                return await ReadAsync(response, patience.Token).ConfigureAwait(false);
+            }
+            catch (Exception problem) when (problem is HttpRequestException or IOException or OperationCanceledException && !cancel.IsCancellationRequested)
+            {
+                if (attempt == Tries) throw new NoConnectionException(problem);
+                await Task.Delay(times.Pause * attempt, cancel).ConfigureAwait(false);
+            }
+        }
+    }
+
+    private static async Task<JsonNode?> ReadAsync(HttpResponseMessage response, CancellationToken cancel)
+    {
+        var text = await response.Content.ReadAsStringAsync(cancel).ConfigureAwait(false);
+        JsonNode? answer;
+        try
+        {
+            answer = JsonNode.Parse(text);
+        }
+        catch (JsonException problem)
+        {
+            throw new HttpRequestException("The answer was not complete.", problem);
+        }
+
+        if (response.IsSuccessStatusCode) return answer;
+        throw new SiteRefusedException((string?)answer?["code"] ?? "unknown", (string?)answer?["message"] ?? response.ReasonPhrase ?? string.Empty, answer as JsonObject ?? []);
+    }
+
+    private HttpRequestMessage CreateRequest(HttpMethod method, string path, string? body, Guid? commandId, DeskPerson? person)
+    {
+        var request = new HttpRequestMessage(method, path);
+        if (body is not null) request.Content = new StringContent(body, Encoding.UTF8, "application/json");
+        Add(RequestHeaders.BusinessId, _identity?.BusinessId);
+        Add(RequestHeaders.SiteId, _identity?.SiteId);
+        Add(RequestHeaders.DeviceId, _identity?.DeviceId);
+        Add(RequestHeaders.DeviceKey, _identity?.Key);
+        Add(RequestHeaders.CommandId, commandId);
+        Add(RequestHeaders.UserId, person?.Info.UserId);
+        Add(RequestHeaders.SignInCode, person?.Code);
+        return request;
+
+        void Add(string name, object? value)
+        {
+            if ($"{value}" is { Length: > 0 } text) request.Headers.Add(name, text);
+        }
+    }
+
+    private static SiteRefusedException SignedOut() => new("staff.signed-out", "The person was signed out.", []);
+
+    private static TResult Result<TResult>(JsonNode? answer) => answer!["result"].Deserialize<TResult>(Json)!;
+
+    private static string Write(object operation) => JsonSerializer.Serialize(operation, operation.GetType(), Json);
+
+    /// <summary>The name of an operation in the API. Those of a module begin with its name.</summary>
+    private static string NameOf(object operation)
+    {
+        var type = operation.GetType();
+        return type.Namespace!.Split('.') is ["Modules", var module, ..] ? $"{module.ToLowerInvariant()}.{type.Name}" : type.Name;
+    }
+
+    private static JsonSerializerOptions CreateJson()
+    {
+        var json = new JsonSerializerOptions(EngineJson.Options);
+        json.Converters.Insert(0, new RevealingConverter());
+        json.MakeReadOnly(populateMissingResolver: true);
+        return json;
+    }
+}

@@ -1,0 +1,439 @@
+using System.Threading.Channels;
+using App.Desk.Connection;
+using App.Desk.Parts;
+using App.Desk.Start;
+using App.Desk.Words;
+using App.Screens;
+using App.Site.Printing;
+using Engine.Contracts.Health;
+using Engine.Contracts.Security;
+using Engine.Storage;
+
+namespace App.Desk;
+
+/// <summary>
+/// The whole app without its window: which screen is open, who is signed in, and what every key and click does. Everything here runs on
+/// the thread of the window.
+/// </summary>
+public sealed class Desk : Observable, IAsyncDisposable
+{
+    private const string LanguageName = "language";
+    private const string TimePassed = "time.passed";
+    private const string SignedOut = "staff.signed-out";
+    private readonly DeskOptions _options;
+    private readonly HttpClient _http;
+    private readonly List<DeskScreen> _dialogs = [];
+    private readonly HashSet<object> _running = [];
+    private readonly HashSet<Task> _tasks = [];
+    private readonly CancellationTokenSource _end = new();
+    private CancellationTokenSource _session = new();
+    private DeskScreen _screen;
+    private DeskMessage? _message;
+    private bool _isConnected = true;
+    private IReadOnlyList<Fact> _warnings = [];
+    private DeskWork? _work;
+
+    /// <summary>Creates the app. Nothing happens before <see cref="Start"/>.</summary>
+    /// <param name="options">What it needs.</param>
+    public Desk(DeskOptions options)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        _options = options;
+
+        // Without a proxy, because the site is in the same building.
+        _http = new HttpClient(new SocketsHttpHandler { UseProxy = false }) { BaseAddress = options.Address, Timeout = Timeout.InfiniteTimeSpan };
+        Client = new DeskClient(_http, options.Store, new SystemIdSource(options.Time), new SystemSecretSource(), options.Times);
+        Words.Language = options.Store.Read(LanguageName) ?? "en";
+        _screen = new NoticeScreen(string.Empty);
+    }
+
+    /// <summary>The open screen.</summary>
+    public DeskScreen Screen => _screen;
+
+    /// <summary>A small screen in front of it, or null.</summary>
+    public DeskScreen? Dialog => _dialogs.LastOrDefault();
+
+    /// <summary>What was just said, or null.</summary>
+    public DeskMessage? Message => _message;
+
+    /// <summary>Whether the site answers.</summary>
+    public bool IsConnected
+    {
+        get => _isConnected;
+        private set => Set(ref _isConnected, value);
+    }
+
+    /// <summary>What somebody has to take care of, such as a printer without paper. The value says what to do.</summary>
+    public IReadOnlyList<Fact> Warnings => _warnings;
+
+    /// <summary>The name of the business and of the person who is signed in.</summary>
+    public string Heading => _work is null ? string.Empty : $"{_work.Site.BusinessName} · {_work.Person.Name}";
+
+    /// <summary>Where one can go from everywhere.</summary>
+    public IReadOnlyList<DeskAction> Navigation { get; private set; } = [];
+
+    /// <summary>Whether everything reads from right to left.</summary>
+    public bool IsRightToLeft => Words.IsRightToLeft;
+
+    internal DeskWords Words { get; } = new();
+
+    internal DeskClient Client { get; }
+
+    internal TimeProvider Time => _options.Time;
+
+    internal IDeskStore Store => _options.Store;
+
+    internal CancellationToken Session => _session.Token;
+
+    /// <summary>What is still at work. Only tests need to know.</summary>
+    internal bool IsBusy => _running.Count > 0;
+
+    /// <summary>Begins to look for the site.</summary>
+    public void Start() => Begin();
+
+    /// <summary>Takes a key.</summary>
+    /// <param name="key">The key.</param>
+    /// <returns>Whether it means something. If not, it is ordinary typing.</returns>
+    public bool Press(DeskKey key)
+    {
+        var step = Dialog is { } dialog
+            ? dialog.Press(key) ?? (key == DeskKey.Escape ? DeskStep.Now((dialog, key), () => Close(dialog)) : null)
+            : _screen.Press(key) ?? FindNavigation(key);
+        if (step is not null) Run(step);
+        return step is not null;
+    }
+
+    /// <summary>Someone clicked a button.</summary>
+    /// <param name="action">The button.</param>
+    public void Click(DeskAction action)
+    {
+        ArgumentNullException.ThrowIfNull(action);
+        Run((Dialog ?? _screen).Click(action));
+    }
+
+    /// <summary>Someone touched a row.</summary>
+    /// <param name="list">The list.</param>
+    /// <param name="row">The row.</param>
+    public void Click(ListPart list, Row row)
+    {
+        ArgumentNullException.ThrowIfNull(list);
+        ArgumentNullException.ThrowIfNull(row);
+        Activate(list);
+        Run(list.Click(row));
+    }
+
+    /// <summary>Someone touched a part, so keys work on it now.</summary>
+    /// <param name="part">The part.</param>
+    public void Activate(Part part) => (Dialog ?? _screen).Activate(part);
+
+    /// <summary>Someone typed while no field was active. If the screen has a field, the text goes there.</summary>
+    /// <param name="text">The letters.</param>
+    public void Type(string text)
+    {
+        var top = Dialog ?? _screen;
+        var field = top.Active as TextPart ?? top.Parts.OfType<TextPart>().FirstOrDefault(p => p.IsShown);
+        if (field is null) return;
+        top.Activate(field);
+        field.Type(text);
+    }
+
+    /// <inheritdoc/>
+    public async ValueTask DisposeAsync()
+    {
+        await _session.CancelAsync().ConfigureAwait(true);
+        await _end.CancelAsync().ConfigureAwait(true);
+        _screen.Close();
+        while (_tasks.Count > 0) await Task.WhenAll(_tasks).ConfigureAwait(true);
+        _http.Dispose();
+        _session.Dispose();
+        _end.Dispose();
+    }
+
+    internal void Say(string text, bool isBad = false)
+    {
+        _message = new DeskMessage(text, isBad);
+        Changed(nameof(Message));
+    }
+
+    /// <summary>Shows another screen.</summary>
+    internal async Task GoAsync(DeskScreen screen)
+    {
+        _screen.Close();
+        _dialogs.Clear();
+        _screen = screen;
+        Changed();
+        await screen.OpenAsync().ConfigureAwait(true);
+    }
+
+    internal void Open(DeskScreen dialog)
+    {
+        _dialogs.Add(dialog);
+        Changed(nameof(Dialog));
+    }
+
+    internal void Close(DeskScreen dialog)
+    {
+        if (_dialogs.Remove(dialog)) Changed(nameof(Dialog));
+    }
+
+    /// <summary>Does something and says what went wrong, if anything did.</summary>
+    internal void Run(DeskStep step)
+    {
+        if (_running.Add(step.Source)) Follow(RunAsync(step));
+    }
+
+    /// <summary>Tells the person why something did not work.</summary>
+    internal void Explain(Exception problem)
+    {
+        switch (problem)
+        {
+            case SiteRefusedException { Code: SignedOut } when Client.Person is not null:
+                Client.Forget();
+                Begin();
+                break;
+            case SiteRefusedException refusal:
+                Say(Words.Explain(refusal.Code, refusal.Message), isBad: true);
+                break;
+            case NoConnectionException:
+                Say(Words["no-connection"], isBad: true);
+                break;
+            default:
+                _options.Failed(problem);
+                Say(Words["failed"], isBad: true);
+                break;
+        }
+    }
+
+    /// <summary>Someone signed in.</summary>
+    internal async Task WorkAsync(SiteInfo site, StaffInfo person)
+    {
+        EndSession();
+        _work = new DeskWork(site, person);
+        Navigation =
+        [
+            .. _work.Pages.Select(p => new DeskAction(p.Title, p.Key, () => GoAsync(p.Create()))),
+            new(Words["desk.more"], DeskKey.F9, () => { _options.OpenPage(_options.Address); return Task.CompletedTask; }),
+            new(Words["sign-out"], DeskKey.F11, SignOutAsync),
+            new(Words["language"], DeskKey.F12, SwitchLanguageAsync),
+        ];
+        await GoAsync(_work.Pages is [var home, ..] ? home.Create() : new NoticeScreen(Words["desk.more"], new Fact(string.Empty, Words["desk.more-hint"]))).ConfigureAwait(true);
+        Follow(ListenAsync(_session.Token));
+        Follow(TakeCareAsync(_session.Token));
+    }
+
+    internal async Task SwitchLanguageAsync()
+    {
+        Words.Language = Words.IsRightToLeft ? "en" : "ur";
+        _options.Store.Write(LanguageName, Words.Language);
+        if (_work is not { } work)
+        {
+            Begin();
+            return;
+        }
+
+        var site = await Client.ReadSiteAsync(Words.Language, _session.Token).ConfigureAwait(true);
+        await WorkAsync(Speak(site), work.Person).ConfigureAwait(true);
+    }
+
+    private async Task SignOutAsync()
+    {
+        await Client.SignOutAsync(_end.Token).ConfigureAwait(true);
+        Begin();
+    }
+
+    private SiteInfo Speak(SiteInfo site)
+    {
+        Words.Labels = site.Labels;
+        return site;
+    }
+
+    /// <summary>From an unknown computer to a person who can sign in.</summary>
+    private void Begin()
+    {
+        EndSession();
+        _work = null;
+        Navigation = [];
+        _warnings = [];
+        IsConnected = true;
+        Follow(LookAsync(_session.Token));
+    }
+
+    private void EndSession()
+    {
+        _session.Cancel();
+        _session.Dispose();
+        _session = CancellationTokenSource.CreateLinkedTokenSource(_end.Token);
+    }
+
+    private async Task LookAsync(CancellationToken cancel)
+    {
+        string? shown = null;
+        while (!cancel.IsCancellationRequested)
+        {
+            // The same screen stays, because someone may be reading or typing there.
+            var (name, site, create) = await FindStartAsync(cancel).ConfigureAwait(true);
+            if (cancel.IsCancellationRequested) return;
+            if (site is not null && Client.Person is { } person)
+            {
+                await WorkAsync(site, person.Info).ConfigureAwait(true);
+                return;
+            }
+
+            if (name != shown) await GoAsync(create()).ConfigureAwait(true);
+            shown = name;
+            if (name is "people" or "name") return;
+            await Task.Delay(_options.Times.Look, cancel).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ContinueOnCapturedContext);
+        }
+    }
+
+    private async Task<(string Name, SiteInfo? Site, Func<DeskScreen> Create)> FindStartAsync(CancellationToken cancel)
+    {
+        var language = new DeskAction(Words["language"], DeskKey.F12, SwitchLanguageAsync);
+        try
+        {
+            if (await Client.FindSiteAsync(cancel).ConfigureAwait(true) is null) return Notice("connect.no-site");
+            var site = Speak(await Client.ReadSiteAsync(Words.Language, cancel).ConfigureAwait(true));
+            return ("people", site, () => new PeopleScreen(this, site));
+        }
+        catch (SiteRefusedException refusal)
+        {
+            return refusal.Code switch
+            {
+                "device.not-recognised" => ("name", null, () => new IntroduceScreen(this, Begin)),
+                "device.not-approved" => Notice(
+                    "connect.waiting", new Fact(string.Empty, Words["connect.waiting-explain"]), new Fact(string.Empty, ShortCode(Client.Identity.DeviceId), FactKind.Large)),
+                "device.blocked" => Notice("connect.blocked"),
+                DamageInfo.Code => ("damage", null, () => DamageScreen.Create(this, refusal.Details, language)),
+                _ => (refusal.Code, null, () => new NoticeScreen(Words.Explain(refusal.Code, refusal.Message)) { Do = [language] }),
+            };
+        }
+        catch (Exception problem) when (problem is NoConnectionException or OperationCanceledException)
+        {
+            return Notice("offline");
+        }
+
+        (string, SiteInfo?, Func<DeskScreen>) Notice(string key, params Fact[] facts) => (key, null, () => new NoticeScreen(Words[key], facts) { Do = [language] });
+    }
+
+    /// <summary>Compared by eye, so that a manager approves the right computer and not that of a stranger.</summary>
+    private static string ShortCode(Guid deviceId) => $"{deviceId}"[^4..].ToUpperInvariant();
+
+    private DeskStep? FindNavigation(DeskKey key) => Navigation.FirstOrDefault(a => a.Key == key) is { } action ? _screen.Click(action) : null;
+
+    /// <summary>Follows what happens at the site, and goes on after each interruption.</summary>
+    private async Task ListenAsync(CancellationToken cancel)
+    {
+        var changes = Channel.CreateUnbounded<string?>();
+        var work = UseChangesAsync(changes.Reader, cancel);
+        while (!cancel.IsCancellationRequested)
+        {
+            try
+            {
+                await Client.ListenAsync(type => changes.Writer.TryWrite(type), cancel).ConfigureAwait(true);
+            }
+            catch (SiteRefusedException refusal) when (refusal.Code is SignedOut or DamageInfo.Code && !cancel.IsCancellationRequested)
+            {
+                // Damaged records do not sign anyone out. When they are repaired, the same person goes on.
+                if (refusal.Code == SignedOut) Client.Forget();
+                Begin();
+                break;
+            }
+            catch (Exception problem) when (problem is SiteRefusedException or HttpRequestException or IOException or OperationCanceledException)
+            {
+                // The connection ended. The line below says so.
+            }
+
+            if (cancel.IsCancellationRequested) break;
+            IsConnected = false;
+            await Task.Delay(_options.Times.Again, cancel).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ContinueOnCapturedContext);
+        }
+
+        changes.Writer.Complete();
+        await work.ConfigureAwait(true);
+    }
+
+    private async Task UseChangesAsync(ChannelReader<string?> changes, CancellationToken cancel)
+    {
+        await foreach (var change in changes.ReadAllAsync(CancellationToken.None).ConfigureAwait(true))
+        {
+            if (cancel.IsCancellationRequested) continue;
+
+            // Whatever was missed without a connection is read again. New settings can be about anything.
+            var type = change == "settings.received" ? null : change;
+            if (change is null) IsConnected = true;
+            try
+            {
+                await _screen.UpdateAsync(type).ConfigureAwait(true);
+            }
+            catch (Exception problem) when (problem is SiteRefusedException or NoConnectionException or OperationCanceledException)
+            {
+                // The next change, or the next connection, reads everything again.
+            }
+        }
+    }
+
+    private async Task TakeCareAsync(CancellationToken cancel)
+    {
+        while (!cancel.IsCancellationRequested)
+        {
+            try
+            {
+                var health = await Client.AskAsync(new ReadHealth(), cancel).ConfigureAwait(true);
+                var printers = await Client.AskAsync(new ReadPrinters(), cancel).ConfigureAwait(true);
+                Fact[] warnings =
+                [
+                    .. health.Warnings.Select(w => new Fact(Words[$"health.{w}"], Words[$"health.{w}.do"], FactKind.Warning)),
+                    .. printers.Printers.Where(p => p.Problem is not null)
+                        .Select(p => new Fact($"{p.Name}: {Words[$"printer.{p.Problem}"]}", Words[$"printer.{p.Problem}.do"], FactKind.Warning)),
+                ];
+                if (!cancel.IsCancellationRequested && !warnings.SequenceEqual(_warnings))
+                {
+                    _warnings = warnings;
+                    Changed(nameof(Warnings));
+                }
+            }
+            catch (Exception problem) when (problem is SiteRefusedException or NoConnectionException or OperationCanceledException)
+            {
+                // It looks again soon.
+            }
+
+            // The minutes go on, also when nothing happens.
+            if (!cancel.IsCancellationRequested) await _screen.UpdateAsync(TimePassed).ConfigureAwait(true);
+            await Task.Delay(_options.Times.Care, cancel).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ContinueOnCapturedContext);
+        }
+    }
+
+    private async Task RunAsync(DeskStep step)
+    {
+        try
+        {
+            await step.Run().ConfigureAwait(true);
+        }
+        catch (OperationCanceledException)
+        {
+            // The person signed out, or the app ends.
+        }
+        catch (Exception problem)
+        {
+            Explain(problem);
+        }
+        finally
+        {
+            _running.Remove(step.Source);
+        }
+    }
+
+    /// <summary>Remembers work until it is done, so that nothing is cut off at the end and no fault stays unseen.</summary>
+    private void Follow(Task task)
+    {
+        _tasks.Add(task);
+        _ = EndAsync();
+
+        async Task EndAsync()
+        {
+            await task.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ContinueOnCapturedContext);
+            _tasks.Remove(task);
+            if (task.Exception is { } fault) _options.Failed(fault);
+        }
+    }
+}

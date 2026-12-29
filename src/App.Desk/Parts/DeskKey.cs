@@ -1,0 +1,80 @@
+namespace App.Desk.Parts;
+
+/// <summary>The keys that do something. All others type text into the active field.</summary>
+public enum DeskKey
+{
+    /// <summary>Opens what is chosen, or does the main action.</summary>
+    Enter,
+
+    /// <summary>Goes back.</summary>
+    Escape,
+
+    /// <summary>Goes to the next part of the screen.</summary>
+    Tab,
+
+    /// <summary>Goes to the part before. This is Shift and Tab.</summary>
+    BackTab,
+
+    /// <summary>One row up.</summary>
+    Up,
+
+    /// <summary>One row down.</summary>
+    Down,
+
+    /// <summary>To the one beside it.</summary>
+    Left,
+
+    /// <summary>To the one on the other side.</summary>
+    Right,
+
+    /// <summary>To the group before, such as another part of the menu.</summary>
+    PageUp,
+
+    /// <summary>To the next group.</summary>
+    PageDown,
+
+    /// <summary>Switches the chosen row on or off.</summary>
+    Space,
+
+    /// <summary>Takes away what is chosen.</summary>
+    Delete,
+
+    /// <summary>One more.</summary>
+    Plus,
+
+    /// <summary>One less.</summary>
+    Minus,
+
+    /// <summary>A function key.</summary>
+    F1,
+
+    /// <summary>A function key.</summary>
+    F2,
+
+    /// <summary>A function key.</summary>
+    F3,
+
+    /// <summary>A function key.</summary>
+    F4,
+
+    /// <summary>A function key.</summary>
+    F5,
+
+    /// <summary>A function key.</summary>
+    F6,
+
+    /// <summary>A function key.</summary>
+    F7,
+
+    /// <summary>A function key.</summary>
+    F8,
+
+    /// <summary>A function key.</summary>
+    F9,
+
+    /// <summary>A function key.</summary>
+    F11,
+
+    /// <summary>A function key.</summary>
+    F12,
+}

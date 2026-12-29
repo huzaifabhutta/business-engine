@@ -1,0 +1,79 @@
+using App.Desk.Parts;
+
+namespace App.Desk.Tests;
+
+public sealed class SignInTests
+{
+    [Fact]
+    public async Task People_sign_in_with_their_pin_and_a_wrong_one_is_told_until_it_is_locked()
+    {
+        await using var node = await Cashier.OpenNodeAsync();
+        await using var cashier = await Cashier.SignInAsync(node, "Sana");
+        await cashier.PressAsync(DeskKey.F11);
+        await cashier.SeesAsync("Who are you?");
+        Assert.Equal(string.Empty, await cashier.LookAsync(d => d.Heading));
+
+        await cashier.ChooseAsync("Hamza");
+        await cashier.PressAsync(DeskKey.Enter);
+        await cashier.SeesAsync("== Hamza ==");
+        await cashier.PressAsync(DeskKey.Escape);
+        await cashier.ChooseAsync("Sana");
+        await cashier.PressAsync(DeskKey.Enter);
+        await cashier.TypeAsync("1234");
+        Assert.Contains("[****]", await cashier.ReadAsync(), StringComparison.Ordinal);
+        for (var i = 0; i < 5; i++)
+        {
+            await cashier.ReplaceAsync("11112222");
+            await cashier.PressAsync(DeskKey.Enter);
+            await cashier.SeesAsync("This PIN is not right.");
+            await cashier.SeesAsync("PIN: []");
+        }
+
+        await cashier.TypeAsync("11112222");
+        await cashier.PressAsync(DeskKey.Enter);
+        await cashier.SeesAsync("Too many wrong PINs. Try again at ");
+        Assert.DoesNotContain("1111", await cashier.ReadAsync(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task The_language_changes_everywhere_and_is_kept()
+    {
+        await using var node = await Cashier.OpenNodeAsync();
+        var store = new MemoryStore();
+        await using (var cashier = await Cashier.StartAsync(node.Node.Address, store))
+        {
+            await cashier.SeesAsync("Connect this device");
+            await cashier.PressAsync(DeskKey.F12);
+            await cashier.SeesAsync("اس ڈیوائس کو جوڑیں");
+            Assert.True(await cashier.LookAsync(d => d.IsRightToLeft));
+        }
+
+        await using var again = await Cashier.StartAsync(node.Node.Address, store);
+        await again.SeesAsync("اس ڈیوائس کو جوڑیں");
+        await again.PressAsync(DeskKey.F12);
+        await again.SeesAsync("Connect this device");
+        await again.TypeAsync("PC");
+        await again.PressAsync(DeskKey.Enter);
+        await again.SeesAsync("Waiting");
+        await Cashier.ApproveAsync(node);
+        await again.SignInAsync("Sana", Cashier.StaffPin);
+        await again.PressAsync(DeskKey.F12);
+        await again.SeesAsync("F11 باہر نکلیں");
+        Assert.Equal("Sample Business · Sana", await again.LookAsync(d => d.Heading));
+    }
+
+    [Fact]
+    public async Task Everything_else_opens_in_the_browser_and_a_warning_says_what_to_do()
+    {
+        await using var node = await Cashier.OpenNodeAsync();
+        await using var printer = new App.Printing.Tests.Printers.SimulatedPrinter { PaperLeft = 0 };
+        await node.Counter.SendAsync(new App.Site.Printing.SavePrinters([new("Till", $"127.0.0.1:{printer.Port}", "80mm")], [], []));
+        await using var cashier = await Cashier.SignInAsync(node, "Sana");
+        await cashier.PressAsync(DeskKey.F9);
+        Assert.Equal([node.Node.Address], cashier.Pages);
+        await node.Counter.SendAsync(new App.Site.Printing.PrintTestPage("Till"));
+        await cashier.SeesAsync("⚠ Till: no paper Put in a new roll.");
+        printer.PaperLeft = int.MaxValue;
+        await cashier.DoesNotSeeAsync("⚠");
+    }
+}
