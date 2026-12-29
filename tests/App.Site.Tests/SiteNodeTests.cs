@@ -11,6 +11,10 @@ public sealed class SiteNodeTests
     private static CancellationToken Cancel => TestContext.Current.CancellationToken;
 
     [Fact]
+    public void Pins_take_as_long_to_try_out_as_the_advice_says() =>
+        Assert.Equal((600_000, 600_000), (new SiteNodeOptions("").PinRounds, SiteNodeOptions.Read(["--address", "http://127.0.0.1:0"])!.PinRounds));
+
+    [Fact]
     public async Task A_node_that_is_started_again_has_the_same_id_and_records()
     {
         await using var node = await TestNode.OpenAsync();

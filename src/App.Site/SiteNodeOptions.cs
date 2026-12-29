@@ -9,6 +9,7 @@ using App.Updates.Exchange;
 using App.Updates.Programs;
 using Engine.Contracts.Modules;
 using Engine.Contracts.Tax;
+using Engine.Runtime.Security;
 using Engine.Runtime.Taxes;
 using Engine.Sync;
 using Microsoft.AspNetCore.Http;
@@ -69,6 +70,9 @@ public sealed record SiteNodeOptions(string DataFolder)
 
     /// <summary>The clock.</summary>
     public TimeProvider Time { get; init; } = TimeProvider.System;
+
+    /// <summary>How long it takes to try out one PIN. Only tests use fewer rounds.</summary>
+    internal int PinRounds { get; init; } = PinHasher.StandardRounds;
 
     /// <summary>How long to wait for a tax authority.</summary>
     internal TaxSenderTimes TaxTimes { get; init; } = new();

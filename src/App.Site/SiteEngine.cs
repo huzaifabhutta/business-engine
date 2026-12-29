@@ -25,7 +25,7 @@ internal static class SiteEngine
     public static CommandEngine Create(SqliteDatabase database, SiteNodeOptions options, ModuleHost modules, LoggedNotices notices, SitePrinting? printing = null, SiteSharing? sharing = null) =>
         new(database, options.Time, modules,
         [
-            .. CreateHandlers(new SystemIdSource(options.Time), notices, modules, options.Time, options.Connectors)
+            .. CreateHandlers(new SystemIdSource(options.Time), notices, modules, options.Time, options.Connectors, options.PinRounds)
                 .Select(h => h is SetUpSiteHandler setUp ? new OnlySiteHandler(setUp, database) : h),
             .. printing is null ? [] : CreatePrinterHandlers(printing, options.Spooler is not null),
             .. sharing is null ? Array.Empty<ICommandHandler>() : [new ShareOverNetworkHandler(sharing)],
@@ -37,9 +37,9 @@ internal static class SiteEngine
 
     /// <summary>Everything that the engine can carry out at a site.</summary>
     public static IReadOnlyList<ICommandHandler> CreateHandlers(
-        IIdSource ids, LoggedNotices notices, ModuleHost modules, TimeProvider time, IReadOnlyList<ITaxConnector> connectors)
+        IIdSource ids, LoggedNotices notices, ModuleHost modules, TimeProvider time, IReadOnlyList<ITaxConnector> connectors, int pinRounds = PinHasher.StandardRounds)
     {
         var secrets = new SystemSecretSource();
-        return EngineHandlers.CreateAll(ids, secrets, new PinHasher(secrets), notices, modules, time, connectors);
+        return EngineHandlers.CreateAll(ids, secrets, new PinHasher(secrets, pinRounds), notices, modules, time, connectors);
     }
 }
