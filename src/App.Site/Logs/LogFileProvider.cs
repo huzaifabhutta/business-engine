@@ -5,7 +5,8 @@ namespace App.Site.Logs;
 /// <summary>Writes one line of JSON for each thing that happened, so that support can search them.</summary>
 /// <param name="folder">Where the files are.</param>
 /// <param name="time">The clock.</param>
-internal sealed class LogFileProvider(string folder, TimeProvider time) : ILoggerProvider, ISupportExternalScope
+/// <param name="errors">Counts the errors.</param>
+internal sealed class LogFileProvider(string folder, TimeProvider time, ErrorCounter errors) : ILoggerProvider, ISupportExternalScope
 {
     private readonly LogFiles _files = new(folder, time);
     private IExternalScopeProvider _scopes = new LoggerExternalScopeProvider();
@@ -28,6 +29,7 @@ internal sealed class LogFileProvider(string folder, TimeProvider time) : ILogge
             var fields = new Dictionary<string, object?>();
             owner._scopes.ForEachScope((scope, all) => Add(scope, all), fields);
             Add(state, fields);
+            if (logLevel >= LogLevel.Error) owner.CountError();
             owner._files.Add(LogLine.Create(time: owner.Now, logLevel, category, formatter(state, exception), fields, exception));
         }
 
@@ -39,4 +41,6 @@ internal sealed class LogFileProvider(string folder, TimeProvider time) : ILogge
     }
 
     private DateTimeOffset Now => time.GetUtcNow();
+
+    private void CountError() => errors.Add();
 }

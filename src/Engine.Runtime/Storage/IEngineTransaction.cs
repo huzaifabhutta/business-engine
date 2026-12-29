@@ -63,6 +63,9 @@ public interface IEngineTransaction : IAsyncDisposable
     /// <summary>How sending to the cloud goes.</summary>
     ISyncStateStore SyncState { get; }
 
+    /// <summary>What the program saw of its computer.</summary>
+    IHealthStore Health { get; }
+
     /// <summary>Who may sign in over the internet. Only the cloud uses it.</summary>
     IOnlineStore Online { get; }
 

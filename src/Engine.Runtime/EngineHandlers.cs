@@ -6,6 +6,7 @@ using Engine.Runtime.Commands;
 using Engine.Runtime.Customers;
 using Engine.Runtime.Devices;
 using Engine.Runtime.Documents;
+using Engine.Runtime.Health;
 using Engine.Runtime.Items;
 using Engine.Runtime.Jobs;
 using Engine.Runtime.Modules;
@@ -82,7 +83,7 @@ public static class EngineHandlers
         new ReadClosingHandler(), new ListDevicesHandler(),
         new RunReportHandler(), new ListReportsHandler(), new PriceSaleHandler(), new PriceReturnHandler(), new ListSalesHandler(), new ReadOpenDayHandler(),
         new FindItemsHandler(), new ListItemsHandler(), new FindContactsHandler(), new ListOpenOrdersHandler(), new ListWaitingJobsHandler(), new ListChangesHandler(),
-        new ReadSyncStateHandler(), new ReadTaxResultHandler(), new ReadTaxBacklogHandler(),
+        new ReadSyncStateHandler(), new ReadHealthHandler(), new ReadTaxResultHandler(), new ReadTaxBacklogHandler(),
     ];
 
     /// <summary>What can only be asked over the internet, in the cloud.</summary>

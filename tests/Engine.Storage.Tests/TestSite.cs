@@ -5,6 +5,7 @@ using Engine.Contracts.Modules;
 using Engine.Contracts.Queries;
 using Engine.Contracts.Security;
 using Engine.Contracts.Tax;
+using Engine.Core.Health;
 using Engine.Runtime;
 using Engine.Runtime.Commands;
 using Engine.Runtime.Modules;
@@ -139,6 +140,9 @@ internal sealed class TestSite : IAsyncDisposable
 
     public Task<TResult> SendAsync<TResult>(ICommand<TResult> command, Guid? commandId = null) =>
         Engine.ExecuteAsync(command, Context(commandId), TestContext.Current.CancellationToken);
+
+    /// <summary>Notes what the program of a site sees of its computer.</summary>
+    public Task NoteComputerAsync(ComputerCondition computer) => ((SqliteDatabase)Database).NoteComputerAsync(Business, Site, computer, CancellationToken.None);
 
     public async Task<IReadOnlyList<EventEnvelope>> EventsAsync()
     {

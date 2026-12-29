@@ -111,6 +111,7 @@ public sealed class SeparationTests(PostgresServer server)
             $"""
             INSERT INTO outbox VALUES ('{business}', '{business}', 1, 'items', 0, '', 1);
             INSERT INTO sync_state (business_id, site_id, confirmed_number, difference_count) VALUES ('{business}', '{business}', 0, 0);
+            INSERT INTO site_health VALUES ('{business}', '{business}', '{business}', '1.0.0', NULL, NULL, NULL, 0, '');
             INSERT INTO settings_versions VALUES ('{business}', 0);
             INSERT INTO settings_changes VALUES ('{business}', 'items', '1', NULL, 1, 0, '');
             INSERT INTO online_accounts VALUES ('{business}', '{business}', '{business}', '{business}', '', '', 0, '');

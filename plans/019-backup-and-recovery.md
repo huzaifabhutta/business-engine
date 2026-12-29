@@ -49,8 +49,8 @@ Branch computers fail. A restaurant that loses its records, or cannot sell for a
 - [x] T4.2: A database that is fine starts as before, and the check is fast enough for years of sales
 
 ### T5 Warnings
-- [ ] T5.1: Staff see a warning below 2 GB, after 24 hours without sync, and after 2 days without a backup
-- [ ] T5.2: Each warning disappears by itself when the cause is gone
+- [x] T5.1: Staff see a warning below 2 GB, after 24 hours without sync, and after 2 days without a backup
+- [x] T5.2: Each warning disappears by itself when the cause is gone
 
 ### T6 Replacement
 - [ ] T6.1: A new computer gets every record from the cloud, also over a connection that breaks, and sells on

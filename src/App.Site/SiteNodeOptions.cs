@@ -1,4 +1,5 @@
 using App.Site.Backups;
+using App.Site.Health;
 using Engine.Contracts.Modules;
 using Engine.Contracts.Tax;
 using Engine.Runtime.Taxes;
@@ -51,6 +52,9 @@ public sealed record SiteNodeOptions(string DataFolder)
 
     /// <summary>How often to look whether a backup is due.</summary>
     internal BackupTimes BackupTimes { get; init; } = new();
+
+    /// <summary>How often to look at the computer.</summary>
+    internal HealthTimes HealthTimes { get; init; } = new();
 
     /// <summary>Tells how many bytes are free on the disk of a file.</summary>
     internal Func<string, long?> ReadFreeSpace { get; init; } = DiskSpace.ReadFree;

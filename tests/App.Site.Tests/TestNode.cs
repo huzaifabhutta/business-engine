@@ -129,6 +129,15 @@ internal sealed class TestNode : IAsyncDisposable
         await command.ExecuteNonQueryAsync();
     }
 
+    /// <summary>Reads one text behind the engine's back, or null if there is none.</summary>
+    public async Task<string?> ReadTextAsync(string sql)
+    {
+        await using var connection = new SqliteConnection($"Data Source={Path.Combine(Folder, "site.db")};Pooling=False");
+        await connection.OpenAsync();
+        await using var command = new SqliteCommand(sql, connection);
+        return await command.ExecuteScalarAsync() as string;
+    }
+
     /// <summary>Everything in the logs. The node must be stopped, so that all lines are written.</summary>
     public string ReadLogs() => string.Concat(Directory.GetFiles(Path.Combine(Folder, "logs")).Order().Select(ReadShared));
 

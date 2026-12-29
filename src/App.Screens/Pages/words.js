@@ -45,6 +45,19 @@ const words = {
   "yes": ["Yes", "ہاں"],
   "no": ["No", "نہیں"],
 
+  // Something about the main computer needs attention
+  "health": ["The main computer needs attention", "مرکزی کمپیوٹر پر توجہ دیں"],
+  "health.records-damaged": ["The records are damaged. Call support now.", "ریکارڈ خراب ہے۔ ابھی سپورٹ کو فون کریں۔"],
+  "health.records-damaged.do": ["The check at night found damage. Do not switch the computer off and do not delete anything until support says so.", "رات کی جانچ میں خرابی ملی۔ سپورٹ کے کہنے تک کمپیوٹر بند نہ کریں اور کچھ بھی ڈیلیٹ نہ کریں۔"],
+  "health.low-disk-space": ["The computer is nearly full.", "کمپیوٹر میں جگہ تقریباً ختم ہے۔"],
+  "health.low-disk-space.do": ["Less than 2 GB are free. Empty the recycle bin, and move photos and videos somewhere else. When nothing is free, nothing can be sold.", "2 GB سے کم جگہ باقی ہے۔ ری سائیکل بِن خالی کریں اور تصویریں اور ویڈیوز کہیں اور منتقل کریں۔ جگہ ختم ہونے پر سیل نہیں ہو سکے گی۔"],
+  "health.no-backup": ["No backup for two days.", "دو دن سے بیک اپ نہیں بنا۔"],
+  "health.no-backup.do": ["If the computer breaks now, the newest records may be lost. Leave it switched on. If this is still here tomorrow, call support.", "اگر کمپیوٹر ابھی خراب ہوا تو تازہ ریکارڈ ضائع ہو سکتا ہے۔ اسے چلتا رہنے دیں۔ کل بھی یہ نظر آئے تو سپورٹ کو فون کریں۔"],
+  "health.not-synced": ["The online copy is more than a day old.", "آن لائن کاپی ایک دن سے زیادہ پرانی ہے۔"],
+  "health.not-synced.do": ["Check the internet of the main computer. You can go on selling, and everything is sent later. If the internet works, call support.", "مرکزی کمپیوٹر کا انٹرنیٹ دیکھیں۔ سیل جاری رکھیں، سب کچھ بعد میں بھیجا جائے گا۔ انٹرنیٹ ٹھیک ہو تو سپورٹ کو فون کریں۔"],
+  "health.code": ["Tell support this code: {code}", "سپورٹ کو یہ کوڈ بتائیں: {code}"],
+  "backup.disk-full": ["There was not enough space for the backup.", "بیک اپ کے لیے جگہ کافی نہیں تھی۔"],
+
   // The records cannot be read any more
   "damage.title": ["Selling has stopped. The records on the main computer are damaged.", "سیل رک گئی ہے۔ مرکزی کمپیوٹر کا ریکارڈ خراب ہو گیا ہے۔"],
   "damage.keep": ["Do not delete anything, and do not install the program again. Leave the computer as it is.", "کچھ بھی ڈیلیٹ نہ کریں اور پروگرام دوبارہ انسٹال نہ کریں۔ کمپیوٹر کو ایسے ہی رہنے دیں۔"],

@@ -1,3 +1,4 @@
+using Engine.Core.Health;
 using Engine.Runtime;
 using Engine.Runtime.Modules;
 using Engine.Runtime.Storage;
@@ -111,7 +112,21 @@ public sealed class SqliteDatabase(string connectionString, Guid nodeId, TimePro
         }
     }
 
-    /// <summary>Changes what the engine notes about sending. Records of the business only change by commands.</summary>
+    /// <summary>Writes down what the program sees of this computer, for the staff and for support.</summary>
+    /// <param name="businessId">The business.</param>
+    /// <param name="siteId">The site.</param>
+    /// <param name="computer">What it sees.</param>
+    /// <param name="cancel">Stops the work.</param>
+    /// <returns>A task that ends when it was noted.</returns>
+    public Task NoteComputerAsync(Guid businessId, Guid siteId, ComputerCondition computer, CancellationToken cancel) => WriteAsync(
+        async session =>
+        {
+            await SqlHealthStore.NoteAsync(session, businessId, siteId, nodeId, computer, time.GetUtcNow(), cancel).ConfigureAwait(false);
+            await SiteOutbox.MarkEndAsync(session, businessId, siteId, cancel).ConfigureAwait(false);
+        },
+        cancel);
+
+    /// <summary>Changes what the engine notes about sending and about the computer. Records of the business only change by commands.</summary>
     internal async Task WriteAsync(Func<SqlSession, Task> work, CancellationToken cancel)
     {
         var connection = await OpenAsync(cancel).ConfigureAwait(false);

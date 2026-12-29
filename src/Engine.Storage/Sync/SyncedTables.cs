@@ -9,7 +9,7 @@ internal static class SyncedTables
         "site_settings", "site_nodes", "devices", "items", "contacts", "documents", "document_lines", "document_payments", "document_tax",
         "tax_submissions", "tax_exchanges", "orders", "cash_entries",
         "stock_entries", "customer_entries", "receipt_issues", "exception_entries", "jobs", "events", "audit_entries", "audit_ends", "day_closings",
-        "cash_closings",
+        "cash_closings", "site_health",
     ];
 
     /// <summary>The tables that never leave the computer, and why.</summary>

@@ -78,6 +78,7 @@ header button.copy.late { color: var(--amber); }
 .row .choices { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
 header :focus-visible { outline-color: var(--amber); outline-offset: -3px; }
 .offline { background: var(--red); color: #fff; padding: 8px 16px; font-weight: 600; text-align: center; }
+.health { display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: 2px 18px; min-height: 44px; border: 0; border-radius: 0; padding: 8px 16px; background: var(--amber); color: var(--ink); font-weight: 600; text-align: center; }
 .page { flex: 1; min-height: 0; overflow: auto; padding: 16px; display: grid; gap: 24px; align-content: start; }
 /* Never wider than the page, so that a long table scrolls by itself. */
 .page > * { min-width: 0; }

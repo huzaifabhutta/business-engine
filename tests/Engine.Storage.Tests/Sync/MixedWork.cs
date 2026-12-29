@@ -6,6 +6,7 @@ using Engine.Contracts.Reports;
 using Engine.Contracts.Returns;
 using Engine.Contracts.Sales;
 using Engine.Contracts.Tax;
+using Engine.Core.Health;
 using Engine.Runtime.Items;
 using Engine.Runtime.Taxes;
 using Engine.Storage.Tests.Sales;
@@ -42,6 +43,7 @@ internal static class MixedWork
         await till.SendAsync(new ReturnGoods(new ReturnDraft(Guid.NewGuid(), onCredit.SaleId, lines, [Till.Pay(PaymentMethod.Cash, price.Total)], "Burnt")));
         await till.SendAsync(new CompleteSale(till.Example(Till.Pay(PaymentMethod.Card, (await till.Site.AskAsync(new PriceSale(till.Example().Lines, 100))).Digital.Total))));
         var open = await till.Site.AskAsync(new ReadOpenDay());
+        await till.Site.NoteComputerAsync(new ComputerCondition("1.0.0", 9_000_000_000, till.Site.Time.Now, null, 1));
         await till.SendAsync(new CloseDay(open.BusinessDate, [.. open.Holders.Select(h => new CashCount(h.HolderId, 6_900))]));
     }
 

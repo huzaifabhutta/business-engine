@@ -1,5 +1,6 @@
 using App.Screens;
 using App.Site.Backups;
+using App.Site.Health;
 using App.Site.Logs;
 using App.Web;
 using App.Web.Operations;
@@ -68,12 +69,12 @@ public sealed partial class SiteNode : IAsyncDisposable
         WebApplication? web = null;
         try
         {
-            var ids = new SystemIdSource(options.Time);
+            var (ids, errors) = (new SystemIdSource(options.Time), new ErrorCounter(options.Time));
             var nodeId = folder.ReadNodeId(ids);
             var backups = new BackupFolder(options.BackupFolder ?? folder.Backups);
             if (await FindDamageAsync(folder, source, backups, cancel).ConfigureAwait(false) is { } damage)
             {
-                web = CreateWeb(options, folder);
+                web = CreateWeb(options, folder, errors);
                 var log = web.Services.GetRequiredService<ILogger<SiteNode>>();
                 LogDamage(log, damage);
                 var newest = backups.List() is [var first, ..] ? first : null;
@@ -86,7 +87,7 @@ public sealed partial class SiteNode : IAsyncDisposable
             var database = new SqliteDatabase(source, nodeId, options.Time, ids);
             await database.PrepareAsync(modules.Structures, cancel).ConfigureAwait(false);
 
-            web = CreateWeb(options, folder);
+            web = CreateWeb(options, folder, errors);
             var notices = new LoggedNotices(web.Services.GetRequiredService<ILogger<LoggedNotices>>());
             var commands = SiteEngine.Create(database, options, modules, notices);
             var queries = new QueryEngine(database, options.Time, modules, EngineHandlers.CreateQueries());
@@ -106,7 +107,10 @@ public sealed partial class SiteNode : IAsyncDisposable
             var backup = new NightlyBackup(
                 database, backups, () => new BackupMaker(source, folder.WorkFile, backups, folder.ReadRecoveryKey(secrets), secrets, options.ReadFreeSpace),
                 options.BackupTimes, options.Time, web.Services.GetRequiredService<ILogger<NightlyBackup>>());
-            return new SiteNode(folder, source, web, api, queries, sending is null ? [backup, taxes] : [backup, taxes, sending]);
+            var health = new HealthWatch(
+                database, () => HealthWatch.Look(folder.Database, options.ReadFreeSpace, backups, backup.Problem, errors.CountLastDay(), options.Time.GetUtcNow()),
+                options.HealthTimes, options.Time, web.Services.GetRequiredService<ILogger<HealthWatch>>());
+            return new SiteNode(folder, source, web, api, queries, sending is null ? [health, backup, taxes] : [health, backup, taxes, sending]);
         }
         catch (IOException problem) when (problem.InnerException is AddressInUseException)
         {
@@ -165,7 +169,7 @@ public sealed partial class SiteNode : IAsyncDisposable
             new QueryEngine(null!, TimeProvider.System, modules, EngineHandlers.CreateQueries()), null!);
     }
 
-    private static WebApplication CreateWeb(SiteNodeOptions options, DataFolder folder)
+    private static WebApplication CreateWeb(SiteNodeOptions options, DataFolder folder, ErrorCounter errors)
     {
         // A service starts in a folder of Windows, so the program names its own.
         var builder = WebApplication.CreateSlimBuilder(new WebApplicationOptions { ContentRootPath = AppContext.BaseDirectory });
@@ -178,7 +182,7 @@ public sealed partial class SiteNode : IAsyncDisposable
         builder.Services.AddWindowsService(service => service.ServiceName = "Business Engine");
         builder.Logging.ClearProviders();
         builder.Logging.AddFilter("Microsoft", LogLevel.Warning);
-        builder.Logging.AddProvider(new LogFileProvider(folder.Logs, options.Time));
+        builder.Logging.AddProvider(new LogFileProvider(folder.Logs, options.Time, errors));
         return builder.Build();
     }
 

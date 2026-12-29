@@ -5,6 +5,7 @@ import { billsPage } from "./bills.js";
 import { cashPage } from "./cash.js";
 import { copyState } from "./copy.js";
 import { clear, h, say, show } from "./dom.js";
+import { healthState } from "./health.js";
 import { receiptPage } from "./receipt.js";
 import { reportsPage } from "./reports.js";
 import { restaurant } from "./restaurant/restaurant.js";
@@ -34,6 +35,7 @@ async function work(site) {
   const tabs = h("nav", {});
   const copy = copyState();
   const tax = taxState();
+  const health = healthState();
   const role = api.person().role;
   const business = site.modules.includes("restaurant") ? restaurant(site) : { pages: [], setup: [], home: "settings", refresh: async () => {} };
   const money = site.isStation || role !== "Operator" ? [billsPage(site)] : [];
@@ -47,7 +49,7 @@ async function work(site) {
       h("strong", { class: "business" }, site.businessName), tabs,
       h("div", { class: "who" }, tax.button, copy.button, h("span", {}, api.person().name), languageButton(begin),
         h("button", { type: "button", class: "quiet", onclick: () => api.signOut().catch(() => {}).then(begin) }, t("sign-out")))),
-    status, page);
+    status, health.line, page);
 
   await business.refresh(null).catch(problem => say(explain(problem), "bad"));
   window.onhashchange = open;
@@ -61,7 +63,7 @@ async function work(site) {
       if (type === null || type === "tax.result") await tax.update();
     } catch { /* The next change, or the next connection, reads everything again. */ }
   }, isConnected => { status.hidden = isConnected; });
-  stopListening = () => { stopChanges(); copy.stop(); tax.stop(); };
+  stopListening = () => { stopChanges(); copy.stop(); tax.stop(); health.stop(); };
 
   function open() {
     const [name, ...rest] = location.hash.slice(2).split("/");
