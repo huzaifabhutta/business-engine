@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Engine.Contracts.Catalog;
 using Engine.Contracts.Commands;
 using Engine.Contracts.Events;
 using Engine.Contracts.Modules;
@@ -44,6 +45,9 @@ internal sealed partial class ModuleRegistration : IModuleRegistry
 
     public List<IOrderCheck> OrderChecks { get; } = [];
 
+    /// <summary>What customers can choose from, or null if the module does not say.</summary>
+    public ICatalogSource? Catalog { get; private set; }
+
     /// <summary>What knows which work was started.</summary>
     public List<IStartedWork> StartedWork { get; } = [];
 
@@ -78,6 +82,9 @@ internal sealed partial class ModuleRegistration : IModuleRegistry
     public void AddSaleCheck(ISaleCheck check) => SaleChecks.Add(check);
 
     public void AddOrderCheck(IOrderCheck check) => OrderChecks.Add(check);
+
+    public void AddCatalog(ICatalogSource source) => Catalog = Catalog is null
+        ? source : throw new InvalidOperationException($"The module '{Name}' adds two catalogues.");
 
     /// <inheritdoc/>
     public void AddStartedWork(IStartedWork work) => StartedWork.Add(work);

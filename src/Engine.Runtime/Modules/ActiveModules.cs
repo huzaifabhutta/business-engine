@@ -1,3 +1,4 @@
+using Engine.Contracts.Catalog;
 using Engine.Contracts.Events;
 using Engine.Contracts.Orders;
 using Engine.Contracts.Receipts;
@@ -84,6 +85,13 @@ public sealed class ActiveModules
 
         return started;
     }
+
+    /// <summary>Reads what the first module with a catalogue offers, or null if none has one.</summary>
+    internal async Task<CatalogOffers?> ReadCatalogAsync(SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel) =>
+        _modules.FirstOrDefault(m => m.Catalog is not null) is { Catalog: { } source } module
+            ? await ModuleRunner.RunAsync(module, async (context, limit) => await source.ReadAsync(context, limit).ConfigureAwait(false), moment, transaction, cancel)
+                .ConfigureAwait(false)
+            : null;
 
     internal async Task CheckSaleAsync(SaleDraft sale, SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel)
     {

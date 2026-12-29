@@ -63,6 +63,7 @@ public sealed class RestaurantModule : IModule
         registry.AddAttribute(new AttributeDefinition(OrderAttributes.Guests, AttributeKind.Number, null));
         registry.AddAttribute(new AttributeDefinition(LineAttributes.Extras, AttributeKind.Text, null));
         registry.AddAttribute(new AttributeDefinition(LineAttributes.Note, AttributeKind.Text, null));
+        registry.AddCatalog(new MenuCatalog());
         registry.AddOrderCheck(new DishOrderCheck());
         registry.AddSaleCheck(new DishSaleCheck());
         registry.AddStartedWork(new SentWork());
