@@ -60,7 +60,7 @@ Test names say what must be true, in plain words, and contain no requirement cod
 | OPS-2 | The_logs_of_a_full_day_contain_every_command_but_no_pin_key_code_or_phone_number |
 | OPS-6 | The_cloud_accepts_what_a_site_sent_with_every_earlier_version, A_cloud_that_is_already_newer_still_accepts_it_and_finds_no_differences, Whoever_changes_what_a_site_sends_adds_a_sample_of_it |
 | PLT-1 | Every_project_targets_dotnet_10 |
-| PLT-2 | Engine_projects_have_one_build_for_every_platform, Only_the_windows_app_uses_features_of_windows |
+| PLT-2 | Engine_projects_have_one_build_for_every_platform, Only_the_windows_app_uses_features_of_windows, A_table_is_served_with_the_keyboard_alone |
 | PLT-3 | Each_step_runs_once_and_in_order, Finished_records_cannot_be_changed_or_deleted |
 | PLT-4 | A_node_that_is_started_again_has_the_same_id_and_records, The_node_also_runs_as_a_program_of_its_own_and_only_listens_to_this_computer |
 | PRF-1 | Sales_stay_fast_with_two_years_of_data, A_week_without_the_tax_service_slows_neither_selling_nor_the_sending_afterwards |

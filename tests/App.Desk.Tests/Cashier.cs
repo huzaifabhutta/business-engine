@@ -1,9 +1,12 @@
 using System.Text;
 using App.Desk.Connection;
 using App.Desk.Parts;
+using App.Screens.Tests;
 using App.Site.Tests;
 using Engine.Contracts.Devices;
+using Engine.Contracts.Modules;
 using Engine.Contracts.Security;
+using Modules.Restaurant;
 
 namespace App.Desk.Tests;
 
@@ -22,13 +25,14 @@ internal sealed class Cashier : IAsyncDisposable
     /// <summary>The addresses that were opened in the browser.</summary>
     public List<Uri> Pages { get; } = [];
 
-    public static async Task<Cashier> StartAsync(Uri address, MemoryStore? store = null)
+    public static async Task<Cashier> StartAsync(Uri address, MemoryStore? store = null, BadLine? line = null)
     {
         var cashier = new Cashier { Store = store ?? new MemoryStore() };
         var options = new DeskOptions(address, cashier.Store)
         {
             OpenPage = cashier.Pages.Add,
             Failed = cashier._faults.Add,
+            CreateNetwork = () => line ?? new BadLine(),
             Times = new ClientTimes
             {
                 Pause = TimeSpan.FromMilliseconds(20),
@@ -46,19 +50,27 @@ internal sealed class Cashier : IAsyncDisposable
         return cashier;
     }
 
-    /// <summary>A site where everyone has a PIN.</summary>
-    public static async Task<TestNode> OpenNodeAsync()
+    /// <summary>A small restaurant where everyone has a PIN.</summary>
+    public static async Task<TestNode> OpenRestaurantAsync()
     {
-        var node = await TestNode.OpenAsync();
+        var node = await OpenNodeAsync(new RestaurantModule());
+        await SmallRestaurant.FillAsync(node.Counter);
+        return node;
+    }
+
+    /// <summary>A site where everyone has a PIN.</summary>
+    public static async Task<TestNode> OpenNodeAsync(params IModule[] modules)
+    {
+        var node = await TestNode.OpenAsync(modules);
         await node.Counter.SendAsync(new SetPin(node.Staff[StaffRole.Operator], new SecretText(StaffPin)));
         await node.Counter.SendAsync(new SetPin(node.Staff[StaffRole.Manager], new SecretText(StaffPin)));
         return node;
     }
 
     /// <summary>An approved computer where someone signed in. With the code of a station, it takes payments.</summary>
-    public static async Task<Cashier> SignInAsync(TestNode node, string person, string pin = StaffPin, string? station = null)
+    public static async Task<Cashier> SignInAsync(TestNode node, string person, string pin = StaffPin, string? station = null, BadLine? line = null, MemoryStore? store = null)
     {
-        var cashier = await StartAsync(node.Node.Address);
+        var cashier = await StartAsync(node.Node.Address, store, line);
         await cashier.SeesAsync("Name of this device");
         await cashier.TypeAsync("Counter PC");
         await cashier.PressAsync(DeskKey.Enter);
@@ -93,6 +105,29 @@ internal sealed class Cashier : IAsyncDisposable
             await WaitAsync(() => !_desk.IsBusy, () => $"{key} never ends.");
         }
     }
+
+    /// <summary>Presses a key and goes on at once.</summary>
+    public Task PressWithoutWaitingAsync(DeskKey key) => _window.DoAsync(() => _desk.Press(key));
+
+    /// <summary>Opens a table by its number.</summary>
+    public async Task OpenTableAsync(string number)
+    {
+        await PressAsync(DeskKey.F1);
+        await TypeAsync(number);
+        await PressAsync(DeskKey.Enter);
+        await SeesAsync($"== Table {number} ==");
+    }
+
+    /// <summary>Types a part of the name of a dish and adds it.</summary>
+    public async Task AddAsync(string dish)
+    {
+        await GoToAsync("Find a dish");
+        await TypeAsync(dish);
+        await PressAsync(DeskKey.Enter);
+    }
+
+    /// <summary>The rows of a list, such as the order.</summary>
+    public Task<string[]> RowsAsync(string label) => _window.DoAsync(() => Top.Parts.OfType<ListPart>().Single(p => p.Label == label).Rows.Select(Text).ToArray());
 
     /// <summary>Presses a key that means nothing here.</summary>
     public async Task PressInVainAsync(DeskKey key) => Assert.False(await _window.DoAsync(() => _desk.Press(key)), $"{key} does something.");
@@ -136,7 +171,7 @@ internal sealed class Cashier : IAsyncDisposable
         for (var i = 0; i < 20; i++)
         {
             if (await _window.DoAsync(() => Top.Active?.Label) == label) return;
-            await PressAsync(DeskKey.Tab);
+            await PressWithoutWaitingAsync(DeskKey.Tab);
         }
 
         Assert.Fail($"'{label}' cannot be reached with Tab.\n{await ReadAsync()}");
@@ -162,6 +197,8 @@ internal sealed class Cashier : IAsyncDisposable
         Assert.True(_faults.Count == 0, string.Join('\n', _faults));
         Assert.True(_unknown.Count == 0, string.Join('\n', _unknown));
     }
+
+    private static string Text(Row row) => string.Join(" · ", new[] { row.Count, row.Title, row.Detail, row.Value, row.Badge, row.IsOn ? "✓" : null }.OfType<string>());
 
     private DeskScreen Top => _desk.Dialog ?? _desk.Screen;
 
@@ -195,7 +232,7 @@ internal sealed class Cashier : IAsyncDisposable
                 text.AppendLine((string)$"{(ReferenceEquals(part, screen.Active) ? ">" : " ")} {part.Label}{(part is TextPart field ? $": [{(field.IsSecret ? new string('*', field.Text.Length) : field.Text)}] {field.Hint}" : string.Empty)}");
                 if (part is not ListPart list) continue;
                 foreach (var row in list.Rows)
-                    text.AppendLine((string)$"   {(ReferenceEquals(row, list.Chosen) ? "*" : "-")} {string.Join(" · ", new[] { row.Group, row.Title, row.Detail, row.Value, row.Badge, row.IsOn ? "✓" : null }.OfType<string>())}");
+                    text.AppendLine((string)$"   {(ReferenceEquals(row, list.Chosen) ? "*" : "-")} {string.Join(" · ", new[] { row.Group, Text(row) }.OfType<string>())}");
                 if (list.Rows.Count == 0) text.AppendLine((string)$"   {list.WhenEmpty}");
             }
 

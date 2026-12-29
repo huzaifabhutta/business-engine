@@ -18,13 +18,32 @@ internal sealed class BadLine : DelegatingHandler
     /// <summary>How many answers never come.</summary>
     public int Silent { get; set; }
 
+    /// <summary>Only requests to this address get into trouble, or all if it is null.</summary>
+    public string? Only { get; set; }
+
+    /// <summary>Runs before a request goes out, to hold it back.</summary>
+    public Func<string, Task>? Before { get; set; }
+
+    /// <summary>Runs before an answer is given, to hold it back.</summary>
+    public Func<string, Task>? After { get; set; }
+
     /// <summary>Every request with what it changes.</summary>
     public List<(string Path, string? CommandId)> Requests { get; } = [];
+
+    /// <summary>How many requests went to an address.</summary>
+    public int Count(string path)
+    {
+        lock (Requests) return Requests.Count(r => r.Path.EndsWith(path, StringComparison.Ordinal));
+    }
 
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         lock (Requests) Requests.Add((request.RequestUri!.AbsolutePath, request.Headers.TryGetValues("X-Command-Id", out var id) ? id.Single() : null));
+        var path = request.RequestUri!.AbsolutePath;
+        if (Before is not null) await Before(path).WaitAsync(cancellationToken);
         var response = await base.SendAsync(request, cancellationToken);
+        if (After is not null) await After(path).WaitAsync(cancellationToken);
+        if (Only is not null && !path.EndsWith(Only, StringComparison.Ordinal)) return response;
         if (Lost > 0)
         {
             Lost--;

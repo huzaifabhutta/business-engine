@@ -84,8 +84,8 @@ A cashier needs a fast, native Windows program that works with a keyboard, touch
 - [x] T8.2: All words exist in English and Urdu, and are the same ones as in the browser
 
 ### T9 Orders
-- [ ] T9.1: Tables, takeaway and phone orders are taken, changed, moved, joined and cancelled, as in the browser
-- [ ] T9.2: What is not saved survives a restart, and two people can change one order
+- [x] T9.1: Tables, takeaway and phone orders are taken, changed, moved, joined and cancelled, as in the browser
+- [x] T9.2: What is not saved survives a restart, and two people can change one order
 
 ### T10 Payment
 - [ ] T10.1: Cash, digital, shared and by dish: the right amount is taken once, also when an answer is lost

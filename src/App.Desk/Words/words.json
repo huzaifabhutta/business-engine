@@ -1,4 +1,8 @@
 {
   "desk.more": ["Everything else", "باقی سب"],
-  "desk.more-hint": ["Bills, menu, devices and printers open in the browser.", "بل، مینو، ڈیوائسز اور پرنٹر براؤزر میں کھلتے ہیں۔"]
+  "desk.more-hint": ["Bills, menu, devices and printers open in the browser.", "بل، مینو، ڈیوائسز اور پرنٹر براؤزر میں کھلتے ہیں۔"],
+  "desk.find-table": ["Table number", "میز کا نمبر"],
+  "desk.order": ["Order", "آرڈر"],
+  "desk.one-more": ["One more", "ایک اور"],
+  "desk.one-less": ["One less", "ایک کم"]
 }

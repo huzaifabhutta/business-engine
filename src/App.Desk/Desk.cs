@@ -40,8 +40,7 @@ public sealed class Desk : Observable, IAsyncDisposable
         ArgumentNullException.ThrowIfNull(options);
         _options = options;
 
-        // Without a proxy, because the site is in the same building.
-        _http = new HttpClient(new SocketsHttpHandler { UseProxy = false }) { BaseAddress = options.Address, Timeout = Timeout.InfiniteTimeSpan };
+        _http = new HttpClient(options.CreateNetwork()) { BaseAddress = options.Address, Timeout = Timeout.InfiniteTimeSpan };
         Client = new DeskClient(_http, options.Store, new SystemIdSource(options.Time), new SystemSecretSource(), options.Times);
         Words.Language = options.Store.Read(LanguageName) ?? "en";
         _screen = new NoticeScreen(string.Empty);
@@ -208,7 +207,7 @@ public sealed class Desk : Observable, IAsyncDisposable
     internal async Task WorkAsync(SiteInfo site, StaffInfo person)
     {
         EndSession();
-        _work = new DeskWork(site, person);
+        _work = new DeskWork(this, site, person);
         Navigation =
         [
             .. _work.Pages.Select(p => new DeskAction(p.Title, p.Key, () => GoAsync(p.Create()))),
@@ -216,6 +215,7 @@ public sealed class Desk : Observable, IAsyncDisposable
             new(Words["sign-out"], DeskKey.F11, SignOutAsync),
             new(Words["language"], DeskKey.F12, SwitchLanguageAsync),
         ];
+        await _work.RefreshAsync(null).ConfigureAwait(true);
         await GoAsync(_work.Pages is [var home, ..] ? home.Create() : new NoticeScreen(Words["desk.more"], new Fact(string.Empty, Words["desk.more-hint"]))).ConfigureAwait(true);
         Follow(ListenAsync(_session.Token));
         Follow(TakeCareAsync(_session.Token));
@@ -363,6 +363,7 @@ public sealed class Desk : Observable, IAsyncDisposable
             if (change is null) IsConnected = true;
             try
             {
+                if (_work is { } open) await open.RefreshAsync(type).ConfigureAwait(true);
                 await _screen.UpdateAsync(type).ConfigureAwait(true);
             }
             catch (Exception problem) when (problem is SiteRefusedException or NoConnectionException or OperationCanceledException)

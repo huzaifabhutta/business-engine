@@ -16,6 +16,9 @@ public sealed record DeskOptions(Uri Address, IDeskStore Store)
     /// <summary>The clock of this computer.</summary>
     public TimeProvider Time { get; init; } = TimeProvider.System;
 
+    /// <summary>The way to the site. Without a proxy, because it is in the same building.</summary>
+    internal Func<HttpMessageHandler> CreateNetwork { get; init; } = () => new SocketsHttpHandler { UseProxy = false };
+
     /// <summary>How long to wait.</summary>
     internal ClientTimes Times { get; init; } = new();
 }
