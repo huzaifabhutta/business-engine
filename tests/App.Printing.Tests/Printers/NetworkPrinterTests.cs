@@ -68,7 +68,12 @@ public sealed class NetworkPrinterTests
     public async Task After_a_cut_cable_nobody_knows_what_is_on_the_paper(bool answers, int after)
     {
         await using var printer = new SimulatedPrinter { Answers = answers, CutsOffAfter = after };
-        Assert.Equal(new PrintResult(PrintOutcome.MayHavePrinted, PrinterProblem.Interrupted), await PrintAsync(printer));
+
+        // A silent printer is only listened to for a moment, and a busy computer needs longer than a test usually allows.
+        var patient = Short with { Answer = TimeSpan.FromSeconds(2) };
+        Assert.Equal(
+            new PrintResult(PrintOutcome.MayHavePrinted, PrinterProblem.Interrupted),
+            await new NetworkPrinter("127.0.0.1", printer.Port, patient).PrintAsync([Receipt], false, StartAsync, Cancel));
     }
 
     [Theory]

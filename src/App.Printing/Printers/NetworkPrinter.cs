@@ -28,7 +28,7 @@ public sealed class NetworkPrinter(string host, int port, PrinterPatience patien
             await beforeStart(cancel).ConfigureAwait(false);
             var isSent = await TryAsync(token => SendAsync(stream, pages, opensDrawer, token), patience.Print, cancel).ConfigureAwait(false);
 
-            if (!before.HasAnswered) return isSent && await HangUpAsync(client, stream, cancel).ConfigureAwait(false) ? new PrintResult(PrintOutcome.Printed, null) : Interrupted;
+            if (!before.HasAnswered) return isSent && await StaysConnectedAsync(stream, cancel).ConfigureAwait(false) ? new PrintResult(PrintOutcome.Printed, null) : Interrupted;
             if (isSent && await FinishAsync(stream, cancel).ConfigureAwait(false)) return new PrintResult(PrintOutcome.Printed, null);
 
             // Some printers only know the other question. If nothing is wrong with them, they have printed.
@@ -65,19 +65,16 @@ public sealed class NetworkPrinter(string host, int port, PrinterPatience patien
     }
 
     /// <summary>
-    /// A simple printer never says anything. That the connection did not break before the end is all that can be known:
+    /// A simple printer never says anything. That the connection did not break for a moment after the end is all that can be known:
     /// "sent" alone would only mean that this computer has put it into its own memory.
     /// </summary>
-    private async Task<bool> HangUpAsync(TcpClient client, NetworkStream stream, CancellationToken cancel)
+    private async Task<bool> StaysConnectedAsync(NetworkStream stream, CancellationToken cancel)
     {
         var isLost = false;
         await TryAsync(
             async token =>
             {
-                // Reading begins first. A connection that broke before the farewell would otherwise look like one that ended well.
-                var answer = ReadAsync(stream, token);
-                client.Client.Shutdown(SocketShutdown.Send);
-                while (await answer.ConfigureAwait(false) is not null) answer = ReadAsync(stream, token);
+                while (await ReadAsync(stream, token).ConfigureAwait(false) is not null) { }
             },
             patience.Answer, cancel, onLost: () => isLost = true).ConfigureAwait(false);
         return !isLost;

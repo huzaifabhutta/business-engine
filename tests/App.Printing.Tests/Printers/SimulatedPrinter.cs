@@ -83,7 +83,8 @@ internal sealed class SimulatedPrinter : IAsyncDisposable
                 Received += length - (asksNow ? 6 : asksWhenDone ? 3 : 0);
                 if (Received >= CutsOffAfter)
                 {
-                    client.LingerState = new LingerOption(true, 0);
+                    // Without any farewell. Closing in the usual way would say goodbye first.
+                    client.Client.Close(0);
                     return;
                 }
 
