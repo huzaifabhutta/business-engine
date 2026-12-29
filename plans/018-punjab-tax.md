@@ -46,9 +46,9 @@ Each sale may need a tax number from PRA, but a slow or broken tax service must 
 - [x] T2.4: A return is sent only after its sale has a number. Test invoices are never sent by a live site, nor live ones by a test site
 
 ### T3 Punjab
-- [ ] T3.1: A sale and a return are written as in PRA's document, and the amounts of every request add up
-- [ ] T3.2: Accepted, refused, slow, no answer, unreadable answer and service off give the right status against the simulator
-- [ ] T3.3: The connector refuses an address outside this computer, and no test names a real one
+- [x] T3.1: A sale and a return are written as in PRA's document, and the amounts of every request add up
+- [x] T3.2: Accepted, refused, slow, no answer, unreadable answer and service off give the right status against the simulator
+- [x] T3.3: The connector refuses an address outside this computer, and no test names a real one
 
 ### T4 In the site program
 - [ ] T4.1: The site node sends by itself after a sale, and goes on after a restart

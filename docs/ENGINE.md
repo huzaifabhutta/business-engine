@@ -883,6 +883,8 @@ Order handover and self ordering by QR code are built after the Windows app (pla
 | May a receipt be given while the tax number is pending? | PRA | Printing |
 | What should be done when PRA's service gives no answer? | PRA | Punjab connection |
 | Must software vendors be approved by PRA? | PRA | Selling |
+| Which payment mode is a wallet, Raast, a bank transfer or an unpaid bill? PRA's document only has cash, card, voucher, loyalty card, mixed and cheque. For now wallet and Raast are sent as card, the other two as cash, like their tax rates | PRA | Going live |
+| Which classification code belongs to each kind of dish or service? | Tax adviser | Going live |
 | How are medicines and shop goods taxed? Not researched yet | Tax adviser | Pharmacy, mart and clothing modules |
 | For online orders, is the tax invoice due at payment, dispatch or delivery? | Tax adviser | Online store |
 | Must the cloud server be in Pakistan? | Lawyer | Choosing a host |

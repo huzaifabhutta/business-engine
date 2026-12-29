@@ -4,6 +4,7 @@
     <Project Path="src/App.Screens/App.Screens.csproj" />
     <Project Path="src/App.Site/App.Site.csproj" />
     <Project Path="src/App.Web/App.Web.csproj" />
+    <Project Path="src/Connectors.Punjab/Connectors.Punjab.csproj" />
     <Project Path="src/Engine.Contracts/Engine.Contracts.csproj" />
     <Project Path="src/Engine.Core/Engine.Core.csproj" />
     <Project Path="src/Engine.Runtime/Engine.Runtime.csproj" />

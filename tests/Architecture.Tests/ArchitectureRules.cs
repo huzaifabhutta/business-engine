@@ -18,11 +18,11 @@ internal static partial class ArchitectureRules
     private static readonly HashSet<string> DomainWords =
         [.. Repository.Read("tests/Architecture.Tests/domain-words.txt").Split('\n', StringSplitOptions.RemoveEmptyEntries)];
 
-    /// <summary>The engine never knows its modules, and modules never know each other.</summary>
+    /// <summary>The engine never knows its modules or connectors, and these never know each other.</summary>
     public static IEnumerable<string> ForbiddenReferences(AssemblyFacts library) => library.Name.Split('.')[0] switch
     {
         "Engine" => library.References.Where(r => !IsAllowedForEngine(r)),
-        "Modules" => library.References.Where(r => IsOurs(r) && r != "Engine.Contracts"),
+        "Modules" or "Connectors" => library.References.Where(r => IsOurs(r) && r != "Engine.Contracts"),
         _ => [],
     };
 
@@ -55,7 +55,7 @@ internal static partial class ArchitectureRules
 
     private static bool IsAllowedForEngine(string reference) => !IsOurs(reference) || reference.StartsWith("Engine.", StringComparison.Ordinal);
 
-    private static bool IsOurs(string reference) => reference.Split('.')[0] is "Engine" or "Modules" or "App";
+    private static bool IsOurs(string reference) => reference.Split('.')[0] is "Engine" or "Modules" or "Connectors" or "App";
 
     [GeneratedRegex("[A-Z]?[a-z]+|[A-Z]+(?![a-z])")]
     private static partial Regex Word();

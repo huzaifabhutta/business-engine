@@ -6,7 +6,7 @@ public sealed class ArchitectureRuleTests
 
     public static TheoryData<string> EngineLibraries => Libraries("Engine.*.dll");
 
-    public static TheoryData<string> OurLibraries => [.. Libraries("Engine.*.dll"), .. Libraries("Modules.*.dll")];
+    public static TheoryData<string> OurLibraries => [.. Libraries("Engine.*.dll"), .. Libraries("Modules.*.dll"), .. Libraries("Connectors.*.dll")];
 
     public static TheoryData<string> PureLibraries => ["Engine.Core.dll", "Engine.Contracts.dll", "Engine.Runtime.dll"];
 
@@ -46,10 +46,10 @@ public sealed class ArchitectureRuleTests
     public void No_module_is_loaded_from_a_file(string file) => Assert.Empty(ArchitectureRules.LoadsCode(Read(file)));
 
     [Fact]
-    public void Every_engine_and_module_project_is_checked()
+    public void Every_engine_module_and_connector_project_is_checked()
     {
         var projects = Repository.Files("src", "*.csproj").Select(Path.GetFileNameWithoutExtension)
-            .Where(p => p!.StartsWith("Engine.", StringComparison.Ordinal) || p.StartsWith("Modules.", StringComparison.Ordinal));
+            .Where(p => p!.StartsWith("Engine.", StringComparison.Ordinal) || p.StartsWith("Modules.", StringComparison.Ordinal) || p.StartsWith("Connectors.", StringComparison.Ordinal));
         Assert.Equal(projects.Order(), OurLibraries.Select(l => Path.GetFileNameWithoutExtension(l.Data)).Order());
     }
 
