@@ -56,6 +56,33 @@ public sealed class TouchTests(Browser browser)
         await Assertions.Expect(tablet.TableCard("0")).ToBeVisibleAsync();
     }
 
+    [Fact]
+    public async Task A_finger_that_rests_on_the_old_page_while_the_language_changes_does_not_leave_an_empty_page()
+    {
+        await using var node = await RestaurantNode.OpenAsync(browser);
+        var tablet = await node.AddAsync("Sana", RestaurantNode.StaffPin);
+        await tablet.TableCard("1").WaitForAsync();
+        var isFingerDown = new TaskCompletionSource();
+        await tablet.Page.RouteAsync("**/v1/site?*", async route =>
+        {
+            await isFingerDown.Task;
+            await route.ContinueAsync();
+        });
+        await tablet.Page.RunAndWaitForResponseAsync(
+            async () =>
+            {
+                await tablet.PressExactlyAsync("اردو");
+                await PutFingerOnAsync(tablet, "1");
+                isFingerDown.SetResult();
+            },
+            response => response.Url.Contains("/v1/site?", StringComparison.Ordinal));
+
+        // Everything for the new page is here before the finger is lifted.
+        await tablet.Page.WaitForTimeoutAsync(500);
+        await tablet.Page.Mouse.UpAsync();
+        await Assertions.Expect(tablet.Page.GetByPlaceholder("ڈش تلاش کریں")).ToBeVisibleAsync();
+    }
+
     private static async Task PutFingerOnAsync(Tablet tablet, string table)
     {
         await tablet.TableCard(table).HoverAsync();

@@ -4,7 +4,7 @@ import * as api from "./api.js";
 import { billsPage } from "./bills.js";
 import { cashPage } from "./cash.js";
 import { copyState } from "./copy.js";
-import { h, say, show, turnTo } from "./dom.js";
+import { h, say, show, turnTo, untilReleased } from "./dom.js";
 import { healthState } from "./health.js";
 import { ownPrinter, printerState } from "./printers.js";
 import { receiptPage } from "./receipt.js";
@@ -31,6 +31,7 @@ function begin() {
 }
 
 async function work(site) {
+  await untilReleased();
   const status = h("p", { class: "offline", hidden: true }, t("offline"));
   let page = h("main", { class: "page" });
   let opened = null;
