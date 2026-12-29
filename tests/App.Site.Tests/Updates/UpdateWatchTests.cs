@@ -166,7 +166,9 @@ public sealed class UpdateWatchTests
     {
         var folder = Directory.CreateDirectory(new UpdateFolder(node.Folder).Path).FullName;
         using (var zip = ZipFile.Open(Path.Combine(folder, "new.zip"), ZipArchiveMode.Create)) zip.CreateEntry("BusinessEngine");
-        File.WriteAllText(Path.Combine(folder, "new.json"), text ?? new SignedPackage("{}", "unknown").Write());
+
+        // In one step, as the download does. The site looks all the time, and would remove one that is only half there.
+        SafeFile.Write(Path.Combine(folder, "new.json"), text ?? new SignedPackage("{}", "unknown").Write());
     }
 
     private static IReadOnlyList<SiteBackup> Backups(TestNode node) => new BackupFolder(Path.Combine(node.Folder, "backups")).List();
