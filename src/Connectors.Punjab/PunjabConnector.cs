@@ -82,7 +82,7 @@ public sealed class PunjabConnector : ITaxConnector, IDisposable
     }
 
     /// <inheritdoc/>
-    public TaxResult? Recognise(string taxNumber) => PunjabAnswer.IsTaxNumber(taxNumber) ? PunjabAnswer.Issue(taxNumber) : null;
+    public TaxResult? Recognise(string taxNumber) => PunjabAnswer.IsTaxNumber(taxNumber) ? PunjabAnswer.Issue(taxNumber.ToUpperInvariant()) : null;
 
     /// <inheritdoc/>
     public void Dispose() => _http.Dispose();

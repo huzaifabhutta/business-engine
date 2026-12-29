@@ -93,6 +93,8 @@ public sealed class PunjabConnectorTests
     [InlineData("""{"InvoiceNumber":90000520191112000369,"Response":"Invoice received successfully","Code":"100"}""", TaxStatus.Issued, "90000520191112000369")]
     [InlineData("""{"InvoiceNumber":"9000052011142444901","Code":100}""", TaxStatus.Issued, "9000052011142444901")]
     [InlineData("""  "{\"InvoiceNumber\":90000520191112000369,\"Code\":\"100\"}"  """, TaxStatus.Issued, "90000520191112000369")]
+    [InlineData("""{"InvoiceNumber":"126983DJCN820607","Code":"100","Response":"ok","Errors":null}""", TaxStatus.Issued, "126983DJCN820607")]
+    [InlineData("""{"InvoiceNumber":"NotAvailable","Code":"100"}""", TaxStatus.Uncertain, TaxReasons.AnswerUnclear)]
     [InlineData("""{"InvoiceNumber":"Not Available","Code":"402","Response":"Wrong POSID","Errors":"POSID"}""", TaxStatus.Rejected, "Wrong POSID POSID (402)")]
     [InlineData("""{"InvoiceNumber":null,"Code":"500","Response":null,"Errors":null}""", TaxStatus.Rejected, "500")]
     [InlineData("""{"InvoiceNumber":"9000052011142444901","Code":"402","Response":"Wrong"}""", TaxStatus.Uncertain, TaxReasons.AnswerUnclear)]
@@ -168,6 +170,9 @@ public sealed class PunjabConnectorTests
     [Theory]
     [InlineData("9000052011142444901", true)]
     [InlineData("90000520191112000369", true)]
+    [InlineData("126983DJCN820607", true)]
+    [InlineData("126983djcn820607", true)]
+    [InlineData("NotAvailable", false)]
     [InlineData("LHR-1-000001", false)]
     [InlineData("100001", false)]
     [InlineData("۹۰۰۰۰۵۲۰۱۱۱۴۲۴۴۴۹۰۱", false)]
@@ -178,7 +183,10 @@ public sealed class PunjabConnectorTests
         using var connector = new PunjabConnector(new Uri("http://127.0.0.1:9"));
         var result = connector.Recognise(text);
         Assert.Equal(isNumber, result is not null);
-        if (result is not null) Assert.Equal((TaxStatus.Issued, text, true), (result.Status, result.TaxNumber, result.QrContent!.EndsWith($"PRAInvNo={text}", StringComparison.Ordinal)));
+
+        // The authority writes capital letters, and people type what is easier.
+        var number = text.ToUpperInvariant();
+        if (result is not null) Assert.Equal((TaxStatus.Issued, number, true), (result.Status, result.TaxNumber, result.QrContent!.EndsWith($"PRAInvNo={number}", StringComparison.Ordinal)));
     }
 
     [Theory]

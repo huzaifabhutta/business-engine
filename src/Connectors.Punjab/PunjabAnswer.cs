@@ -33,7 +33,8 @@ internal static class PunjabAnswer
 
     public static TaxResult Issue(string number) => new(TaxStatus.Issued, number, QrAddress + number, null);
 
-    public static bool IsTaxNumber(string? text) => PunjabConnector.IsNumber(text, 10, 30);
+    /// <summary>The examples of the authority have only digits, or digits with capital letters between them, such as 126983DJCN820607.</summary>
+    public static bool IsTaxNumber(string? text) => text is { Length: >= 10 and <= 30 } && text.All(char.IsAsciiLetterOrDigit) && text.Any(char.IsAsciiDigit);
 
     private static TaxResult Read(JsonElement answer)
     {

@@ -364,7 +364,7 @@ const words = {
   "refused:device.station-used": ["This code belongs to another device.", "یہ کوڈ دوسری ڈیوائس کا ہے۔"],
   "refused:settings.managed-in-cloud": ["This is changed online now, not here. The change then comes to all tablets by itself.", "یہ اب یہاں نہیں بلکہ آن لائن تبدیل ہوتا ہے۔ تبدیلی پھر خود بخود تمام ٹیبلٹس پر آ جاتی ہے۔"],
   "refused:tax.nothing-to-decide": ["This bill needs no decision any more.", "اس بل پر اب کسی فیصلے کی ضرورت نہیں۔"],
-  "refused:tax.number-invalid": ["This is not a number of the tax authority. It has at least 10 digits.", "یہ ٹیکس ادارے کا نمبر نہیں۔ اس میں کم از کم 10 ہندسے ہوتے ہیں۔"],
+  "refused:tax.number-invalid": ["This is not a number of the tax authority. It has at least 10 digits or letters.", "یہ ٹیکس ادارے کا نمبر نہیں۔ اس میں کم از کم 10 ہندسے یا حروف ہوتے ہیں۔"],
   "refused:tax.number-used": ["Another bill already has this number.", "یہ نمبر پہلے ہی کسی دوسرے بل کا ہے۔"],
   "refused:printer.name-invalid": ["Please give the printer a short name.", "پرنٹر کو چھوٹا سا نام دیں۔"],
   "refused:printer.name-used": ["Another printer already has this name.", "یہ نام دوسرے پرنٹر کا ہے۔"],

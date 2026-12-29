@@ -120,7 +120,7 @@ public sealed class TaxScreenTests(Browser browser)
         await manager.FillAsync("Number of the tax authority", "12345");
         await manager.PressExactlyAsync("Save");
         await manager.SeesAsync("This is not a number of the tax authority.");
-        await manager.FillAsync("Number of the tax authority", "9000052011142444777");
+        await manager.FillAsync("Number of the tax authority", "126983DJCN820607");
         await manager.PictureAsync($"tax-4-enter-{width}");
         await manager.PressExactlyAsync("Save");
         await manager.SeesAsync("The number is saved.");

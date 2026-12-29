@@ -73,7 +73,7 @@ function reasonOf(bill) {
 const facts = bill => h("p", { class: "total" }, h("bdi", {}, bill.invoiceNumber), h("strong", {}, rupees(toPaisa(bill.total))));
 
 function enterNumber(bill, update) {
-  const number = h("input", { required: true, maxlength: 40, inputmode: "numeric", autocomplete: "off", dir: "ltr" });
+  const number = h("input", { required: true, maxlength: 40, autocomplete: "off", autocapitalize: "characters", spellcheck: "false", dir: "ltr" });
   openSheet(t("tax.enter"), close => h("form", { onsubmit: action(async () => {
     await api.send("EnterTaxNumber", { documentId: bill.documentId, taxNumber: number.value.trim() });
     close();
