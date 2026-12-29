@@ -242,6 +242,51 @@ public sealed partial class GuestPageTests(PostgresServer server, Browser browse
         await CheckAsync(phone, "guest-9-old-code");
     }
 
+    [Fact]
+    public async Task The_menu_shows_in_which_part_the_guest_is_and_how_many_of_a_dish_they_chose()
+    {
+        await using var phone = await OpenAsync(_place.One);
+        var (current, chips) = (phone.Page.Locator(".guest-groups [aria-current]"), phone.Page.Locator(".guest-groups button"));
+        var names = await chips.AllInnerTextsAsync();
+        await Assertions.Expect(current).ToHaveTextAsync([names[0]]);
+
+        // By pressing each name, also of the last part, which is too short to reach the top.
+        foreach (var name in names)
+        {
+            await chips.Filter(new() { HasText = name }).ClickAsync();
+            await Assertions.Expect(current).ToHaveTextAsync([name]);
+            await Assertions.Expect(current).ToBeInViewportAsync(new() { Ratio = 1 });
+        }
+
+        // And by scrolling. This menu is short, so it gets room below it.
+        await phone.Page.EvaluateAsync("() => { document.querySelector('.guest-menu').style.paddingBottom = '700px'; }");
+        await phone.Page.Mouse.MoveAsync(180, 300);
+        await phone.Page.Mouse.WheelAsync(0, -5_000);
+        await Assertions.Expect(current).ToHaveTextAsync([names[0]]);
+
+        // After a push with the finger the page goes on by itself.
+        foreach (var (to, name) in new[] { (5_000, names[^1]), (0, names[0]) })
+        {
+            await phone.Page.Locator(".page").EvaluateAsync("(page, to) => { page.scrollTop = to; }", to);
+            await Assertions.Expect(current).ToHaveTextAsync([name]);
+        }
+
+        await phone.Page.EvaluateAsync("() => { document.querySelector('.guest-menu').style.paddingBottom = ''; }");
+
+        var naan = phone.Page.Locator(".guest-dish", new() { HasText = "Naan" }).First;
+        await Assertions.Expect(naan.Locator(".guest-count")).ToBeHiddenAsync();
+        await naan.ClickAsync();
+        await phone.PressExactlyAsync("One more");
+        await phone.Page.Locator("dialog .main").ClickAsync();
+        await Assertions.Expect(naan.Locator(".guest-count")).ToHaveTextAsync("2");
+        await phone.PictureAsync("guest-7-chosen");
+        await phone.PressAsync("Look at your order");
+        await phone.PressExactlyAsync("One less");
+        await Assertions.Expect(naan.Locator(".guest-count")).ToHaveTextAsync("1");
+        await phone.PressExactlyAsync("One less");
+        await Assertions.Expect(naan.Locator(".guest-count")).ToBeHiddenAsync();
+    }
+
     private async Task<Tablet> OpenAsync(string code)
     {
         var phone = await browser.OpenAsync(_place.Site.Cloud.Address, 360, 640);
@@ -261,6 +306,7 @@ public sealed partial class GuestPageTests(PostgresServer server, Browser browse
         await phone.PictureAsync(picture);
         var text = await phone.Page.Locator("body").InnerTextAsync();
         Assert.False(EngineWords().IsMatch(text), text);
+        await Readable.CheckAsync(phone, picture);
         Assert.False(await phone.Page.EvaluateAsync<bool>("() => [document.documentElement, ...document.querySelectorAll('.page, dialog')].some(e => e.scrollWidth > e.clientWidth)"), $"{picture} is wider than the phone.");
     }
 

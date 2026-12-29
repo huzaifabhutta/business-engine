@@ -68,8 +68,8 @@ The owner asked for a better look and easier use. A walk through a busy evening 
 - [x] T6.2: A report over several days begins with a chart, and a phone chooses the report from one list
 
 ### T7 Guests and owners on a phone
-- [ ] T7.1: The guest sees in which part of the menu they are, and how many of a dish they have chosen
-- [ ] T7.2: Contrast and height of buttons are measured on the pages of guests and owners, in both languages
+- [x] T7.1: The guest sees in which part of the menu they are, and how many of a dish they have chosen
+- [x] T7.2: Contrast and height of buttons are measured on the pages of guests and owners, in both languages
 
 ## Result
 

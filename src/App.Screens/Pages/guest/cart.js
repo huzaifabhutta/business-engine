@@ -22,6 +22,9 @@ export const isSending = () => sending !== null;
 
 export const priceOf = (variant, options) => options.reduce((sum, option) => sum + toPaisa(option.price), toPaisa(variant.price));
 
+// Of all sizes together.
+export const countOf = itemId => lines.filter(line => line.itemId === itemId).reduce((sum, line) => sum + line.quantity, 0);
+
 const nameOf = (entry, variant, options) => [entry.name, variant.name, ...options.map(o => o.name)].filter(Boolean).join(", ");
 
 export function addToCart(entry, variant, options, quantity, note) {

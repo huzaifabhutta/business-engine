@@ -16,6 +16,7 @@ const MenuEvery = 5 * 60_000;
 const app = document.getElementById("app");
 let [menu, menuTime, state, view] = [null, 0, null, "menu"];
 let [page, bar, tabs, banner, calls] = [];
+let drawCounts = () => {};
 let isOffline = false;
 let [timer, isAsking] = [null, false];
 
@@ -63,8 +64,8 @@ function frame() {
 
 function drawPage() {
   page = turnTo(page, view === "menu" ? "guest-menu" : "guest-table");
-  if (view === "menu") menuPage(page, menu, drawFoot);
-  else tablePage(page, state, received);
+  drawCounts = view === "menu" ? menuPage(page, menu, drawFoot) : () => {};
+  if (view !== "menu") tablePage(page, state, received);
 }
 
 function drawFoot() {
@@ -73,6 +74,7 @@ function drawFoot() {
   show(bar, isSending() ? h("p", { class: "guest-sending", role: "status" }, t("sending"))
     : lines.length > 0 && h("button", { type: "button", class: "main wide", onclick: () => openOrder(() => menu, () => state.isOpen, drawFoot, submit) },
       h("span", { class: "guest-pieces" }, pieces), h("span", {}, t("review")), h("span", {}, rupees(paisa))));
+  drawCounts();
   const waits = state.requests.some(r => r.state === "Requested");
   show(tabs,
     tab("menu", t("menu")), tab("table", t("table"), waits),

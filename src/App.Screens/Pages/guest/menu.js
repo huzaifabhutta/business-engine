@@ -2,12 +2,13 @@
 
 import { rupees, toPaisa } from "../amounts.js";
 import { h, openSheet, show } from "../dom.js";
-import { addToCart, priceOf } from "./cart.js";
+import { addToCart, countOf, priceOf } from "./cart.js";
 import { say, stepper } from "./parts.js";
 import { t } from "./words.js";
 
 const LongestNote = 200;
 
+// Gives what shows again how many of each dish the guest has chosen.
 export function menuPage(page, menu, changed) {
   const { groups, entries } = menu.catalog;
   const sections = groups.map(g => ({ id: g.groupId, name: g.name, entries: entries.filter(e => e.groupId === g.groupId) }));
@@ -16,18 +17,57 @@ export function menuPage(page, menu, changed) {
 
   const search = h("input", { type: "search", placeholder: t("find"), "aria-label": t("find"), autocomplete: "off", oninput: () => draw() });
   const chips = h("nav", { class: "guest-groups", "aria-label": t("menu") }, sections.filter(s => s.name).map(s =>
-    h("button", { type: "button", dir: "auto", onclick: () => { search.value = ""; draw(); document.getElementById(`group-${s.id}`).scrollIntoView(); } }, s.name)));
+    h("button", { type: "button", dir: "auto", "data-group": s.id, onclick: () => {
+      search.value = "";
+      draw();
+      document.getElementById(`group-${s.id}`).scrollIntoView();
+      pressed = s.id;
+      mark();
+    } }, s.name)));
+
+  // A short part near the end never reaches the top, so whoever pressed its name sees it marked until they scroll on.
+  let pressed = null;
+  let counts = new Map();
+  const letGo = () => { pressed = null; mark(); };
+  page.addEventListener("wheel", letGo, { passive: true });
+  page.addEventListener("touchmove", letGo, { passive: true });
+  page.addEventListener("scroll", mark, { passive: true });
   const hasPictures = entries.some(e => e.pictureKey);
   const list = h("div", { class: hasPictures ? "guest-menu with-pictures" : "guest-menu" });
   show(page, chips, h("div", { class: "guest-search" }, search), list);
   draw();
+  return drawCounts;
+
+  // The last part whose beginning has reached the top.
+  function mark() {
+    const edge = chips.getBoundingClientRect().bottom + 24;
+    const seen = [...list.querySelectorAll("section")].filter((section, i) => i === 0 || section.getBoundingClientRect().top <= edge).at(-1);
+    const now = pressed ?? seen?.id.slice("group-".length);
+    for (const chip of chips.children) {
+      const isNow = chip.dataset.group === now;
+      if (isNow === chip.hasAttribute("aria-current")) continue;
+      chip.toggleAttribute("aria-current", isNow);
+      if (isNow) chips.scrollTo({ left: chip.offsetLeft - (chips.clientWidth - chip.clientWidth) / 2 });
+    }
+  }
+
+  function drawCounts() {
+    for (const [itemId, place] of counts) {
+      const count = countOf(itemId);
+      place.hidden = count === 0;
+      place.textContent = count;
+    }
+  }
 
   function draw() {
     const wanted = search.value.trim().toLowerCase();
     const shown = sections.map(s => ({ ...s, entries: s.entries.filter(e => e.name.toLowerCase().includes(wanted)) })).filter(s => s.entries.length);
+    counts = new Map(entries.map(e => [e.itemId, h("b", { class: "guest-count" })]));
     show(list, shown.length
       ? shown.map(s => h("section", { id: `group-${s.id}` }, s.name && h("h2", {}, h("bdi", {}, s.name)), h("ul", {}, s.entries.map(e => h("li", {}, dish(e))))))
       : h("p", { class: "empty" }, t("nothing-found")));
+    drawCounts();
+    mark();
   }
 
   function dish(entry) {
@@ -36,7 +76,7 @@ export function menuPage(page, menu, changed) {
     const [lowest, highest] = [Math.min(...prices), Math.max(...prices)];
     const price = h("span", { class: "guest-dish-price" }, open.length === 0 ? t("sold-out") : lowest === highest ? rupees(lowest) : t("from", { price: rupees(lowest) }));
     return h("button", { type: "button", class: "guest-dish", disabled: open.length === 0, onclick: () => choose(entry, open, changed) },
-      h("span", { class: "guest-dish-text" }, h("span", { class: "guest-dish-name" }, h("bdi", {}, entry.name)), entry.description && h("small", {}, h("bdi", {}, entry.description)), hasPictures && price),
+      h("span", { class: "guest-dish-text" }, h("span", { class: "guest-dish-name" }, counts.get(entry.itemId), h("bdi", {}, entry.name)), entry.description && h("small", {}, h("bdi", {}, entry.description)), hasPictures && price),
       hasPictures ? picture(entry, null) : price);
   }
 }

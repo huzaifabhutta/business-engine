@@ -33,7 +33,7 @@ public sealed partial class OwnerPagesTests(PostgresServer server, Browser brows
         await Assertions.Expect(card).ToContainTextAsync("Receipt given out again");
         await CheckAsync(phone, "owner-1-day");
         await phone.PressAsync("Reports of this day");
-        await phone.SeesAsync("Sales of each day");
+        await Assertions.Expect(phone.Page.Locator("h1", new() { HasText = "Sales of each day" })).ToBeVisibleAsync();
         await CheckAsync(phone, "owner-2-report");
 
         await phone.GoToAsync("Bills");
@@ -243,6 +243,7 @@ public sealed partial class OwnerPagesTests(PostgresServer server, Browser brows
     private static async Task CheckAsync(Tablet phone, string picture)
     {
         await phone.PictureAsync(picture);
+        await Readable.CheckAsync(phone, picture);
         var text = (await phone.Page.Locator("body").InnerTextAsync()).Replace("Main site", string.Empty, StringComparison.Ordinal);
         Assert.False(EngineWords().IsMatch(text), text);
         Assert.False(await phone.Page.EvaluateAsync<bool>("() => [document.documentElement, ...document.querySelectorAll('.page')].some(e => e.scrollWidth > e.clientWidth)"), $"{picture} is wider than the phone.");
