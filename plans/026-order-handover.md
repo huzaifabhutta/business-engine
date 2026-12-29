@@ -1,6 +1,6 @@
 # 026 Order handover from cloud to site
 
-Status: doing
+Status: done
 Depends on: 016, 021
 Requirements: SYN-11
 Needs from owner: none
@@ -19,11 +19,11 @@ Orders that start on a customer's phone arrive in the cloud, but the branch has 
 
 ## Acceptance criteria
 
-- [ ] AC-1: The connection is cut at 200 random moments during handover. No order is lost, doubled or changed by both sides
-- [ ] AC-2: An order that is not answered in time is not made later by accident, and the customer sees what happened
-- [ ] AC-3: A status change at the site is visible in the cloud within 3 seconds
-- [ ] AC-4: An item marked sold out at the site is refused with a clear message
-- [ ] AC-5: A site without contact is shown as closed for these orders
+- [x] AC-1: The connection is cut at 200 random moments during handover. No order is lost, doubled or changed by both sides
+- [x] AC-2: An order that is not answered in time is not made later by accident, and the customer sees what happened
+- [x] AC-3: A status change at the site is visible in the cloud within 3 seconds
+- [x] AC-4: An item marked sold out at the site is refused with a clear message
+- [x] AC-5: A site without contact is shown as closed for these orders
 
 ## Design
 
@@ -62,4 +62,31 @@ Orders that start on a customer's phone arrive in the cloud, but the branch has 
 
 ## Result
 
-_Not started._
+An order that begins on the internet is kept in the cloud until a site answers. The site hears of it at once, staff accept or refuse it, and only after the cloud has confirmed the answer does it become an order with its kitchen ticket. The customer's side sees each step. Staff can also mark a dish or one size as sold out, on every screen and in the cloud. **There is no page for customers yet, and no screen where staff see waiting orders** (plan 027).
+
+| Criterion | Test |
+|---|---|
+| AC-1 | `However_often_the_connection_is_cut_each_order_ends_in_one_way_that_both_sides_agree_on`: about 200 cuts in four ways, and about 100 orders that end in all four ways |
+| AC-2 | `Nobody_hears_that_time_ran_out_while_an_answer_could_still_count`, `Whatever_happens_first_to_a_request_counts_and_nothing_after_it`, `A_customer_reads_what_happened_and_whether_the_site_is_open` |
+| AC-3 | `The_customer_sees_each_step_of_the_order_within_three_seconds`, with the real programs of site and cloud on one computer |
+| AC-4 | `What_the_site_would_refuse_is_refused_in_the_cloud_already_with_the_name_of_what_is_sold_out`, `Staff_cannot_accept_what_the_site_cannot_make_and_a_refusal_needs_a_reason` |
+| AC-5 | `A_site_without_contact_for_two_minutes_gets_no_requests_until_it_asks_again`, `A_customer_reads_what_happened_and_whether_the_site_is_open` |
+
+**Changed on the way**
+
+- The site sends its records about a third of a second after a change, instead of every 2 seconds. While the cloud is in trouble, it still waits longer each time.
+- A site program that is connected to the cloud could not be stopped twice without an error. Now it can.
+- The closing check found that a slow sign-out in the Windows app could send the next person back from the PIN screen to the list of people. Now it does not.
+- It also found that a stopped site program could leave its records open, if it was stopped just after its start. Now it closes them first.
+- In the Windows app, a late answer could replace a newer one on the control panel and on the cash screen. Now the newest one stays.
+- A page stayed empty if a finger rested on the screen while the language changed. That was an old mistake, and it is repaired.
+- The site forgot after each cut what it already knew. That was not needed, and it hid mistakes from the tests, so it is gone.
+- Some older tests read logs or requests while these were still written, and failed now and then. They wait now. The tests for printing at a site are a program of their own, because each program has only 30 seconds before a commit.
+
+**Limits**
+
+- The cloud must be a single program. With several, a request could arrive up to 25 seconds late, but never twice.
+- A site has 5 minutes to answer, and is closed for these orders after 2 minutes without contact. Both are fixed numbers.
+- A price that changes after staff accepted does not change that order.
+- Selling something that is sold out directly at the counter, without an order, is not refused.
+- If the clock of the cloud is corrected, a request that ran out can stay on the screens of the site for up to 25 seconds. Answering it has no effect.
