@@ -72,10 +72,12 @@ public sealed partial class SixYearsTests(PostgresServer server)
             .SelectMany(f => Deletion().Matches(File.ReadAllText(f)).Select(m => $"{Path.GetFileName(f)}: {m.Groups[2].Value}")).Distinct().Order(StringComparer.Ordinal);
 
         // Settings, links between them, and lists of work that is done. Names in braces are tables of settings, and the database decides about them.
+        // SqlRecoveryStore replaces what modules keep about an open order, such as what the kitchen has. It leaves out protected tables.
         Assert.Equal(
             [
                 "CloudTable.cs: {Name}", "MenuStore.cs: restaurant_extra_groups", "PlaceStore.cs: restaurant_place_groups", "SentStore.cs: restaurant_sent",
                 "SettingsReplacer.cs: {table}", "SiteOutbox.cs: outbox", "SqlOnlineStore.cs: online_invitations",
+                "SqlRecoveryStore.cs: {table}",
             ],
             found);
     }

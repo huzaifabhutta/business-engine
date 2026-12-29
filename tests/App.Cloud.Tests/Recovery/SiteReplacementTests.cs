@@ -9,6 +9,7 @@ using Engine.Runtime;
 using Engine.Runtime.Commands;
 using Engine.Runtime.Items;
 using Engine.Storage;
+using Engine.Storage.Backups;
 using Engine.Storage.Sql;
 using Engine.Storage.Sync;
 using Engine.Storage.Tests;
@@ -74,6 +75,47 @@ public sealed class SiteReplacementTests(PostgresServer server) : IDisposable
         await WaitAsync(pair, $"SELECT COUNT(*) FROM documents WHERE document_id = '{sale.SaleId}'");
         await WaitAsync(pair, "SELECT COUNT(*) FROM events WHERE type = 'site.continued'");
         Assert.Equal(0, await pair.Cloud.ReadAsync<int>("SELECT COUNT(*) FROM (SELECT document_id FROM documents GROUP BY 1 HAVING COUNT(*) > 1) d"));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task What_the_old_computer_had_not_sent_reaches_the_new_one_and_the_cloud_once(bool fromBackup)
+    {
+        await using var pair = await SyncPair.OpenAsync(server);
+        await MixedWork.DineAsync(pair.Till);
+        await pair.SendAllAsync();
+        await SyncSenderTests.SellAsync(pair);
+        await SyncSenderTests.SellAsync(pair);
+        await using var cloud = await CloudNode.StartAsync(SyncSenderTests.Options(pair), Cancel);
+        var code = await CloudNode.ReplaceAsync(SyncSenderTests.Options(pair), pair.Sender.BusinessId, pair.Sender.SiteId, Cancel);
+        var options = Options(pair, cloud);
+        await Replacement(options, code).RunAsync(Cancel);
+
+        // The disk of the old computer, with sales that are only in the second file of its database, or its last backup.
+        var old = pair.Till.Site.Raw.Folder;
+        var key = RecoveryKey.Create(new SystemSecretSource());
+        if (fromBackup)
+        {
+            old = Path.Combine(_folder.FullName, "old.backup");
+            await BackUpAsync(pair, old, key);
+        }
+        else
+        {
+            Assert.True(new FileInfo(Path.Combine(old, "site.db-wal")).Length > 0);
+        }
+
+        foreach (var expected in new[] { 2, 0 })
+        {
+            var found = await SiteRecovery.RunAsync(options, old, () => key.Text.Reveal(), Cancel);
+            Assert.Equal(expected, found.Records.Documents);
+        }
+
+        await using var node = await SiteNode.StartAsync(options, Cancel);
+        await WaitAsync(pair, "SELECT CASE WHEN COUNT(*) = 2 THEN 1 ELSE 0 END FROM events WHERE type = 'site.records-recovered'");
+        Assert.Equal(3, await pair.Cloud.ReadAsync<int>("SELECT COUNT(*) FROM documents"));
+        Assert.Equal(3, await pair.Cloud.ReadAsync<int>("SELECT COUNT(*) FROM events WHERE type = 'sale.completed'"));
+        await WaitAsync(pair, "SELECT COUNT(*) FROM sync_sites WHERE compared_at IS NOT NULL AND differences_json = '[]'");
     }
 
     [Fact]
@@ -208,6 +250,15 @@ public sealed class SiteReplacementTests(PostgresServer server) : IDisposable
         Assert.Equal("sync.unknown-site", await CodeAsync(() => copy.ReadAsync(pair.Sender with { Key = new SecretText("x") }, "documents", null, Cancel)));
         foreach (var secret in new[] { "staff_pins", "online_accounts", "sync_sites", "documents; DROP TABLE documents" })
             Assert.Equal("sync.cloud-too-old", await CodeAsync(() => copy.ReadAsync(pair.Sender, secret, null, Cancel)));
+    }
+
+    private static async Task BackUpAsync(SyncPair pair, string file, RecoveryKey key)
+    {
+        var plain = $"{file}.plain";
+        await pair.Till.Site.Raw.ExecuteAsOwnerAsync($"VACUUM INTO '{plain}'");
+        await using var content = File.OpenRead(plain);
+        await using var backup = File.Create(file);
+        await BackupFile.WriteAsync(content, backup, key, new SystemSecretSource(), Cancel);
     }
 
     /// <summary>The settings move to the cloud, and the owner changes a price there.</summary>

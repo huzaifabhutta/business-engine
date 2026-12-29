@@ -37,6 +37,7 @@ internal sealed class SqlEngineTransaction : IEngineTransaction
         Events = new SqlEventLog(scope, Counters);
         SyncState = new SqlSyncStateStore(scope);
         Health = new SqlHealthStore(scope);
+        Recovery = new SqlRecoveryStore(scope);
         Online = new SqlOnlineStore(scope);
         Settlements = new SqlSettlementStore(scope);
     }
@@ -83,6 +84,8 @@ internal sealed class SqlEngineTransaction : IEngineTransaction
     public ISyncStateStore SyncState { get; }
 
     public IHealthStore Health { get; }
+
+    public IRecoveryStore Recovery { get; }
 
     public IOnlineStore Online { get; }
 

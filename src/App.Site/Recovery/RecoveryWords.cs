@@ -31,6 +31,33 @@ internal static class RecoveryWords
         "Start the program with the same --cloud address. Tablets and phones have to ask for approval again, and staff need a new PIN.",
         Describe(site.Access));
 
+    public static string Describe(RecoveredSite site)
+    {
+        var records = site.Records;
+        List<string> lines =
+        [
+            records.Documents == 0
+                ? "No sale is missing. Everything that the old computer sold is already here."
+                : $"{records.Documents} sales and returns of the old computer were missing and are here now. The cloud gets them when the program runs.",
+        ];
+        if (records.MovedDocuments > 0)
+            lines.Add($"{records.MovedDocuments} of them belong to days that are already closed. Closed days do not change, so they count for today. Their receipts still show when they were sold.");
+        if (records.TwiceNumbered.Count > 0)
+        {
+            lines.Add($"Both computers sent these invoices to the tax authority, so it has them twice: {string.Join(", ", records.TwiceNumbered)}. "
+                + "Ask your tax adviser how to correct it.");
+        }
+
+        if (records.LostClosings > 0)
+            lines.Add($"{records.LostClosings} days were closed at the old computer when this one was already in use. Those closings do not count. Count the cash and close the day here.");
+        if (records.KeptOrders > 0)
+            lines.Add($"{records.KeptOrders} open orders were changed on both computers. They stay as they are here. Compare them with the staff, because one may have been paid twice.");
+        if (site.SettingsCount > 0)
+            lines.Add($"{site.SettingsCount} changes of the menu, prices or settings were made only at the old computer. They were not taken. Please enter them again here.");
+        lines.Add("Devices that were only approved at the old computer are blocked here.");
+        return string.Join(Environment.NewLine, lines);
+    }
+
     public static string Describe(NewAccess access) => string.Join(
         Environment.NewLine,
         $"The new PIN of {access.OwnerName} is {access.Pin.Reveal()}. It is shown only now.",

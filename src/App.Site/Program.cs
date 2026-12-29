@@ -32,6 +32,12 @@ try
         return 0;
     }
 
+    if (options.RecoverySource is { } source)
+    {
+        Console.WriteLine(RecoveryWords.Describe(await SiteRecovery.RunAsync(options, source, () => Ask("Recovery key"), CancellationToken.None)));
+        return 0;
+    }
+
     if (options.AccessStation is { } station)
     {
         Console.WriteLine(RecoveryWords.Describe(await SiteAccess.RunAsync(options, station, CancellationToken.None)));

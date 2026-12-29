@@ -51,7 +51,8 @@ internal static class SiteRestore
         }
     }
 
-    private static async Task DecryptAsync(
+    /// <summary>Opens a backup with the known key, or with one that a person types.</summary>
+    internal static async Task DecryptAsync(
         string file, string to, RecoveryKey? known, Func<string?> askForKey, Action<RecoveryKey> whenTyped, CancellationToken cancel)
     {
         if (known is not null)

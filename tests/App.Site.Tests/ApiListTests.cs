@@ -25,7 +25,7 @@ public sealed class ApiListTests
         var addresses = ((JsonObject)described!["paths"]!).Select(p => p.Key).ToArray();
 
         // Settings from the cloud and answers of the tax authority are saved by the program itself. The others only exist in the cloud. None may have an address here.
-        string[] missing = ["/v1/queries/ListSites", "/v1/queries/ReadNight", "/v1/queries/ReadSupport", "/v1/queries/ReadStatement", "/v1/queries/ReadSettlements", "/v1/queries/ReadMissingMoney", .. new[] { "ReceiveSettings", "ContinueSite", "RenewAccess", "StartTaxRequest", "RecordTaxResult", "InviteFirstOwner", "InviteOwner", "JoinOnline", "SignInOnline", "CopyReceipt", "AllowSupport", "EndSupport", "VisitBusiness", "EnterSettlement", "ImportSettlements", "SaveSettlementTerms", "MatchSettlement", "UndoSettlementMatch", "SetSettlementAside", "BringSettlementBack" }.Select(n => $"/v1/commands/{n}")];
+        string[] missing = ["/v1/queries/ListSites", "/v1/queries/ReadNight", "/v1/queries/ReadSupport", "/v1/queries/ReadStatement", "/v1/queries/ReadSettlements", "/v1/queries/ReadMissingMoney", .. new[] { "ReceiveSettings", "ContinueSite", "RenewAccess", "RecoverRecords", "StartTaxRequest", "RecordTaxResult", "InviteFirstOwner", "InviteOwner", "JoinOnline", "SignInOnline", "CopyReceipt", "AllowSupport", "EndSupport", "VisitBusiness", "EnterSettlement", "ImportSettlements", "SaveSettlementTerms", "MatchSettlement", "UndoSettlementMatch", "SetSettlementAside", "BringSettlementBack" }.Select(n => $"/v1/commands/{n}")];
         var all = Find(typeof(ICommand<>), "commands").Concat(Find(typeof(IQuery<>), "queries")).ToArray();
         Assert.Subset(all.ToHashSet(), missing.ToHashSet());
         var expected = all.Except(missing).ToArray();

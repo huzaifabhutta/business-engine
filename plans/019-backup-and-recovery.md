@@ -58,9 +58,9 @@ Branch computers fail. A restaurant that loses its records, or cannot sell for a
 - [x] T6.3: The owner can sign in at the counter with a new PIN and a link that works on this computer
 
 ### T7 Recovery of unsent records
-- [ ] T7.1: Sales that the old computer had not sent reach the new one and the cloud once, however often it is repeated
-- [ ] T7.2: A closed day does not change, and nothing that was changed at the new computer is lost
-- [ ] T7.3: A tax number that only the old computer knew is taken over, so that the invoice is not sent twice
+- [x] T7.1: Sales that the old computer had not sent reach the new one and the cloud once, however often it is repeated
+- [x] T7.2: A closed day does not change, and nothing that was changed at the new computer is lost
+- [x] T7.3: A tax number that only the old computer knew is taken over, so that the invoice is not sent twice
 
 ### T8 Support view
 - [ ] T8.1: Support sees version, last sync, waiting tax submissions, errors and warnings of each site

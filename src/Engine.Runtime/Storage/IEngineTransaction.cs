@@ -66,6 +66,9 @@ public interface IEngineTransaction : IAsyncDisposable
     /// <summary>What the program saw of its computer.</summary>
     IHealthStore Health { get; }
 
+    /// <summary>Records that another computer of the site had not sent.</summary>
+    IRecoveryStore Recovery { get; }
+
     /// <summary>Who may sign in over the internet. Only the cloud uses it.</summary>
     IOnlineStore Online { get; }
 

@@ -19,6 +19,7 @@ public sealed record SiteNodeOptions(string DataFolder)
         App.Site --demo [--data FOLDER] [--address http://127.0.0.1:5080]
         App.Site --restore BACKUP-FILE [--data FOLDER]
         App.Site --replace --cloud https://… [--data FOLDER]
+        App.Site --recover OLD-FOLDER [--data FOLDER]
         App.Site --renew-access STATION [--data FOLDER]
         App.Site --write-api-file FILE
 
@@ -28,6 +29,8 @@ public sealed record SiteNodeOptions(string DataFolder)
           On another computer, it asks for the recovery key, which is in the file recovery-key in the data folder of the first one.
         --replace makes this computer the main computer of a site whose old one broke. It asks for the code of our support, and gets all
           records from the cloud. If the connection breaks, do the same again.
+        --recover adds what the old computer had not sent before it was replaced. It needs the data folder of that computer, for example from its
+          disk, or a backup from it. The program must be stopped. The old files are not changed, and doing it twice does no harm.
         --renew-access gives an owner a new PIN, and connects the browser of this computer as a counter. The program must be stopped.
         --demo makes an invented restaurant with two weeks of sales, in a folder of its own.
 
@@ -73,6 +76,9 @@ public sealed record SiteNodeOptions(string DataFolder)
     /// <summary>Whether to get the records from the cloud, instead of starting.</summary>
     internal bool IsReplacement { get; init; }
 
+    /// <summary>The folder or backup of the replaced computer to get records from, instead of starting.</summary>
+    internal string? RecoverySource { get; init; }
+
     /// <summary>The counter to connect again, instead of starting.</summary>
     internal string? AccessStation { get; init; }
 
@@ -106,6 +112,7 @@ public sealed record SiteNodeOptions(string DataFolder)
                 case "--data": options = options with { DataFolder = args[i + 1] }; break;
                 case "--address": options = options with { Address = args[i + 1] }; break;
                 case "--restore": options = options with { RestoreFile = args[i + 1] }; break;
+                case "--recover": options = options with { RecoverySource = args[i + 1] }; break;
                 case "--renew-access": options = options with { AccessStation = args[i + 1] }; break;
                 case "--backups": options = options with { BackupFolder = args[i + 1] }; break;
                 case "--cloud" when Uri.TryCreate(args[i + 1], UriKind.Absolute, out var cloud) && CloudConnection.IsSafe(cloud):
