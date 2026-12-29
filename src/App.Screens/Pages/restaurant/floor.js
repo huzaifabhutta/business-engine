@@ -4,6 +4,7 @@ import * as api from "../api.js";
 import { rupees } from "../amounts.js";
 import { action, field, h, openSheet, say, show } from "../dom.js";
 import { explain, t } from "../words.js";
+import { changesCooking, cookingSign, readCooking } from "./cooking.js";
 import { data, minutesSince, nameOf, ordersOfTable, totalOf } from "./data.js";
 import { soldOutButton } from "./sold-out.js";
 import { createDraft, draftsOfTable, keepDrafts, newDrafts } from "./draft.js";
@@ -15,16 +16,27 @@ const isOwner = () => api.person().role !== "Operator";
 const waiterOf = order => nameOf(order.content.attributes?.waiter) ?? t("by-guest");
 const goTo = orderId => { location.hash = `#/order/${orderId}`; };
 
+// Who wants to see only their own tables. The next person on this tablet sees all of them again.
+let onlyFor = null;
+const isMine = table => draftsOfTable(table.tableId).length > 0 || ordersOfTable(table.tableId).some(order => order.content.attributes?.waiter === api.person().userId);
+
 export const floorPage = {
   name: "tables",
   title: "tables",
-  open: page => keepFresh(page, () => {
+  open: page => keepFresh(page, function render() {
     // A table that was taken off the plan is still shown while guests sit there.
-    const areas = data.areas.map(area => ({ area, tables: data.tables.filter(table => table.areaId === area.areaId && (table.isActive || ordersOfTable(table.tableId).length)) }))
-      .filter(a => a.tables.length);
-    show(page, areas.length
-      ? areas.map(({ area, tables }) => h("section", {}, h("h1", {}, area.name), h("div", { class: "tables" }, tables.map(card))))
-      : h("p", { class: "empty" }, t("no-tables"), " ", isOwner() && t("no-tables-owner")),
+    const all = data.tables.filter(table => table.isActive || ordersOfTable(table.tableId).length);
+    const taken = all.filter(table => ordersOfTable(table.tableId).length).length;
+    const isOnlyMine = onlyFor === api.person().userId;
+    const shown = isOnlyMine ? all.filter(isMine) : all;
+    const areas = data.areas.map(area => ({ area, tables: shown.filter(table => table.areaId === area.areaId) })).filter(a => a.tables.length);
+    const choice = (words, isChosen, userId) => h("button", { type: "button", "aria-pressed": isChosen ? "true" : "false", onclick: () => { onlyFor = userId; render(); } }, t(words));
+    show(page, all.length > 0 && h("div", { class: "floor-head" },
+      h("div", { class: "groups" }, choice("all-tables", !isOnlyMine, null), choice("my-tables", isOnlyMine, api.person().userId)),
+      h("p", {}, h("span", { class: "dot free" }), t("tables-free", { count: all.length - taken }), h("span", { class: "dot taken" }), t("tables-taken", { count: taken }))),
+      areas.map(({ area, tables }) => h("section", {}, h("h1", {}, area.name), h("div", { class: "tables" }, tables.map(card)))),
+      all.length === 0 && h("p", { class: "empty" }, t("no-tables"), " ", isOwner() && t("no-tables-owner")),
+      all.length > 0 && shown.length === 0 && h("p", { class: "empty" }, t("no-tables-of-mine")),
       data.dishes.length > 0 && h("div", { class: "actions" }, soldOutButton()));
   }),
 };
@@ -34,13 +46,12 @@ function card(table) {
   const isUnsaved = draftsOfTable(table.tableId).length > 0;
   const first = orders[0];
   return h("button", { type: "button", class: `table ${first ? "taken" : "free"}`, "data-table": table.name, onclick: () => openTable(table) },
-    h("span", { class: "table-name" }, table.name),
+    h("span", { class: "table-head" }, h("span", { class: "table-name" }, table.name), h("span", { class: "signs" }, cookingSign(orders), isUnsaved && h("span", { class: "badge" }, t("not-sent")))),
     first
       ? [h("span", { class: "table-total" }, rupees(orders.reduce((sum, o) => sum + totalOf(o.content.lines), 0))),
         h("span", { class: "table-more" }, orders.length > 1 ? t("order-count", { count: orders.length }) : waiterOf(first), " · ",
           t("minutes", { count: minutesSince(first.placedAt) }))]
-      : h("span", { class: "table-more" }, t("free"), " · ", t("seats", { count: table.seats })),
-    isUnsaved && h("span", { class: "badge" }, t("not-sent")));
+      : h("span", { class: "table-more" }, t("free"), " · ", t("seats", { count: table.seats })));
 }
 
 function openTable(table) {
@@ -73,8 +84,9 @@ export const othersPage = {
         unsaved.map(d => h("button", { type: "button", class: "card", onclick: () => goTo(d.orderId) },
           h("strong", {}, d.attributes.customer ?? t(d.channel)), h("span", { class: "badge" }, t("not-sent")))),
         orders.map(o => h("button", { type: "button", class: "card", onclick: () => goTo(o.content.orderId) },
-          h("strong", {}, o.content.attributes?.customer ?? t(o.content.channel)),
-          h("span", {}, t(o.content.channel), o.content.fulfilment.method === "Delivery" && ` · ${t("delivery")}: ${o.content.fulfilment.address}`),
+          h("span", { class: "table-head" }, h("strong", {}, o.content.attributes?.customer ?? t(o.content.channel)), h("span", { class: "signs" }, cookingSign([o]))),
+          h("span", {}, [o.content.attributes?.customer && t(o.content.channel), o.content.fulfilment.method === "Delivery" && `${t("delivery")}: ${o.content.fulfilment.address}`]
+            .filter(part => part).join(" · ")),
           h("span", { class: "card-foot" }, rupees(totalOf(o.content.lines)), " · ", t("minutes", { count: minutesSince(o.placedAt) })))));
     });
   },
@@ -139,9 +151,18 @@ function startPhone() {
 }
 
 // Shows it now, after each change, and every half minute because the minutes go on.
-export function keepFresh(place, render) {
+function keepFresh(place, render) {
+  // Without news from the kitchen, everything else still works.
+  const cook = () => readCooking().then(render, () => {});
   keepDrafts();
   render();
+  cook();
   const timer = setInterval(render, 30000);
-  return { update: render, close: () => clearInterval(timer) };
+  return {
+    update(type) {
+      render();
+      if (changesCooking(type)) cook();
+    },
+    close: () => clearInterval(timer),
+  };
 }

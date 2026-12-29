@@ -52,8 +52,8 @@ The owner asked for a better look and easier use. A walk through a busy evening 
 - [x] T2.3: No message covers a button of the order
 
 ### T3 Tables
-- [ ] T3.1: Staff can show only their own tables, and see how many are free and taken
-- [ ] T3.2: A table shows that food is cooking, and that it is ready as soon as the kitchen is done
+- [x] T3.1: Staff can show only their own tables, and see how many are free and taken
+- [x] T3.2: A table shows that food is cooking, and that it is ready as soon as the kitchen is done
 
 ### T4 Kitchen
 - [ ] T4.1: Orders change their colour and words after 15 and 30 minutes

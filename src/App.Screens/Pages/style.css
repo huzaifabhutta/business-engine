@@ -153,7 +153,15 @@ header :focus-visible { outline-color: var(--amber); outline-offset: -3px; }
 .table.free .table-more { color: var(--soft-ink); }
 .table.taken { background: var(--amber); border-color: #d99d24; }
 .table-total { font-size: 1.1rem; font-weight: 700; }
-.table .badge { position: absolute; top: 10px; inset-inline-end: 10px; }
+.table-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; width: 100%; min-width: 0; }
+.signs { display: grid; justify-items: end; gap: 4px; }
+.sign { display: flex; align-items: center; gap: 4px; padding: 3px 9px 3px 6px; border-radius: 14px; background: var(--card); color: var(--ink); font-size: .8rem; font-weight: 700; white-space: nowrap; }
+.sign .icon { width: 18px; height: 18px; }
+.sign.ready { background: var(--green); color: #fff; }
+.floor-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px var(--gap); }
+.floor-head p { display: flex; align-items: center; gap: 7px; font-weight: 600; }
+.dot { width: 14px; height: 14px; border: 1px solid var(--edge); border-radius: 5px; background: var(--card); }
+.dot.taken { margin-inline-start: 10px; background: var(--amber); border-color: #d99d24; }
 .off, .off .prices b { color: var(--soft-ink); }
 .off strong, .off h1 { font-weight: 500; }
 

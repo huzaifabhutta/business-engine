@@ -95,7 +95,7 @@ public sealed class OrderEaseTests(Browser browser)
     }
 
     /// <summary>A phone shows either the menu or the order.</summary>
-    private static async Task ShowOrderAsync(Tablet waiter, string words = "Show order")
+    internal static async Task ShowOrderAsync(Tablet waiter, string words = "Show order")
     {
         var toggle = waiter.Page.Locator(".toggle", new() { HasText = words });
         if (await toggle.IsVisibleAsync()) await toggle.ClickAsync();
