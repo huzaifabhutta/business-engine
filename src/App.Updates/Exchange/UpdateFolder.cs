@@ -14,8 +14,16 @@ public sealed class UpdateFolder(string data)
     /// <exception cref="PackageException">What is there is no update.</exception>
     public (SignedPackage Package, string File)? Find()
     {
-        if (!Directory.Exists(Path) || Directory.EnumerateFiles(Path, "*.json").FirstOrDefault() is not { } signed) return null;
-        return (SignedPackage.Parse(File.ReadAllText(signed)), System.IO.Path.ChangeExtension(signed, ".zip"));
+        try
+        {
+            if (!Directory.Exists(Path) || Directory.EnumerateFiles(Path, "*.json").FirstOrDefault() is not { } signed) return null;
+            return (SignedPackage.Parse(File.ReadAllText(signed)), System.IO.Path.ChangeExtension(signed, ".zip"));
+        }
+        catch (Exception e) when (e is FileNotFoundException or DirectoryNotFoundException)
+        {
+            // It was taken back at this moment.
+            return null;
+        }
     }
 
     /// <summary>Removes everything in it.</summary>
