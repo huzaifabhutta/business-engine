@@ -1,4 +1,5 @@
 using App.Desk.Closing;
+using App.Desk.Guests;
 using App.Desk.Parts;
 using App.Desk.Reports;
 using App.Desk.Restaurant;
@@ -20,6 +21,8 @@ internal sealed class DeskWork
         (Site, Person) = (site, person);
         if (site.Modules.Contains(RestaurantModule.ModuleName)) _restaurant = new RestaurantWork(desk, site, person);
 
+        Guests = new GuestDesk(desk, attributes => _restaurant?.PlaceOf(attributes), desk.Session);
+
         // As in the browser: the cash belongs to a drawer, and the reports to those who answer for the business.
         var canRead = person.Role is StaffRole.Manager or StaffRole.Owner;
         Pages =
@@ -38,6 +41,9 @@ internal sealed class DeskWork
 
     /// <summary>The pages, the first one being where people begin.</summary>
     public IReadOnlyList<DeskPage> Pages { get; }
+
+    /// <summary>What guests with a phone wait for.</summary>
+    public GuestDesk Guests { get; }
 
     /// <summary>Reads again what the pages share.</summary>
     /// <param name="type">What happened, or null for anything.</param>

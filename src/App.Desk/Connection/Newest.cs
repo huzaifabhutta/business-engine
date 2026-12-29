@@ -1,4 +1,4 @@
-namespace App.Desk.Restaurant;
+namespace App.Desk.Connection;
 
 /// <summary>Answers can overtake each other. One that was asked for earlier must not replace a newer one.</summary>
 /// <param name="ask">Asks the site.</param>

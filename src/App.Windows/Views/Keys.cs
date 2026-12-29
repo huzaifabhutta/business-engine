@@ -40,6 +40,7 @@ internal static class Keys
     /// <summary>The meaning of a key, or null if it is ordinary typing or belongs to Windows.</summary>
     public static DeskKey? Find(Key key, ModifierKeys held)
     {
+        if (key == Key.G && held == ModifierKeys.Control) return DeskKey.ControlG;
         if ((held & (ModifierKeys.Control | ModifierKeys.Alt | ModifierKeys.Windows)) != 0) return null;
         if (key == Key.Tab && (held & ModifierKeys.Shift) != 0) return DeskKey.BackTab;
         return All.TryGetValue(key, out var found) ? found : null;
@@ -55,6 +56,7 @@ internal static class Keys
         DeskKey.Enter => "Enter ↵",
         DeskKey.Escape => "Esc",
         DeskKey.Delete => "Del",
+        DeskKey.ControlG => "Ctrl G",
         DeskKey.Plus => "+",
         DeskKey.Minus => "−",
         _ => $"{key}",

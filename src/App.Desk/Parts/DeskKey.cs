@@ -45,6 +45,9 @@ public enum DeskKey
     /// <summary>One less.</summary>
     Minus,
 
+    /// <summary>Control and G, for guests who wait. All function keys are taken, and this one works on every screen.</summary>
+    ControlG,
+
     /// <summary>A function key.</summary>
     F1,
 

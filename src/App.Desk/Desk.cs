@@ -69,6 +69,9 @@ public sealed class Desk : Observable, IAsyncDisposable
     /// <summary>What somebody has to take care of, such as a printer without paper. The value says what to do.</summary>
     public IReadOnlyList<Fact> Warnings => _warnings;
 
+    /// <summary>What guests with a phone wait for, and how to get there from every screen. Null if nobody waits.</summary>
+    public DeskAction? Guests { get; private set; }
+
     /// <summary>The name of the business and of the person who is signed in.</summary>
     public string Heading => _work is null ? string.Empty : $"{_work.Site.BusinessName} · {_work.Person.Name}";
 
@@ -237,19 +240,32 @@ public sealed class Desk : Observable, IAsyncDisposable
     internal async Task WorkAsync(SiteInfo site, StaffInfo person)
     {
         EndSession();
-        _work = new DeskWork(this, site, person);
+        var work = new DeskWork(this, site, person);
+
+        // The new screen and its keys come together. Until then, the keys of the old one are the right ones.
+        await work.RefreshAsync(null).ConfigureAwait(true);
+        await work.Guests.ReadAsync().ConfigureAwait(true);
+        _work = work;
+        ShowGuests(work.Guests.Summary);
         Navigation =
         [
-            .. _work.Pages.Select(p => new DeskAction(p.Title, p.Key, () => GoAsync(p.Create()))),
+            .. work.Pages.Select(p => new DeskAction(p.Title, p.Key, () => GoAsync(p.Create()))),
             .. ControlAction(person.Role is StaffRole.Manager or StaffRole.Owner, null),
             new(Words["desk.more"], DeskKey.F9, () => { _options.OpenPage(_options.Address); return Task.CompletedTask; }),
             new(Words["sign-out"], DeskKey.F11, SignOutAsync),
             new(Words["language"], DeskKey.F12, SwitchLanguageAsync),
         ];
-        await _work.RefreshAsync(null).ConfigureAwait(true);
-        await GoAsync(_work.Pages is [var home, ..] ? home.Create() : new NoticeScreen(Words["desk.more"], new Fact(string.Empty, Words["desk.more-hint"]))).ConfigureAwait(true);
+        await GoAsync(work.Pages is [var home, ..] ? home.Create() : new NoticeScreen(Words["desk.more"], new Fact(string.Empty, Words["desk.more-hint"]))).ConfigureAwait(true);
         Follow(ListenAsync(_session.Token));
         Follow(TakeCareAsync(_session.Token));
+    }
+
+    /// <summary>Asks again who waits, and says so above every screen.</summary>
+    internal async Task ReadGuestsAsync()
+    {
+        if (_work is not { } work) return;
+        await work.Guests.ReadAsync().ConfigureAwait(true);
+        if (ReferenceEquals(work, _work)) ShowGuests(work.Guests.Summary);
     }
 
     internal async Task SwitchLanguageAsync()
@@ -305,6 +321,7 @@ public sealed class Desk : Observable, IAsyncDisposable
         _work = null;
         Navigation = [.. ControlAction(isManager: false, BeginAsync)];
         _warnings = [];
+        Guests = null;
         IsConnected = true;
         Follow(LookAsync(_session.Token));
         Follow(WaitForUpdateAsync(_session.Token));
@@ -426,7 +443,14 @@ public sealed class Desk : Observable, IAsyncDisposable
         (string, SiteInfo?, Func<DeskScreen>) Notice(string key, params Fact[] facts) => (key, null, () => new NoticeScreen(Words[key], facts) { Do = [language] });
     }
 
-    private DeskStep? FindNavigation(DeskKey key) => Navigation.FirstOrDefault(a => a.Key == key) is { } action ? _screen.Click(action) : null;
+    private DeskStep? FindNavigation(DeskKey key) => (Guests?.Key == key ? Guests : Navigation.FirstOrDefault(a => a.Key == key)) is { } action ? _screen.Click(action) : null;
+
+    private void ShowGuests(string? summary)
+    {
+        if (summary == Guests?.Label) return;
+        Guests = summary is null ? null : new DeskAction(summary, DeskKey.ControlG, () => _work?.Guests.OpenAsync() ?? Task.CompletedTask) { IsMain = true };
+        Changed(nameof(Guests));
+    }
 
     /// <summary>Follows what happens at the site, and goes on after each interruption.</summary>
     private async Task ListenAsync(CancellationToken cancel)
@@ -473,6 +497,7 @@ public sealed class Desk : Observable, IAsyncDisposable
             {
                 if (_work is { } open) await open.RefreshAsync(type).ConfigureAwait(true);
                 await _screen.UpdateAsync(type).ConfigureAwait(true);
+                if (type is null || type.StartsWith("request.", StringComparison.Ordinal) || type.StartsWith("call.", StringComparison.Ordinal)) await ReadGuestsAsync().ConfigureAwait(true);
             }
             catch (Exception problem) when (problem is SiteRefusedException or NoConnectionException or OperationCanceledException)
             {
@@ -500,6 +525,9 @@ public sealed class Desk : Observable, IAsyncDisposable
                     _warnings = warnings;
                     Changed(nameof(Warnings));
                 }
+
+                // For how long they wait goes on, also when nothing happens.
+                if (!cancel.IsCancellationRequested) await ReadGuestsAsync().ConfigureAwait(true);
             }
             catch (Exception problem) when (problem is SiteRefusedException or NoConnectionException or OperationCanceledException)
             {

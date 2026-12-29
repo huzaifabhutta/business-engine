@@ -8,7 +8,7 @@ import { explain, isKnown, t } from "./words.js";
 
 const problem = error => say(explain(error), "bad");
 
-// When a change was missed. An order that ran out of time also disappears without one.
+// In case a change was missed.
 const AskEvery = 20_000;
 
 export function guestState(placeOf) {

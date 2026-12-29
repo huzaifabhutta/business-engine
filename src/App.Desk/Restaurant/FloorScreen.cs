@@ -54,7 +54,7 @@ internal sealed class FloorScreen : DeskScreen
         var orders = _work.Data.OrdersOf(table);
         var row = new Row(table.Name) { Group = area.Name, Subject = table, Badge = _work.Drafts.FindNew(table.TableId).Count > 0 ? _words["not-sent"] : null };
         if (orders.Count == 0) return row with { Detail = $"{_words["free"]} · {_words["seats", ("count", table.Seats)]}" };
-        var who = orders.Count > 1 ? _words["order-count", ("count", orders.Count)] : _work.Data.NameOf(orders[0].Content.Attributes);
+        var who = orders.Count > 1 ? _words["order-count", ("count", orders.Count)] : _work.WaiterOf(orders[0]);
         return row with
         {
             IsOn = true,
@@ -90,7 +90,7 @@ internal sealed class FloorScreen : DeskScreen
             ? new Row(_words.Rupees(FloorData.TotalOf(saved.Content.Lines)))
             {
                 Subject = order,
-                Detail = $"{_work.Data.NameOf(saved.Content.Attributes)} · {_work.Minutes(saved.PlacedAt)}",
+                Detail = $"{_work.WaiterOf(saved)} · {_work.Minutes(saved.PlacedAt)}",
             }
             : new Row(_words["not-sent"]) { Subject = order }));
         _work.Desk.Open(new DeskForm(_words["table", ("name", table.Name)], list));
