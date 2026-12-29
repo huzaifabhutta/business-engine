@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Engine.Contracts.Cash;
 using Engine.Contracts.Sales;
 using Engine.Runtime.Items;
@@ -8,7 +9,7 @@ using Modules.Restaurant.Menu;
 namespace App.Screens.Tests;
 
 [Trait("Speed", "Slow")]
-public sealed class CashScreenTests(Browser browser)
+public sealed partial class CashScreenTests(Browser browser)
 {
     [Fact]
     public async Task A_bill_is_found_given_out_again_and_partly_paid_back_with_the_pin_of_a_manager()
@@ -95,13 +96,14 @@ public sealed class CashScreenTests(Browser browser)
         var text = await counter.Page.Locator("body").InnerTextAsync();
         Assert.DoesNotMatch("6,?588|Expected:", text);
         Assert.NotEmpty(answers);
-        Assert.All(answers.ToArray(), answer => Assert.DoesNotMatch("6588|\"expected\"", answer));
+        Assert.All(answers.ToArray(), answer => Assert.DoesNotMatch("6588|\"expected\"", Chance().Replace(answer, string.Empty)));
 
         await counter.PressExactlyAsync("Close the day");
         await counter.Page.Locator("dialog").GetByRole(AriaRole.Button, new() { Name = "Close the day" }).ClickAsync();
         await counter.SeesAsync("Rs 30 missing");
         await counter.SeesAsync("Expected: Rs 6,588");
         await counter.PictureAsync("cash-3-result");
+        Assert.Contains(answers.ToArray(), answer => Chance().Replace(answer, string.Empty).Contains("6588", StringComparison.Ordinal));
 
         // Counting again is not possible, because the day is closed for good.
         await counter.PressExactlyAsync("Go on to the next day");
@@ -186,4 +188,8 @@ public sealed class CashScreenTests(Browser browser)
         await Assertions.Expect(manager.Page.Locator(".report tfoot")).ToContainTextAsync("230");
         await Assertions.Expect(manager.Page.Locator(".report tfoot")).ToContainTextAsync($"Rs {price.Cash.Total:#,0.##}");
     }
+
+    /// <summary>IDs, keys and times, which can have any digits in them.</summary>
+    [GeneratedRegex(@"[0-9A-Za-z+/_-]{20,}|\d{4}-\d\d-\d\dT[\d:.]+")]
+    private static partial Regex Chance();
 }
