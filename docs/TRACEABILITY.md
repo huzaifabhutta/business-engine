@@ -42,12 +42,13 @@ Test names say what must be true, in plain words, and contain no requirement cod
 | DAT-2 | Amounts_are_whole_numbers_in_the_database_and_times_are_utc, Exact_numbers_survive_the_way_to_the_database_and_back |
 | DAT-3 | New_ids_are_version_7_and_sort_by_time |
 | DAT-4 | Night_sales_count_towards_the_evening_before |
-| DAT-5 | A_query_without_a_filter_sees_only_its_own_business, A_row_cannot_be_added_for_another_business, Every_table_belongs_to_a_business_and_has_a_protection_mark |
+| DAT-5 | A_query_without_a_filter_sees_only_its_own_business, A_row_cannot_be_added_for_another_business, Every_table_belongs_to_a_business_and_has_a_protection_mark, Every_address_fails_with_the_id_of_another_business, The_key_of_a_site_does_not_open_another_business, Ids_of_another_business_inside_a_request_find_nothing |
 | DAT-6 | Finished_records_cannot_be_changed_or_deleted, Every_table_with_finished_records_is_protected |
 | DAT-7 | Attributes_that_nobody_defined_are_kept |
 | DAT-8 | Reports_see_a_sale_exactly_as_it_was_saved |
 | DAT-9 | Urdu_names_are_saved_and_found_however_they_are_typed, Different_ways_to_type_a_word_become_the_same |
 | DAT-10 | Structure_changes_work_on_two_years_of_sales, Each_step_runs_once_and_in_order, A_step_changed_after_use_is_noticed |
+| DAT-11 | Neither_the_site_nor_the_cloud_can_delete_a_sale_of_any_age, A_site_cannot_make_the_cloud_delete_a_sale, The_program_deletes_only_from_tables_that_prove_nothing |
 | MOD-1 | A_module_that_is_switched_off_is_hidden_and_shows_its_old_data_when_it_is_on_again |
 | MOD-2 | A_structure_step_with_a_foreign_or_unprotected_table_is_refused, A_module_writes_together_with_the_sale_and_sees_only_its_own_business |
 | MOD-3 | A_module_that_is_switched_off_is_hidden_and_shows_its_old_data_when_it_is_on_again |
@@ -68,6 +69,8 @@ Test names say what must be true, in plain words, and contain no requirement cod
 | PRF-4 | Sales_stay_fast_during_a_30_day_report_and_the_closing_and_report_are_fast_too |
 | PRF-5 | A_node_with_a_large_database_starts_finds_items_and_uses_memory_within_its_limits |
 | PRF-6 | A_node_with_a_large_database_starts_finds_items_and_uses_memory_within_its_limits |
+| PRF-7 | A_hundred_sites_send_five_hundred_events_a_second_and_nothing_piles_up |
+| PRF-8 | The_night_of_ten_busy_sites_opens_within_two_seconds |
 | PRF-9 | Sales_stay_fast_during_a_30_day_report_and_the_closing_and_report_are_fast_too |
 | PRF-10 | Sales_stay_fast_with_two_years_of_data |
 | QLT-2 | Warnings_are_errors_and_null_checking_is_on |
@@ -80,6 +83,7 @@ Test names say what must be true, in plain words, and contain no requirement cod
 | RCP-3 | Only_a_fully_paid_sale_can_exist, An_unpaid_order_has_no_receipt |
 | RCP-4 | Only_the_first_copy_is_the_original_and_all_copies_are_recorded, Asking_twice_with_one_command_gives_one_copy, A_full_evening_in_the_browser_ends_with_reports_that_all_agree |
 | RCP-5 | Only_the_first_copy_is_the_original_and_all_copies_are_recorded |
+| RCP-6 | A_receipt_from_the_cloud_is_a_duplicate_even_when_the_site_has_given_out_none, Copies_of_the_cloud_never_take_a_number_from_the_site |
 | RCP-7 | Each_tax_status_has_its_own_words |
 | RCP-9 | Notes_are_added_without_changing_any_amount |
 | RCP-10 | Jobs_wait_until_they_are_printed_also_after_a_restart, A_job_disappears_when_the_change_that_caused_it_fails, A_module_queues_jobs_together_with_the_change_that_caused_them, A_job_disappears_when_the_module_or_the_change_fails, Tickets_wait_for_the_printer_after_a_restart_and_a_possible_repeat_is_marked |
@@ -89,6 +93,7 @@ Test names say what must be true, in plain words, and contain no requirement cod
 | RPT-2 | Four_reports_agree_exactly_over_random_sales_and_returns |
 | RPT-3 | A_sale_after_midnight_is_reported_on_the_evening_before, Night_sales_count_towards_the_evening_before |
 | RPT-4 | A_closed_day_stays_the_same_after_a_later_return_and_only_the_tax_status_moves |
+| RPT-5 | The_night_shows_what_the_reports_of_the_site_show, Each_site_says_by_itself_why_its_day_is_not_final, With_several_sites_each_card_says_whether_its_figures_are_final |
 | RPT-6 | A_module_report_cannot_write_even_in_its_own_tables |
 | RPT-7 | Clothes_are_sold_returned_and_reported_by_size, Reports_by_table_waiter_and_dish_agree_with_the_report_of_the_engine |
 | RPT-8 | A_module_report_obeys_the_permission_and_the_sites_of_the_person, A_module_report_cannot_read_other_sites_than_were_allowed |
@@ -97,11 +102,13 @@ Test names say what must be true, in plain words, and contain no requirement cod
 | SEC-1 | Every_command_and_query_needs_a_permission_that_an_owner_has, Only_starting_a_site_asking_for_a_device_and_settings_from_the_cloud_need_nobody_from_the_site, Queries_check_the_device_and_the_person_like_commands, Started_work_is_only_taken_off_with_permission_and_a_reason_that_the_owner_sees, An_order_with_started_work_is_only_cancelled_with_permission, Not_even_an_owner_can_send_settings_as_if_they_came_from_the_cloud |
 | SEC-2 | A_new_device_can_do_nothing_until_a_manager_approves_it, A_blocked_device_is_refused_at_once, Nobody_can_take_over_a_known_device_with_another_key, A_new_tablet_asks_a_manager_approves_it_by_its_code_and_staff_sign_in |
 | SEC-3 | The_right_pin_signs_in_on_this_device_until_the_code_ends, Five_wrong_pins_lock_for_five_minutes_even_after_a_restart |
+| SEC-4 | An_owner_joins_reads_the_day_and_opens_a_receipt, An_owner_joins_with_a_link_and_signs_in_with_password_and_second_step, A_wrong_password_a_wrong_code_and_a_used_code_get_the_same_answer |
 | SEC-5 | Pins_are_stored_as_slow_hashes_that_differ_each_time, No_pin_key_or_code_can_be_read_in_the_database |
 | SEC-6 | Nothing_is_sent_where_others_could_read_it, A_cloud_with_a_certificate_that_nobody_vouches_for_gets_nothing |
 | SEC-9 | Any_changed_or_removed_entry_is_found, A_command_that_writes_no_audit_entry_is_not_saved |
 | SEC-10 | The_logs_of_a_full_day_contain_every_command_but_no_pin_key_code_or_phone_number, Long_numbers_are_hidden_but_ids_stay |
 | SEC-11 | Packages_are_checked_for_known_security_problems |
+| SEC-12 | Nobody_opens_a_business_without_both_the_code_of_its_owner_and_a_key_of_support, A_visitor_sees_the_reports_but_changes_nothing, Each_visit_is_recorded_with_name_and_reason_and_cannot_be_removed, A_visit_ends_with_the_permission |
 | SYN-1 | Thirty_days_without_internet_neither_stop_nor_slow_selling |
 | SYN-2 | Records_arrive_compressed_and_both_sides_are_the_same |
 | SYN-3 | Every_batch_sent_twice_and_in_mixed_order_changes_no_totals, A_connection_that_is_cut_two_hundred_times_loses_and_doubles_nothing |
