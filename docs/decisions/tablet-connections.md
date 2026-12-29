@@ -1,6 +1,6 @@
 # How tablets are connected securely inside a shop
 
-Decided: 2026-12-29, in plan 020. Belongs to SEC-7. Not built yet.
+Decided: 2026-12-29, in plan 020. Belongs to SEC-7. To be built in plan 028.
 
 ## The problem
 

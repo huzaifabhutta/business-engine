@@ -262,7 +262,7 @@ All are checked by *System* tests.
 
 | Question | Affects | Decide by |
 |---|---|---|
-| How are tablets connected securely inside the site? Browsers do not trust a certificate made by the site PC. Decided, not built: [decisions/tablet-connections.md](decisions/tablet-connections.md) | SEC-7 | Before the restaurant module is used on tablets |
+| How are tablets connected securely inside the site? Browsers do not trust a certificate made by the site PC. To be built in plan 028: [decisions/tablet-connections.md](decisions/tablet-connections.md) | SEC-7 | Before the restaurant module is used on tablets |
 | Does Punjab's service offer any way to ask whether an invoice was already received? | TAX-4 | Before the Punjab connection |
 | Must the cloud be hosted in Pakistan? | REL-7, SEC-8 | Before choosing a host |
 | Which hardware do target restaurants really have? | PLT-5, all of section 15 | During owner visits |

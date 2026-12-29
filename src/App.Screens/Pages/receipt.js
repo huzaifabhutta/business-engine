@@ -20,16 +20,17 @@ export function showReceipt(documentId, { amount = 0, amountTitle = "pay.change"
 
 const pause = time => new Promise(go => setTimeout(go, time));
 
-// The tax authority usually answers within a second. Nobody at the counter waits longer than 5 seconds for it, and hardly at all
+// The tax authority usually answers within a second. Nobody at the counter waits longer than 5 seconds for it,
+// with a second of them left for a slow computer to save the sale and draw the receipt, and hardly at all
 // when it is already known why there is no answer.
 async function waitForTax(readTax, documentId, isOpen) {
   const start = Date.now();
-  let patience = 4500;
+  let patience = 4000;
   while (isOpen() && Date.now() - start < patience) {
     const result = await Promise.race([readTax(documentId).catch(() => null), pause(patience - (Date.now() - start))]);
     if (result?.status !== "Pending") return;
     if (result.message) patience = 1000;
-    await pause(200);
+    await pause(Math.min(200, Math.max(0, patience - (Date.now() - start))));
   }
 }
 

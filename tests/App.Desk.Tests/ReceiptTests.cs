@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using App.Desk.Parts;
 using App.Desk.Payments;
@@ -71,13 +72,23 @@ public sealed class ReceiptTests
         await using var service = await PunjabSimulator.StartAsync();
         service.Delay = TimeSpan.FromSeconds(6);
         await using var node = await Cashier.OpenRestaurantAsync(service.Address);
-        await using var cashier = await PayTests.OpenBillAsync(node, "naan");
+        using var line = new BadLine();
+        var times = new ConcurrentDictionary<string, long>();
+        line.Before = path =>
+        {
+            times.TryAdd(path.Split('/')[^1], Stopwatch.GetTimestamp());
+            return Task.CompletedTask;
+        };
+        await using var cashier = await PayTests.OpenBillAsync(await Cashier.SignInAsync(node, "Sana", station: "2", line: line), "naan");
         await cashier.PressAsync(DeskKey.F5);
         await cashier.PressWithoutWaitingAsync(DeskKey.Enter);
         await cashier.SeesAsync("Waiting for the tax number…");
         var started = Stopwatch.GetTimestamp();
         await cashier.SeesAsync("Tax number not received yet");
         Assert.InRange(Stopwatch.GetElapsedTime(started), TimeSpan.FromSeconds(3.5), TimeSpan.FromSeconds(5));
+
+        // On a slow computer, saving and drawing need the rest of the five seconds.
+        Assert.InRange(Stopwatch.GetElapsedTime(times["ReadTaxResult"], times["IssueReceipt"]), TimeSpan.FromSeconds(3.5), TimeSpan.FromSeconds(4.4));
         await cashier.SeesAsync("9000052011142444901");
         Assert.DoesNotContain("DUPLICATE", await cashier.ReadAsync(), StringComparison.Ordinal);
     }

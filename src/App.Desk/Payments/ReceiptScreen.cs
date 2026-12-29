@@ -19,9 +19,10 @@ namespace App.Desk.Payments;
 /// <param name="done">Back to where people work.</param>
 internal sealed class ReceiptScreen(Desk desk, Guid documentId, decimal change, NextStep? next, Func<Task> done) : DeskScreen, IPictureScreen
 {
-    // The tax authority usually answers within a second. Nobody at the counter waits longer than 5 seconds for it, and hardly at all
-    // when it is already known why there is no answer.
-    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(4.5);
+    // The tax authority usually answers within a second. Nobody at the counter waits longer than 5 seconds for it, with
+    // a second of them left for a slow computer to save the sale and draw the receipt, and hardly at all when it is already
+    // known why there is no answer.
+    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(4);
     private static readonly TimeSpan ShortPatience = TimeSpan.FromSeconds(1);
     private static readonly TimeSpan Pause = TimeSpan.FromMilliseconds(200);
     private readonly DeskWords _words = desk.Words;

@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using App.Site.Tests.Taxes;
 using Engine.Contracts.Sales;
@@ -39,9 +40,14 @@ public sealed class TaxScreenTests(Browser browser)
         service.Delay = TimeSpan.FromSeconds(7);
         await using var node = await RestaurantNode.OpenAsync(browser, taxService: service.Address);
         var counter = await node.AddAsync("Sana", RestaurantNode.StaffPin, station: "2");
+        var times = new ConcurrentDictionary<string, long>();
+        counter.Page.Request += (_, request) => times.TryAdd(request.Url.Split('/')[^1], Stopwatch.GetTimestamp());
         var started = await StartPaymentAsync(counter);
         await Assertions.Expect(PayScreenTests.Receipt(counter)).ToContainTextAsync("Tax number not received yet");
         Assert.InRange(Stopwatch.GetElapsedTime(started), TimeSpan.FromSeconds(4), TimeSpan.FromSeconds(5));
+
+        // On a slow computer, saving and drawing need the rest of the five seconds.
+        Assert.InRange(Stopwatch.GetElapsedTime(times["ReadTaxResult"], times["IssueReceipt"]), TimeSpan.FromSeconds(3.5), TimeSpan.FromSeconds(4.4));
 
         await Assertions.Expect(PayScreenTests.Receipt(counter)).ToContainTextAsync("9000052011142444901", new() { Timeout = 10_000 });
         await Assertions.Expect(PayScreenTests.Receipt(counter)).Not.ToContainTextAsync("DUPLICATE");

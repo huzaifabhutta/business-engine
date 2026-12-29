@@ -2,7 +2,7 @@
 
 Status: doing
 Depends on: 018, 019
-Requirements: PLT-4, PLT-6, PLT-7, RCP-8, RCP-11, RCP-12, SEC-7, SEC-8
+Requirements: PLT-4, PLT-7, RCP-8, RCP-11, RCP-12, SEC-8
 Needs from owner: none
 
 ## Problem
