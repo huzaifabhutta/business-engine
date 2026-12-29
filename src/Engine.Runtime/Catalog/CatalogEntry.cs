@@ -8,4 +8,11 @@ namespace Engine.Runtime.Catalog;
 /// <param name="GroupId">The group it is shown in, or null.</param>
 /// <param name="Variants">The customer chooses one of them.</param>
 /// <param name="Options">The customer can add any of them.</param>
-public sealed record CatalogEntry(Guid ItemId, string Name, Guid? GroupId, IReadOnlyList<CatalogVariant> Variants, IReadOnlyList<CatalogOption> Options);
+public sealed record CatalogEntry(Guid ItemId, string Name, Guid? GroupId, IReadOnlyList<CatalogVariant> Variants, IReadOnlyList<CatalogOption> Options)
+{
+    /// <summary>A few words about it, or null.</summary>
+    public string? Description { get; init; }
+
+    /// <summary>Its picture is found with this key, or null if there is none.</summary>
+    public string? PictureKey { get; init; }
+}

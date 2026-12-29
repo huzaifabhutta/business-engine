@@ -283,6 +283,13 @@ body:has(.page-pay, .page-receipt) #messages { inset-inline: auto 16px; }
 .choices span { font-weight: 500; color: var(--soft-ink); }
 .table-choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 8px; }
 .table-choices button { padding: 8px; overflow-wrap: anywhere; }
+textarea { font: inherit; width: 100%; padding: 10px 12px; border: 1px solid #8b9a96; border-radius: var(--radius); resize: vertical; }
+.picture { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gap); }
+.picture-place:empty { display: none; }
+.picture-place > * { display: block; width: 144px; height: 108px; object-fit: cover; border-radius: var(--radius); }
+.picture label { position: relative; display: grid; place-items: center; min-height: 48px; padding: 8px 16px; border: 1px solid var(--line); border-radius: var(--radius); font-weight: 600; cursor: pointer; }
+.picture label:focus-within { outline: 3px solid var(--green); outline-offset: 2px; }
+.picture .file { position: absolute; inset: 0; opacity: 0; min-height: 0; padding: 0; cursor: pointer; }
 .sizes { display: grid; gap: 8px; }
 .size-row { display: grid; grid-template-columns: 1fr 8rem auto; gap: 8px; }
 

@@ -5,6 +5,7 @@ using Engine.Contracts.Orders;
 using Engine.Contracts.Receipts;
 using Engine.Contracts.Sales;
 using Engine.Contracts.Security;
+using Engine.Runtime.Items.Presentation;
 using Engine.Runtime.Taxes;
 using Engine.Storage.Sql;
 using Engine.Storage.Tests.Orders;
@@ -108,6 +109,8 @@ public sealed class SeparationTests(PostgresServer server)
         }
 
         await till.SendAsync(new ChangeAvailability(till.Large.ItemId, null, Availability.SoldOut));
+        site.Role = StaffRole.Owner;
+        await till.SendAsync(new DescribeItem(till.Large.ItemId, "For two"));
 
         // No command of a site fills these. They belong to the cloud and to sending records there.
         await site.Raw.ExecuteAsync(

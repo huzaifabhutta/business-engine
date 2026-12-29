@@ -2,6 +2,7 @@ using System.Data.Common;
 using System.Text.Json;
 using Engine.Core.Billing;
 using Engine.Runtime.Items;
+using Engine.Runtime.Items.Presentation;
 using Engine.Runtime.Json;
 using Engine.Runtime.Storage;
 using Engine.Storage.Sql;
@@ -64,6 +65,35 @@ internal sealed class SqlItemStore(SqlScope scope) : IItemStore
         r => new SoldOut(
             r.GetGuid(0), r.GetGuidOrNull(1), r.GetStringOrNull(2) is { } end ? SqlText.ToTime(end) : null, SqlText.ToTime(r.GetString(3)), r.GetGuid(4)),
         cancel, ("business", scope.BusinessId), ("site", scope.SiteId), ("now", SqlText.From(now))).ConfigureAwait(false);
+
+    public Task DescribeAsync(Guid itemId, string? text, CancellationToken cancel) => scope.Session.ExecuteAsync(
+        """
+        INSERT INTO item_descriptions (item_id, business_id, description) VALUES (@item, @business, @text)
+        ON CONFLICT (item_id) DO UPDATE SET description = excluded.description
+        """,
+        cancel, ("item", itemId), ("business", scope.BusinessId), ("text", text));
+
+    public Task SavePictureAsync(Guid itemId, string? key, string? picture, CancellationToken cancel) => scope.Session.ExecuteAsync(
+        """
+        INSERT INTO item_descriptions (item_id, business_id, picture_key, picture) VALUES (@item, @business, @key, @picture)
+        ON CONFLICT (item_id) DO UPDATE SET picture_key = excluded.picture_key, picture = excluded.picture
+        """,
+        cancel, ("item", itemId), ("business", scope.BusinessId), ("key", key), ("picture", picture));
+
+    public async Task<IReadOnlyList<ItemDescription>> ReadDescriptionsAsync(Guid? itemId, CancellationToken cancel) => await scope.Session.QueryAsync(
+        $"""
+        SELECT item_id, description, picture_key FROM item_descriptions
+        WHERE business_id = @business AND (description IS NOT NULL OR picture_key IS NOT NULL){(itemId is null ? string.Empty : " AND item_id = @item")}
+        """,
+        r => new ItemDescription(r.GetGuid(0), r.GetStringOrNull(1), r.GetStringOrNull(2)), cancel, ("business", scope.BusinessId), ("item", itemId)).ConfigureAwait(false);
+
+    public async Task<string?> FindPictureAsync(PictureKey key, CancellationToken cancel) => (await scope.Session.QueryAsync(
+        "SELECT picture FROM item_descriptions WHERE business_id = @business AND item_id = @item AND picture_key = @key",
+        r => r.GetStringOrNull(0), cancel, ("business", scope.BusinessId), ("item", key.ItemId), ("key", key.Text)).ConfigureAwait(false)).FirstOrDefault();
+
+    public async Task<long> CountPicturesAsync(CancellationToken cancel) => (await scope.Session.QueryAsync(
+        "SELECT COUNT(*) FROM item_descriptions WHERE business_id = @business AND picture_key IS NOT NULL",
+        r => r.GetInt64(0), cancel, ("business", scope.BusinessId)).ConfigureAwait(false))[0];
 
     private async Task<Item?> FindWhereAsync(string column, object value, CancellationToken cancel)
     {

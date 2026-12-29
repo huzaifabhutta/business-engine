@@ -22,6 +22,13 @@ body.guest .page { padding: 0; gap: 0; }
 .guest-dish-price { flex: none; color: var(--green-dark); }
 .guest-dish:disabled { opacity: 1; }
 .guest-dish:disabled span { color: #66736f; font-weight: 500; }
+.guest-dish-text { display: grid; gap: 2px; min-width: 0; }
+.guest-dish-text small { font-weight: 400; }
+/* As soon as one dish has a picture, every price stands below its name, so that they still form one column. */
+.with-pictures .guest-dish { align-items: center; }
+.guest-dish img { flex: none; width: 104px; height: 78px; object-fit: cover; border-radius: var(--radius); background: var(--ground); }
+.guest-dish:disabled img { filter: grayscale(1); opacity: .5; }
+.guest-dish-large { width: 100%; aspect-ratio: 4 / 3; max-height: 27vh; object-fit: cover; border-radius: var(--radius); background: var(--ground); }
 .guest-menu > :last-child { padding-bottom: 24px; }
 
 .guest-foot { border-top: 1px solid var(--line); background: var(--card); padding-bottom: env(safe-area-inset-bottom); }
@@ -36,11 +43,10 @@ body.guest .page { padding: 0; gap: 0; }
 .guest-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #d98a00; margin-inline-start: 6px; }
 
 .guest .sheet .check { justify-content: flex-start; }
-.guest textarea { font: inherit; width: 100%; padding: 10px 12px; border: 1px solid #8b9a96; border-radius: var(--radius); resize: vertical; }
 .guest .segments span small { display: block; }
 .guest-add { display: flex; justify-content: space-between; align-items: center; gap: 12px; white-space: nowrap; }
 .guest-add:disabled { white-space: normal; }
-.guest .sheet-foot { position: sticky; bottom: 0; margin-bottom: -20px; padding-block: 12px 20px; background: var(--card); }
+.guest .sheet-foot { position: sticky; bottom: 0; margin-bottom: -20px; margin-inline: -20px; padding: 12px 20px 20px; background: var(--card); border-top: 1px solid var(--line); }
 .guest-order { display: grid; gap: 14px; }
 .guest-lines li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
 .guest-lines li > div:first-child { min-width: 0; }

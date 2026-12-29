@@ -10,6 +10,7 @@ using Engine.Contracts.Commands;
 using Engine.Contracts.Events;
 using Engine.Contracts.Queries;
 using Engine.Runtime.Commands;
+using Engine.Runtime.Items.Presentation;
 using Engine.Runtime.Modules;
 using Engine.Runtime.Queries;
 using Engine.Runtime.Security;
@@ -33,6 +34,7 @@ public sealed partial class EngineApi : IDisposable
     private readonly IIdentifier _identifier;
     private readonly bool _isOnline;
     private readonly AnswerPages _pages;
+    private readonly PictureSender _pictures;
     private readonly PartitionedRateLimiter<HttpContext> _strangers = PartitionedRateLimiter.Create<HttpContext, string>(http =>
         RateLimitPartition.GetFixedWindowLimiter(
             $"{http.Connection.RemoteIpAddress}", _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1) }));
@@ -53,6 +55,7 @@ public sealed partial class EngineApi : IDisposable
         _isOnline = online is not null;
         _identifier = online?.Identifier ?? new Identifier(new Authenticator(database, time), time);
         _pages = new AnswerPages(time);
+        _pictures = new PictureSender(new PictureReader(database));
         _sites = new SiteInfoReader(database, modules);
         Engine = new AnnouncingEngine(commands, _signal, carriedOut);
         Operations = online is null
@@ -74,6 +77,7 @@ public sealed partial class EngineApi : IDisposable
         foreach (var operation in Operations) routes.MapPost(operation.Path, http => RunAsync(http, operation));
         routes.MapGet("/v1/pages/{next}", SendPageAsync);
         routes.MapGet("/v1/site", SendSiteAsync);
+        routes.MapGet(PictureSender.Address, _pictures.SendAsync);
 
         // The cloud only hears of a change when the site has sent it, so its pages ask again now and then.
         if (!_isOnline) routes.MapGet("/v1/changes", http => SendChangesAsync(http, stopping));

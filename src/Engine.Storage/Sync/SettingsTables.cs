@@ -9,7 +9,7 @@ internal static class SettingsTables
     /// <summary>The settings of each site. Every version is kept.</summary>
     public const string OfSites = "site_settings";
 
-    private static readonly string[] Engine = [OfSites, "items"];
+    private static readonly string[] Engine = [OfSites, "items", "item_descriptions"];
 
     /// <summary>How far the first version of the cloud is above that of the site.</summary>
     private const int Gap = 1_000;

@@ -9,6 +9,7 @@ using Engine.Contracts.Sales;
 using Engine.Contracts.Tax;
 using Engine.Core.Health;
 using Engine.Runtime.Items;
+using Engine.Runtime.Items.Presentation;
 using Engine.Runtime.Taxes;
 using Engine.Storage.Tests.Sales;
 using Modules.Restaurant.Kitchen;
@@ -59,6 +60,7 @@ internal static class MixedWork
         await till.SendAsync(new SaveTable(table));
         await till.SendAsync(new SaveMenuGroup(group));
         await till.SendAsync(new SaveItem(item));
+        await till.SendAsync(new DescribeItem(item.ItemId, "Cooked for you"));
         await till.SendAsync(new SaveDish(new Dish(item.ItemId, group.GroupId, 1, true, [half])));
         await till.SendAsync(new SaveExtra(butter));
         await till.SendAsync(new SavePlace(new Place(Guid.NewGuid(), "Kitchen", 1, true, true, true, [group.GroupId])));

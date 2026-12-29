@@ -17,7 +17,8 @@ export function menuPage(page, menu, changed) {
   const search = h("input", { type: "search", placeholder: t("find"), "aria-label": t("find"), autocomplete: "off", oninput: () => draw() });
   const chips = h("nav", { class: "guest-groups", "aria-label": t("menu") }, sections.filter(s => s.name).map(s =>
     h("button", { type: "button", dir: "auto", onclick: () => { search.value = ""; draw(); document.getElementById(`group-${s.id}`).scrollIntoView(); } }, s.name)));
-  const list = h("div", { class: "guest-menu" });
+  const hasPictures = entries.some(e => e.pictureKey);
+  const list = h("div", { class: hasPictures ? "guest-menu with-pictures" : "guest-menu" });
   show(page, chips, h("div", { class: "guest-search" }, search), list);
   draw();
 
@@ -33,11 +34,15 @@ export function menuPage(page, menu, changed) {
     const open = entry.variants.filter(v => !v.isSoldOut);
     const prices = (open.length ? open : entry.variants).map(v => toPaisa(v.price));
     const [lowest, highest] = [Math.min(...prices), Math.max(...prices)];
+    const price = h("span", { class: "guest-dish-price" }, open.length === 0 ? t("sold-out") : lowest === highest ? rupees(lowest) : t("from", { price: rupees(lowest) }));
     return h("button", { type: "button", class: "guest-dish", disabled: open.length === 0, onclick: () => choose(entry, open, changed) },
-      h("span", { class: "guest-dish-name" }, h("bdi", {}, entry.name)),
-      h("span", { class: "guest-dish-price" }, open.length === 0 ? t("sold-out") : lowest === highest ? rupees(lowest) : t("from", { price: rupees(lowest) })));
+      h("span", { class: "guest-dish-text" }, h("span", { class: "guest-dish-name" }, h("bdi", {}, entry.name)), entry.description && h("small", {}, h("bdi", {}, entry.description)), hasPictures && price),
+      hasPictures ? picture(entry, null) : price);
   }
 }
+
+// Only loaded when it is about to be seen. A picture that is missing leaves no hole.
+const picture = (entry, name) => entry.pictureKey && h("img", { src: `/v1/pictures/${entry.pictureKey}`, alt: "", loading: "lazy", class: name, onerror: event => event.target.remove() });
 
 function choose(entry, variants, changed) {
   let [variant, quantity] = [variants[0], 1];
@@ -48,6 +53,8 @@ function choose(entry, variants, changed) {
     const options = () => entry.options.filter(o => chosen.has(o.optionId));
     drawFoot();
     return [
+      picture(entry, "guest-dish-large"),
+      entry.description && h("p", {}, h("bdi", {}, entry.description)),
       entry.variants.length > 1 && h("fieldset", {}, h("legend", {}, t("size")), h("div", { class: "segments" }, entry.variants.map(v => h("label", {},
         h("input", { type: "radio", name: "size", checked: v === variant, disabled: v.isSoldOut, onchange: () => { variant = v; drawFoot(); } }),
         h("span", {}, h("bdi", {}, v.name), h("small", {}, v.isSoldOut ? t("sold-out") : rupees(toPaisa(v.price)))))))),

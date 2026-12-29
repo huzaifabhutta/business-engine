@@ -3,6 +3,7 @@
 import * as api from "../api.js";
 import { count, fromPaisa, rupees, toPaisa } from "../amounts.js";
 import { action, field, h, openSheet, say, show } from "../dom.js";
+import { presentation } from "../presentation.js";
 import { explain, t } from "../words.js";
 import { data, placeOf, refresh } from "./data.js";
 
@@ -79,6 +80,7 @@ function editDish(dish) {
     sizes.append(row);
   };
   (dish?.sizes ?? [null]).forEach(addSize);
+  const forGuests = presentation(dish?.itemId ?? null);
 
   openSheet(dish?.name ?? t("new-dish"), close => h("form", { onsubmit: action(async () => {
     const all = [...sizes.children].map(row => ({ sizeId: row.sizeId, name: row.children[0].value.trim() || null, price: readPrice(row.children[1]) }));
@@ -91,11 +93,13 @@ function editDish(dish) {
     await api.send("SaveItem", { item: newItem });
     const place = dish?.groupId === group.value ? dish.position : nextPosition(data.dishes.filter(d => d.groupId === group.value));
     await api.send("restaurant.SaveDish", { dish: { itemId, groupId: group.value, position: place, isActive: isActive.checked, sizes: all } });
+    await forGuests.save(itemId);
     await saved(close);
   }, problem) },
   field(t("name"), name), h("div", { class: "pair" }, field(t("part"), group), field(t("code"), code)),
   h("fieldset", {}, h("legend", {}, t("sizes")), sizes, h("small", {}, t("sizes-hint")), h("button", { type: "button", onclick: () => addSize(null) }, t("add-size"))),
   h("div", { class: "pair" }, field(t("tax-category"), category), h("label", { class: "check" }, includesTax, t("includes-tax"))),
+  forGuests.element,
   dish && h("label", { class: "check" }, isActive, t("is-shown")),
   h("button", { class: "main" }, t("save"))));
 }

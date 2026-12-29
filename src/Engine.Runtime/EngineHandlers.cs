@@ -9,6 +9,7 @@ using Engine.Runtime.Devices;
 using Engine.Runtime.Documents;
 using Engine.Runtime.Health;
 using Engine.Runtime.Items;
+using Engine.Runtime.Items.Presentation;
 using Engine.Runtime.Jobs;
 using Engine.Runtime.Modules;
 using Engine.Runtime.Online;
@@ -49,7 +50,7 @@ public static class EngineHandlers
         [
             new SetUpSiteHandler(hasher, modules), new RequestDeviceHandler(), new ApproveDeviceHandler(), new BlockDeviceHandler(),
             new SignInHandler(secrets), new SignOutHandler(), new SetPinHandler(hasher),
-            new ApplySettingsHandler(modules), new ReceiveSettingsHandler(time, modules), new ContinueSiteHandler(time), new RenewAccessHandler(hasher), new RecoverRecordsHandler(time), new SaveStaffMemberHandler(), new RemoveStaffMemberHandler(), new SaveItemHandler(), new ChangeAvailabilityHandler(), new SaveContactHandler(),
+            new ApplySettingsHandler(modules), new ReceiveSettingsHandler(time, modules), new ContinueSiteHandler(time), new RenewAccessHandler(hasher), new RecoverRecordsHandler(time), new SaveStaffMemberHandler(), new RemoveStaffMemberHandler(), new SaveItemHandler(), new DescribeItemHandler(), new ChangePictureHandler(), new ChangeAvailabilityHandler(), new SaveContactHandler(),
             new PlaceOrderHandler(), new ChangeOrderHandler(), new JoinOrdersHandler(), new SplitOrderHandler(), new ChangeFulfilmentHandler(),
             new AnswerRequestHandler(), new ReceiveRequestsHandler(), new EndCallHandler(),
             new CompleteSaleHandler(recorder), new ReturnGoodsHandler(ids, recorder),
@@ -87,7 +88,7 @@ public static class EngineHandlers
     [
         new ReadClosingHandler(), new ListDevicesHandler(),
         new RunReportHandler(), new ListReportsHandler(), new PriceSaleHandler(), new PriceReturnHandler(), new ListSalesHandler(), new ReadOpenDayHandler(),
-        new FindItemsHandler(), new ListItemsHandler(), new ListSoldOutHandler(), new FindContactsHandler(), new ListOpenOrdersHandler(), new ListRequestsHandler(), new ListCallsHandler(), new ListWaitingJobsHandler(), new ListChangesHandler(),
+        new FindItemsHandler(), new ListItemsHandler(), new ListSoldOutHandler(), new ReadItemDescriptionHandler(), new FindContactsHandler(), new ListOpenOrdersHandler(), new ListRequestsHandler(), new ListCallsHandler(), new ListWaitingJobsHandler(), new ListChangesHandler(),
         new ReadSyncStateHandler(), new ReadHealthHandler(), new ReadTaxResultHandler(), new ReadTaxBacklogHandler(),
     ];
 

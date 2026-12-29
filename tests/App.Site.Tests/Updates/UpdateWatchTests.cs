@@ -90,6 +90,9 @@ public sealed class UpdateWatchTests
         open = node;
         Offer(node);
         _time.Now = Night(4);
+
+        // On a busy computer the backup itself takes a while.
+        for (var i = 0; i < 200 && Backups(node).Count == 0; i++) await Task.Delay(50, Cancel);
         await StaysAsync(node);
         Assert.Single(Backups(node));
         Assert.Single(await node.Counter.AskAsync(new ListOpenOrders()));

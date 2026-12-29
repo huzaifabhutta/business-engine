@@ -20,7 +20,7 @@ public sealed class OnlineApiTests(PostgresServer server)
         await using var cloud = await OnlineCloud.StartAsync(server);
         Assert.Equal(
             [
-                "AllowSupport", "ApplySettings", "BringSettlementBack", "CopyReceipt", "EndSupport", "EnterSettlement", "ImportSettlements", "InviteOwner", "Join", "MatchSettlement", "RemoveStaffMember", "restaurant.SaveArea", "restaurant.SaveDish", "restaurant.SaveExtra",
+                "AllowSupport", "ApplySettings", "BringSettlementBack", "ChangePicture", "CopyReceipt", "DescribeItem", "EndSupport", "EnterSettlement", "ImportSettlements", "InviteOwner", "Join", "MatchSettlement", "RemoveStaffMember", "restaurant.SaveArea", "restaurant.SaveDish", "restaurant.SaveExtra",
                 "restaurant.SaveMenuGroup", "restaurant.SavePlace", "restaurant.SaveTable", "SaveItem", "SaveSettlementTerms", "SaveStaffMember", "selfordering.ChooseAcceptance", "selfordering.ReplaceCode", "selfordering.SaveSpot", "SetSettlementAside", "SignInWithPassword", "SignOut", "UndoSettlementMatch", "VisitAsSupport",
             ],
             cloud.Node.Operations.Where(o => o.IsCommand).Select(o => o.Name).Order(StringComparer.OrdinalIgnoreCase));
@@ -41,16 +41,16 @@ public sealed class OnlineApiTests(PostgresServer server)
         var other = Guid.NewGuid();
         var otherSite = await cloud.AddSiteAsync(other, "Other");
 
-        // These say nothing about any business, or ask for the password or the link itself.
-        string[] open = ["/v1/health", "/v1/openapi.json", "/v1/queries/ReadInvitation", "/v1/commands/Join", "/v1/commands/SignInWithPassword", "/v1/commands/VisitAsSupport"];
+        // These say nothing about any business, or ask for the password, the link or the key of a picture itself.
+        string[] open = ["/v1/health", "/v1/openapi.json", "/v1/queries/ReadInvitation", "/v1/commands/Join", "/v1/commands/SignInWithPassword", "/v1/commands/VisitAsSupport", "/v1/pictures/{key}"];
 
         // The pages are the same for everyone, and have nothing of a business in them.
         var pages = ScreenPages.Files.Select(f => f == "owner.html" ? "/" : $"/screens/{f}").Append(ScreenPages.GuestAddress).ToHashSet();
         var addresses = cloud.Node.Addresses.Where(a => !pages.Contains(a.RoutePattern.RawText!)).ToArray();
         Assert.Equal(pages.Count, cloud.Node.Addresses.Count - addresses.Length);
 
-        // Besides the operations: health, description, site, pages, seven for the programs of sites, and five for guests.
-        Assert.Equal(cloud.Node.Operations.Count + 16, addresses.Length);
+        // Besides the operations: health, description, site, pages, pictures, seven for the programs of sites, and five for guests.
+        Assert.Equal(cloud.Node.Operations.Count + 17, addresses.Length);
         Assert.Subset(addresses.Select(a => a.RoutePattern.RawText!).ToHashSet(), open.ToHashSet());
 
         (owner.Business, owner.Site) = (other, otherSite);

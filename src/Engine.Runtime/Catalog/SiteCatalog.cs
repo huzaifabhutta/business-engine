@@ -33,11 +33,17 @@ internal sealed class SiteCatalog
             ?? new CatalogOffers([], [.. active.Select(i => new CatalogOffer(i.ItemId, null, [new CatalogVariant(null, null, i.Price.Amount)], []))]);
         var (items, soldOut) = (active.ToDictionary(i => i.ItemId), await transaction.Items.ReadSoldOutAsync(moment.Time, cancel).ConfigureAwait(false));
 
+        var descriptions = (await transaction.Items.ReadDescriptionsAsync(null, cancel).ConfigureAwait(false)).ToDictionary(d => d.ItemId);
+
         // A module does not know which items are no longer sold.
         CatalogEntry[] entries =
         [
             .. offers.Offers.Where(o => items.ContainsKey(o.ItemId)).Select(o => new CatalogEntry(
-                o.ItemId, items[o.ItemId].Name, o.GroupId, [.. o.Variants.Select(v => v with { IsSoldOut = IsSoldOut(o.ItemId, v.VariantId) })], o.Options)),
+                o.ItemId, items[o.ItemId].Name, o.GroupId, [.. o.Variants.Select(v => v with { IsSoldOut = IsSoldOut(o.ItemId, v.VariantId) })], o.Options)
+            {
+                Description = descriptions.GetValueOrDefault(o.ItemId)?.Text,
+                PictureKey = descriptions.GetValueOrDefault(o.ItemId)?.PictureKey,
+            }),
         ];
         var used = entries.Select(e => e.GroupId).ToHashSet();
         return new SiteCatalog(new CatalogContent([.. offers.Groups.Where(g => used.Contains(g.GroupId))], entries), items, moment);

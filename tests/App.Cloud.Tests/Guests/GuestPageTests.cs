@@ -5,6 +5,8 @@ using App.Screens.Tests;
 using Engine.Contracts.Calls;
 using Engine.Contracts.Items;
 using Engine.Contracts.Orders;
+using Engine.Contracts.Security;
+using Engine.Runtime.Items.Presentation;
 using Engine.Storage.Tests;
 using Microsoft.Playwright;
 
@@ -184,6 +186,49 @@ public sealed partial class GuestPageTests(PostgresServer server, Browser browse
         await phone.PressAsync("Take it back");
         await phone.SeesAsync("Your order was taken back.");
         await Assertions.Expect(phone.Page.GetByText("Waiting for the staff")).ToHaveCountAsync(0);
+    }
+
+    [Fact]
+    public async Task Guests_see_the_picture_and_the_words_of_a_dish()
+    {
+        await using var phone = await OpenAsync(_place.One);
+        var picture = await phone.Page.EvaluateAsync<string>(
+            """
+            () => {
+              const canvas = document.createElement("canvas");
+              [canvas.width, canvas.height] = [640, 480];
+              const paper = canvas.getContext("2d");
+              paper.fillStyle = "#c4551d";
+              paper.fillRect(0, 0, 640, 480);
+              return canvas.toDataURL("image/jpeg").split(",")[1];
+            }
+            """);
+        _place.Site.Pair.Till.Site.Role = StaffRole.Owner;
+        await _place.Site.SendAsync(new DescribeItem(_place.Diner.Karahi.ItemId, "Cooked for you in 20 minutes"));
+        await _place.Site.SendAsync(new ChangePicture(_place.Diner.Karahi.ItemId, picture));
+        await HandoverSite.UntilAsync(async () => await _place.Site.Pair.Cloud.ReadAsync<int>("SELECT COUNT(*) FROM item_descriptions WHERE picture_key IS NOT NULL AND description IS NOT NULL") == 1, 8, "The cloud never got it.");
+
+        await phone.Page.ReloadAsync();
+        var small = phone.Page.Locator(".guest-dish img");
+        await Assertions.Expect(small).ToHaveJSPropertyAsync("naturalWidth", 640);
+        await phone.SeesAsync("Cooked for you in 20 minutes");
+        await CheckAsync(phone, "guest-10-pictures");
+        await phone.PressAsync("Chicken Karahi");
+        await Assertions.Expect(phone.Page.Locator("dialog img")).ToBeVisibleAsync();
+        await CheckAsync(phone, "guest-11-picture");
+
+        var asked = 0;
+        await phone.Page.RouteAsync("**/v1/pictures/**", route =>
+        {
+            asked++;
+            return route.AbortAsync();
+        });
+        await phone.Page.ReloadAsync();
+        await phone.SeesAsync("Cooked for you in 20 minutes");
+
+        // Nothing but the name and the price is left when a picture cannot be loaded.
+        await Assertions.Expect(small).ToHaveCountAsync(0);
+        Assert.Equal(1, asked);
     }
 
     [Fact]
