@@ -7,7 +7,7 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="../App.Screens.Tests/Browser.cs;../App.Screens.Tests/Tablet.cs" LinkBase="Shared" />
-    <Compile Include="../Engine.Storage.Tests/DatabaseKind.cs;../Engine.Storage.Tests/PostgresServer.cs;../Engine.Storage.Tests/RawDatabase.cs;../Engine.Storage.Tests/Sample.cs;../Engine.Storage.Tests/TestSite.cs" LinkBase="Shared" />
+    <Compile Include="../Engine.Storage.Tests/DatabaseKind.cs;../Engine.Storage.Tests/PostgresServer.cs;../Engine.Storage.Tests/RawDatabase.cs;../Engine.Storage.Tests/Sample.cs;../Engine.Storage.Tests/TestSite.cs;../Engine.Storage.Tests/Taxes/FakeAuthority.cs" LinkBase="Shared" />
     <Compile Include="../Engine.Storage.Tests/Sales/Till.cs;../Engine.Storage.Tests/Sync/SyncPair.cs;../Engine.Storage.Tests/Sync/MixedWork.cs;../Engine.Storage.Tests/Documents/NoticeList.cs" LinkBase="Shared" />
   </ItemGroup>
   <ItemGroup>

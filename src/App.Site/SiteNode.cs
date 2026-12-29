@@ -4,6 +4,7 @@ using App.Web;
 using App.Web.Operations;
 using Engine.Contracts.Commands;
 using Engine.Contracts.Queries;
+using Engine.Contracts.Tax;
 using Engine.Runtime;
 using Engine.Runtime.Commands;
 using Engine.Runtime.Modules;
@@ -70,7 +71,7 @@ public sealed class SiteNode : IAsyncDisposable
 
             web = CreateWeb(options, folder);
             var notices = new LoggedNotices(web.Services.GetRequiredService<ILogger<LoggedNotices>>());
-            var commands = new CommandEngine(database, options.Time, modules, CreateHandlers(ids, notices, modules, options.Time));
+            var commands = new CommandEngine(database, options.Time, modules, CreateHandlers(ids, notices, modules, options.Time, options.Connectors));
             var queries = new QueryEngine(database, options.Time, modules, EngineHandlers.CreateQueries());
             var api = new EngineApi(commands, queries, database, modules, options.Time, web.Services.GetRequiredService<ILogger<EngineApi>>());
             api.Map(web, web.Lifetime.ApplicationStopping);
@@ -133,14 +134,14 @@ public sealed class SiteNode : IAsyncDisposable
     {
         var modules = new ModuleHost(ShippedModules.All);
         return OperationList.Create(
-            new CommandEngine(null!, TimeProvider.System, modules, CreateHandlers(new SystemIdSource(TimeProvider.System), new LoggedNotices(null), modules, TimeProvider.System)).Handlers,
+            new CommandEngine(null!, TimeProvider.System, modules, CreateHandlers(new SystemIdSource(TimeProvider.System), new LoggedNotices(null), modules, TimeProvider.System, [])).Handlers,
             new QueryEngine(null!, TimeProvider.System, modules, EngineHandlers.CreateQueries()), null!);
     }
 
-    private static IReadOnlyList<ICommandHandler> CreateHandlers(IIdSource ids, LoggedNotices notices, ModuleHost modules, TimeProvider time)
+    private static IReadOnlyList<ICommandHandler> CreateHandlers(IIdSource ids, LoggedNotices notices, ModuleHost modules, TimeProvider time, IReadOnlyList<ITaxConnector> connectors)
     {
         var secrets = new SystemSecretSource();
-        return EngineHandlers.CreateAll(ids, secrets, new PinHasher(secrets), notices, modules, time);
+        return EngineHandlers.CreateAll(ids, secrets, new PinHasher(secrets), notices, modules, time, connectors);
     }
 
     private static WebApplication CreateWeb(SiteNodeOptions options, DataFolder folder)

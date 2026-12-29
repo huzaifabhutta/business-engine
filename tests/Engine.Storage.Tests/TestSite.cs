@@ -4,6 +4,7 @@ using Engine.Contracts.Events;
 using Engine.Contracts.Modules;
 using Engine.Contracts.Queries;
 using Engine.Contracts.Security;
+using Engine.Contracts.Tax;
 using Engine.Runtime;
 using Engine.Runtime.Commands;
 using Engine.Runtime.Modules;
@@ -12,6 +13,7 @@ using Engine.Runtime.Security;
 using Engine.Runtime.Settings;
 using Engine.Runtime.Storage;
 using Engine.Storage.Tests.Documents;
+using Engine.Storage.Tests.Taxes;
 
 namespace Engine.Storage.Tests;
 
@@ -43,6 +45,9 @@ internal sealed class TestSite : IAsyncDisposable
 
     /// <summary>The modules of the program. Set up the site with their names to switch them on.</summary>
     public ModuleHost Modules { get; private set; } = ModuleHost.None;
+
+    /// <summary>The tax authorities that the engine knows. They exist only in tests.</summary>
+    public static IReadOnlyList<ITaxConnector> Connectors { get; } = [new FakeAuthority()];
 
     /// <summary>Set it before setting up, for a site that sends its invoices to a tax authority.</summary>
     public TaxSubmission? Submission { get; set; }
@@ -95,7 +100,7 @@ internal sealed class TestSite : IAsyncDisposable
     public void Use(params ICommandHandler[] handlers) => Engine = new CommandEngine(
         Database, Time, Modules,
         [
-            .. EngineHandlers.CreateAll(new SystemIdSource(Time), Secrets, FastHasher, Notices, Modules, Time), .. handlers,
+            .. EngineHandlers.CreateAll(new SystemIdSource(Time), Secrets, FastHasher, Notices, Modules, Time, Connectors), .. handlers,
         ]);
 
     /// <summary>Starts a program with these modules on the same database, and creates their tables.</summary>

@@ -23,6 +23,24 @@ public interface ITaxStore
     /// <returns>At most 100 of them.</returns>
     Task<IReadOnlyList<Guid>> ReadWaitingTestsAsync(CancellationToken cancel);
 
+    /// <summary>Lists documents of this site by where they stand, the oldest first.</summary>
+    /// <param name="statuses">Pending, rejected or uncertain.</param>
+    /// <param name="most">The most to read.</param>
+    /// <param name="cancel">Stops reading.</param>
+    /// <returns>The invoices.</returns>
+    Task<IReadOnlyList<TaxBacklogInvoice>> ListAsync(IReadOnlyList<TaxStatus> statuses, int most, CancellationToken cancel);
+
+    /// <summary>Counts the documents of this site that wait to be sent.</summary>
+    /// <param name="cancel">Stops counting.</param>
+    /// <returns>Also those that wait for their sale.</returns>
+    Task<int> CountWaitingAsync(CancellationToken cancel);
+
+    /// <summary>Finds the document that has a tax number.</summary>
+    /// <param name="taxNumber">The number of the authority.</param>
+    /// <param name="cancel">Stops the search.</param>
+    /// <returns>Its invoice number, or null if no document of the business has it.</returns>
+    Task<string?> FindInvoiceWithAsync(string taxNumber, CancellationToken cancel);
+
     /// <summary>Lists the documents that were sent, or were about to be, without an answer being saved.</summary>
     /// <param name="cancel">Stops reading.</param>
     /// <returns>Their IDs.</returns>

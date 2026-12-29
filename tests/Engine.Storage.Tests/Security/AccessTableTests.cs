@@ -8,11 +8,13 @@ using Engine.Contracts.Reports;
 using Engine.Contracts.Returns;
 using Engine.Contracts.Sales;
 using Engine.Contracts.Security;
+using Engine.Contracts.Tax;
 using Engine.Runtime.Items;
 using Engine.Runtime.Settings;
 using Engine.Storage.Tests.Orders;
 using Engine.Storage.Tests.Returns;
 using Engine.Storage.Tests.Sales;
+using Engine.Storage.Tests.Taxes;
 
 namespace Engine.Storage.Tests.Security;
 
@@ -138,6 +140,23 @@ public sealed class AccessTableTests(PostgresServer server)
         Assert.Equal(2, (await SeenByAsync(StaffRole.Owner)).Length);
         var refusal = await Assert.ThrowsAsync<CommandRefusedException>(() => till.Site.AskAsync(new ReadClosing(Today.AddDays(1))));
         Assert.Equal("closing.unknown", refusal.Code);
+    }
+
+    [Fact]
+    public async Task Operators_do_not_decide_about_invoices_without_a_tax_number()
+    {
+        await using var till = await TaxedTill.OpenAsync(DatabaseKind.Sqlite, server);
+        var number = 0;
+        Assert.Equal("no yes yes", await TryAsAllAsync(till, () => till.Site.AskAsync(new ReadTaxBacklog())));
+        foreach (var decide in new Func<Guid, Task>[] { s => till.SendAsync(new SendInvoiceAgain(s)), s => till.SendAsync(new EnterTaxNumber(s, $"T-{++number}")) })
+        {
+            Assert.Equal("no yes yes", await TryAsAllAsync(till, async () =>
+            {
+                var sale = await SellAsync(till);
+                await TaxedTill.SetAsync(till, sale.SaleId, new TaxResult(TaxStatus.Uncertain, null, null, TaxReasons.NoAnswer));
+                await decide(sale.SaleId);
+            }));
+        }
     }
 
     [Fact]

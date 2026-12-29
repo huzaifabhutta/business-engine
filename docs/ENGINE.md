@@ -364,6 +364,8 @@ Each authority has a tax connector. The engine gives it a completed sale or cred
 
 **The queue.** A sale and its place in the queue are saved together. Invoices are sent in order, one at a time for each registration. The request is saved before it goes out, and the reply after it. A request without a reply after a restart is *Uncertain*. A return waits until its sale has a number. A return of a sale that needed no number needs none either.
 
+**Decisions.** A rejected invoice is sent again by a manager once the cause is gone. For an uncertain one, the manager first looks it up at the authority, and then enters its number or sends it again. The program never sends it a second time by itself.
+
 **Testing.** The settings for sending are either for testing or for real sales, and must be the same as the mode of the site. A number of the authority that was used in one mode is refused in the other. Invoices made for testing are never sent by a site that really sells.
 
 Punjab's service runs on the site PC, so sending is always done by the **site node**, never the cloud.
@@ -685,6 +687,7 @@ public interface ITaxConnector
     Task<bool> IsReadyAsync(CancellationToken cancel);
     string Write(TaxDocument document);
     Task<TaxReply> SendAsync(string request, CancellationToken cancel);
+    TaxResult? Recognise(string taxNumber);
 }
 
 public enum DocumentKind { Sale, CreditNote }
@@ -812,6 +815,7 @@ public sealed record ReportInfo(string Name);
 | Return, or cancel after work has started | No | Yes | Yes |
 | Reprint a receipt from today | Yes, recorded | Yes, recorded | Yes, recorded |
 | Reprint an older receipt | No | Yes, recorded | Yes, recorded |
+| Decide about invoices without a tax number | No | Yes, recorded | Yes, recorded |
 | See reports | Own closing | Own site | All sites |
 | Change prices, staff, settings | No | No | Yes |
 | Delete a sale | No | No | No |

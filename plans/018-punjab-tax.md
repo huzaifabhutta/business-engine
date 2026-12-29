@@ -55,8 +55,8 @@ Each sale may need a tax number from PRA, but a slow or broken tax service must 
 - [x] T4.2: Nobody can send the program's own tax commands over the network
 
 ### T5 The manager's decisions
-- [ ] T5.1: A manager lists the invoices without a number with their reasons, and an operator cannot
-- [ ] T5.2: An uncertain or refused invoice can be sent again or given its number by a manager, with a record of who did it. No other invoice can
+- [x] T5.1: A manager lists the invoices without a number with their reasons, and an operator cannot
+- [x] T5.2: An uncertain or refused invoice can be sent again or given its number by a manager, with a record of who did it. No other invoice can
 
 ### T6 On the screen
 - [ ] T6.1: After paying, the receipt appears with the tax number, or after at most 5 seconds with its status

@@ -84,6 +84,28 @@ public sealed class TaxSendingTests
     }
 
     [Fact]
+    public async Task A_decision_at_the_counter_gives_the_number_or_sends_the_invoice_again()
+    {
+        await using var service = await PunjabSimulator.StartAsync();
+        await using var node = await TestNode.OpenAsync(service.Address);
+        service.Next = PunjabSimulator.Behaviour.HangUp;
+        var (found, missing) = (await SellAsync(node), await SellAsync(node));
+        await WaitAsync(node, found, TaxStatus.Uncertain);
+        await WaitAsync(node, missing, TaxStatus.Uncertain);
+        Assert.Equal([found, missing], (await node.Counter.AskAsync(new ReadTaxBacklog())).Invoices.Select(i => i.DocumentId));
+
+        service.Next = PunjabSimulator.Behaviour.Accept;
+        Assert.Equal("tax.number-invalid", (await node.Counter.RefusalAsync(new EnterTaxNumber(found, "LHR-1-000001"))).Code);
+        var entered = await node.Counter.SendAsync(new EnterTaxNumber(found, "9000052011142444901"));
+        Assert.EndsWith("9000052011142444901", entered.QrContent, StringComparison.Ordinal);
+        await node.Counter.SendAsync(new SendInvoiceAgain(missing));
+
+        await WaitAsync(node, missing, TaxStatus.Issued);
+        Assert.Empty((await node.Counter.AskAsync(new ReadTaxBacklog())).Invoices);
+        Assert.Equal(["LHR-1-000001", "LHR-1-000002", "LHR-1-000002"], service.Received.Select(NumberOf));
+    }
+
+    [Fact]
     public async Task Nobody_can_invent_an_answer_of_the_tax_authority_over_the_network()
     {
         await using var node = await TestNode.OpenAsync();

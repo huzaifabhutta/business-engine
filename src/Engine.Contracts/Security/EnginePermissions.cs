@@ -27,6 +27,9 @@ public static class EnginePermissions
     /// <summary>Approve and block devices.</summary>
     public const string ManageDevices = "devices.manage";
 
+    /// <summary>See which invoices have no tax number, and decide what happens to them.</summary>
+    public const string ManageTax = "tax.manage";
+
     /// <summary>See the reports of the own site.</summary>
     public const string ViewReports = "reports.view";
 

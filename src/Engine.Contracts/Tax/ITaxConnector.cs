@@ -26,4 +26,9 @@ public interface ITaxConnector
     /// <param name="cancel">Stops waiting for an answer. The authority may still have received it.</param>
     /// <returns>The answer. A refusal is an answer, not an exception.</returns>
     Task<TaxReply> SendAsync(string request, CancellationToken cancel);
+
+    /// <summary>Reads a tax number that a person typed.</summary>
+    /// <param name="taxNumber">What they found at the authority.</param>
+    /// <returns>The result with this number, or null if the authority has no such numbers.</returns>
+    TaxResult? Recognise(string taxNumber);
 }

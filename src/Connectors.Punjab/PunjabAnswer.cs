@@ -33,12 +33,14 @@ internal static class PunjabAnswer
 
     public static TaxResult Issue(string number) => new(TaxStatus.Issued, number, QrAddress + number, null);
 
+    public static bool IsTaxNumber(string? text) => PunjabConnector.IsNumber(text, 10, 30);
+
     private static TaxResult Read(JsonElement answer)
     {
         if (answer.ValueKind != JsonValueKind.Object || ReadText(answer, "Code") is not { Length: > 0 } code) return Unclear;
 
         var number = ReadText(answer, "InvoiceNumber");
-        var hasNumber = PunjabConnector.IsNumber(number, 10, 30);
+        var hasNumber = IsTaxNumber(number);
         if (code == Success) return hasNumber ? Issue(number!) : Unclear;
 
         // A refusal with a number contradicts itself.

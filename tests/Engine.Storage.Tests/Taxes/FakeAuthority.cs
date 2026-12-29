@@ -34,6 +34,9 @@ internal sealed class FakeAuthority : ITaxConnector
 
     public string? FindGap(TaxDocument document) => Gap;
 
+    public TaxResult? Recognise(string taxNumber) =>
+        taxNumber.StartsWith("T-", StringComparison.Ordinal) ? new TaxResult(TaxStatus.Issued, taxNumber, $"qr:{taxNumber}", null) : null;
+
     public Task<bool> IsReadyAsync(CancellationToken cancel) => Task.FromResult(IsOn);
 
     public string Write(TaxDocument document)

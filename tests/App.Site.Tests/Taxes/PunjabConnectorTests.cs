@@ -166,6 +166,22 @@ public sealed class PunjabConnectorTests
     }
 
     [Theory]
+    [InlineData("9000052011142444901", true)]
+    [InlineData("90000520191112000369", true)]
+    [InlineData("LHR-1-000001", false)]
+    [InlineData("100001", false)]
+    [InlineData("۹۰۰۰۰۵۲۰۱۱۱۴۲۴۴۴۹۰۱", false)]
+    [InlineData("9000052011142444901&x=1", false)]
+    [InlineData("", false)]
+    public void A_typed_number_is_only_accepted_if_it_can_be_one_of_the_authority(string text, bool isNumber)
+    {
+        using var connector = new PunjabConnector(new Uri("http://127.0.0.1:9"));
+        var result = connector.Recognise(text);
+        Assert.Equal(isNumber, result is not null);
+        if (result is not null) Assert.Equal((TaxStatus.Issued, text, true), (result.Status, result.TaxNumber, result.QrContent!.EndsWith($"PRAInvNo={text}", StringComparison.Ordinal)));
+    }
+
+    [Theory]
     [InlineData("http://192.168.1.20:80")]
     [InlineData("https://example.com")]
     public void Invoices_never_go_to_another_computer(string address) =>

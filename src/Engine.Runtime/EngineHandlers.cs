@@ -1,4 +1,5 @@
 using Engine.Contracts.Notices;
+using Engine.Contracts.Tax;
 using Engine.Runtime.Cash;
 using Engine.Runtime.Changes;
 using Engine.Runtime.Commands;
@@ -34,8 +35,10 @@ public static class EngineHandlers
     /// <param name="notices">Where warnings go.</param>
     /// <param name="modules">The modules that can be switched on.</param>
     /// <param name="time">The clock.</param>
+    /// <param name="connectors">The tax authorities that the program can send to.</param>
     /// <returns>All handlers.</returns>
-    public static IReadOnlyList<ICommandHandler> CreateAll(IIdSource ids, ISecretSource secrets, PinHasher hasher, INoticeReceiver notices, ModuleHost modules, TimeProvider time)
+    public static IReadOnlyList<ICommandHandler> CreateAll(IIdSource ids, ISecretSource secrets, PinHasher hasher, INoticeReceiver notices, ModuleHost modules, TimeProvider time,
+        IReadOnlyList<ITaxConnector>? connectors = null)
     {
         var recorder = new DocumentRecorder(notices);
         return
@@ -46,7 +49,7 @@ public static class EngineHandlers
             new PlaceOrderHandler(), new ChangeOrderHandler(), new JoinOrdersHandler(), new SplitOrderHandler(), new ChangeFulfilmentHandler(),
             new CompleteSaleHandler(recorder), new ReturnGoodsHandler(ids, recorder),
             new MoveCashHandler(), new ChangeStockHandler(), new ReceiveCustomerPaymentHandler(), new CloseDayHandler(),
-            new StartTaxRequestHandler(), new RecordTaxResultHandler(time),
+            new StartTaxRequestHandler(), new RecordTaxResultHandler(time), new SendInvoiceAgainHandler(), new EnterTaxNumberHandler(connectors ?? []),
             new IssueReceiptHandler(), new QueueJobHandler(), new MarkJobHandler(),
         ];
     }
@@ -78,7 +81,7 @@ public static class EngineHandlers
         new ReadClosingHandler(), new ListDevicesHandler(),
         new RunReportHandler(), new ListReportsHandler(), new PriceSaleHandler(), new PriceReturnHandler(), new ListSalesHandler(), new ReadOpenDayHandler(),
         new FindItemsHandler(), new ListItemsHandler(), new FindContactsHandler(), new ListOpenOrdersHandler(), new ListWaitingJobsHandler(), new ListChangesHandler(),
-        new ReadSyncStateHandler(), new ReadTaxResultHandler(),
+        new ReadSyncStateHandler(), new ReadTaxResultHandler(), new ReadTaxBacklogHandler(),
     ];
 
     /// <summary>What can only be asked over the internet, in the cloud.</summary>

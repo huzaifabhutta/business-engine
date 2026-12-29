@@ -82,6 +82,9 @@ public sealed class PunjabConnector : ITaxConnector, IDisposable
     }
 
     /// <inheritdoc/>
+    public TaxResult? Recognise(string taxNumber) => PunjabAnswer.IsTaxNumber(taxNumber) ? PunjabAnswer.Issue(taxNumber) : null;
+
+    /// <inheritdoc/>
     public void Dispose() => _http.Dispose();
 
     internal static bool IsNumber(string? text, int shortest, int longest) =>
