@@ -1,6 +1,6 @@
 # 020 Windows app and printing
 
-Status: todo
+Status: doing
 Depends on: 018, 019
 Requirements: PLT-4, PLT-6, PLT-7, RCP-8, RCP-11, RCP-12, SEC-7, SEC-8
 Needs from owner: none
@@ -25,6 +25,60 @@ A cashier needs a fast, native Windows program that works with a keyboard, touch
 - [ ] AC-3: Receipt images for all three sizes, in English and Urdu, are checked by eye
 - [ ] AC-4: A simulated printer that is off, out of paper or fails halfway never affects a sale
 - [ ] AC-5: Tax keys are encrypted using Windows protection. This is confirmed on Windows in plan 022
+
+## Design
+
+- **`App.Printing`** (new library, no Windows features, knows only `Engine.Contracts`): draws receipts and jobs as black and white images. Pictures instead of printer text, because cheap printers have no Urdu letters.
+- **Layout**: `PaperSize` (58 mm, 80 mm, A4) → `ReceiptPicture` → pages of dots. Words come from the receipt, so they stay as they were on the day of the sale. Fonts are shipped inside the library, so every computer prints the same.
+- **Packages**: SkiaSharp and HarfBuzz (joined letters), QRCoder, all MIT. .NET has none of these outside Windows. ZXing.Net reads the QR codes in tests only.
+- **Printer language**: `ReceiptPrinterCode` turns an image into ESC/POS: raster image, cut, drawer pulse. It is sent over the network (port 9100) or to a Windows printer. `IPrinter` is the outside boundary.
+- **Printing** (`App.Site/Printing`): runs beside the engine and starts after the sale is saved. Jobs wait in the engine's queue. They become *MayHavePrinted* before the first byte is sent, and *Printed* after the printer says so.
+- **A receipt that never reached a printer** can be sent again as the same copy until the program stops. After the first byte, every further one is a new copy, marked Duplicate.
+- **Printer links** belong to the computer, not to the business: a file in the data folder, changed by a manager. `Engine.*` does not change.
+- **Tax keys**: `ISecretProtection` with Windows protection on Windows. Elsewhere, a key file that only the user can read.
+- **Screen logic** (`App.Desk`, no Windows features): one class for each window, tested here.
+- **Windows** (`App.Windows`): only layout and binding. The technology is for the owner to confirm: WPF builds completely on this Mac, WinUI 3 does not, because its build tools are Windows programs. Tasks T1 to T8 are the same for both.
+- **Not built:** other printer languages, printing from tablets directly, a designer for layouts.
+
+## Tasks
+
+### T1 Receipts as images
+- [x] T1.1: 58 mm, 80 mm and A4 show every line, amount and word of the receipt, in English and Urdu
+- [x] T1.2: Long names wrap and no text leaves the paper or covers other text
+- [x] T1.3: Duplicate, test mode, return and tax status can be seen on every size
+
+### T2 QR code and logo
+- [ ] T2.1: The QR code in the image can be read again and says exactly what the tax authority sent
+- [ ] T2.2: A logo is made smaller to fit. A file that is no picture is refused, and the receipt prints without it
+
+### T3 Jobs and printer language
+- [ ] T3.1: A job shows its place, title, lines and notes in large letters, and the mark Reprint if it may already have printed
+- [ ] T3.2: The bytes for a printer give back exactly the same image, in parts that a small printer can hold
+
+### T4 Printers that fail
+- [ ] T4.1: Off, out of paper, or cut off halfway: each has its own outcome, and nobody waits longer than the time limit
+- [ ] T4.2: It is known whether anything can have been printed
+
+### T5 Printing at the site
+- [ ] T5.1: Each job is printed once at the printer of its destination, waits while that is off, and is marked Reprint if it may have printed
+- [ ] T5.2: A receipt comes out at the printer of its station, and a failure changes nothing about the sale
+- [ ] T5.3: The drawer opens for cash, and every opening without a sale is recorded
+
+### T6 Printer settings
+- [ ] T6.1: A manager links destinations and stations to printers, chooses the paper, and prints a test page
+- [ ] T6.2: Staff see which printer needs help
+
+### T7 Secrets and safe connections
+- [ ] T7.1: Tax keys and the cloud key are never on the disk as plain text on Windows
+- [ ] T7.2: The decision about secure tablet connections is written down with its reasons
+
+### T8 Screen logic
+- [ ] T8.1: Sign-in, orders, payment, closing and reports work in tests without a window
+- [ ] T8.2: Everything can be done with the keyboard, and all words exist in English and Urdu
+
+### T9 Windows
+- [ ] T9.1: The app starts the site node inside itself, or connects to the one that runs as a Windows service
+- [ ] T9.2: It builds for x64 and ARM64 with 0 warnings and includes .NET
 
 ## Result
 
