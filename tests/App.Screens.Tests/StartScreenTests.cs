@@ -6,6 +6,33 @@ namespace App.Screens.Tests;
 public sealed class StartScreenTests(Browser browser)
 {
     [Fact]
+    public async Task The_next_person_signs_in_while_the_answer_to_signing_out_is_still_on_its_way()
+    {
+        await using var node = await RestaurantNode.OpenAsync(browser);
+        var tablet = await node.AddAsync("Sana", RestaurantNode.StaffPin);
+        await Assertions.Expect(tablet.TableCard("1")).ToBeVisibleAsync();
+        var answer = new TaskCompletionSource();
+        await tablet.Page.RouteAsync("**/SignOut", async route =>
+        {
+            var real = await route.FetchAsync();
+            await answer.Task;
+            await route.FulfillAsync(new() { Response = real });
+        });
+
+        // The open connection says it first.
+        await tablet.PressExactlyAsync("Sign out");
+        await tablet.PressAsync("Hamza");
+        foreach (var digit in RestaurantNode.StaffPin) await tablet.PressExactlyAsync($"{digit}");
+        var late = tablet.Page.WaitForResponseAsync("**/SignOut");
+        answer.SetResult();
+        await (await late).FinishedAsync();
+        await tablet.Page.WaitForTimeoutAsync(300);
+        await tablet.PressExactlyAsync("✓");
+        await Assertions.Expect(tablet.Page.Locator(".who")).ToContainTextAsync("Hamza");
+        await Assertions.Expect(tablet.TableCard("1")).ToBeVisibleAsync();
+    }
+
+    [Fact]
     public async Task Whoever_changes_the_language_while_the_pages_still_load_keeps_the_order_that_was_begun()
     {
         await using var node = await RestaurantNode.OpenAsync(browser);

@@ -21,12 +21,19 @@ const app = document.getElementById("app");
 let stopListening = () => {};
 let current = null;
 let turn = 0;
+let isAtTheDoor = false;
 
 speak(api.recall("language") ?? "en");
-api.onSignedOut(begin);
+api.onSignedOut(goToTheDoor);
 begin();
 
+// The answer to signing out and the open connection both say it. The second one must not interrupt whoever signs in by then.
+function goToTheDoor() {
+  if (!isAtTheDoor) begin();
+}
+
 function begin() {
+  isAtTheDoor = !api.person();
   stopListening();
   stopListening = () => {};
   window.onhashchange = null;
@@ -40,6 +47,7 @@ function begin() {
 async function work(site, isWanted) {
   await untilReleased();
   if (!isWanted()) return;
+  isAtTheDoor = false;
   const status = h("p", { class: "offline", hidden: true }, t("offline"));
   let page = h("main", { class: "page" });
   let opened = null;
@@ -60,7 +68,7 @@ async function work(site, isWanted) {
 
   const frame = createFrame({
     place: h("strong", { class: "business" }, site.businessName), person: api.person().name, tools: [tax.button, copy.button, languageButton(begin)],
-    leave: () => api.signOut().catch(() => {}).then(begin), alerts: [status, health.line, printers.line, guests.line], page,
+    leave: () => api.signOut().catch(() => {}).then(goToTheDoor), alerts: [status, health.line, printers.line, guests.line], page,
   });
   show(app, frame.element);
 
