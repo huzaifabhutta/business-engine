@@ -93,6 +93,21 @@ public sealed class ActiveModules
                 .ConfigureAwait(false)
             : null;
 
+    /// <summary>Asks where an order from the internet belongs. The first module that knows this kind of request decides.</summary>
+    internal async Task<RequestDecision?> DecideRequestAsync(
+        OrderDraft request, IReadOnlyList<OpenOrder> open, SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel)
+    {
+        foreach (var (module, rule) in _modules.SelectMany(m => m.RequestRules.Select(r => (m, r))))
+        {
+            var decision = await ModuleRunner.RunAsync(
+                module, async (context, limit) => await rule.DecideAsync(request, open, context, limit).ConfigureAwait(false), moment, transaction, cancel)
+                .ConfigureAwait(false);
+            if (decision is not null) return decision;
+        }
+
+        return null;
+    }
+
     /// <summary>The attributes of a line that a customer chose. Without a catalogue of a module, there are no options.</summary>
     internal IReadOnlyDictionary<string, string> DescribeChoice(IReadOnlyList<Guid> optionIds, string? note) =>
         _modules.FirstOrDefault(m => m.Catalog is not null)?.Catalog?.Describe(optionIds, note)

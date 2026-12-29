@@ -50,6 +50,10 @@ public interface IModuleRegistry
     /// <param name="source">Reads the offers.</param>
     void AddCatalog(ICatalogSource source);
 
+    /// <summary>Says where orders from the internet belong, and which of them need no answer of the staff.</summary>
+    /// <param name="rule">The rule.</param>
+    void AddRequestRule(IRequestRule rule);
+
     /// <summary>Protects work that was started from being taken off an order without a reason and permission.</summary>
     /// <param name="work">Knows what was started.</param>
     void AddStartedWork(IStartedWork work);

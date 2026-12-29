@@ -12,6 +12,9 @@ namespace Engine.Runtime.Requests;
 public sealed record OrderRequest(
     OrderDraft Content, RequestState State, DateTimeOffset RequestedAt, DateTimeOffset AnswerBy, DateTimeOffset? EndedAt, string? Reason)
 {
+    /// <summary>What the phone or computer of the customer is known by, or null.</summary>
+    public string? Sender { get; init; }
+
     /// <summary>How long a site has to answer.</summary>
     public static readonly TimeSpan AnswerWithin = TimeSpan.FromMinutes(5);
 

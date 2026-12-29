@@ -20,7 +20,7 @@ public sealed class OrderRequestTests(PostgresServer server)
         var line = Till.Line(cloud.Till.Large, 2) with { Attributes = new Dictionary<string, string> { ["note"] = "کم مرچ" } };
         var order = RequestCloud.Draft(line);
         var now = cloud.Till.Site.Time.Now;
-        Assert.Equal(now + OrderRequest.AnswerWithin, await cloud.SendAsync(new RequestOrder(order)));
+        Assert.Equal(now + OrderRequest.AnswerWithin, await cloud.SendAsync(new RequestOrder(order) { Sender = "phone-1" }));
 
         var waiting = Assert.Single(await cloud.ReadForSiteAsync());
         Assert.Equal(JsonSerializer.Serialize(order, EngineJson.Options), JsonSerializer.Serialize(waiting.Content, EngineJson.Options));

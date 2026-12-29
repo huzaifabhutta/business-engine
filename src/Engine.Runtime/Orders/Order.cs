@@ -18,6 +18,9 @@ public sealed record Order(
     /// <summary>The order that this one was joined with, and which has its lines now.</summary>
     public Guid? JoinedInto { get; init; }
 
+    /// <summary>Who asked for it, or for a part of it, over the internet. They may add to it without waiting for the staff.</summary>
+    public IReadOnlyList<OrderSender> Senders { get; init; } = [];
+
     /// <summary>Whether its content can still change.</summary>
     public bool IsOpen => SaleId is null && Status is (FulfilmentStatus.Requested or FulfilmentStatus.Accepted or FulfilmentStatus.Ready);
 

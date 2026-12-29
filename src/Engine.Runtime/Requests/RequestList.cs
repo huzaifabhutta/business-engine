@@ -15,7 +15,7 @@ public sealed record RequestList(IReadOnlyList<ListedRequest> Requests, string V
     {
         var text = string.Join(';', requests.Select(r => $"{r.Content.OrderId} {r.State}"));
         return new RequestList(
-            [.. requests.Select(r => new ListedRequest(r.Content, r.RequestedAt, r.AnswerBy, r.State == RequestState.Accepted))],
+            [.. requests.Select(r => new ListedRequest(r.Content, r.RequestedAt, r.AnswerBy, r.State == RequestState.Accepted) { Sender = r.Sender })],
             Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(text))));
     }
 }

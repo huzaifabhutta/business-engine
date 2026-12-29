@@ -48,6 +48,9 @@ internal sealed partial class ModuleRegistration : IModuleRegistry
     /// <summary>What customers can choose from, or null if the module does not say.</summary>
     public ICatalogSource? Catalog { get; private set; }
 
+    /// <summary>What says where an order from the internet belongs.</summary>
+    public List<IRequestRule> RequestRules { get; } = [];
+
     /// <summary>What knows which work was started.</summary>
     public List<IStartedWork> StartedWork { get; } = [];
 
@@ -86,7 +89,8 @@ internal sealed partial class ModuleRegistration : IModuleRegistry
     public void AddCatalog(ICatalogSource source) => Catalog = Catalog is null
         ? source : throw new InvalidOperationException($"The module '{Name}' adds two catalogues.");
 
-    /// <inheritdoc/>
+    public void AddRequestRule(IRequestRule rule) => RequestRules.Add(rule);
+
     public void AddStartedWork(IStartedWork work) => StartedWork.Add(work);
 
     public void AddEventReaction(string eventType, IEventReaction reaction) => Reactions.Add((eventType, reaction));

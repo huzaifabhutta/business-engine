@@ -397,6 +397,7 @@ A business switches on the modules it needs, in any combination:
 - **Define attributes**, labels, permissions and screens.
 - **Check an order or a sale before it is saved** and refuse with a reason.
 - **Say what customers can choose from**, with variants, options and prices. Without that, a business offers its items as they are.
+- **Say where an order from the internet belongs**, for example to an open order. Then a customer whom the staff accepted for that order adds to it without waiting again. The first request of everybody always waits.
 - **Say which work was started**, so that nobody takes it off an order without a reason and permission.
 - **React to engine events**, in the same transaction. Events that a reaction causes itself are recorded, but start no further reactions.
 - **Send engine commands**, such as placing an order.
@@ -634,6 +635,7 @@ public interface IModuleRegistry
     void AddSaleCheck(ISaleCheck check);
     void AddOrderCheck(IOrderCheck check);
     void AddCatalog(ICatalogSource source);
+    void AddRequestRule(IRequestRule rule);
     void AddStartedWork(IStartedWork work);
     void AddEventReaction(string eventType, IEventReaction reaction);
     void AddPermission(string name, string description, StaffRole lowestRole);

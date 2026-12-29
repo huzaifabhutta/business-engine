@@ -1,6 +1,4 @@
-using Engine.Contracts.Orders;
 using Engine.Runtime.Commands;
-using Engine.Runtime.Orders;
 using Engine.Runtime.Settings;
 using Engine.Runtime.Storage;
 
@@ -24,11 +22,19 @@ public sealed class ReceiveRequestsHandler : ProgramCommandHandler<ReceiveReques
                 if (waiting is not null) continue;
                 await transaction.Waiting.AddAsync(listed, cancel).ConfigureAwait(false);
                 await transaction.Events.AddAsync("request.received", moment, listed, cancel).ConfigureAwait(false);
+                if (await RequestPlacing.TryAcceptAsync(listed, moment, transaction, cancel).ConfigureAwait(false) is { } accepted)
+                {
+                    await transaction.Waiting.SaveAnswerAsync(accepted.Answer, accepted.UserId, cancel).ConfigureAwait(false);
+                    await transaction.Events.AddAsync("request.answered", moment, accepted.Answer, cancel).ConfigureAwait(false);
+                    await transaction.Audit.AddAsync(
+                        moment.Context, "request.answered", id, new { accepted.Answer.IsAccepted, acceptedBefore = accepted.UserId }, cancel).ConfigureAwait(false);
+                }
+
                 added++;
             }
             else if (await transaction.Orders.FindAsync(id, cancel).ConfigureAwait(false) is null)
             {
-                await PlaceAsync(listed, waiting?.UserId, moment, transaction, cancel).ConfigureAwait(false);
+                await RequestPlacing.PlaceAsync(listed, waiting?.UserId, moment, transaction, cancel).ConfigureAwait(false);
                 placed++;
             }
         }
@@ -42,18 +48,5 @@ public sealed class ReceiveRequestsHandler : ProgramCommandHandler<ReceiveReques
 
         await transaction.Audit.AddAsync(moment.Context, "requests.received", null, new { added, placed, ended = known.Count }, cancel).ConfigureAwait(false);
         return placed;
-    }
-
-    /// <summary>
-    /// The staff checked it when they accepted, and the customer was told. So nothing can refuse it any more, even if the menu has changed since.
-    /// </summary>
-    private static async Task PlaceAsync(ListedRequest listed, Guid? userId, SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel)
-    {
-        var person = moment.Settings.Staff.FirstOrDefault(s => s.UserId == userId);
-        var by = person is null ? moment : moment with { Context = moment.Context with { UserId = person.UserId }, Operator = person };
-        var order = new Order(listed.Content, FulfilmentStatus.Accepted, null, null, 1, moment.Time);
-        await OrderRecorder.SaveAsync(order, "order.placed", by, transaction, cancel).ConfigureAwait(false);
-        await OrderRecorder.AuditAsync(
-            by.Context, "order.placed", order, new { listed.Content.Channel, lines = listed.Content.Lines.Count, listed.RequestedAt }, transaction, cancel).ConfigureAwait(false);
     }
 }

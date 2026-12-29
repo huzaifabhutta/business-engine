@@ -1,0 +1,32 @@
+using Engine.Contracts.Modules;
+using Engine.Contracts.Orders;
+using Modules.SelfOrdering.Spots;
+
+namespace Modules.SelfOrdering.Acceptance;
+
+/// <summary>Whoever orders again where they sit adds to the same bill, and so does everybody else there.</summary>
+internal sealed class SpotRequestRule : IRequestRule
+{
+    public async ValueTask<RequestDecision?> DecideAsync(OrderDraft request, IReadOnlyList<OpenOrder> open, ModuleContext context, CancellationToken cancel)
+    {
+        // Orders that did not come from a code are none of its business.
+        var spots = await SpotStore.ReadAsync(context.Tables, cancel).ConfigureAwait(false);
+        if (!spots.Any(s => IsFrom(request, s.Spot))) return null;
+
+        var here = open.Where(o => IsSamePlace(request, o.Content)).ToArray();
+        if (here.FirstOrDefault(o => o.HasSender) is { } own)
+            return new RequestDecision(own.Content.OrderId, !await AcceptanceStore.ReadAsync(context.Tables, cancel).ConfigureAwait(false));
+
+        // At a counter, strangers stand side by side. And with two bills in one place, only the staff know which one it is.
+        return new RequestDecision(request.Attributes is { Count: > 0 } && here.Length == 1 ? here[0].Content.OrderId : null, GoesAhead: false);
+    }
+
+    private static bool IsFrom(OrderDraft request, Spot spot) =>
+        request.Channel == spot.Channel && (request.Attributes?.Count ?? 0) == spot.Attributes.Count && HasAll(request.Attributes, spot.Attributes);
+
+    /// <summary>The staff may have added something, such as who serves there.</summary>
+    private static bool IsSamePlace(OrderDraft request, OrderDraft order) => request.Channel == order.Channel && HasAll(order.Attributes, request.Attributes);
+
+    private static bool HasAll(IReadOnlyDictionary<string, string>? attributes, IReadOnlyDictionary<string, string>? wanted) =>
+        wanted is null || wanted.All(w => attributes?.GetValueOrDefault(w.Key) == w.Value);
+}

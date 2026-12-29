@@ -34,7 +34,9 @@ public sealed class ChoiceTests(PostgresServer server) : IAsyncLifetime
     {
         await _cloud.SendAsync(Request(
             Karahi(1_920, _diner.Spicy, _diner.Butter) with { Quantity = 2, Note = "  کم نمک " }, Naan with { Quantity = 6, Note = "  " }));
-        var order = Assert.Single(await _cloud.ReadForSiteAsync()).Content;
+        var request = Assert.Single(await _cloud.ReadForSiteAsync());
+        Assert.Equal("phone-1", Assert.Single(RequestList.Create([request]).Requests).Sender);
+        var order = request.Content;
         Assert.Equal((Channels.DineIn, $"{_diner.One.TableId}"), (order.Channel, order.Attributes![OrderAttributes.Table]));
         Assert.Empty(order.Advances);
         Assert.Equal(2, order.Lines.Select(l => l.LineId).Distinct().Count());
@@ -124,7 +126,8 @@ public sealed class ChoiceTests(PostgresServer server) : IAsyncLifetime
 
     private RequestChoices Request(params CatalogChoice[] choices) => new(
         Guid.NewGuid(), Channels.DineIn, new Fulfilment(FulfilmentMethod.Immediate, null, null, null),
-        new Dictionary<string, string> { [OrderAttributes.Table] = $"{_diner.One.TableId}" }, choices);
+        new Dictionary<string, string> { [OrderAttributes.Table] = $"{_diner.One.TableId}" }, choices)
+    { Sender = "phone-1" };
 
     private Task<string> RefusalAsync(params CatalogChoice[] choices) => _cloud.RefusalAsync(Request(choices));
 

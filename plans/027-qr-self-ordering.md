@@ -58,8 +58,8 @@ At busy times guests wait for a menu, wait to order and wait again to add someth
 - [x] T3.2: The module passes the shared tests for modules, and works beside any business type
 
 ### T4 Straight through
-- [ ] T4.1: The first order from a phone waits for the staff. Later ones go to work at once and join the same order, also from a second phone that was accepted
-- [ ] T4.2: After the bill is paid, or if the business wants to see each order, the next one waits again
+- [x] T4.1: The first order from a phone waits for the staff. Later ones go to work at once and join the same order, also from a second phone that was accepted
+- [x] T4.2: After the bill is paid, or if the business wants to see each order, the next one waits again
 
 ### T5 Calls
 - [ ] T5.1: A call for a waiter or for the bill reaches the site within a second, and leaves the list when it is done

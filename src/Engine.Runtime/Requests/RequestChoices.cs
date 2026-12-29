@@ -11,4 +11,8 @@ namespace Engine.Runtime.Requests;
 /// <param name="Attributes">Named values that only the modules understand. The program chose them, and not the phone.</param>
 /// <param name="Choices">What the customer chose.</param>
 public sealed record RequestChoices(
-    Guid OrderId, string Channel, Fulfilment Fulfilment, IReadOnlyDictionary<string, string>? Attributes, IReadOnlyList<CatalogChoice> Choices) : ICommand<DateTimeOffset>;
+    Guid OrderId, string Channel, Fulfilment Fulfilment, IReadOnlyDictionary<string, string>? Attributes, IReadOnlyList<CatalogChoice> Choices) : ICommand<DateTimeOffset>
+{
+    /// <summary>What the phone or computer of the customer is known by, or null.</summary>
+    public string? Sender { get; init; }
+}
