@@ -7,6 +7,7 @@
     <PackageVersion Include="Microsoft.Data.Sqlite" Version="[10.0.16]" />
     <PackageVersion Include="Microsoft.Extensions.Hosting.WindowsServices" Version="[10.0.16]" />
     <PackageVersion Include="Npgsql" Version="[10.0.4]" />
+    <PackageVersion Include="QRCoder" Version="[1.10.0]" />
     <PackageVersion Include="SkiaSharp" Version="[4.159.0]" />
     <PackageVersion Include="SkiaSharp.HarfBuzz" Version="[4.159.0]" />
     <PackageVersion Include="SkiaSharp.NativeAssets.macOS" Version="[4.159.0]" />
@@ -17,5 +18,7 @@
     <!-- Plays through the screens in a real browser. By Microsoft, Apache 2.0 licence. It uses the Chrome that is installed. -->
     <PackageVersion Include="Microsoft.Playwright" Version="[1.66.1]" />
     <PackageVersion Include="xunit.v3" Version="[4.0.4]" />
+    <!-- Reads the QR codes that we print. Another library than the one that writes them. Apache 2.0 licence. -->
+    <PackageVersion Include="ZXing.Net" Version="[0.16.11]" />
   </ItemGroup>
 </Project>

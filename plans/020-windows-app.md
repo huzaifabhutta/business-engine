@@ -48,8 +48,8 @@ A cashier needs a fast, native Windows program that works with a keyboard, touch
 - [x] T1.3: Duplicate, test mode, return and tax status can be seen on every size
 
 ### T2 QR code and logo
-- [ ] T2.1: The QR code in the image can be read again and says exactly what the tax authority sent
-- [ ] T2.2: A logo is made smaller to fit. A file that is no picture is refused, and the receipt prints without it
+- [x] T2.1: The QR code in the image can be read again and says exactly what the tax authority sent
+- [x] T2.2: A logo is made smaller to fit. A file that is no picture is refused, and the receipt prints without it
 
 ### T3 Jobs and printer language
 - [ ] T3.1: A job shows its place, title, lines and notes in large letters, and the mark Reprint if it may already have printed

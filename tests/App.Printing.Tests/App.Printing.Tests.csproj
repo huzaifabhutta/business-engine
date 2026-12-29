@@ -3,4 +3,7 @@
     <ProjectReference Include="../../src/App.Printing/App.Printing.csproj" />
     <ProjectReference Include="../../src/Engine.Runtime/Engine.Runtime.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="ZXing.Net" />
+  </ItemGroup>
 </Project>

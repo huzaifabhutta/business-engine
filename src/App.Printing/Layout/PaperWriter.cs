@@ -32,6 +32,21 @@ internal sealed class PaperWriter(PaperSize paper, bool isRightToLeft) : IDispos
     /// <summary>White on black, so that nobody can overlook it.</summary>
     public void Stamp(string text, TextStyle style) => Add([new Cell(text, style, 1, Side.Centre)], isStamp: true);
 
+    /// <summary>A picture in the middle. Its dots are printed as they are.</summary>
+    public void Picture(DotImage picture) => _rows.Add((picture.Height, (canvas, _, top) =>
+    {
+        using var paint = new SKPaint { Color = SKColors.Black };
+        var (left, first) = (MathF.Round((paper.Width - picture.Width) / 2f), MathF.Round(top));
+        for (var y = 0; y < picture.Height; y++)
+        {
+            for (var x = 0; x < picture.Width; x++)
+            {
+                if (picture.IsBlack(x, y)) canvas.DrawRect(left + x, first + y, 1, 1, paint);
+            }
+        }
+    }
+    ));
+
     /// <summary>An empty space.</summary>
     public void Space(float height) => _rows.Add((height, (_, _, _) => { }));
 

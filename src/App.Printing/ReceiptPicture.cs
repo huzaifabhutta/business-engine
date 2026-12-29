@@ -13,21 +13,17 @@ public static class ReceiptPicture
 
     /// <summary>Draws a receipt.</summary>
     /// <param name="receipt">What it says.</param>
-    /// <param name="paper">What fits on the paper.</param>
-    /// <param name="zone">The time zone of the site.</param>
-    /// <param name="moreWords">Words for the notes of modules, by engine name. The words of the receipt itself come first.</param>
+    /// <param name="look">The paper and what else belongs to the site.</param>
     /// <returns>The pages. A roll has one.</returns>
-    public static IReadOnlyList<DotImage> Draw(
-        Receipt receipt, PaperSize paper, TimeZoneInfo zone, IReadOnlyDictionary<string, string> moreWords) => Draw(receipt, paper, zone, moreWords, out _);
+    public static IReadOnlyList<DotImage> Draw(Receipt receipt, ReceiptLook look) => Draw(receipt, look, out _);
 
     /// <summary>Also tells where each text is.</summary>
-    internal static IReadOnlyList<DotImage> Draw(
-        Receipt receipt, PaperSize paper, TimeZoneInfo zone, IReadOnlyDictionary<string, string> moreWords, out IReadOnlyList<PlacedText> texts)
+    internal static IReadOnlyList<DotImage> Draw(Receipt receipt, ReceiptLook look, out IReadOnlyList<PlacedText> texts)
     {
         ArgumentNullException.ThrowIfNull(receipt);
-        ArgumentNullException.ThrowIfNull(paper);
-        using var writer = new PaperWriter(paper, receipt.Language == "ur");
-        new Writing(receipt, paper, zone, moreWords, writer).Write();
+        ArgumentNullException.ThrowIfNull(look);
+        using var writer = new PaperWriter(look.Paper, receipt.Language == "ur");
+        new Writing(receipt, look, writer).Write();
         var pages = writer.Print();
         texts = writer.Texts;
         return pages;
@@ -38,20 +34,22 @@ public static class ReceiptPicture
 
     private static string Count(decimal number) => number.ToString("0.###", Numbers);
 
-    private sealed class Writing(
-        Receipt receipt, PaperSize paper, TimeZoneInfo zone, IReadOnlyDictionary<string, string> moreWords, PaperWriter writer)
+    private sealed class Writing(Receipt receipt, ReceiptLook look, PaperWriter writer)
     {
-        private readonly TextStyle _usual = new(paper.TextSize);
-        private readonly TextStyle _small = new(paper.TextSize * 0.85f);
-        private readonly TextStyle _strong = new(paper.TextSize, IsBold: true);
-        private readonly TextStyle _large = new(paper.TextSize * 1.4f, IsBold: true);
+        /// <summary>25 mm, which phones can read easily.</summary>
+        private const int QrWidth = 200;
+
+        private readonly TextStyle _usual = new(look.Paper.TextSize);
+        private readonly TextStyle _small = new(look.Paper.TextSize * 0.85f);
+        private readonly TextStyle _strong = new(look.Paper.TextSize, IsBold: true);
+        private readonly TextStyle _large = new(look.Paper.TextSize * 1.4f, IsBold: true);
 
         public void Write()
         {
             WriteHeader();
             WriteStamps();
             WriteFacts();
-            if (paper.PageHeight is null) WriteLines();
+            if (look.Paper.PageHeight is null) WriteLines();
             else WriteTable();
             WriteTotals();
             WriteTax();
@@ -59,11 +57,17 @@ public static class ReceiptPicture
 
         private void WriteHeader()
         {
+            if (look.Logo is { } logo)
+            {
+                writer.Picture(logo.Fit((int)(writer.Width * 0.6f), look.Paper.TextSize * 6));
+                writer.Space(look.Paper.TextSize / 3f);
+            }
+
             writer.Centre(receipt.Header.BusinessName, _large);
             writer.Centre(receipt.Header.SiteName, _usual);
             if (!string.IsNullOrWhiteSpace(receipt.Header.Address)) writer.Centre(receipt.Header.Address, _small);
             if (receipt.Header.TaxRegistration is { } registration) writer.Centre($"{Word("TaxRegistration")} {registration}", _small);
-            writer.Space(paper.TextSize / 3f);
+            writer.Space(look.Paper.TextSize / 3f);
         }
 
         private void WriteStamps()
@@ -131,13 +135,16 @@ public static class ReceiptPicture
                 writer.Centre(number, _strong);
             }
 
+            // Without its picture, the number above still says the same.
+            if (receipt.TaxResult.QrContent is { Length: > 0 } content && QrPicture.Draw(content, QrWidth, (int)writer.Width) is { } code) writer.Picture(code);
+
             writer.Centre(Word($"TaxStatus.{receipt.TaxResult.Status}"), _usual);
-            writer.Space(paper.TextSize);
+            writer.Space(look.Paper.TextSize);
         }
 
         private string Word(string engineName) =>
-            receipt.Labels.GetValueOrDefault(engineName) ?? moreWords.GetValueOrDefault(engineName) ?? engineName;
+            receipt.Labels.GetValueOrDefault(engineName) ?? look.MoreWords.GetValueOrDefault(engineName) ?? engineName;
 
-        private string Time(DateTimeOffset time) => TimeZoneInfo.ConvertTime(time, zone).ToString("dd-MM-yyyy HH:mm", Numbers);
+        private string Time(DateTimeOffset time) => TimeZoneInfo.ConvertTime(time, look.Zone).ToString("dd-MM-yyyy HH:mm", Numbers);
     }
 }

@@ -3,6 +3,10 @@
     <ProjectReference Include="../Engine.Contracts/Engine.Contracts.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <!-- .NET cannot make QR codes. MIT licence. -->
+    <PackageReference Include="QRCoder" />
+  </ItemGroup>
+  <ItemGroup>
     <!-- .NET draws pictures only on Windows, and has no way to join Urdu letters outside a window. By Microsoft, MIT licence. -->
     <PackageReference Include="SkiaSharp" />
     <PackageReference Include="SkiaSharp.HarfBuzz" />

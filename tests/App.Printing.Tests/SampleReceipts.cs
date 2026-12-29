@@ -16,6 +16,8 @@ internal static class SampleReceipts
 
     public static Dictionary<string, string> WordsOf(Receipt receipt) => receipt.Language == "ur" ? Urdu : English;
 
+    public static ReceiptLook LookOf(Receipt receipt, PaperSize paper, Logo? logo = null) => new(paper, Lahore, WordsOf(receipt), logo);
+
     public static Receipt Sale(string language) => new(
         Guid.Parse("0193f0a0-0000-7000-8000-000000000001"), DocumentKind.Sale, "LHR-1-000123", new DateTimeOffset(2026, 12, 29, 15, 5, 0, TimeSpan.Zero),
         language == "ur"

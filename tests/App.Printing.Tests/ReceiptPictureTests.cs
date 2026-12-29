@@ -118,8 +118,7 @@ public sealed class ReceiptPictureTests
 
     private static (IReadOnlyList<DotImage> Pages, IReadOnlyList<PlacedText> Texts) Draw(Receipt receipt, string paper)
     {
-        var pages = ReceiptPicture.Draw(
-            receipt, PaperSize.All.Single(p => p.Name == paper), SampleReceipts.Lahore, SampleReceipts.WordsOf(receipt), out var texts);
+        var pages = ReceiptPicture.Draw(receipt, SampleReceipts.LookOf(receipt, PaperSize.All.Single(p => p.Name == paper)), out var texts);
         return (pages, texts);
     }
 
