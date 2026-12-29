@@ -4,6 +4,7 @@
 import * as api from "./api.js";
 import { fromPaisa, rupees, shareEqually, toPaisa } from "./amounts.js";
 import { action, field, h, show } from "./dom.js";
+import { keypad } from "./keypad.js";
 import { stepper } from "./parts.js";
 import { t } from "./words.js";
 
@@ -33,11 +34,12 @@ export function paymentPanel({ lines, advances = [], canTake, finish, problem })
     const choice = (kind, method) => h("button", { type: "button", "aria-pressed": chosen === kind ? "true" : "false", onclick: () => choose(kind) },
       h("span", {}, t(`pay.${kind}`)), h("strong", {}, rupees(dueFor([method]))),
       h("small", {}, t("pay.tax", { amount: rupees(toPaisa(totalFor([method]).tax)) })));
+    totals.parentElement.classList.toggle("chosen", chosen !== null);
     show(totals, choice("cash", "Cash"), choice("digital", "Card"));
     if (!canTake) return show(panel, h("p", { class: "hint" }, t("pay.not-here")));
     if (!chosen) return show(panel, h("button", { type: "button", onclick: () => choose("shares") }, t("pay.shares")));
     show(panel, { cash, digital: digitally, shares }[chosen]());
-    panel.querySelector("input:not([type=radio])")?.focus();
+    panel.querySelector("input:not([type=radio])")?.focus({ preventScroll: true });
   }
 
   function choose(kind) {
@@ -53,7 +55,7 @@ export function paymentPanel({ lines, advances = [], canTake, finish, problem })
 
   function cash() {
     const due = dueFor(["Cash"]);
-    const received = h("input", { inputmode: "decimal", autocomplete: "off", dir: "ltr", oninput: () => update() });
+    const received = h("input", { inputmode: "none", autocomplete: "off", dir: "ltr", oninput: () => update() });
     const change = h("strong", {});
     const button = h("button", { class: "main" }, t("pay.take", { amount: rupees(due) }));
     const given = () => received.value.trim() ? toPaisa(received.value.replace(/,/g, "")) : due;
@@ -63,11 +65,19 @@ export function paymentPanel({ lines, advances = [], canTake, finish, problem })
       button.disabled = more === null || more < 0;
     };
     update();
-    return h("form", { onsubmit: action(() => pay([{ method: "Cash", amount: due }], given() - due), problem) },
-      field(t("pay.received"), received, t("pay.received-hint")),
-      h("div", { class: "notes" }, likelyNotes(due).map(amount =>
-        h("button", { type: "button", onclick: () => { received.value = fromPaisa(amount).replace(/\.00$/, ""); update(); } }, rupees(amount)))),
-      h("p", { class: "total" }, h("span", {}, t("pay.change")), change), button);
+
+    // Selected, so that the next key begins another amount.
+    const use = amount => {
+      received.value = fromPaisa(amount).replace(/\.00$/, "");
+      received.focus({ preventScroll: true });
+      received.select();
+      update();
+    };
+    return h("form", { class: "cash", onsubmit: action(() => pay([{ method: "Cash", amount: due }], given() - due), problem) },
+      h("div", { class: "cash-given" }, field(t("pay.received"), received, t("pay.received-hint")),
+        h("div", { class: "notes" }, likelyNotes(due).map(amount => h("button", { type: "button", onclick: () => use(amount) }, rupees(amount))))),
+      keypad(received, 9, "00"),
+      h("div", { class: "pay-foot" }, h("p", { class: "total" }, h("span", {}, t("pay.change")), change), button));
   }
 
   function digitally() {

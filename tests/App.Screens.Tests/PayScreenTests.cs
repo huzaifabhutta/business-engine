@@ -186,6 +186,65 @@ public sealed class PayScreenTests(Browser browser)
         Assert.Equal(2, await counter.Page.EvaluateAsync<int>("() => window.printed"));
     }
 
+    [Theory]
+    [InlineData(1280, 720)]
+    [InlineData(820, 1180)]
+    [InlineData(390, 844)]
+    [InlineData(360, 640)]
+    public async Task Cash_is_typed_on_the_screen_while_the_change_and_the_button_stay_in_sight(int width, int height)
+    {
+        await using var node = await RestaurantNode.OpenAsync(browser);
+        var counter = await node.AddAsync("Sana", RestaurantNode.StaffPin, width, height, "2");
+        await counter.PressTableAsync("4");
+        await counter.PressExactlyAsync("Tandoor");
+        await counter.PressAsync("Naan Rs 40");
+        await counter.PressAsync("Roghni Naan");
+        await OrderEaseTests.ShowOrderAsync(counter);
+        await counter.PressAsync("Save order");
+        await counter.PressExactlyAsync("Pay");
+        await Totals(counter).First.ClickAsync();
+        var (change, take) = (counter.Page.Locator(".pay-foot strong"), counter.Page.GetByRole(AriaRole.Button, new() { Name = "Take Rs 150.80" }));
+        await SeesAsync("Rs 0");
+        await PressAsync("2", "00");
+        await SeesAsync("Rs 49.20");
+        await PressAsync("Remove");
+        await Assertions.Expect(take).ToBeDisabledAsync();
+
+        // A banknote, and then another amount instead of it.
+        await PressAsync("Rs 500");
+        await SeesAsync("Rs 349.20");
+        await PressAsync("1", "00", "0");
+        await SeesAsync("Rs 849.20");
+        await counter.PictureAsync($"pay-7-cash-{width}");
+        await counter.PressExactlyAsync("اردو");
+        await Totals(counter).First.ClickAsync();
+        await Readable.CheckAsync(counter, "cash");
+        await counter.PictureAsync($"pay-8-cash-{width}-ur");
+
+        // The keys do not take the focus, so whoever has a keyboard goes on with it. A phone does not open its own over the page.
+        await Assertions.Expect(counter.Page.Locator(".cash input")).ToHaveAttributeAsync("inputmode", "none");
+        await PressAsync("5");
+        await counter.Page.Keyboard.TypeAsync("00");
+        await Assertions.Expect(change).ToContainTextAsync("349.20");
+        await counter.Page.Keyboard.PressAsync("Enter");
+        await Assertions.Expect(counter.Page.Locator(".change")).ToContainTextAsync("349.20");
+
+        async Task PressAsync(params string[] keys)
+        {
+            foreach (var key in keys) await counter.PressExactlyAsync(key);
+        }
+
+        async Task SeesAsync(string amount)
+        {
+            await Assertions.Expect(change).ToHaveTextAsync(amount);
+            foreach (var seen in new[] { change, take }) await Assertions.Expect(seen).ToBeInViewportAsync(new() { Ratio = 1 });
+            Assert.True(await take.EvaluateAsync<bool>("b => { const r = b.getBoundingClientRect(); return b.contains(document.elementFromPoint(r.left + r.width / 2, r.bottom - 4)); }"));
+
+            // The smallest phones have to scroll to the last keys, while the change and the button stay.
+            if (height > 700) Assert.Equal(0, await counter.Page.EvaluateAsync<int>("() => Math.max(...[...document.querySelectorAll('.page, .pay')].map(e => e.scrollTop))"));
+        }
+    }
+
     internal static ILocator Totals(Tablet tablet) => tablet.Page.Locator(".pay-totals button");
 
     internal static ILocator Receipt(Tablet tablet) => tablet.Page.Locator(".receipt");

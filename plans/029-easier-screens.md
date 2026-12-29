@@ -61,7 +61,7 @@ The owner asked for a better look and easier use. A walk through a busy evening 
 - [x] T4.3: How many of each dish are to be made stands above the orders
 
 ### T5 Paying
-- [ ] T5.1: Cash is typed on the screen or on a keyboard, and the change and the button are visible at once on a PC, a tablet and a phone
+- [x] T5.1: Cash is typed on the screen or on a keyboard, and the change and the button are visible at once on a PC, a tablet and a phone
 
 ### T6 Owner and manager
 - [ ] T6.1: Typing finds a dish in the menu of the owner, and dishes show their picture

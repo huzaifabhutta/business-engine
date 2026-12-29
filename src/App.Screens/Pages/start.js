@@ -2,6 +2,7 @@
 
 import * as api from "./api.js";
 import { action, field, h, say, show } from "./dom.js";
+import { keypad } from "./keypad.js";
 import { avatar, dateAndTime } from "./parts.js";
 import { currentLanguage, explain, speak, t } from "./words.js";
 
@@ -74,7 +75,6 @@ export async function start(app, whenReady) {
   function enterPin(site, user) {
     const pin = h("input", { type: "password", inputmode: "none", autocomplete: "off", maxlength: 8, "aria-label": t("sign-in.pin"), class: "pin" });
     const result = h("p", { class: "pin-result", role: "alert" });
-    const key = digit => h("button", { type: "button", onclick: () => { if (pin.value.length < 8) pin.value += digit; } }, digit);
     const go = action(async () => {
       result.textContent = "";
       const answer = await api.signIn(user, pin.value);
@@ -87,9 +87,7 @@ export async function start(app, whenReady) {
 
     frame(h("div", { class: "start-person" }, avatar(user.name), h("h1", {}, user.name)),
       h("form", { onsubmit: go }, pin, result,
-        h("div", { class: "keys", dir: "ltr" }, ["1", "2", "3", "4", "5", "6", "7", "8", "9"].map(key),
-          h("button", { type: "button", "aria-label": t("remove"), onclick: () => { pin.value = pin.value.slice(0, -1); } }, "⌫"), key("0"),
-          h("button", { class: "main" }, "✓"))),
+        keypad(pin, 8, h("button", { class: "main" }, "✓"))),
       h("button", { type: "button", class: "quiet", onclick: () => chooseName(site) }, t("sign-in.back")));
     pin.focus();
   }
