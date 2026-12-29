@@ -1,6 +1,6 @@
 # 021 Installer and updates
 
-Status: doing
+Status: done
 Depends on: 020
 Requirements: OPS-4, OPS-5, OPS-7
 Needs from owner: none
