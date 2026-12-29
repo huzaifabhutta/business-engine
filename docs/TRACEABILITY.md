@@ -119,6 +119,7 @@ Test names say what must be true, in plain words, and contain no requirement cod
 | SEC-10 | The_logs_of_a_full_day_contain_every_command_but_no_pin_key_code_or_phone_number, Long_numbers_are_hidden_but_ids_stay |
 | SEC-11 | Packages_are_checked_for_known_security_problems |
 | SEC-12 | Nobody_opens_a_business_without_both_the_code_of_its_owner_and_a_key_of_support, A_visitor_sees_the_reports_but_changes_nothing, Each_visit_is_recorded_with_name_and_reason_and_cannot_be_removed, A_visit_ends_with_the_permission |
+| SEC-13 | A_replaced_code_opens_nothing_any_more_and_other_codes_still_do, A_changed_code_opens_nothing_wherever_it_was_changed |
 | SYN-1 | Thirty_days_without_internet_neither_stop_nor_slow_selling |
 | SYN-2 | Records_arrive_compressed_and_both_sides_are_the_same |
 | SYN-3 | Every_batch_sent_twice_and_in_mixed_order_changes_no_totals, A_connection_that_is_cut_two_hundred_times_loses_and_doubles_nothing |

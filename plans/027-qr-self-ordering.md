@@ -54,8 +54,8 @@ At busy times guests wait for a menu, wait to order and wait again to add someth
 - [x] T2.1: The engine turns choices into the same lines as the staff would, and refuses another price, a quantity of zero or less, and what is not offered
 
 ### T3 Spots and codes
-- [ ] T3.1: Each spot has a code. A changed, foreign or replaced code opens nothing
-- [ ] T3.2: The module passes the shared tests for modules, and works beside any business type
+- [x] T3.1: Each spot has a code. A changed, foreign or replaced code opens nothing
+- [x] T3.2: The module passes the shared tests for modules, and works beside any business type
 
 ### T4 Straight through
 - [ ] T4.1: The first order from a phone waits for the staff. Later ones go to work at once and join the same order, also from a second phone that was accepted

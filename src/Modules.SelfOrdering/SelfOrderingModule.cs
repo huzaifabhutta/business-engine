@@ -1,0 +1,36 @@
+using Engine.Contracts.Modules;
+using Engine.Contracts.Security;
+using Modules.SelfOrdering.Spots;
+
+namespace Modules.SelfOrdering;
+
+/// <summary>Guests scan a code where they sit or stand, and order on their own phone. It works beside a module of any business type.</summary>
+public sealed class SelfOrderingModule : IModule
+{
+    /// <summary>The name in the settings of a business.</summary>
+    public const string ModuleName = "selfordering";
+
+    /// <summary>Print codes and replace them.</summary>
+    public const string ManageCodes = "selfordering.manage-codes";
+
+    /// <inheritdoc/>
+    public string Name => ModuleName;
+
+    /// <inheritdoc/>
+    public int Version => 1;
+
+    /// <inheritdoc/>
+    public EngineVersionRange Engine { get; } = new(1, 1);
+
+    /// <inheritdoc/>
+    public void Register(IModuleRegistry registry)
+    {
+        registry.AddStructureStep("spots", SpotStore.Structure);
+        registry.AddSettings("selfordering_spots");
+        registry.AddPermission(ManageCodes, "Print and replace the codes that guests scan", StaffRole.Manager);
+        registry.AddCommand(new SaveSpotHandler());
+        registry.AddCommand(new ReplaceCodeHandler());
+        registry.AddQuery(new ListSpotsHandler());
+        registry.AddQuery(new OpenSpotHandler());
+    }
+}

@@ -17,6 +17,7 @@
     <Project Path="src/Engine.Storage/Engine.Storage.csproj" />
     <Project Path="src/Engine.Sync/Engine.Sync.csproj" />
     <Project Path="src/Modules.Restaurant/Modules.Restaurant.csproj" />
+    <Project Path="src/Modules.SelfOrdering/Modules.SelfOrdering.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/App.Cloud.Tests/App.Cloud.Tests.csproj" />
