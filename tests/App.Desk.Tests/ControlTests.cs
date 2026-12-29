@@ -70,6 +70,42 @@ public sealed class ControlTests : IDisposable
     }
 
     [Fact]
+    public async Task An_old_answer_does_not_bring_back_the_code_after_sharing_has_ended()
+    {
+        await using var node = await OpenNodeAsync();
+        using var line = new BadLine();
+        await using var manager = await SignInAsync(node, "Hamza", line);
+        await manager.PressAsync(DeskKey.F10);
+        await manager.SeesAsync("At the moment, only this computer can connect.");
+        await manager.PressAsync(DeskKey.F5);
+        await manager.SeesAsync("open this address on it: ");
+
+        // One answer from before is held back until sharing has ended.
+        var (isHeld, goOn, held) = (new TaskCompletionSource(), new TaskCompletionSource(), 0);
+        line.After = path =>
+        {
+            if (!path.EndsWith("/ReadSharing", StringComparison.Ordinal) || Interlocked.Increment(ref held) != 1) return Task.CompletedTask;
+            isHeld.SetResult();
+            return goOn.Task;
+        };
+        await isHeld.Task.WaitAsync(TimeSpan.FromSeconds(8), TestContext.Current.CancellationToken);
+        await manager.PressAsync(DeskKey.F5);
+        await manager.SeesAsync("At the moment, only this computer can connect.");
+        var seen = new List<string>();
+        await manager.LookAsync(d =>
+        {
+            d.Screen.PropertyChanged += (_, _) => seen.Add(string.Join('\n', d.Screen.Facts.Select(f => f.Value)));
+            return true;
+        });
+        goOn.SetResult();
+        await Task.Delay(500, TestContext.Current.CancellationToken);
+        var shown = await manager.LookAsync(_ => seen.ToArray());
+        Assert.NotEmpty(shown);
+        Assert.All(shown, text => Assert.DoesNotContain("http://[::1]", text, StringComparison.Ordinal));
+        Assert.Empty(await PictureAsync(manager));
+    }
+
+    [Fact]
     public async Task Staff_see_that_it_runs_and_nothing_that_only_managers_may_change()
     {
         await using var node = await OpenNodeAsync();
@@ -172,10 +208,10 @@ public sealed class ControlTests : IDisposable
     }
 
     /// <summary>The system runs beside the app.</summary>
-    private async Task<Cashier> SignInAsync(TestNode node, string person)
+    private async Task<Cashier> SignInAsync(TestNode node, string person, BadLine? line = null)
     {
         var site = new OwnSite(new SiteNodeOptions(_folder.FullName) { Address = node.Node.Address.ToString() }, new FakeService());
-        var cashier = await StartAsync(site);
+        var cashier = await StartAsync(site, line: line);
         await cashier.SeesAsync("Name of this device");
         await cashier.TypeAsync("Counter PC");
         await cashier.PressAsync(DeskKey.Enter);
@@ -185,7 +221,7 @@ public sealed class ControlTests : IDisposable
         return cashier;
     }
 
-    private static Task<Cashier> StartAsync(OwnSite site, bool prepares = true) => Cashier.StartAsync(site.Address, change: options => options with
+    private static Task<Cashier> StartAsync(OwnSite site, bool prepares = true, BadLine? line = null) => Cashier.StartAsync(site.Address, line: line, change: options => options with
     {
         Prepare = prepares ? site.StartAsync : _ => Task.CompletedTask,
         Control = site,

@@ -93,6 +93,42 @@ public sealed partial class ClosingTests
     }
 
     [Fact]
+    public async Task An_old_answer_does_not_ask_for_the_opening_cash_again()
+    {
+        await using var node = await Cashier.OpenRestaurantAsync();
+        using var line = new BadLine();
+        await using var cashier = await Cashier.SignInAsync(node, "Sana", station: "2", line: line);
+        await cashier.PressAsync(DeskKey.F3);
+        await cashier.SeesAsync("Not counted yet");
+
+        // Something happens elsewhere. What this computer reads about it is held back until the opening cash was entered.
+        var (isHeld, goOn, held) = (new TaskCompletionSource(), new TaskCompletionSource(), 0);
+        line.After = path =>
+        {
+            if (!path.EndsWith("/ReadOpenDay", StringComparison.Ordinal) || Interlocked.Increment(ref held) != 1) return Task.CompletedTask;
+            isHeld.SetResult();
+            return goOn.Task;
+        };
+        await node.Counter.SendAsync(new MoveCash(node.Counter.Device, CashMoveKind.PaidIn, 100, "Change"));
+        await isHeld.Task.WaitAsync(TimeSpan.FromSeconds(8), TestContext.Current.CancellationToken);
+        await cashier.PressAsync(DeskKey.F5);
+        await cashier.TypeAsync("200");
+        await cashier.PressAsync(DeskKey.Enter);
+        await cashier.SeesAsync("(F5 Enter opening cash)");
+        var canEnter = new List<bool>();
+        await cashier.LookAsync(d =>
+        {
+            d.Screen.PropertyChanged += (_, _) => canEnter.Add(d.Screen.Actions.Single(a => a.Key == DeskKey.F5).IsEnabled);
+            return true;
+        });
+        goOn.SetResult();
+        await Task.Delay(500, TestContext.Current.CancellationToken);
+        var shown = await cashier.LookAsync(_ => canEnter.ToArray());
+        Assert.NotEmpty(shown);
+        Assert.DoesNotContain(true, shown);
+    }
+
+    [Fact]
     public async Task Someone_who_sold_meanwhile_must_be_counted_too()
     {
         await using var node = await Cashier.OpenRestaurantAsync();

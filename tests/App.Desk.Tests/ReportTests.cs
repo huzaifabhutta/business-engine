@@ -53,7 +53,9 @@ public sealed class ReportTests
     public async Task Days_can_be_typed_and_something_that_is_no_day_is_not_asked_for()
     {
         await using var node = await Cashier.OpenRestaurantAsync();
-        using var line = new BadLine();
+
+        // When the connection for changes begins, everything is read again. Here only the days may be a reason to ask.
+        using var line = new BadLine { Before = path => path.EndsWith("/changes", StringComparison.Ordinal) ? Task.Delay(Timeout.Infinite) : Task.CompletedTask };
         await using var cashier = await Cashier.SignInAsync(node, "Hamza", station: "2", line: line);
         await cashier.PressAsync(DeskKey.F4);
         await cashier.SeesAsync("* Today");

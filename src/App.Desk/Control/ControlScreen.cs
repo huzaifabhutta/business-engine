@@ -32,6 +32,7 @@ internal sealed class ControlScreen : DeskScreen, IPictureScreen
     private SharingInfo? _sharing;
     private ComputerInfo? _computer;
     private string? _drawn;
+    private int _asked;
 
     /// <summary>Creates the screen.</summary>
     /// <param name="desk">The app.</param>
@@ -121,34 +122,36 @@ internal sealed class ControlScreen : DeskScreen, IPictureScreen
 
     private async Task ReadAsync()
     {
+        // Several can be under way. An old answer must not take the place of a newer one.
+        var turn = ++_asked;
         try
         {
             var state = await _control.ReadAsync(_desk.Session).ConfigureAwait(true);
 
             // Halfway through a start or a stop, it would look like the opposite.
-            if (_isChanging) return;
+            if (_isChanging || turn != _asked) return;
             _state = state;
             if (state is not (SiteState.Running or SiteState.RunningElsewhere)) (_sharing, _computer) = (null, null);
-            else if (_isManager) await ReadAllAsync().ConfigureAwait(true);
-            else _sharing = await _desk.Client.FindSharingAsync(_desk.Session).ConfigureAwait(true);
+            else if (_isManager) await ReadAllAsync(turn).ConfigureAwait(true);
+            else if (await _desk.Client.FindSharingAsync(_desk.Session).ConfigureAwait(true) is var sharing && turn == _asked) _sharing = sharing;
         }
         catch (Exception problem) when (problem is SiteRefusedException or NoConnectionException or OperationCanceledException)
         {
             // It answers in a moment, or it is damaged and another screen says so.
-            (_sharing, _computer) = (null, null);
+            if (turn == _asked) (_sharing, _computer) = (null, null);
         }
 
-        Draw();
+        if (turn == _asked) Draw();
     }
 
-    private async Task ReadAllAsync()
+    private async Task ReadAllAsync(int turn)
     {
         var sharing = await _desk.Client.AskAsync(new ReadSharing(), _desk.Session).ConfigureAwait(true);
         var devices = await _desk.Client.AskAsync(new ListDevices(), _desk.Session).ConfigureAwait(true);
         var printers = await _desk.Client.AskAsync(new ReadPrinters(), _desk.Session).ConfigureAwait(true);
-        _computer = await _desk.Client.AskAsync(new ReadComputer(), _desk.Session).ConfigureAwait(true);
-        _sharing = sharing;
-        _known = devices;
+        var computer = await _desk.Client.AskAsync(new ReadComputer(), _desk.Session).ConfigureAwait(true);
+        if (turn != _asked) return;
+        (_sharing, _computer, _known) = (sharing, computer, devices);
         _devices.Fill(devices.OrderBy(d => d.State).ThenBy(d => d.Name, StringComparer.CurrentCultureIgnoreCase).Select(Describe));
         _printers.Fill(printers.Printers.Select(p => new Row(p.Name)
         {
@@ -191,6 +194,7 @@ internal sealed class ControlScreen : DeskScreen, IPictureScreen
 
     private async Task ChangeAsync(Func<Task> change)
     {
+        _asked++;
         (_isChanging, _state, _sharing, _computer) = (true, SiteState.Changing, null, null);
         Draw();
         try
