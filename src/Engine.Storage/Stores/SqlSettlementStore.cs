@@ -24,6 +24,10 @@ internal sealed class SqlSettlementStore(SqlScope scope) : ISettlementStore
             r => new ReceivedMoney(r.GetGuid(0), SqlAmounts.ToMoney(r.GetInt64(1)), SqlText.ToDate(r.GetString(2)), r.GetStringOrNull(3)),
             cancel, ("business", scope.BusinessId), ("method", method.ToString()), ("from", SqlText.From(firstDay)), ("to", SqlText.From(lastDay))).ConfigureAwait(false);
 
+    public async Task<bool> HasReceivedAsync(PaymentMethod method, CancellationToken cancel) => (await scope.Session.QueryAsync(
+        "SELECT 1 FROM settlements WHERE business_id = @business AND method = @method LIMIT 1",
+        _ => true, cancel, ("business", scope.BusinessId), ("method", method.ToString())).ConfigureAwait(false)).Count > 0;
+
     public Task AddAsync(PaymentMethod method, IReadOnlyList<NewSettlement> settlements, EntryStamp stamp, string userName, CancellationToken cancel) =>
         scope.Session.ExecuteAsync(
             """

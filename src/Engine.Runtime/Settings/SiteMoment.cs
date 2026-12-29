@@ -21,6 +21,9 @@ public sealed record SiteMoment(
     CommandContext Context, SiteSettings Settings, DateTimeOffset Time, DateOnly BusinessDate, Device Device, StaffMember Operator,
     ActiveModules Modules)
 {
+    /// <summary>Whether this is the cloud, which keeps some records that no site has.</summary>
+    public bool IsOnline { get; init; }
+
     /// <summary>The date on the wall. After midnight, it is one day later than the business day.</summary>
     public DateOnly CalendarDate => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(Time, Settings.ToBusinessDay().TimeZone).DateTime);
 
@@ -65,7 +68,7 @@ public sealed record SiteMoment(
 
         var now = time.GetUtcNow();
         var date = await FindDateAsync(settings, now, transaction, cancel).ConfigureAwait(false);
-        return new SiteMoment(context, settings, now, date, device, person, modules.For(settings));
+        return new SiteMoment(context, settings, now, date, device, person, modules.For(settings)) { IsOnline = isOnline };
     }
 
     /// <summary>Finds the business day that something belongs to.</summary>

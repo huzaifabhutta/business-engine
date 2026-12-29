@@ -84,6 +84,6 @@ public static class EngineHandlers
     public static IReadOnlyList<IQueryHandler> CreateOnlineQueries() =>
     [
         new ListSitesHandler(), new ReadNightHandler(), new ReadSupportHandler(), new ReadStatementHandler(),
-        new ReadSettlementsHandler(),
+        new ReadSettlementsHandler(), new ReadMissingMoneyHandler(),
     ];
 }

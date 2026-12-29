@@ -20,6 +20,12 @@ public interface ISettlementStore
     /// <returns>The money.</returns>
     Task<IReadOnlyList<ReceivedMoney>> ReadReceivedAsync(PaymentMethod method, DateOnly firstDay, DateOnly lastDay, CancellationToken cancel);
 
+    /// <summary>Tells whether any money of a method was ever entered.</summary>
+    /// <param name="method">The method.</param>
+    /// <param name="cancel">Stops reading.</param>
+    /// <returns>True when somebody compares this method.</returns>
+    Task<bool> HasReceivedAsync(PaymentMethod method, CancellationToken cancel);
+
     /// <summary>Adds money received.</summary>
     /// <param name="method">The method.</param>
     /// <param name="settlements">The new ones.</param>

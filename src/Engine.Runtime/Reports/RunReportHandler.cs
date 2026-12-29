@@ -5,6 +5,7 @@ using Engine.Core.Refusals;
 using Engine.Runtime.Modules;
 using Engine.Runtime.Queries;
 using Engine.Runtime.Settings;
+using Engine.Runtime.Settlements;
 using Engine.Runtime.Storage;
 
 namespace Engine.Runtime.Reports;
@@ -42,6 +43,7 @@ public sealed class RunReportHandler : QueryHandler<RunReport, ReportTable>
     private static (IReport Report, IModuleTables Tables) Find(string name, SiteMoment moment, IEngineTransaction transaction)
     {
         if (Reports.TryGetValue(name, out var report)) return (report, new NoTables());
+        if (moment.IsOnline && name == UnmatchedMoneyReport.ReportName) return (new UnmatchedMoneyReport(moment, transaction), new NoTables());
         return moment.Modules.FindReport(name) is { } added
             ? (added.Report, transaction.OpenTables(added.Structure))
             : throw new RefusedException("report.unknown", $"There is no report '{name}'.");

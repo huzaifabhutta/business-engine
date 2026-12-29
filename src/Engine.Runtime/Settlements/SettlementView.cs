@@ -14,6 +14,13 @@ internal sealed record SettlementView(
     SettlementResult Result, IReadOnlyDictionary<PaymentKey, SettledPayment> Payments, IReadOnlyList<RecordedDecision> Decisions,
     IReadOnlyList<SettlementTerms> Terms)
 {
+    /// <summary>Finds the payments of a period whose money should have come.</summary>
+    /// <param name="firstDay">The first day.</param>
+    /// <param name="lastDay">The last day.</param>
+    /// <returns>The payments, the oldest first.</returns>
+    public IEnumerable<SettledPayment> FindMissing(DateOnly firstDay, DateOnly lastDay) => Result.Payments
+        .Where(p => p.Status == SettlementStatus.Missing && p.Payment.Date >= firstDay && p.Payment.Date <= lastDay).Select(p => Payments[p.Payment.Key]);
+
     public static async Task<SettlementView> ReadAsync(
         PaymentMethod method, DateOnly firstDay, DateOnly lastDay, SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel)
     {

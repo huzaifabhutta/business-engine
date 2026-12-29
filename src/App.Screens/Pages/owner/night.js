@@ -25,7 +25,12 @@ export function nightPage(sites, goTo) {
       async function read() {
         const night = await api.ask("ReadNight", { date: day });
         date.value = night.date;
-        show(place, night.sites.length > 1 && together(night.sites), night.sites.map(site => card(site, night.date)));
+        const missing = new Map(night.sites.map(site => [site.siteId, h("div", { class: "missing-money" })]));
+        show(place, night.sites.length > 1 && together(night.sites), night.sites.map(site => card(site, night.date, missing.get(site.siteId))));
+
+        // Comparing a month of payments takes longer than the figures of one day, so it comes afterwards.
+        for (const { siteId, payments, amount } of await api.ask("ReadMissingMoney", { date: night.date }))
+          show(missing.get(siteId), h("p", { class: "warning" }, t("night.missing"), " ", h("b", {}, h("bdi", { dir: "ltr" }, `${payments} × `), rupees(toPaisa(amount)))));
       }
     },
   };
@@ -38,7 +43,7 @@ export function nightPage(sites, goTo) {
       h("dl", {}, h("dt", {}, t("column.Bills")), h("dd", {}, all.reduce((sum, s) => sum + s.bills, 0))));
   }
 
-  function card(site, date) {
+  function card(site, date, missing) {
     const line = (name, value, kind) => [h("dt", {}, name), h("dd", { class: kind }, value)];
     const unlessZero = (name, value) => toPaisa(value) !== 0 && line(t(name), rupees(toPaisa(value)));
     const difference = site.difference === null ? null : toPaisa(site.difference);
@@ -54,6 +59,7 @@ export function nightPage(sites, goTo) {
         site.expected !== null && line(t("night.expected"), rupees(toPaisa(site.expected))),
         site.counted !== null && line(t("night.counted"), rupees(toPaisa(site.counted))),
         difference !== null && line(t("column.Difference"), differenceText(difference), difference < 0 ? "missing" : null)),
+      missing,
       site.exceptions.length > 0 && [h("h3", {}, t("night.notice")), h("ul", { class: "plain" }, site.exceptions.map(e =>
         h("li", {}, h("span", {}, h("bdi", {}, e.person), " · ", t(`exception.${e.kind}`), e.count > 1 && [" ", h("bdi", { dir: "ltr" }, `× ${e.count}`)]),
           toPaisa(e.amount) !== 0 && h("b", {}, rupees(toPaisa(e.amount))))))],

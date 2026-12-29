@@ -30,6 +30,7 @@ addWords({
   "night.heard": ["Last contact:", "آخری رابطہ:"],
   "night.expected": ["Cash expected", "متوقع نقدی"],
   "night.counted": ["Cash counted", "گنی گئی نقدی"],
+  "night.missing": ["Card and wallet money that has not arrived, last 30 days", "کارڈ اور والٹ کی رقم جو نہیں پہنچی، پچھلے 30 دن"],
   "night.notice": ["Please notice", "توجہ دیں"],
   "night.reports": ["Reports of this day", "اس دن کی رپورٹیں"],
   "night:Complete": ["Final", "حتمی"],
