@@ -106,6 +106,7 @@ Checked by hand: OPS-7, by reading the steps in `docs/RELEASING.md` against the 
 - Criterion T7.3 was added: an app that is open during an update would otherwise go on with the old version for days.
 - An update is also possible just after the computer was switched on, because many shops switch it off at night.
 - A download that is too long by accident was asked for again and again. A test found that, and it is repaired.
+- Three tests failed now and then when the whole check kept the computer busy. One measures waiting time and now runs alone, like the other speed tests. The other two got more room between their steps. No limit was changed.
 - The first check of a finished `Setup.exe` found the folder name of the developer's Mac inside the launcher. It is no longer there.
 
 **Not proven, and for the owner to decide**

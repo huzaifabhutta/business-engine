@@ -144,7 +144,7 @@ public sealed class CashScreenTests(Browser browser)
     {
         await using var node = await RestaurantNode.OpenAsync(browser);
         var waiter = await node.AddAsync("Sana", RestaurantNode.StaffPin);
-        Assert.Equal(["Tables", "Takeaway & phone", "Kitchen"], await waiter.Page.Locator("header nav a").AllInnerTextsAsync());
+        await Assertions.Expect(waiter.Page.Locator("header nav a")).ToHaveTextAsync(["Tables", "Takeaway & phone", "Kitchen"]);
         await waiter.Page.GotoAsync("/#/reports");
         await waiter.SeesAsync("Hall");
     }
