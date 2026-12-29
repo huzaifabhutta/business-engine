@@ -111,18 +111,24 @@ public sealed partial class SiteNode : IAsyncDisposable
             var queries = new QueryEngine(database, options.Time, modules, [.. EngineHandlers.CreateQueries(), new ReadPrintersHandler(printing), new ListLocalPrintersHandler(options.Spooler), new ReadSharingHandler(sharing), new ReadComputerHandler(backups)]);
             var api = new EngineApi(commands, queries, database, modules, options.Time, web.Services.GetRequiredService<ILogger<EngineApi>>(),
                 carriedOut: printing.Note);
-            printing.Start(async stop =>
+            if (!options.IsTrial)
             {
-                (Guid BusinessId, Guid SiteId)? site;
-                while ((site = await database.FindSiteAsync(stop).ConfigureAwait(false)) is null) await Task.Delay(UntilSetUp, stop).ConfigureAwait(false);
-                return new PrintSource(database, api.Engine, modules, new PrintSite(site.Value.BusinessId, site.Value.SiteId, nodeId), ids, options.Time, api.NextChangeAsync);
-            });
+                printing.Start(async stop =>
+                {
+                    (Guid BusinessId, Guid SiteId)? site;
+                    while ((site = await database.FindSiteAsync(stop).ConfigureAwait(false)) is null) await Task.Delay(UntilSetUp, stop).ConfigureAwait(false);
+                    return new PrintSource(database, api.Engine, modules, new PrintSite(site.Value.BusinessId, site.Value.SiteId, nodeId), ids, options.Time, api.NextChangeAsync);
+                });
+            }
+
             var key = options.Cloud is null ? null : folder.ReadCloudKey();
             await OpenAsync(pages =>
             {
                 api.Map(pages, pages.Lifetime.ApplicationStopping);
                 ScreenPages.Map(pages, async stop => await database.FindSiteAsync(stop) is { } site ? new StartInfo(site.BusinessId, site.SiteId, shared.Info.Address) : null);
             }).ConfigureAwait(false);
+            if (options.IsTrial) return new SiteNode(folder, source, web, sharing, api, queries, [printing]) { Printing = printing };
+
             var sending = options.Cloud is { } cloud && key is not null
                 ? new CloudSending(database, api.Engine, cloud, nodeId, key, options.Time, web.Services.GetRequiredService<ILogger<CloudSending>>()) : null;
             var taxes = new TaxSending(

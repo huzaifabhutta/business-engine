@@ -30,13 +30,13 @@ internal static class Program
         }
 
         var site = start.Site with { Program = Name, Protection = new WindowsProtection(), Spooler = new WindowsSpooler(), Connectors = ShippedConnectors.All };
-        return start.HasNoWindow ? RunWithoutWindow(site) : RunApp(start, site);
+        return start.HasNoWindow ? RunWithoutWindow(site, start.HasReader) : RunApp(start, site);
     }
 
-    private static int RunWithoutWindow(SiteNodeOptions site)
+    private static int RunWithoutWindow(SiteNodeOptions site, bool hasReader)
     {
         // Under the launcher, there is nobody who could read or answer.
-        if (!site.IsForOneThing) return SiteProgram.RunAsync(site).GetAwaiter().GetResult();
+        if (!hasReader) return SiteProgram.RunAsync(site).GetAwaiter().GetResult();
         TextWindow.Open();
         var result = SiteProgram.RunAsync(site).GetAwaiter().GetResult();
         TextWindow.WaitForReader();

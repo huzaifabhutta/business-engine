@@ -24,6 +24,9 @@ public sealed record AppStart(SiteNodeOptions Site)
     /// <summary>Whether to run without a window.</summary>
     public bool HasNoWindow { get; private init; }
 
+    /// <summary>Whether a person typed it and waits for an answer.</summary>
+    public bool HasReader => Site.IsForOneThing && !Site.IsTrial;
+
     /// <summary>Reads the words.</summary>
     /// <param name="args">The words behind the name of the program.</param>
     /// <returns>What to do, or null if something is not understood.</returns>

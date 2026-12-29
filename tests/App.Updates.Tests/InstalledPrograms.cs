@@ -1,4 +1,7 @@
 using System.Diagnostics;
+using App.Release;
+using App.Updates.Exchange;
+using App.Updates.Packages;
 using App.Updates.Programs;
 
 namespace App.Updates.Tests;
@@ -6,6 +9,8 @@ namespace App.Updates.Tests;
 /// <summary>A computer with the launcher, some versions of an invented program, and records.</summary>
 internal sealed class InstalledPrograms : IDisposable
 {
+    private const string Kind = "x64";
+
     private readonly DirectoryInfo _root = Directory.CreateTempSubdirectory("updates-");
 
     static InstalledPrograms()
@@ -18,6 +23,7 @@ internal sealed class InstalledPrograms : IDisposable
     {
         Directory.CreateDirectory(Data);
         File.WriteAllText(DatabaseFile, "all records\n");
+        PackageWriter.CreateKey(PrivateKeyFile, PublicKeyFile);
         Programs = new ProgramFolder(Path.Combine(_root.FullName, "Business Engine"));
     }
 
@@ -26,6 +32,12 @@ internal sealed class InstalledPrograms : IDisposable
     public string Data => Path.Combine(_root.FullName, "data");
 
     public string DatabaseFile => Path.Combine(Data, "site.db");
+
+    public UpdateFolder Updates => new(Data);
+
+    public string PrivateKeyFile => Path.Combine(_root.FullName, "private.pem");
+
+    public string PublicKeyFile => Path.Combine(_root.FullName, "public.pem");
 
     /// <summary>What the supervisor said.</summary>
     public List<string> Log { get; } = [];
@@ -46,9 +58,20 @@ internal sealed class InstalledPrograms : IDisposable
 
     public void Install(string version, params string[] does) => Copy(Programs.FolderOf(version), does);
 
-    public SiteSupervisor Supervise(SupervisorTimes? times = null) => new(Programs, ["--data", Data], times ?? Fast, Log.Add);
+    public SiteSupervisor Supervise(SupervisorTimes? times = null) => new(Programs, Exchange(times), ["--data", Data], times ?? Fast, Log.Add);
 
-    public static SupervisorTimes Fast { get; } = new() { FirstPause = TimeSpan.FromMilliseconds(10), LongestPause = TimeSpan.FromMilliseconds(40), Stop = TimeSpan.FromSeconds(5) };
+    public UpdateExchange Exchange(SupervisorTimes? times = null) =>
+        new(Programs, new PackageReader(File.ReadAllText(PublicKeyFile), Kind), Data, ["--data", Data], (times ?? Fast).Trial, Log.Add);
+
+    /// <summary>An update that is completely downloaded.</summary>
+    public void Offer(string version, params string[] does)
+    {
+        var built = Path.Combine(_root.FullName, $"built-{version}");
+        Copy(built, does);
+        PackageWriter.Pack(built, version, Kind, PrivateKeyFile, Updates.Path);
+    }
+
+    public static SupervisorTimes Fast { get; } = new() { FirstPause = TimeSpan.FromMilliseconds(10), LongestPause = TimeSpan.FromMilliseconds(40), Stop = TimeSpan.FromSeconds(5), Trial = TimeSpan.FromSeconds(10) };
 
     public static async Task WaitAsync(Func<bool> isTrue)
     {

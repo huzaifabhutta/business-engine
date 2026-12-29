@@ -1,4 +1,5 @@
 using System.Text.Json;
+using App.Updates.Packages;
 
 namespace App.Updates.Programs;
 
@@ -46,6 +47,47 @@ public sealed class ProgramFolder(string path)
 
     internal string FolderOf(string version) => System.IO.Path.Combine(path, VersionsName, version);
 
+    /// <summary>Adds a version. It gets its name when it is complete, so nobody ever starts half of one.</summary>
+    /// <param name="version">The version.</param>
+    /// <param name="unpack">Fills the folder that it gets.</param>
+    /// <exception cref="PackageException">There is no program in it.</exception>
+    internal void Add(string version, Action<string> unpack)
+    {
+        var (folder, unfinished) = (FolderOf(version), $"{FolderOf(version)}.unfinished");
+        Remove(unfinished);
+        Directory.CreateDirectory(System.IO.Path.GetDirectoryName(folder)!);
+        try
+        {
+            unpack(unfinished);
+            if (!File.Exists(System.IO.Path.Combine(unfinished, System.IO.Path.GetFileName(ProgramOf(version))))) throw new PackageException("There is no program in the update.");
+        }
+        catch
+        {
+            Remove(unfinished);
+            throw;
+        }
+
+        // An earlier trial can have left it.
+        Remove(folder);
+        Directory.Move(unfinished, folder);
+    }
+
+    /// <summary>Removes all versions but these. If an app is still open in one, it stays until the next update.</summary>
+    internal void RemoveOthers(params IEnumerable<string> kept)
+    {
+        foreach (var version in ListVersions().Except(kept))
+        {
+            try
+            {
+                Remove(FolderOf(version));
+            }
+            catch (Exception problem) when (problem is IOException or UnauthorizedAccessException)
+            {
+                // Windows does not delete a program that runs.
+            }
+        }
+    }
+
     /// <summary>Writes the state completely or not at all, also when the power fails.</summary>
     internal void Write(ProgramState state)
     {
@@ -57,6 +99,11 @@ public sealed class ProgramFolder(string path)
         }
 
         File.Move(unfinished, StateFile, overwrite: true);
+    }
+
+    private static void Remove(string folder)
+    {
+        if (Directory.Exists(folder)) Directory.Delete(folder, recursive: true);
     }
 
     private bool Exists(string version) => Version.TryParse(version, out _) && File.Exists(ProgramOf(version));

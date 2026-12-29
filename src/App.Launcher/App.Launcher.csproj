@@ -9,6 +9,10 @@
   <ItemGroup>
     <ProjectReference Include="../App.Updates/App.Updates.csproj" />
   </ItemGroup>
+  <ItemGroup Condition="'$(UpdateKeyFile)' != ''">
+    <!-- The public key for updates (docs/RELEASING.md). Without one, the launcher refuses every update. -->
+    <EmbeddedResource Include="$(UpdateKeyFile)" LogicalName="update-key.pem" />
+  </ItemGroup>
   <ItemGroup>
     <!-- .NET itself cannot run a program as a Windows service. By Microsoft, MIT licence. -->
     <PackageReference Include="Microsoft.Extensions.Hosting.WindowsServices" />

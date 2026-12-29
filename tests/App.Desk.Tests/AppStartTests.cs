@@ -32,11 +32,12 @@ public sealed class AppStartTests : IDisposable
     [InlineData("--recover old", true, true)]
     [InlineData("--renew-access Counter", true, true)]
     [InlineData("--demo", false, false)]
+    [InlineData("--trial --data D:/Shop", true, false)]
     [InlineData("--data D:/Shop", false, false)]
-    public void What_the_launcher_and_support_start_has_no_window(string words, bool hasNoWindow, bool isForOneThing)
+    public void What_the_launcher_and_support_start_has_no_window(string words, bool hasNoWindow, bool hasReader)
     {
         var start = AppStart.Read(words.Split(' '))!;
-        Assert.Equal((hasNoWindow, isForOneThing), (start.HasNoWindow, start.Site.IsForOneThing));
+        Assert.Equal((hasNoWindow, hasReader), (start.HasNoWindow, start.HasReader));
     }
 
     [Theory]

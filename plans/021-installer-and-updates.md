@@ -67,9 +67,9 @@ With hundreds of customers, nobody can visit each shop to install or update the 
 - [x] T5.2: An older version, another kind of computer and a path that leaves the folder are refused
 
 ### T6 Exchange of versions
-- [ ] T6.1: A version that starts becomes the current one, and the one before stays on the disk
-- [ ] T6.2: A version that fails, hangs or is cut off by a power cut goes back, with every record as before
-- [ ] T6.3: A version that failed is not tried again
+- [x] T6.1: A version that starts becomes the current one, and the one before stays on the disk
+- [x] T6.2: A version that fails, hangs or is cut off by a power cut goes back, with every record as before
+- [x] T6.3: A version that failed is not tried again
 
 ### T7 The right moment
 - [ ] T7.1: An update waits for a quiet time and never interrupts open orders

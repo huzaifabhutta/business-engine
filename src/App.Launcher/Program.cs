@@ -1,4 +1,7 @@
 using System.Diagnostics;
+using System.Runtime.InteropServices;
+using App.Updates.Exchange;
+using App.Updates.Packages;
 using App.Updates.Programs;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -36,9 +39,20 @@ internal static class Program
         var log = new LauncherLog(Path.Combine(data, "logs", "launcher.log"), TimeProvider.System);
         var builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings());
         builder.Services.AddWindowsService(service => service.ServiceName = "Business Engine");
-        builder.Services.AddHostedService(_ => new Supervision(new SiteSupervisor(programs, args, new SupervisorTimes(), log.Write)));
+        var times = new SupervisorTimes();
+        var updates = new UpdateExchange(programs, new PackageReader(ReadKey(), RuntimeInformation.ProcessArchitecture.ToString().ToLowerInvariant()), data, args, times.Trial, log.Write);
+        builder.Services.AddHostedService(_ => new Supervision(new SiteSupervisor(programs, updates, args, times, log.Write)));
         using var host = builder.Build();
         await host.RunAsync().ConfigureAwait(false);
+    }
+
+    /// <summary>The public key for updates, or null if the program was built without one.</summary>
+    private static string? ReadKey()
+    {
+        using var stream = typeof(Program).Assembly.GetManifestResourceStream("update-key.pem");
+        if (stream is null) return null;
+        using var reader = new StreamReader(stream);
+        return reader.ReadToEnd();
     }
 
     /// <summary>Begins and ends with the service.</summary>

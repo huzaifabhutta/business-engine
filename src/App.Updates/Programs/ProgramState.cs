@@ -10,6 +10,9 @@ public sealed record ProgramState(string Current)
     /// <summary>The version that is being tried just now. If it is still here at a start, the power failed in the middle.</summary>
     public string? Trying { get; init; }
 
-    /// <summary>Versions that did not start on this computer. They are not tried again.</summary>
+    /// <summary>The versions during whose trial the computer stopped, once for each time.</summary>
+    public IReadOnlyList<string> Cuts { get; init; } = [];
+
+    /// <summary>Versions that did not start on this computer, or that were refused. They are not tried again.</summary>
     public IReadOnlyList<string> Failed { get; init; } = [];
 }

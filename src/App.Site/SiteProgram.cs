@@ -40,6 +40,10 @@ public static class SiteProgram
             var json = new JsonSerializerOptions(ApiJson.Options) { WriteIndented = true };
             await File.WriteAllTextAsync(file, ApiDescription.Create(SiteNode.DescribeOperations()).ToJsonString(json) + "\n").ConfigureAwait(false);
         }
+        else if (options.IsTrial)
+        {
+            await SiteTrial.RunAsync(options, CancellationToken.None).ConfigureAwait(false);
+        }
         else if (options.RestoreFile is { } backup)
         {
             Console.WriteLine(RecoveryWords.Describe(await SiteRestore.RunAsync(options, backup, () => Ask("Recovery key"), CancellationToken.None).ConfigureAwait(false)));

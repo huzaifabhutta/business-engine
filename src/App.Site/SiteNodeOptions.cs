@@ -3,6 +3,7 @@ using App.Site.Backups;
 using App.Site.Health;
 using App.Site.Printing;
 using App.Site.Secrets;
+using App.Updates.Exchange;
 using App.Updates.Programs;
 using Engine.Contracts.Modules;
 using Engine.Contracts.Tax;
@@ -115,11 +116,14 @@ public sealed record SiteNodeOptions(string DataFolder)
     /// <summary>Whether to stop when the input ends. The launcher closes it, and Windows does if the launcher is gone.</summary>
     internal bool EndsWithInput { get; init; }
 
+    /// <summary>Whether to start only once and without the outside world, to see whether this version works with the records.</summary>
+    internal bool IsTrial { get; init; }
+
     /// <summary>Whether to show an invented restaurant.</summary>
     public bool IsDemonstration { get; init; }
 
     /// <summary>Whether to do one thing and end, instead of running the site.</summary>
-    public bool IsForOneThing => DescriptionFile is not null || RestoreFile is not null || IsReplacement || RecoverySource is not null || AccessStation is not null;
+    public bool IsForOneThing => DescriptionFile is not null || RestoreFile is not null || IsReplacement || RecoverySource is not null || AccessStation is not null || IsTrial;
 
     /// <summary>Reads what was typed after the name of the program.</summary>
     /// <param name="args">The words.</param>
@@ -144,6 +148,12 @@ public sealed record SiteNodeOptions(string DataFolder)
         {
             options = options with { EndsWithInput = true };
             args = [.. args.Where(a => a != SiteSupervisor.UntilInputEnds)];
+        }
+
+        if (args.Contains(UpdateExchange.Trial))
+        {
+            options = options with { IsTrial = true };
+            args = [.. args.Where(a => a != UpdateExchange.Trial)];
         }
 
         if (args.Count % 2 != 0) return null;
