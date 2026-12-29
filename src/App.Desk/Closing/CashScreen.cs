@@ -1,0 +1,201 @@
+using App.Desk.Connection;
+using App.Desk.Parts;
+using App.Desk.Words;
+using App.Site.Printing;
+using Engine.Contracts.Cash;
+
+namespace App.Desk.Closing;
+
+/// <summary>
+/// The cash of the day. The expected amount never reaches this screen before the counted one was sent, so nobody can count towards it.
+/// </summary>
+internal sealed class CashScreen : DeskScreen
+{
+    private readonly Desk _desk;
+    private readonly CashCounts _counts;
+    private readonly Func<DateOnly, Task>? _openReports;
+    private readonly DeskWords _words;
+    private readonly ListPart _drawers;
+    private OpenDay? _day;
+    private DayClosing? _result;
+    private IReadOnlyDictionary<Guid, string> _names = new Dictionary<Guid, string>();
+    private bool _hasDrawer;
+
+    /// <param name="desk">The app.</param>
+    /// <param name="counts">What was counted already.</param>
+    /// <param name="openReports">Shows the reports of a day, or null if this person may not see them.</param>
+    public CashScreen(Desk desk, CashCounts counts, Func<DateOnly, Task>? openReports)
+    {
+        (_desk, _counts, _openReports, _words) = (desk, counts, openReports, desk.Words);
+        _drawers = new ListPart(_words["column.CashHolder"], row => CountAsync((Guid)row.Subject!, row.Title));
+    }
+
+    public override string Title => _result is { } closed ? _words["cash.closed", ("date", DeskWords.Day(closed.BusinessDate))]
+        : _day is null ? _words["cash"] : _words["cash.day", ("date", DeskWords.Day(_day.BusinessDate))];
+
+    public override IReadOnlyList<Fact> Facts
+    {
+        get
+        {
+            if (_result is { } closed) return [.. closed.Holders.SelectMany(ShowResult)];
+            if (_day is null) return [];
+            var facts = new List<Fact> { new(string.Empty, _words["cash.close-hint"], FactKind.Hint) };
+            if (_day.OpenOrders > 0) facts.Add(new Fact(string.Empty, _words["cash.open-orders", ("count", _day.OpenOrders)], FactKind.Warning));
+            return facts;
+        }
+    }
+
+    public override IReadOnlyList<Part> Parts => _result is null && _day is not null ? [_drawers] : [];
+
+    public override IReadOnlyList<DeskAction> Actions
+    {
+        get
+        {
+            if (_result is { } closed)
+            {
+                return
+                [
+                    .. _openReports is null ? Array.Empty<DeskAction>() : [new(_words["cash.to-reports"], DeskKey.Enter, () => _openReports(closed.BusinessDate)) { IsMain = true }],
+                    new(_words["cash.next-day"], DeskKey.F5, NextDayAsync) { IsMain = _openReports is null },
+                ];
+            }
+
+            if (_day is null) return [];
+            var needsOpening = _day.Holders.FirstOrDefault(h => h.HolderId == Me) is not { HasOpeningFloat: true };
+            return
+            [
+                new(_words["cash.OpeningFloat"], DeskKey.F5, () => MoveAsync(CashMoveKind.OpeningFloat), () => needsOpening) { IsMain = needsOpening },
+                new(_words["cash.PaidIn"], DeskKey.F6, () => MoveAsync(CashMoveKind.PaidIn)),
+                new(_words["cash.PaidOut"], DeskKey.F7, () => MoveAsync(CashMoveKind.PaidOut)),
+                new(_words["cash.close"], DeskKey.F8, ConfirmAsync, () => Holders.All(h => _counts.Find(_day.BusinessDate, h.HolderId) is not null)) { IsMain = !needsOpening },
+                .. _hasDrawer ? [new(_words["cash.open-drawer"], DeskKey.Plus, OpenDrawerAsync)] : Array.Empty<DeskAction>(),
+            ];
+        }
+    }
+
+    private Guid Me => _desk.Client.Identity.DeviceId;
+
+    private IReadOnlyList<CashHolder> Holders => _day!.Holders.Count > 0 ? _day.Holders : [new CashHolder(Me, _words["cash.this-drawer"], false)];
+
+    internal override Task OpenAsync() => ReadAsync();
+
+    internal override Task UpdateAsync(string? type) =>
+        type is null || type.Split('.')[0] is "sale" or "cash" or "order" or "day" ? ReadAsync() : Task.CompletedTask;
+
+    private async Task ReadAsync()
+    {
+        var day = await _desk.Client.AskAsync(new ReadOpenDay(), _desk.Session).ConfigureAwait(true);
+        var printers = await _desk.Client.AskAsync(new ReadPrinters(), _desk.Session).ConfigureAwait(true);
+        (_day, _hasDrawer) = (day, printers.Stations.Any(s => s.DeviceId == Me && s.HasDrawer));
+        Render();
+    }
+
+    private void Render()
+    {
+        var date = _day!.BusinessDate;
+        _drawers.Fill(Holders.Select(h => new Row(h.Name)
+        {
+            Subject = h.HolderId,
+            IsOn = _counts.Find(date, h.HolderId) is not null,
+            Detail = _counts.Find(date, h.HolderId) is { } counted ? _words["cash.counted", ("amount", _words.Rupees(counted))] : _words["cash.not-counted"],
+        }));
+        Refresh();
+    }
+
+    private Task MoveAsync(CashMoveKind kind)
+    {
+        var amount = new TextPart(_words["cash.amount"]) { IsLeftToRight = true, Longest = 15 };
+        var reason = new TextPart(_words["devices.reason"]);
+        var needsReason = kind != CashMoveKind.OpeningFloat;
+        Part[] parts = needsReason ? [amount, reason] : [amount];
+        var form = new DeskForm(_words[$"cash.{kind}"], parts);
+        form.Say(new Fact(string.Empty, _words[$"cash.{kind}-hint"], FactKind.Hint));
+        form.Do = [new(_words["save"], DeskKey.Enter, SaveAsync, () => Amounts.Read(amount.Text) > 0 && (!needsReason || reason.Trimmed.Length > 0)) { IsMain = true }];
+        amount.Typed = reason.Typed = form.Update;
+        _desk.Open(form);
+        return Task.CompletedTask;
+
+        async Task SaveAsync()
+        {
+            await _desk.Client.SendAsync(new MoveCash(Me, kind, Amounts.Read(amount.Text)!.Value, needsReason ? reason.Trimmed : null), _desk.Session).ConfigureAwait(true);
+            _desk.Close(form);
+            _desk.Say(_words["saved"]);
+            await ReadAsync().ConfigureAwait(true);
+        }
+    }
+
+    private Task OpenDrawerAsync()
+    {
+        var reason = new TextPart(_words["devices.reason"]);
+        var form = new DeskForm(_words["cash.open-drawer"], reason);
+        form.Say(new Fact(string.Empty, _words["cash.open-drawer-hint"], FactKind.Hint));
+        form.Do = [new(_words["cash.open-drawer"], DeskKey.Enter, SendAsync, () => reason.Trimmed.Length > 0) { IsMain = true }];
+        reason.Typed = form.Update;
+        _desk.Open(form);
+        return Task.CompletedTask;
+
+        async Task SendAsync()
+        {
+            await _desk.Client.SendAsync(new OpenDrawer(reason.Trimmed), _desk.Session).ConfigureAwait(true);
+            _desk.Close(form);
+        }
+    }
+
+    private Task CountAsync(Guid holder, string name)
+    {
+        var date = _day!.BusinessDate;
+        new CountForm(_desk, name, _counts.Find(date, holder), counted =>
+        {
+            _counts.Remember(date, holder, counted);
+            Render();
+        }).Open();
+        return Task.CompletedTask;
+    }
+
+    private Task ConfirmAsync()
+    {
+        var (date, holders) = (_day!.BusinessDate, Holders);
+        var form = new DeskForm(_words["cash.close"]);
+        form.Say(new Fact(string.Empty, _words["cash.close-sure", ("date", DeskWords.Day(date))]));
+        form.Do = [new(_words["cash.close"], DeskKey.Enter, CloseAsync) { IsMain = true }];
+        _desk.Open(form);
+        return Task.CompletedTask;
+
+        async Task CloseAsync()
+        {
+            CashCount[] all = [.. holders.Select(h => new CashCount(h.HolderId, _counts.Find(date, h.HolderId)!.Value))];
+            try
+            {
+                _result = await _desk.Client.SendAsync(new CloseDay(date, all), _desk.Session).ConfigureAwait(true);
+            }
+            catch (SiteRefusedException)
+            {
+                _desk.Close(form);
+                await ReadAsync().ConfigureAwait(true);
+                throw;
+            }
+
+            _names = holders.ToDictionary(h => h.HolderId, h => h.Name);
+            _counts.Forget();
+            _desk.Close(form);
+            Refresh();
+        }
+    }
+
+    private Task NextDayAsync()
+    {
+        _result = null;
+        return ReadAsync();
+    }
+
+    private IEnumerable<Fact> ShowResult(HolderClosing holder)
+    {
+        var difference = holder.Difference;
+        yield return new Fact(
+            _names.GetValueOrDefault(holder.HolderId) ?? string.Empty,
+            difference == 0 ? _words["cash.exact"] : _words[difference < 0 ? "cash.missing" : "cash.too-much", ("amount", _words.Rupees(decimal.Abs(difference)))],
+            FactKind.Large);
+        yield return new Fact(string.Empty, _words["cash.expected", ("amount", _words.Rupees(holder.Expected))]);
+        yield return new Fact(string.Empty, _words["cash.counted", ("amount", _words.Rupees(holder.Counted))]);
+    }
+}

@@ -1,0 +1,152 @@
+using System.Text.RegularExpressions;
+using App.Desk.Parts;
+using App.Printing.Tests.Printers;
+using App.Site.Printing;
+using Engine.Contracts.Cash;
+using Engine.Contracts.Devices;
+
+namespace App.Desk.Tests;
+
+public sealed partial class ClosingTests
+{
+    [Fact]
+    public async Task Counted_cash_is_entered_before_the_expected_amount_is_shown_or_even_sent()
+    {
+        await using var node = await Cashier.OpenRestaurantAsync();
+        using var line = new BadLine();
+        await using var cashier = await Cashier.SignInAsync(node, "Sana", station: "2", line: line);
+        await cashier.PressAsync(DeskKey.F3, DeskKey.F5);
+        await cashier.PressInVainAsync(DeskKey.Enter);
+        await cashier.TypeAsync("5,000");
+        await cashier.PressAsync(DeskKey.Enter);
+        await cashier.SeesAsync("(F5 Enter opening cash)");
+        await cashier.PressAsync(DeskKey.F7);
+        await cashier.TypeAsync("500");
+        await cashier.PressInVainAsync(DeskKey.Enter);
+        await cashier.GoToAsync("Why?");
+        await cashier.TypeAsync("Gas");
+        await cashier.PressAsync(DeskKey.Enter);
+        await PayTests.OpenBillAsync(cashier, "karahi chicken");
+        await cashier.PressAsync(DeskKey.F5, DeskKey.Enter);
+        await cashier.SeesAsync("== Receipt LHR-2-000001 ==");
+        await cashier.PressAsync(DeskKey.F3);
+
+        // 5,000 - 500 + 2,088. Neither the screen nor any answer contains it until the closing.
+        await cashier.SeesAsync("Not counted yet");
+        await cashier.PressInVainAsync(DeskKey.F8);
+        await cashier.PressAsync(DeskKey.Enter);
+        foreach (var (note, pieces) in new[] { ("Rs 5,000 ×", "1"), ("Rs 500 ×", "3"), ("Rs 50 ×", "1"), ("Rs 2 ×", "4") })
+        {
+            await cashier.GoToAsync(note);
+            await cashier.TypeAsync(pieces);
+        }
+
+        await cashier.SeesAsync("Counted altogether: [6558]");
+        await cashier.ReplaceAsync("four");
+        await cashier.SeesAsync("Counted altogether: []");
+        await cashier.PressInVainAsync(DeskKey.Enter);
+        await cashier.ReplaceAsync("4");
+        await cashier.PressAsync(DeskKey.Enter);
+        await cashier.SeesAsync("Counted: Rs 6,558");
+        Assert.DoesNotMatch(Expected(), await cashier.ReadAsync());
+        Assert.NotEmpty(line.Answers);
+        Assert.All(line.Answers, answer => Assert.DoesNotMatch(Expected(), answer));
+
+        // A look at another screen and another language do not lose it.
+        await cashier.PressAsync(DeskKey.F1, DeskKey.F12, DeskKey.F12, DeskKey.F3);
+        await cashier.SeesAsync("Counted: Rs 6,558");
+        await cashier.PressAsync(DeskKey.F8);
+        await cashier.SeesAsync("is closed for good");
+        await cashier.PressAsync(DeskKey.Enter);
+        await cashier.SeesAsync("Rs 30 missing");
+        await cashier.SeesAsync("Expected: Rs 6,588");
+        Assert.DoesNotContain("Reports of this day", await cashier.ReadAsync(), StringComparison.Ordinal);
+        await cashier.PressAsync(DeskKey.F5);
+        await cashier.SeesAsync("Not counted yet");
+        Assert.Empty((await node.Counter.AskAsync(new ReadOpenDay())).Holders);
+    }
+
+    [Fact]
+    public async Task A_closing_whose_answer_got_lost_closes_only_one_day_and_still_shows_the_result()
+    {
+        await using var node = await Cashier.OpenRestaurantAsync();
+        using var line = new BadLine { Only = "CloseDay" };
+        await using var cashier = await Cashier.SignInAsync(node, "Hamza", station: "2", line: line);
+        var day = (await node.Counter.AskAsync(new ReadOpenDay())).BusinessDate;
+        await cashier.PressAsync(DeskKey.F3, DeskKey.Enter);
+        await cashier.GoToAsync("Counted altogether");
+        await cashier.TypeAsync("0");
+        await cashier.PressAsync(DeskKey.Enter, DeskKey.F8);
+        line.Lost = 3;
+        await cashier.PressAsync(DeskKey.Enter);
+        await cashier.SeesAsync("! No connection. Nothing is lost.");
+        await cashier.PressAsync(DeskKey.Enter);
+        await cashier.SeesAsync("Exactly right");
+        Assert.Equal(day.AddDays(1), (await node.Counter.AskAsync(new ReadOpenDay())).BusinessDate);
+
+        // The reports of the day that was closed, and not of the new one.
+        await cashier.PressAsync(DeskKey.Enter);
+        await cashier.SeesAsync("== Sales of each day ==");
+        await cashier.SeesAsync($"From: [{day:dd-MM-yyyy}]");
+        await cashier.SeesAsync("* Yesterday");
+    }
+
+    [Fact]
+    public async Task Someone_who_sold_meanwhile_must_be_counted_too()
+    {
+        await using var node = await Cashier.OpenRestaurantAsync();
+        await using var first = await Cashier.SignInAsync(node, "Sana", station: "2");
+        await using var second = await Cashier.SignInAsync(node, "Hamza", station: "3");
+        await first.PressAsync(DeskKey.F3, DeskKey.F5);
+        await first.TypeAsync("200");
+        await first.PressAsync(DeskKey.Enter);
+        await first.SeesAsync("(F5 Enter opening cash)");
+        await first.PressAsync(DeskKey.Enter);
+        await first.GoToAsync("Counted altogether");
+        await first.TypeAsync("200");
+        await first.PressAsync(DeskKey.Enter);
+        await first.SeesAsync("| F8 Close the day");
+
+        await second.PressAsync(DeskKey.F3, DeskKey.F5);
+        await second.TypeAsync("100");
+        await second.PressAsync(DeskKey.Enter);
+        await first.SeesAsync("| (F8 Close the day)");
+        Assert.Equal(2, (await first.RowsAsync("Drawer or person")).Length);
+        await first.PressInVainAsync(DeskKey.F8);
+    }
+
+    [Fact]
+    public async Task The_drawer_opens_without_a_sale_only_at_its_own_computer_and_with_a_reason()
+    {
+        await using var printer = new SimulatedPrinter();
+        await using var node = await Cashier.OpenRestaurantAsync();
+        await using var cashier = await Cashier.SignInAsync(node, "Sana", station: "2");
+        await cashier.PressAsync(DeskKey.F3);
+        Assert.DoesNotContain("Open the drawer", await cashier.ReadAsync(), StringComparison.Ordinal);
+        var device = (await node.Counter.AskAsync(new ListDevices())).Single(d => d.Name == "Counter PC").DeviceId;
+        await node.Counter.SendAsync(new SavePrinters([new("Till", $"127.0.0.1:{printer.Port}", "80mm")], [], [new StationLink(device, "Till", false)]));
+        await cashier.PressAsync(DeskKey.F1, DeskKey.F3);
+        await cashier.SeesAsync("Not counted yet");
+        Assert.DoesNotContain("Open the drawer", await cashier.ReadAsync(), StringComparison.Ordinal);
+        await node.Counter.SendAsync(new SavePrinters([new("Till", $"127.0.0.1:{printer.Port}", "80mm")], [], [new StationLink(device, "Till", true)]));
+        await cashier.PressAsync(DeskKey.F1, DeskKey.F3, DeskKey.Plus);
+        await cashier.PressInVainAsync(DeskKey.Enter);
+        await cashier.TypeAsync("Change for a guest");
+        await cashier.PressAsync(DeskKey.Enter);
+        for (var i = 0; i < 400 && printer.Paper.DrawerPulses == 0; i++) await Task.Delay(20, TestContext.Current.CancellationToken);
+
+        // Once at each of the two wires, because nobody knows which one a drawer uses.
+        Assert.Equal(2, printer.Paper.DrawerPulses);
+    }
+
+    [Fact]
+    public async Task A_waiter_without_a_drawer_sees_no_cash_and_no_reports()
+    {
+        await using var node = await Cashier.OpenRestaurantAsync();
+        await using var waiter = await Cashier.SignInAsync(node, "Sana");
+        Assert.Equal([DeskKey.F1, DeskKey.F2, DeskKey.F9, DeskKey.F11, DeskKey.F12], await waiter.LookAsync(d => d.Navigation.Select(a => a.Key).ToArray()));
+    }
+
+    [GeneratedRegex("6,?588|Expected:|\"expected\"")]
+    private static partial Regex Expected();
+}

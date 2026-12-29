@@ -92,8 +92,8 @@ A cashier needs a fast, native Windows program that works with a keyboard, touch
 - [x] T10.2: The receipt comes out at the printer of the counter, and can be seen and printed again
 
 ### T11 Closing and reports
-- [ ] T11.1: Cash is counted before the expected amount is known, and every report can be read
-- [ ] T11.2: A whole evening works with the keyboard alone
+- [x] T11.1: Cash is counted before the expected amount is known, and every report can be read
+- [x] T11.2: A whole evening works with the keyboard alone
 
 ### T12 Windows
 - [ ] T12.1: The app starts the site node inside itself, or connects to the one that runs as a Windows service

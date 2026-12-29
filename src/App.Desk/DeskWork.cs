@@ -1,3 +1,6 @@
+using App.Desk.Closing;
+using App.Desk.Parts;
+using App.Desk.Reports;
 using App.Desk.Restaurant;
 using Engine.Contracts.Security;
 using Modules.Restaurant;
@@ -16,7 +19,17 @@ internal sealed class DeskWork
     {
         (Site, Person) = (site, person);
         if (site.Modules.Contains(RestaurantModule.ModuleName)) _restaurant = new RestaurantWork(desk, site, person);
-        Pages = [.. _restaurant?.Pages ?? []];
+
+        // As in the browser: the cash belongs to a drawer, and the reports to those who answer for the business.
+        var canRead = person.Role is StaffRole.Manager or StaffRole.Owner;
+        Pages =
+        [
+            .. _restaurant?.Pages ?? [],
+            .. site.IsStation ? [new DeskPage(desk.Words["cash"], DeskKey.F3, () => new CashScreen(desk, desk.Counts, canRead ? day => desk.GoAsync(ShowReports(day)) : null))] : Array.Empty<DeskPage>(),
+            .. canRead ? [new DeskPage(desk.Words["reports"], DeskKey.F4, () => ShowReports(null))] : Array.Empty<DeskPage>(),
+        ];
+
+        ReportScreen ShowReports(DateOnly? day) => new(desk, site, _restaurant is null ? [] : RestaurantWork.HiddenReports, day);
     }
 
     public SiteInfo Site { get; }

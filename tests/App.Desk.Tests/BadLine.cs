@@ -5,6 +5,8 @@ namespace App.Desk.Tests;
 /// <summary>A network that loses things.</summary>
 internal sealed class BadLine : DelegatingHandler
 {
+    private readonly List<string> _answers = [];
+
     public BadLine() : base(new SocketsHttpHandler())
     {
     }
@@ -30,6 +32,15 @@ internal sealed class BadLine : DelegatingHandler
     /// <summary>Every request with what it changes.</summary>
     public List<(string Path, string? CommandId)> Requests { get; } = [];
 
+    /// <summary>What the site answered, except to the request that follows its changes.</summary>
+    public string[] Answers
+    {
+        get
+        {
+            lock (Requests) return [.. _answers];
+        }
+    }
+
     /// <summary>How many requests went to an address.</summary>
     public int Count(string path)
     {
@@ -42,6 +53,13 @@ internal sealed class BadLine : DelegatingHandler
         var path = request.RequestUri!.AbsolutePath;
         if (Before is not null) await Before(path).WaitAsync(cancellationToken);
         var response = await base.SendAsync(request, cancellationToken);
+        if (!path.EndsWith("/changes", StringComparison.Ordinal))
+        {
+            await response.Content.LoadIntoBufferAsync(cancellationToken);
+            var answer = await response.Content.ReadAsStringAsync(cancellationToken);
+            lock (Requests) _answers.Add(answer);
+        }
+
         if (After is not null) await After(path).WaitAsync(cancellationToken);
         if (Only is not null && !path.EndsWith(Only, StringComparison.Ordinal)) return response;
         if (Lost > 0)

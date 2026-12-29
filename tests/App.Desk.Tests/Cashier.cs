@@ -230,6 +230,7 @@ internal sealed class Cashier : IAsyncDisposable
             foreach (var part in screen.Parts.Where(p => p.IsShown))
             {
                 text.AppendLine((string)$"{(ReferenceEquals(part, screen.Active) ? ">" : " ")} {part.Label}{(part is TextPart field ? $": [{(field.IsSecret ? new string('*', field.Text.Length) : field.Text)}] {field.Hint}" : string.Empty)}");
+                if (part is TablePart table) DrawTable(table);
                 if (part is not ListPart list) continue;
                 foreach (var row in list.Rows)
                     text.AppendLine((string)$"   {(ReferenceEquals(row, list.Chosen) ? "*" : "-")} {string.Join(" · ", new[] { row.Group, Text(row) }.OfType<string>())}");
@@ -237,6 +238,13 @@ internal sealed class Cashier : IAsyncDisposable
             }
 
             text.AppendJoin(" | ", screen.Actions.Select(a => $"{(a.IsEnabled ? string.Empty : "(")}{a.Key} {a.Label}{(a.IsEnabled ? string.Empty : ")")}")).AppendLine();
+        }
+
+        void DrawTable(TablePart table)
+        {
+            text.AppendLine((string)$"   {string.Join(" · ", table.Columns.Select(c => c.Title))}");
+            foreach (var row in table.Rows) text.AppendLine((string)$"   {(ReferenceEquals(row, table.Rows[table.Index]) ? "*" : "-")} {string.Join(" · ", row)}");
+            if (table.Totals.Count > 0) text.AppendLine((string)$"   = {string.Join(" · ", table.Totals)}");
         }
     }
 

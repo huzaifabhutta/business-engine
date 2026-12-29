@@ -5,6 +5,8 @@
   "desk.order": ["Order", "آرڈر"],
   "desk.one-more": ["One more", "ایک اور"],
   "desk.one-less": ["One less", "ایک کم"],
+  "desk.other-days": ["Other days", "دوسرے دن"],
+  "desk.day-example": ["Type a day such as 31-12-2026.", "دن یوں لکھیں: 31-12-2026"],
   "desk.notes": ["Notes", "نوٹ"],
   "desk.receipt": ["Receipt", "رسید"],
   "desk.receipt-at": ["The receipt comes out of the printer {name}.", "رسید پرنٹر {name} سے نکل رہی ہے۔"],

@@ -18,6 +18,9 @@ internal sealed class RestaurantWork
         Drafts = new OrderDrafts(desk, Data, person);
     }
 
+    /// <summary>Reports that say nothing in a restaurant, because it sells dishes in sizes and has no stock.</summary>
+    public static IReadOnlyList<string> HiddenReports { get; } = ["SalesByItem", "Stock"];
+
     public Desk Desk { get; }
 
     public SiteInfo Site { get; }

@@ -51,6 +51,9 @@ internal sealed partial class DeskWords
         }
     }
 
+    /// <summary>The words for a name that may have none, such as that of a report of a new module.</summary>
+    public string? Find(string key) => All.ContainsKey(key) ? this[key] : null;
+
     /// <summary>What to say about a refusal. A new one that has no words yet is said in English.</summary>
     public string Explain(string code, string message) => All.ContainsKey($"refused:{code}") ? this[$"refused:{code}"] : message;
 

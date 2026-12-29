@@ -1,4 +1,5 @@
 using System.Threading.Channels;
+using App.Desk.Closing;
 using App.Desk.Connection;
 using App.Desk.Parts;
 using App.Desk.Start;
@@ -81,6 +82,9 @@ public sealed class Desk : Observable, IAsyncDisposable
     internal TimeProvider Time => _options.Time;
 
     internal IDeskStore Store => _options.Store;
+
+    /// <summary>The cash that was counted already. It stays when someone else signs in or changes the language.</summary>
+    internal CashCounts Counts { get; } = new();
 
     internal CancellationToken Session => _session.Token;
 
