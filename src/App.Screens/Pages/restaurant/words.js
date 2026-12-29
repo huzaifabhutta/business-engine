@@ -38,6 +38,7 @@ addWords({
   "address": ["Address", "پتہ"],
   "continue": ["Continue", "آگے"],
 
+  "no-dish-found": ["Nothing on the menu is called that.", "مینو میں اس نام کی کوئی چیز نہیں۔"],
   "find-dish": ["Find a {item}", "{item} تلاش کریں"],
   "all": ["All", "سب"],
   "nothing-found": ["Nothing found.", "کچھ نہیں ملا۔"],

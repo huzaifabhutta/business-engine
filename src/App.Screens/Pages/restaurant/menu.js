@@ -6,6 +6,7 @@ import { action, field, h, openSheet, say, show } from "../dom.js";
 import { presentation } from "../presentation.js";
 import { explain, t } from "../words.js";
 import { data, placeOf, refresh } from "./data.js";
+import { dishPicture, forgetPictures } from "./dish-pictures.js";
 
 const problem = error => say(error.isWrongPrice ? t("price-wrong") : explain(error), "bad");
 const nextPosition = list => Math.max(0, ...list.map(one => one.position)) + 1;
@@ -15,22 +16,43 @@ export const menuPage = {
   title: "menu",
   roles: ["Owner"],
   open(page) {
-    const render = () => show(page,
-      h("div", { class: "actions" },
+    const search = h("input", { type: "search", placeholder: t("find-dish"), "aria-label": t("find-dish"), autocomplete: "off", oninput: () => renderList() });
+    const list = h("div", { class: "menu-list" });
+    const buttons = h("div", { class: "actions" });
+    show(page, h("div", { class: "menu-head" }, search, buttons), list);
+    render();
+    return { update: type => {
+      if (type !== null && type.startsWith("order.")) return;
+      if (type === null || type === "item.picture-changed") forgetPictures();
+      render();
+    } };
+
+    function render() {
+      show(buttons,
         h("button", { type: "button", onclick: () => editGroup() }, t("new-group")),
         data.groups.length > 0 && h("button", { type: "button", class: "main", onclick: () => editDish() }, t("new-dish")),
-        data.groups.length > 0 && h("button", { type: "button", onclick: () => editExtra() }, t("new-extra"))),
-      data.groups.map(group => h("section", { class: group.isActive ? null : "off" },
+        data.groups.length > 0 && h("button", { type: "button", onclick: () => editExtra() }, t("new-extra")));
+      search.hidden = data.dishes.length === 0;
+      renderList();
+    }
+
+    function renderList() {
+      const words = search.value.toLowerCase().split(/\s+/).filter(word => word);
+      const isFound = one => words.every(word => `${one.code ?? ""} ${one.name}`.toLowerCase().includes(word));
+      const dishesOf = group => data.dishes.filter(d => d.groupId === group.groupId && isFound(d));
+      const groups = data.groups.filter(group => words.length === 0 || dishesOf(group).length > 0);
+      const extras = data.extras.filter(isFound);
+      show(list, words.length > 0 && groups.length + extras.length === 0 && h("p", { class: "empty" }, t("no-dish-found")),
+      groups.map(group => h("section", { class: group.isActive ? null : "off" },
         h("h1", {}, group.name, " ", h("button", { type: "button", class: "quiet", onclick: () => editGroup(group) }, t("change")), !group.isActive && h("span", { class: "badge" }, t("hidden")),
           group.isActive && data.places.length > 0 && !placeOf(group.groupId) && h("span", { class: "badge" }, t("no-place"))),
-        h("div", { class: "rows" }, data.dishes.filter(d => d.groupId === group.groupId).map(dish =>
+        h("div", { class: "rows" }, dishesOf(group).map(dish =>
           h("button", { type: "button", class: dish.isActive ? "row" : "row off", onclick: () => editDish(dish) },
-            h("strong", {}, dish.name), h("span", { class: "prices" }, dish.sizes.map(s => h("span", {}, s.name && `${s.name} `, h("b", {}, rupees(toPaisa(s.price))))))))))),
-      data.extras.length > 0 && h("section", {}, h("h1", {}, t("extras")), h("div", { class: "rows" }, data.extras.map(extra =>
+            h("span", { class: "with-picture" }, dishPicture(dish.itemId), h("strong", {}, dish.name)), h("span", { class: "prices" }, dish.sizes.map(s => h("span", {}, s.name && `${s.name} `, h("b", {}, rupees(toPaisa(s.price))))))))))),
+      extras.length > 0 && h("section", {}, h("h1", {}, t("extras")), h("div", { class: "rows" }, extras.map(extra =>
         h("button", { type: "button", class: extra.isActive ? "row" : "row off", onclick: () => editExtra(extra) },
           h("strong", {}, extra.name), h("span", { class: "prices" }, data.groups.filter(g => extra.groupIds.includes(g.groupId)).map(g => g.name).join(", "), " ", h("b", {}, rupees(toPaisa(extra.price)))))))));
-    render();
-    return { update: type => { if (type === null || !type.startsWith("order.")) render(); } };
+    }
   },
 };
 

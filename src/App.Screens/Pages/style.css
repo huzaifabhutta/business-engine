@@ -284,7 +284,37 @@ body:has(.page-pay, .page-receipt) #messages { inset-inline: auto 16px; }
 body:has(.frame) #messages { inset-inline-start: 120px; }
 body:has(.page-pay, .page-receipt) #messages { inset-inline-start: auto; }
 
+/* The menu of the owner */
+.menu-head { display: flex; flex-wrap: wrap; gap: var(--gap); }
+.menu-head input { flex: 1 1 14rem; }
+.menu-list { display: grid; gap: 20px; }
+.with-picture { display: flex; align-items: center; gap: 12px; min-width: 0; overflow-wrap: anywhere; }
+.thumbnail { flex-shrink: 0; display: grid; place-items: center; width: 60px; height: 45px; overflow: hidden; border-radius: 8px; background: var(--ground); color: var(--edge); }
+.thumbnail img { width: 100%; height: 100%; object-fit: cover; }
+
 /* Bills, cash and reports */
+.report-parts { display: grid; gap: var(--gap); }
+select.report-names { display: none; }
+.figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: var(--gap); margin: 0; }
+.figures div { padding: 12px 16px; background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); }
+.figures dt { font-size: .875rem; color: var(--soft-ink); }
+.figures dd { margin: 0; font-size: 1.4rem; font-weight: 700; white-space: nowrap; }
+.chart { margin: 0; padding: 14px 16px; background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); }
+.chart figcaption { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 16px; }
+.chart output { display: flex; align-items: baseline; gap: 10px; font-weight: 500; }
+.chart output b { font-size: 1.2rem; }
+.plot { display: flow-root; margin-top: 8px; padding-inline-end: 6px; border-radius: 6px; }
+.area { position: relative; height: 200px; margin: 10px 0 26px 84px; }
+.area .line { position: absolute; inset-inline: 0; border-top: 1px solid var(--line); }
+.area .line.zero { border-color: var(--edge); }
+.area .line span { position: absolute; right: calc(100% + 8px); top: -.7em; font-size: .78rem; line-height: 1.4; color: var(--soft-ink); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.days { position: absolute; inset: 0; display: flex; }
+.day { position: relative; flex: 1; min-width: 0; cursor: pointer; }
+.day.chosen { background: #0b6b5414; }
+.day i { position: absolute; left: 50%; translate: -50%; width: min(24px, calc(100% - 2px)); border-radius: 4px 4px 0 0; background: var(--green); }
+.day i.below { border-radius: 0 0 4px 4px; }
+.day.chosen i { background: var(--green-dark); }
+.day small { position: absolute; top: calc(100% + 6px); left: 50%; translate: -50%; font-size: .75rem; line-height: 1.4; color: var(--soft-ink); white-space: nowrap; }
 .filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .page-reports .groups { flex-wrap: wrap; }
 .filters > input { width: auto; flex: 0 1 11rem; }
@@ -447,6 +477,13 @@ textarea { font: inherit; width: 100%; padding: 10px 12px; border: 1px solid var
   .ticket-open .toggle { background: var(--card); color: var(--ink); border-color: var(--line); }
   .tables { grid-template-columns: repeat(2, 1fr); }
   .size-row { grid-template-columns: 1fr 6rem auto; }
+  .groups.report-names { display: none; }
+  select.report-names { display: block; }
+  .page-reports .filters input { flex: 1 1 8rem; min-width: 0; padding-inline: 8px; }
+  .page-reports .filters .groups { width: 100%; gap: 6px; }
+  .page-reports .filters .groups button { flex: 1 1 auto; padding-inline: 8px; font-size: .92rem; }
+  .day small span { display: none; }
+  .row:has(.thumbnail) { padding-inline: 10px; }
 
   /* Sheets come from below, where the thumb is. */
   .sheet, .sheet.wide { width: 100%; max-width: 100%; margin: auto 0 0; border-radius: 20px 20px 0 0; padding-bottom: env(safe-area-inset-bottom); }

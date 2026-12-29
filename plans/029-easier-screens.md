@@ -64,8 +64,8 @@ The owner asked for a better look and easier use. A walk through a busy evening 
 - [x] T5.1: Cash is typed on the screen or on a keyboard, and the change and the button are visible at once on a PC, a tablet and a phone
 
 ### T6 Owner and manager
-- [ ] T6.1: Typing finds a dish in the menu of the owner, and dishes show their picture
-- [ ] T6.2: A report over several days begins with a chart, and a phone chooses the report from one list
+- [x] T6.1: Typing finds a dish in the menu of the owner, and dishes show their picture
+- [x] T6.2: A report over several days begins with a chart, and a phone chooses the report from one list
 
 ### T7 Guests and owners on a phone
 - [ ] T7.1: The guest sees in which part of the menu they are, and how many of a dish they have chosen

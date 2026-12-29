@@ -261,6 +261,8 @@ const words = {
 
   // Reports
   "reports": ["Reports", "رپورٹیں"],
+  "reports.which": ["Report", "رپورٹ"],
+  "reports.each-day": ["Total of each day", "ہر دن کا کل"],
   "reports.from": ["From", "سے"],
   "reports.to": ["To", "تک"],
   "reports.today": ["Today", "آج"],
