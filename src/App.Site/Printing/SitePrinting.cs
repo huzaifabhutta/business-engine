@@ -30,7 +30,7 @@ internal sealed partial class SitePrinting : IAsyncDisposable
     public SitePrinting(DataFolder folder, SiteNodeOptions options, ILogger<SitePrinting> log)
     {
         (_folder, _log, _startedAt) = (folder, log, options.Time.GetUtcNow());
-        _create = name => new PrinterQueue(name, () => Settings, options.ConnectPrinter, _source.Task.Unwrap(), NextSettingsAsync, options.PrintTimes, log);
+        _create = name => new PrinterQueue(name, () => Settings, printer => options.ConnectPrinter(printer, options.Spooler), _source.Task.Unwrap(), NextSettingsAsync, options.PrintTimes, log);
         Use(Read());
     }
 

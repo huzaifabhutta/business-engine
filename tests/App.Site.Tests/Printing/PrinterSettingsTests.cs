@@ -38,6 +38,7 @@ public sealed class PrinterSettingsTests
         { "printer.address-invalid", Example with { Printers = [new("K", "192.168.1.50:0", "80mm")] } },
         { "printer.address-invalid", Example with { Printers = [new("K", "http://192.168.1.50", "80mm")] } },
         { "printer.address-invalid", Example with { Printers = [new("K", "the kitchen", "80mm")] } },
+        { "printer.address-invalid", Example with { Printers = [new("K", "local:EPSON TM-T20III Receipt", "80mm")] } },
         { "printer.paper-unknown", Example with { Printers = [new("K", "192.168.1.50", "76mm")] } },
         { "printer.paper-unknown", Example with { Printers = [new("K", "192.168.1.50", "A4")] } },
         { "printer.name-used", Example with { Printers = [new("K", "192.168.1.50", "80mm"), new("k", "192.168.1.51", "80mm")] } },
@@ -55,6 +56,29 @@ public sealed class PrinterSettingsTests
         await node.Counter.SendAsync(Example);
         foreach (var (code, mistake) in Mistakes.Select(m => m.Data)) Assert.Equal(code, (await node.Counter.RefusalAsync(mistake)).Code);
         Assert.Equal(2, (await node.Counter.AskAsync(new ReadPrinters())).Printers.Count);
+    }
+
+    [Fact]
+    public async Task A_printer_without_an_address_is_chosen_by_its_name_and_prints_what_waits_when_it_is_back()
+    {
+        const string Name = "EPSON TM-T20III Receipt";
+        var spooler = new SimulatedSpooler(Name) { Problem = PrinterProblem.NoPaper };
+        await using var node = await PrintingNode.OpenAsync(spooler: spooler);
+        var tablet = await node.AddTabletAsync();
+        Assert.Equal("permission.missing", (await tablet.RefusalAsync(new ListLocalPrinters())).Code);
+        Assert.Equal([Name, "Microsoft Print to PDF"], await node.Counter.AskAsync(new ListLocalPrinters()));
+        Assert.Equal("printer.address-invalid", (await node.Counter.RefusalAsync(new SavePrinters([new("Till", "local: ", "80mm")], [], []))).Code);
+        Assert.Equal("printer.address-used", (await node.Counter.RefusalAsync(new SavePrinters([new("A", $"local:{Name}", "80mm"), new("B", $"local:{Name}", "80mm")], [], []))).Code);
+
+        await node.Counter.SendAsync(new SavePrinters([new("Till", $"local:{Name}", "80mm")], [new("Kitchen", "Till")], [node.Receipts("Till")]));
+        await node.OrderAsync("Kitchen", "Table 1");
+        await PrintingNode.UntilAsync(() => node.Node.Printing!.Problems.Count == 1, "It needs no paper?");
+        Assert.Equal((0, 0), (spooler.Waiting, spooler.Paper.Pieces.Count));
+        spooler.Problem = null;
+        await node.UntilNothingWaitsAsync();
+        await node.SellAsync();
+        Assert.Single(spooler.Paper.Pieces);
+        Assert.Empty((await node.Counter.AskAsync(new ListWaitingJobs(null))));
     }
 
     [Fact]
@@ -80,7 +104,7 @@ public sealed class PrinterSettingsTests
     public async Task A_test_page_comes_out_and_brings_back_what_was_given_up()
     {
         var printer = new LoosePrinter();
-        await using var node = await PrintingNode.OpenAsync(connect: _ => printer);
+        await using var node = await PrintingNode.OpenAsync(connect: (_, _) => printer);
         await node.Counter.SendAsync(new SavePrinters([new("K", "127.0.0.1", "58mm")], [new("Kitchen", "K")], []));
         Assert.Equal("printer.unknown", (await node.Counter.RefusalAsync(new PrintTestPage("Bar"))).Code);
         await node.OrderAsync("Kitchen", "Table 1");

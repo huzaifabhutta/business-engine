@@ -32,6 +32,7 @@ A cashier needs a fast, native Windows program that works with a keyboard, touch
 - **Layout**: `PaperSize` (58 mm, 80 mm, A4) → `ReceiptPicture` → pages of dots. Words come from the receipt, so they stay as they were on the day of the sale. Fonts are shipped inside the library, so every computer prints the same.
 - **Packages**: SkiaSharp and HarfBuzz (joined letters), QRCoder, all MIT. .NET has none of these outside Windows. ZXing.Net reads the QR codes in tests only.
 - **Printer language**: `ReceiptPrinterCode` turns an image into ESC/POS: raster image, cut, drawer pulse. It is sent over the network (port 9100) or to a Windows printer. `IPrinter` is the outside boundary.
+- **USB printers** have no address. Windows keeps a queue for each one, so `SpooledPrinter` puts the same bytes there and watches the queue until they are gone. `ISpooler` is the outside boundary: only `App.Windows` has one. Such a printer is saved as `local:` and its name.
 - **Printing** (`App.Site/Printing`): runs beside the engine and starts after the sale is saved. Jobs wait in the engine's queue. They become *MayHavePrinted* before the first byte is sent, and *Printed* after the printer says so.
 - **A receipt that never reached a printer** can be sent again as the same copy until the program stops. After the first byte, every further one is a new copy, marked Duplicate.
 - **Printer links** belong to the computer, not to the business: a file in the data folder, changed by a manager. Another printer never changes `Engine.*`.
@@ -44,7 +45,7 @@ A cashier needs a fast, native Windows program that works with a keyboard, touch
 - **Screen logic** (`App.Desk`, no Windows features): one class for each screen, tested here. A screen is made of the same few parts: text fields, lists, actions and facts. All keys are handled there too, so the windows only draw it.
 - **The app talks to the site through the API**, like a tablet, also when the site runs inside it. So there is one way for everything, and a service or another computer makes no difference.
 - **Words** come from the word files of the browser pages.
-- **Windows** (`App.Windows`): only layout and binding. The technology is for the owner to confirm: WPF builds completely on this Mac, WinUI 3 does not, because its build tools are Windows programs. Tasks T1 to T11 are the same for both.
+- **Windows** (`App.Windows`): only layout and binding. The technology is for the owner to confirm: WPF builds completely on this Mac, WinUI 3 does not, because its build tools are Windows programs. Tasks T1 to T12 are the same for both.
 - **Not built:** other printer languages, printing from tablets directly, a designer for layouts.
 
 ## Tasks
@@ -95,9 +96,13 @@ A cashier needs a fast, native Windows program that works with a keyboard, touch
 - [x] T11.1: Cash is counted before the expected amount is known, and every report can be read
 - [x] T11.2: A whole evening works with the keyboard alone
 
-### T12 Windows
-- [ ] T12.1: The app starts the site node inside itself, or connects to the one that runs as a Windows service
-- [ ] T12.2: It builds for x64 and ARM64 with 0 warnings and includes .NET
+### T12 Printers without a network address
+- [x] T12.1: A printer that is connected by USB prints like one in the network. Off, out of paper and stopped halfway each have their own outcome
+- [x] T12.2: A manager chooses it from a list, and never has to type its name
+
+### T13 Windows
+- [ ] T13.1: The app starts the site node inside itself, or connects to the one that runs as a Windows service
+- [ ] T13.2: It builds for x64 and ARM64 with 0 warnings and includes .NET
 
 ## Result
 

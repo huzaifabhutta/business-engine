@@ -7,6 +7,9 @@ import { explain, t } from "./words.js";
 const problem = error => say(explain(error), "bad");
 const papers = ["80mm", "58mm"];
 
+// What stands before the name of a printer that the main computer knows, because it has no address.
+const local = "local:";
+
 let latest = null;
 const read = () => (latest = api.ask("ReadPrinters"));
 
@@ -41,9 +44,10 @@ export function printerSettings(places) {
   const links = h("div", { class: "fields" });
   let known = null;
   let devices = [];
+  let localNames = [];
 
   const update = async () => {
-    [known, devices] = await Promise.all([read(), api.ask("ListDevices")]);
+    [known, devices, localNames] = await Promise.all([read(), api.ask("ListDevices"), api.ask("ListLocalPrinters")]);
     draw();
   };
   const save = async change => {
@@ -56,15 +60,15 @@ export function printerSettings(places) {
     await update();
   };
   const section = h("section", { class: "printers" }, h("h1", {}, t("printers")), h("p", { class: "hint" }, t("printers.explain")), list,
-    h("div", { class: "actions" }, h("button", { type: "button", onclick: () => edit(null, save) }, t("printers.add"))), links);
+    h("div", { class: "actions" }, h("button", { type: "button", onclick: () => edit(null, save, localNames) }, t("printers.add"))), links);
   return { section, update };
 
   function draw() {
     show(list, known.printers.map(p => h("div", { class: "row" },
-      h("div", {}, h("strong", {}, p.name), h("small", {}, h("bdi", { dir: "ltr" }, p.address), ` · ${t(`paper.${p.paper}`)}`),
+      h("div", {}, h("strong", {}, p.name), h("small", {}, p.address.startsWith(local) ? h("bdi", {}, p.address.slice(local.length)) : h("bdi", { dir: "ltr" }, p.address), ` · ${t(`paper.${p.paper}`)}`),
         p.problem && h("small", { class: "warning" }, t(`printer.${p.problem}`))),
       h("button", { type: "button", onclick: action(async () => { await api.send("PrintTestPage", { printer: p.name }); say(t("printers.test-sent")); }, problem) }, t("printers.test")),
-      h("button", { type: "button", onclick: () => edit(p, save) }, t("change")))));
+      h("button", { type: "button", onclick: () => edit(p, save, localNames) }, t("change")))));
     if (known.printers.length === 0) return void show(links);
 
     const names = [...new Set([...places(), ...known.destinations.map(d => d.destination)])];
@@ -99,19 +103,30 @@ export function printerSettings(places) {
   }
 }
 
-function edit(printer, save) {
+function edit(printer, save, localNames) {
   const name = h("input", { required: true, maxlength: 40, autocomplete: "off", value: printer?.name ?? "" });
-  const address = h("input", { required: true, maxlength: 60, autocomplete: "off", dir: "ltr", placeholder: "192.168.1.50", value: printer?.address ?? "" });
+  const address = h("input", { required: true, maxlength: 60, autocomplete: "off", dir: "ltr", placeholder: "192.168.1.50", value: printer?.address.startsWith(local) ? "" : printer?.address ?? "" });
+  const addressField = field(t("printers.address"), address, t("printers.address-hint"));
+
+  // One that was removed from the computer is still shown, so that nothing changes by itself.
+  const names = [...new Set([...localNames, ...printer?.address.startsWith(local) ? [printer.address.slice(local.length)] : []])];
+  const connection = h("select", { onchange: () => choose() }, h("option", { value: "" }, t("printers.network")),
+    h("optgroup", { label: t("printers.at-computer") }, names.map(n => h("option", { value: n, selected: local + n === printer?.address }, n))));
+  const choose = () => {
+    addressField.hidden = connection.value !== "";
+    address.required = connection.value === "";
+  };
+  choose();
   const paper = h("select", {}, papers.map(size => h("option", { value: size, selected: size === printer?.paper }, t(`paper.${size}`))));
   openSheet(printer?.name ?? t("printers.add"), close => h("form", { onsubmit: action(async event => {
     const isRemoved = event.submitter?.value === "remove";
-    const next = { name: name.value.trim(), address: address.value.trim(), paper: paper.value };
+    const next = { name: name.value.trim(), address: connection.value ? local + connection.value : address.value.trim(), paper: paper.value };
     const renamed = links => isRemoved ? links.filter(l => l.printer !== printer?.name) : links.map(l => l.printer === printer?.name ? { ...l, printer: next.name } : l);
     await save(({ printers, destinations, stations }) => ({
       printers: printer ? printers.flatMap(p => p.name !== printer.name ? [p] : isRemoved ? [] : [next]) : [...printers, next],
       destinations: renamed(destinations), stations: renamed(stations),
     }));
     close();
-  }, problem) }, field(t("name"), name, t("printers.name-hint")), field(t("printers.address"), address, t("printers.address-hint")), field(t("printers.paper"), paper),
+  }, problem) }, field(t("name"), name, t("printers.name-hint")), names.length > 0 && field(t("printers.connection"), connection), addressField, field(t("printers.paper"), paper),
   h("div", { class: "actions" }, h("button", { class: "main" }, t("save")), printer && h("button", { class: "danger", value: "remove", formnovalidate: true }, t("remove")))));
 }

@@ -2,6 +2,7 @@ using App.Printing.Tests.Printers;
 using App.Site.Printing;
 using Engine.Contracts.Reports;
 using Microsoft.Playwright;
+using Modules.Restaurant;
 using Modules.Restaurant.Kitchen;
 using Modules.Restaurant.Menu;
 
@@ -153,6 +154,36 @@ public sealed class PrinterScreenTests(Browser browser)
         await node.Node.Counter.SendAsync(new SavePlace(new Place(Guid.NewGuid(), "Main kitchen", 1, false, true, true, [.. groups.Select(g => g.GroupId)])));
         await node.Node.Counter.SendAsync(new SavePlace(new Place(Guid.NewGuid(), "Bar with a screen", 2, true, false, true, [])));
         return node;
+    }
+
+    [Fact]
+    public async Task A_printer_that_is_connected_by_usb_is_chosen_from_a_list_and_needs_no_address()
+    {
+        const string Usb = "EPSON TM-T20III Receipt";
+        var spooler = new SimulatedSpooler(Usb);
+        await using var node = await OpenAsync();
+        node.Node.Change = options => options with { Spooler = spooler, Modules = [new RestaurantModule()] };
+        await node.Node.RestartAsync();
+        var manager = await node.AddAsync("Hamza", RestaurantNode.StaffPin, station: "2");
+        await manager.GoToAsync("Settings");
+        await manager.PressAsync("Add a printer");
+        await manager.FillAsync("Name", "Till");
+        await manager.Page.GetByLabel("How it is connected").SelectOptionAsync(Usb);
+        await Assertions.Expect(manager.Page.GetByPlaceholder("192.168.1.50")).ToBeHiddenAsync();
+        await manager.PictureAsync("printers-3-usb");
+        await manager.PressExactlyAsync("Save");
+        await Assertions.Expect(manager.Page.Locator(".printers .row")).ToContainTextAsync(Usb);
+        await Assertions.Expect(manager.Page.Locator(".printers .row")).Not.ToContainTextAsync("local:");
+        await manager.Page.Locator(".printers .row").GetByRole(AriaRole.Button, new() { Name = "Test page" }).ClickAsync();
+        await UntilAsync(() => spooler.Paper.Pieces.Count == 1);
+
+        // The same printer is still chosen when someone changes only its paper.
+        await manager.PressExactlyAsync("Change");
+        await Assertions.Expect(manager.Page.GetByLabel("How it is connected")).ToHaveValueAsync(Usb);
+        await manager.Page.Locator("dialog select").Last.SelectOptionAsync("58 mm, narrow");
+        await manager.PressExactlyAsync("Save");
+        await Assertions.Expect(manager.Page.Locator(".printers .row")).ToContainTextAsync("58 mm");
+        Assert.Equal(new PrinterStatus("Till", $"local:{Usb}", "58mm", null), (await node.Node.Counter.AskAsync(new ReadPrinters())).Printers.Single());
     }
 
     private static async Task AddPrinterAsync(Tablet tablet, string name, string address, string? paper = null)

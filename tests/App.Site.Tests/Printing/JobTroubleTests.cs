@@ -37,7 +37,7 @@ public sealed class JobTroubleTests
     public async Task A_job_that_never_gets_through_is_given_up_until_somebody_changes_something_and_the_next_one_follows()
     {
         var printer = new HalfwayPrinter();
-        await using var node = await PrintingNode.OpenAsync(connect: _ => printer);
+        await using var node = await PrintingNode.OpenAsync(connect: (_, _) => printer);
         var settings = new PrinterSettings([PrintingNode.Printer("K", 1)], [PrintingNode.Jobs("Kitchen", "K")], []);
         node.Node.Printing!.Save(settings);
         await node.OrderAsync("Kitchen", "Table 1");

@@ -42,13 +42,7 @@ public sealed class NetworkPrinter(string host, int port, PrinterPatience patien
 
     private static async Task SendAsync(NetworkStream stream, IReadOnlyList<DotImage> pages, bool opensDrawer, CancellationToken cancel)
     {
-        await stream.WriteAsync(PrinterCode.Start, cancel).ConfigureAwait(false);
-        if (opensDrawer) await stream.WriteAsync(PrinterCode.OpenDrawer, cancel).ConfigureAwait(false);
-        foreach (var page in pages)
-        {
-            foreach (var part in PrinterCode.Print(page)) await stream.WriteAsync(part, cancel).ConfigureAwait(false);
-            await stream.WriteAsync(PrinterCode.Cut, cancel).ConfigureAwait(false);
-        }
+        foreach (var part in PrinterCode.PrintAll(pages, opensDrawer)) await stream.WriteAsync(part, cancel).ConfigureAwait(false);
     }
 
     private async Task<bool> FinishAsync(NetworkStream stream, CancellationToken cancel)

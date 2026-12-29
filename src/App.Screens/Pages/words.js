@@ -133,9 +133,12 @@ const words = {
 
   // Printers
   "printers": ["Printers", "پرنٹر"],
-  "printers.explain": ["Receipt printers that are connected to the network. Without one, the browser prints the receipts.", "نیٹ ورک سے جڑے رسید پرنٹر۔ پرنٹر نہ ہو تو رسید براؤزر سے پرنٹ ہوتی ہے۔"],
+  "printers.explain": ["Receipt printers in the network, or connected to the main computer if it uses the Windows app. Without one, the browser prints the receipts.", "نیٹ ورک میں موجود رسید پرنٹر، یا مرکزی کمپیوٹر سے جڑے پرنٹر اگر اس پر ونڈوز ایپ ہو۔ پرنٹر نہ ہو تو رسید براؤزر سے پرنٹ ہوتی ہے۔"],
   "printers.add": ["Add a printer", "پرنٹر شامل کریں"],
   "printers.name-hint": ["For example, Kitchen or Counter.", "مثلاً کچن یا کاؤنٹر۔"],
+  "printers.connection": ["How it is connected", "کیسے جڑا ہے"],
+  "printers.network": ["In the network, with an address", "نیٹ ورک میں، پتے کے ساتھ"],
+  "printers.at-computer": ["At the main computer", "مرکزی کمپیوٹر کے ساتھ"],
   "printers.address": ["Address", "پتہ"],
   "printers.address-hint": ["Most printers print it themselves: switch it on while you hold the paper button.", "اکثر پرنٹر اسے خود پرنٹ کرتے ہیں: کاغذ کا بٹن دبا کر پرنٹر آن کریں۔"],
   "printers.paper": ["Paper", "کاغذ"],

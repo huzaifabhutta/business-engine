@@ -40,6 +40,21 @@ internal static class PrinterCode
         : (state & 0x40) != 0 ? PrinterProblem.Broken
         : null;
 
+    /// <summary>Everything for one print, in parts.</summary>
+    /// <param name="pages">What to print.</param>
+    /// <param name="opensDrawer">Whether the drawer opens first.</param>
+    /// <returns>The parts, in order.</returns>
+    public static IEnumerable<ReadOnlyMemory<byte>> PrintAll(IReadOnlyList<DotImage> pages, bool opensDrawer)
+    {
+        yield return Start;
+        if (opensDrawer) yield return OpenDrawer;
+        foreach (var page in pages)
+        {
+            foreach (var part in Print(page)) yield return part;
+            yield return Cut;
+        }
+    }
+
     /// <summary>The words that print a picture, in parts.</summary>
     /// <param name="image">The picture.</param>
     /// <returns>The parts, in order.</returns>

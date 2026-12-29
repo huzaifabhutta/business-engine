@@ -18,17 +18,18 @@ internal static class PrintingNode
 
     /// <summary>A site whose printers are tried again soon.</summary>
     public static async Task<TestNode> OpenAsync(
-        Func<LinkedPrinter, IPrinter>? connect = null, Func<PrintTimes, PrintTimes>? change = null, params IModule[] modules)
+        Func<LinkedPrinter, ISpooler?, IPrinter>? connect = null, Func<PrintTimes, PrintTimes>? change = null, ISpooler? spooler = null, params IModule[] modules)
     {
         var node = await TestNode.OpenAsync(modules);
         var times = new PrintTimes { Retry = TimeSpan.FromMilliseconds(50), Stop = TimeSpan.FromMilliseconds(300) };
-        node.Change = options => options with { Modules = modules, PrintTimes = change is null ? times : change(times), ConnectPrinter = connect ?? Connect };
+        node.Change = options => options with { Modules = modules, PrintTimes = change is null ? times : change(times), ConnectPrinter = connect ?? Connect, Spooler = spooler };
         await node.RestartAsync();
         return node;
     }
 
-    private static NetworkPrinter Connect(LinkedPrinter printer)
+    private static IPrinter Connect(LinkedPrinter printer, ISpooler? spooler)
     {
+        if (spooler is not null) return PrinterConnection.Create(printer, spooler);
         var (host, port) = PrinterConnection.Read(printer.Address);
         return new NetworkPrinter(host, port, Short);
     }

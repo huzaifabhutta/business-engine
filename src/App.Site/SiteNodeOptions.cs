@@ -64,8 +64,11 @@ public sealed record SiteNodeOptions(string DataFolder)
     /// <summary>How long to wait for a tax authority.</summary>
     internal TaxSenderTimes TaxTimes { get; init; } = new();
 
-    /// <summary>Makes the connection to a printer. The Windows app also knows printers without a network address.</summary>
-    public Func<LinkedPrinter, IPrinter> ConnectPrinter { get; init; } = PrinterConnection.Create;
+    /// <summary>The printers that this computer knows by a name, or null if it knows none. Only the Windows app has it.</summary>
+    public ISpooler? Spooler { get; init; }
+
+    /// <summary>Makes the connection to a printer.</summary>
+    internal Func<LinkedPrinter, ISpooler?, IPrinter> ConnectPrinter { get; init; } = PrinterConnection.Create;
 
     /// <summary>How long printing waits.</summary>
     internal PrintTimes PrintTimes { get; init; } = new();

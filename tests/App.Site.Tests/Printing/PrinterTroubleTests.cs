@@ -55,7 +55,7 @@ public sealed class PrinterTroubleTests
     public async Task The_counter_goes_on_selling_while_a_printer_is_busy()
     {
         var printer = new BusyPrinter();
-        await using var node = await PrintingNode.OpenAsync(connect: _ => printer);
+        await using var node = await PrintingNode.OpenAsync(connect: (_, _) => printer);
         node.Node.Printing!.Save(new PrinterSettings([PrintingNode.Printer("Counter", 1)], [], [node.Receipts("Counter")]));
         await node.Counter.SendAsync(new IssueReceipt(await node.SellAsync(), ReceiptMedium.Paper));
         await printer.Started.Task.WaitAsync(TimeSpan.FromSeconds(8), Cancel);

@@ -98,7 +98,7 @@ public sealed partial class SiteNode : IAsyncDisposable
             var notices = new LoggedNotices(web.Services.GetRequiredService<ILogger<LoggedNotices>>());
             printing = new SitePrinting(folder, options, web.Services.GetRequiredService<ILogger<SitePrinting>>());
             var commands = SiteEngine.Create(database, options, modules, notices, printing);
-            var queries = new QueryEngine(database, options.Time, modules, [.. EngineHandlers.CreateQueries(), new ReadPrintersHandler(printing)]);
+            var queries = new QueryEngine(database, options.Time, modules, [.. EngineHandlers.CreateQueries(), new ReadPrintersHandler(printing), new ListLocalPrintersHandler(options.Spooler)]);
             var api = new EngineApi(commands, queries, database, modules, options.Time, web.Services.GetRequiredService<ILogger<EngineApi>>(),
                 carriedOut: printing.Note);
             printing.Start(async stop =>
@@ -183,8 +183,8 @@ public sealed partial class SiteNode : IAsyncDisposable
         return OperationList.Create(
             new CommandEngine(
                 null!, TimeProvider.System, modules,
-                SiteEngine.CreateHandlers(new SystemIdSource(TimeProvider.System), new LoggedNotices(null), modules, TimeProvider.System, []).Concat(SiteEngine.CreatePrinterHandlers(null!))).Handlers,
-            new QueryEngine(null!, TimeProvider.System, modules, [.. EngineHandlers.CreateQueries(), new ReadPrintersHandler(null!)]), null!);
+                SiteEngine.CreateHandlers(new SystemIdSource(TimeProvider.System), new LoggedNotices(null), modules, TimeProvider.System, []).Concat(SiteEngine.CreatePrinterHandlers(null!, false))).Handlers,
+            new QueryEngine(null!, TimeProvider.System, modules, [.. EngineHandlers.CreateQueries(), new ReadPrintersHandler(null!), new ListLocalPrintersHandler(null)]), null!);
     }
 
     private static WebApplication CreateWeb(SiteNodeOptions options, DataFolder folder, ErrorCounter errors)

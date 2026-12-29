@@ -9,7 +9,8 @@ namespace App.Site.Printing;
 
 /// <summary>Carries out <see cref="SavePrinters"/>.</summary>
 /// <param name="printing">Uses the printers.</param>
-internal sealed class SavePrintersHandler(SitePrinting printing) : CommandHandler<SavePrinters, bool>
+/// <param name="hasLocalPrinters">Whether this computer can reach printers by a name.</param>
+internal sealed class SavePrintersHandler(SitePrinting printing, bool hasLocalPrinters) : CommandHandler<SavePrinters, bool>
 {
     /// <summary>Longer names would not fit on a button.</summary>
     private const int LongestName = 40;
@@ -23,7 +24,7 @@ internal sealed class SavePrintersHandler(SitePrinting printing) : CommandHandle
     /// <inheritdoc/>
     protected override async Task<bool> HandleAsync(SavePrinters command, SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel)
     {
-        Check(command);
+        Check(command, hasLocalPrinters);
         var before = printing.Settings.Destinations.ToDictionary(d => d.Destination, d => d.Since, StringComparer.Ordinal);
         await transaction.Audit.AddAsync(moment.Context, "printers.saved", moment.Context.SiteId, command, cancel).ConfigureAwait(false);
 
@@ -34,12 +35,12 @@ internal sealed class SavePrintersHandler(SitePrinting printing) : CommandHandle
         return true;
     }
 
-    private static void Check(SavePrinters command)
+    private static void Check(SavePrinters command, bool hasLocal)
     {
         foreach (var printer in command.Printers)
         {
             if (string.IsNullOrWhiteSpace(printer.Name) || printer.Name.Length > LongestName) throw new RefusedException("printer.name-invalid", "A printer needs a short name.");
-            if (!PrinterConnection.IsAddress(printer.Address)) throw new RefusedException("printer.address-invalid", $"'{printer.Address}' is no address of a printer.");
+            if (!PrinterConnection.IsAddress(printer.Address) || (!hasLocal && PrinterConnection.IsLocal(printer.Address))) throw new RefusedException("printer.address-invalid", $"'{printer.Address}' is no address of a printer.");
 
             // Sheets need a printer that understands more than the language of receipt printers.
             if (PaperSize.All.All(p => p.Name != printer.Paper || p.PageHeight is not null)) throw new RefusedException("printer.paper-unknown", "This paper size is not known.");

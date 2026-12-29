@@ -20,10 +20,11 @@ internal static class SiteEngine
     /// <param name="printing">The printers, or null if this program only repairs something.</param>
     /// <returns>The engine.</returns>
     public static CommandEngine Create(SqliteDatabase database, SiteNodeOptions options, ModuleHost modules, LoggedNotices notices, SitePrinting? printing = null) =>
-        new(database, options.Time, modules, CreateHandlers(new SystemIdSource(options.Time), notices, modules, options.Time, options.Connectors).Concat(printing is null ? [] : CreatePrinterHandlers(printing)));
+        new(database, options.Time, modules, CreateHandlers(new SystemIdSource(options.Time), notices, modules, options.Time, options.Connectors).Concat(printing is null ? [] : CreatePrinterHandlers(printing, options.Spooler is not null)));
 
     /// <summary>What this program does besides the engine. The engine checks who may do it, and knows nothing about printers.</summary>
-    public static IReadOnlyList<ICommandHandler> CreatePrinterHandlers(SitePrinting printing) => [new SavePrintersHandler(printing), new PrintTestPageHandler(printing)];
+    public static IReadOnlyList<ICommandHandler> CreatePrinterHandlers(SitePrinting printing, bool hasLocalPrinters) =>
+        [new SavePrintersHandler(printing, hasLocalPrinters), new PrintTestPageHandler(printing)];
 
     /// <summary>Everything that the engine can carry out at a site.</summary>
     public static IReadOnlyList<ICommandHandler> CreateHandlers(
