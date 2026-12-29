@@ -44,8 +44,7 @@ public sealed class RequestReceiver(
                 }
                 catch (Exception problem) when (!cancel.IsCancellationRequested)
                 {
-                    // Whatever was missed comes again, because the cloud then sends the whole list.
-                    known = null;
+                    // Nothing is missed. The cloud hears which list was the last one that was applied, and sends what it has instead.
                     failures++;
                     if (problem is not (HttpRequestException or OperationCanceledException or IOException)) report(problem);
                     var time = SyncSender.WaitAfter(failures, choosePercent());

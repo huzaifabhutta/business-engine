@@ -55,7 +55,7 @@ Orders that start on a customer's phone arrive in the cloud, but the branch has 
 - [x] T4.2: An accepted request becomes an order with everything that belongs to it, such as the kitchen ticket. A refused one never does
 
 ### T5 Cut connections
-- [ ] T5.1: The connection is cut at 200 random moments, and each request ends in exactly one way on both sides
+- [x] T5.1: The connection is cut at 200 random moments, and each request ends in exactly one way on both sides
 
 ### T6 Status for the customer
 - [ ] T6.1: The cloud shows a change of the status within 3 seconds

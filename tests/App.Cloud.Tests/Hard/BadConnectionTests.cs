@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.Net;
 using Engine.Contracts.Sales;
 using Engine.Storage.Tests;
 using Engine.Storage.Tests.Sales;
@@ -117,37 +116,11 @@ public sealed class BadConnectionTests(PostgresServer server)
             var moment = IsSharp ? random.Next(4) : 3;
             if (moment < 3) Cuts[moment]++;
             if (moment == 0) throw new HttpRequestException("Cut before the message.");
-            if (moment == 1) request.Content = new HalfContent(request.Content!, await request.Content!.ReadAsByteArrayAsync(cancellationToken), random);
+            if (moment == 1) request.Content = await HalfContent.OfAsync(request.Content!, random, cancellationToken);
             var response = await base.SendAsync(request, cancellationToken);
             if (moment != 2) return response;
             response.Dispose();
             throw new HttpRequestException("Cut before the answer.");
-        }
-    }
-
-    /// <summary>Promises a whole message, but ends somewhere in it.</summary>
-    private sealed class HalfContent : HttpContent
-    {
-        private readonly byte[] _whole;
-        private readonly int _end;
-
-        public HalfContent(HttpContent original, byte[] whole, Random random)
-        {
-            (_whole, _end) = (whole, random.Next(whole.Length));
-            foreach (var (name, values) in original.Headers) Headers.TryAddWithoutValidation(name, values);
-        }
-
-        protected override async Task SerializeToStreamAsync(Stream stream, TransportContext? context)
-        {
-            await stream.WriteAsync(_whole.AsMemory(0, _end));
-            await stream.FlushAsync();
-            throw new IOException("Cut in the middle.");
-        }
-
-        protected override bool TryComputeLength(out long length)
-        {
-            length = _whole.Length;
-            return true;
         }
     }
 }
