@@ -1,6 +1,7 @@
 using App.Site.Demonstration;
 using Engine.Contracts.Cash;
 using Engine.Contracts.Devices;
+using Engine.Contracts.Health;
 using Engine.Contracts.Orders;
 using Engine.Contracts.Queries;
 using Engine.Contracts.Reports;
@@ -39,6 +40,9 @@ public sealed class DemonstrationTests : IDisposable
         Assert.Contains(cash.Rows, day => (decimal)day[^1]! < 0);
         var exceptions = (await RunAsync(node, site, "Exceptions", first, today)).Rows.Select(r => (string)r[1]!).ToHashSet();
         Assert.Superset(new HashSet<string> { "Return", "Cancellation", "DuplicateReceipt" }, exceptions);
+
+        // The invented weeks end with a backup, so the first screen does not begin with a warning.
+        Assert.Empty((await AskAsync(node, site, new ReadHealth())).Warnings);
 
         // Guests are used to whole rupees.
         Assert.All(await AskAsync(node, site, new ListSales(null)), bill => Assert.Equal(decimal.Floor(bill.Total), bill.Total));

@@ -1,7 +1,9 @@
 using System.Text.Json;
 using Engine.Contracts.Commands;
 using Engine.Contracts.Devices;
+using Engine.Contracts.Health;
 using Engine.Contracts.Queries;
+using Engine.Core.Health;
 
 namespace App.Site.Demonstration;
 
@@ -42,7 +44,9 @@ internal static class Demonstration
         MakeEmpty(options.DataFolder);
         report($"Making an invented restaurant with {Days} days of sales...");
         var clock = new DemoClock(Noon(today.AddDays(-Days)).AddHours(-2));
-        var node = await SiteNode.StartAsync(options with { Address = "http://127.0.0.1:0", Time = clock }, cancel).ConfigureAwait(false);
+        var quick = TimeSpan.FromMilliseconds(100);
+        var node = await SiteNode.StartAsync(
+            options with { Address = "http://127.0.0.1:0", Time = clock, BackupTimes = new() { Pause = quick }, HealthTimes = new() { Pause = quick } }, cancel).ConfigureAwait(false);
         await using (node.ConfigureAwait(false))
         {
             var restaurant = new DemoRestaurant(node, clock);
@@ -55,6 +59,7 @@ internal static class Demonstration
             await current.SeatGuestsAsync(now, cancel).ConfigureAwait(false);
 
             var site = new DemoSite(restaurant.Business, restaurant.Site, restaurant.Counter, restaurant.Owner.UserId, today);
+            await WaitForBackupAsync(node, site, cancel).ConfigureAwait(false);
             await File.WriteAllTextAsync(siteFile, JsonSerializer.Serialize(site), cancel).ConfigureAwait(false);
             return site;
         }
@@ -87,6 +92,20 @@ internal static class Demonstration
         catch (OperationCanceledException)
         {
             // The program stops.
+        }
+    }
+
+    /// <summary>Two weeks pass in seconds. Without the backup of the last night, the first screen would begin with a warning.</summary>
+    private static async Task WaitForBackupAsync(SiteNode node, DemoSite site, CancellationToken cancel)
+    {
+        var context = new QueryContext(site.BusinessId, site.SiteId, site.CounterId, site.OwnerId);
+
+        // Without a backup, for example on a full disk, the demonstration starts too. Then the warning is right.
+        for (var i = 0; i < 100; i++)
+        {
+            var health = await node.Queries.AskAsync(new ReadHealth(), context, cancel).ConfigureAwait(false);
+            if (health.BackupProblem is not null || !health.Warnings.Contains(SiteWarnings.NoBackup)) return;
+            await Task.Delay(100, cancel).ConfigureAwait(false);
         }
     }
 
