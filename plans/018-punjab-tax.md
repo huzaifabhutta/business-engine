@@ -20,7 +20,7 @@ Each sale may need a tax number from PRA, but a slow or broken tax service must 
 ## Design
 
 - **`Engine.Core` stays as it is.** Settings get `TaxSubmission`: the mode, the authority's number for each station, and a classification code for each tax category. Its mode must be the mode of the site.
-- **Queue:** a sale or return and its place in the queue are saved together. `tax_submissions` only ever grows. Where a document stands is still said by `document_tax` alone.
+- **Queue:** a sale or return and its place in the queue are saved together. `tax_submissions` only ever grows. Where a document stands is still said by `document_tax` alone. Its place is repeated there, so that the next one is found at once, however many wait.
 - **Evidence:** `tax_exchanges` keeps each request before it is sent, and then the reply. A request without a reply after a restart means *Uncertain*. Both tables go to the cloud, so they survive a broken PC.
 - **`ITaxConnector`** gets the whole document, not only its ID, because a connector sees no database. It says what prevents sending, writes the request, sends it, and recognises a tax number. What it writes never holds passwords.
 - **`TaxSender`** in `Engine.Runtime` runs in the site node only: one invoice at a time for each registration, in order. It changes records only by commands that no screen can send.

@@ -6,6 +6,7 @@ using Engine.Contracts.Tax;
 using Engine.Core.Taxes;
 using Engine.Runtime.Settings;
 using Engine.Runtime.Taxes;
+using Engine.Storage.Schema;
 using Engine.Storage.Tests.Sales;
 
 namespace Engine.Storage.Tests.Taxes;
@@ -165,6 +166,27 @@ public sealed class TaxQueueTests(PostgresServer server)
         var sale = await TaxedTill.SellAsync(till);
         await AddExchangeAsync(till, sale.SaleId, "100001", isTestMode: false);
         Assert.Equal(TaxReasons.RegistrationMixed, await till.RefusalAsync(new StartTaxRequest(sale.SaleId, "100001", "{}")));
+    }
+
+    [Theory]
+    [OnEachDatabase]
+    public async Task Invoices_that_waited_before_an_update_of_the_program_keep_their_place(DatabaseKind kind)
+    {
+        await using var till = await TaxedTill.OpenAsync(kind, server);
+        var (first, second) = (await TaxedTill.SellAsync(till), await TaxedTill.SellAsync(till));
+        var step = StructureStep.Engine.Single(s => s.Name.StartsWith("tax-queue-speed", StringComparison.Ordinal));
+
+        // The table as it was before.
+        await till.Site.Raw.ExecuteAsOwnerAsync(
+            """
+            DROP INDEX document_tax_waiting_by_station; DROP INDEX document_tax_waiting; DROP INDEX document_tax_undecided; DROP INDEX document_tax_by_number;
+            ALTER TABLE document_tax DROP COLUMN station_code; ALTER TABLE document_tax DROP COLUMN queue_number;
+            CREATE INDEX document_tax_without_number ON document_tax (business_id, status);
+            """);
+        await till.Site.Raw.ExecuteAsOwnerAsync(step.For(till.Site.Raw.Dialect));
+
+        Assert.Equal([first.SaleId, second.SaleId], (await till.Site.AskAsync(new ReadTaxBacklog())).Invoices.Select(i => i.DocumentId));
+        Assert.Equal(first.SaleId, Assert.Single(await till.ReadAsync(t => t.Tax.ReadNextAsync(true, CancellationToken.None))).DocumentId);
     }
 
     private static Task<int> AddExchangeAsync(Till till, Guid documentId, string registration, bool isTestMode)

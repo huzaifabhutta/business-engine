@@ -17,11 +17,13 @@ public sealed class TaxSendingTests
     {
         await using var service = await PunjabSimulator.StartAsync();
         await using var node = await TestNode.OpenAsync(service.Address);
+        node.TaxTimes = node.TaxTimes with { Pause = TimeSpan.FromMinutes(1) };
+        await node.RestartAsync();
         var started = Stopwatch.GetTimestamp();
         var sale = await SellAsync(node);
         var result = await WaitAsync(node, sale, TaxStatus.Issued);
 
-        // Woken by the sale. By itself it would only look again after the pause.
+        // Woken by the sale. By itself it would only look again after a minute.
         Assert.True(Stopwatch.GetElapsedTime(started) < TimeSpan.FromSeconds(4), $"{Stopwatch.GetElapsedTime(started)}");
         Assert.EndsWith(result.TaxNumber!, result.QrContent, StringComparison.Ordinal);
         Assert.Null(PunjabSimulator.FindMistake(Assert.Single(service.Received)));
@@ -53,7 +55,11 @@ public sealed class TaxSendingTests
         service.Next = PunjabSimulator.Behaviour.Hang;
         await using var node = await TestNode.OpenAsync(service.Address);
         var sale = await SellAsync(node);
-        while (service.Received.Length == 0) await Task.Delay(10, Cancel);
+        for (var i = 0; service.Received.Length == 0; i++)
+        {
+            Assert.True(i < 500, "Nothing was sent.");
+            await Task.Delay(20, Cancel);
+        }
 
         var started = Stopwatch.GetTimestamp();
         await node.RestartAsync();

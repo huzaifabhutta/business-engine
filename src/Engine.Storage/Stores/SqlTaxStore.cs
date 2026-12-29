@@ -7,40 +7,54 @@ namespace Engine.Storage.Stores;
 
 internal sealed class SqlTaxStore(SqlScope scope) : ITaxStore
 {
-    public Task AddAsync(Guid documentId, string stationCode, CancellationToken cancel) => scope.Session.ExecuteAsync(
-        """
-        INSERT INTO tax_submissions (document_id, business_id, site_id, number, station_code)
-        SELECT @id, @business, @site, COALESCE(MAX(number), 0) + 1, @station FROM tax_submissions WHERE business_id = @business AND site_id = @site
-        """,
-        cancel, ("id", documentId), ("business", scope.BusinessId), ("site", scope.SiteId), ("station", stationCode));
+    public async Task AddAsync(Guid documentId, string stationCode, CancellationToken cancel)
+    {
+        await scope.Session.ExecuteAsync(
+            """
+            INSERT INTO tax_submissions (document_id, business_id, site_id, number, station_code)
+            SELECT @id, @business, @site, COALESCE(MAX(number), 0) + 1, @station FROM tax_submissions WHERE business_id = @business AND site_id = @site
+            """,
+            cancel, ("id", documentId), ("business", scope.BusinessId), ("site", scope.SiteId), ("station", stationCode)).ConfigureAwait(false);
+        await scope.Session.ExecuteAsync(
+            """
+            UPDATE document_tax SET station_code = @station, queue_number = (SELECT number FROM tax_submissions WHERE document_id = @id)
+            WHERE document_id = @id
+            """,
+            cancel, ("id", documentId), ("station", stationCode)).ConfigureAwait(false);
+    }
 
+    // It jumps from station to station and takes the first of each, because after a week without the service there are thousands.
     public async Task<IReadOnlyList<WaitingDocument>> ReadNextAsync(bool isTestMode, CancellationToken cancel) => await scope.Session.QueryAsync(
         """
-        SELECT document_id, station_code, message FROM (
-          SELECT s.document_id, s.station_code, s.number, t.message, ROW_NUMBER() OVER (PARTITION BY s.station_code ORDER BY s.number, s.document_id) AS place
-          FROM document_tax t JOIN tax_submissions s ON s.document_id = t.document_id JOIN documents d ON d.document_id = t.document_id
-          LEFT JOIN document_tax o ON o.document_id = d.original_document_id
-          WHERE t.business_id = @business AND t.status = 'Pending' AND s.site_id = @site AND d.is_test_mode = @test
-            AND (d.original_document_id IS NULL OR o.status = 'Issued')) waiting
-        WHERE place = 1 ORDER BY number
+        WITH RECURSIVE stations (code) AS (
+          SELECT MIN(station_code) FROM document_tax WHERE business_id = @business AND status = 'Pending'
+          UNION ALL
+          SELECT (SELECT MIN(t.station_code) FROM document_tax t WHERE t.business_id = @business AND t.status = 'Pending' AND t.station_code > stations.code)
+          FROM stations WHERE stations.code IS NOT NULL)
+        SELECT t.document_id, t.station_code, t.message FROM stations JOIN document_tax t ON t.document_id = (
+          SELECT w.document_id FROM document_tax w JOIN documents d ON d.document_id = w.document_id LEFT JOIN document_tax o ON o.document_id = d.original_document_id
+          WHERE w.business_id = @business AND w.station_code = stations.code AND w.status = 'Pending' AND d.site_id = @site AND d.is_test_mode = @test
+            AND (d.original_document_id IS NULL OR o.status = 'Issued')
+          ORDER BY w.queue_number LIMIT 1)
+        ORDER BY t.queue_number
         """,
         r => new WaitingDocument(r.GetGuid(0), r.GetString(1), r.GetStringOrNull(2)),
         cancel, ("business", scope.BusinessId), ("site", scope.SiteId), ("test", isTestMode ? 1L : 0L)).ConfigureAwait(false);
 
     public async Task<IReadOnlyList<Guid>> ReadWaitingTestsAsync(CancellationToken cancel) => await scope.Session.QueryAsync(
         """
-        SELECT s.document_id FROM document_tax t JOIN tax_submissions s ON s.document_id = t.document_id JOIN documents d ON d.document_id = t.document_id
-        WHERE t.business_id = @business AND t.status = 'Pending' AND s.site_id = @site AND d.is_test_mode = 1 LIMIT 100
+        SELECT t.document_id FROM document_tax t JOIN documents d ON d.document_id = t.document_id
+        WHERE t.business_id = @business AND t.status = 'Pending' AND d.site_id = @site AND d.is_test_mode = 1 ORDER BY t.queue_number LIMIT 100
         """,
         r => r.GetGuid(0), cancel, ("business", scope.BusinessId), ("site", scope.SiteId)).ConfigureAwait(false);
 
-    public async Task<IReadOnlyList<TaxBacklogInvoice>> ListAsync(IReadOnlyList<TaxStatus> statuses, int most, CancellationToken cancel) => await scope.Session.QueryAsync(
+    // The conditions are written exactly as in the indexes. Otherwise SQLite does not use them.
+    public async Task<IReadOnlyList<TaxBacklogInvoice>> ListAsync(bool isWaiting, int most, CancellationToken cancel) => await scope.Session.QueryAsync(
         $"""
         SELECT d.document_id, d.kind, d.invoice_number, o.invoice_number, d.completed_at, d.net_paisa + d.tax_paisa, t.status, t.message
-        FROM document_tax t JOIN tax_submissions s ON s.document_id = t.document_id JOIN documents d ON d.document_id = t.document_id
-        LEFT JOIN documents o ON o.document_id = d.original_document_id
-        WHERE t.business_id = @business AND s.site_id = @site AND t.status IN ({string.Join(", ", statuses.Select(s => $"'{s}'"))})
-        ORDER BY s.number LIMIT {most}
+        FROM document_tax t JOIN documents d ON d.document_id = t.document_id LEFT JOIN documents o ON o.document_id = d.original_document_id
+        WHERE t.business_id = @business AND d.site_id = @site AND {(isWaiting ? "t.status = 'Pending'" : "t.status IN ('Rejected', 'Uncertain')")}
+        ORDER BY t.queue_number LIMIT {most}
         """,
         r => new TaxBacklogInvoice(
             r.GetGuid(0), r.GetEnum<DocumentKind>(1), r.GetString(2), r.GetStringOrNull(3), SqlText.ToTime(r.GetString(4)), SqlAmounts.ToMoney(r.GetInt64(5)).Amount,
@@ -49,8 +63,8 @@ internal sealed class SqlTaxStore(SqlScope scope) : ITaxStore
 
     public async Task<int> CountWaitingAsync(CancellationToken cancel) => (int)(await scope.Session.QueryAsync(
         """
-        SELECT COUNT(*) FROM document_tax t JOIN tax_submissions s ON s.document_id = t.document_id
-        WHERE t.business_id = @business AND s.site_id = @site AND t.status = 'Pending'
+        SELECT COUNT(*) FROM document_tax t JOIN documents d ON d.document_id = t.document_id
+        WHERE t.business_id = @business AND t.status = 'Pending' AND d.site_id = @site
         """,
         r => r.GetInt64(0), cancel, ("business", scope.BusinessId), ("site", scope.SiteId)).ConfigureAwait(false)).Single();
 

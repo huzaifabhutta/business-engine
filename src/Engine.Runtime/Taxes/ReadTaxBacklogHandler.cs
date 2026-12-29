@@ -17,8 +17,8 @@ public sealed class ReadTaxBacklogHandler : QueryHandler<ReadTaxBacklog, TaxBack
     /// <inheritdoc/>
     protected override async Task<TaxBacklog> HandleAsync(ReadTaxBacklog query, SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel)
     {
-        var undecided = await transaction.Tax.ListAsync([TaxStatus.Rejected, TaxStatus.Uncertain], Most, cancel).ConfigureAwait(false);
-        var waiting = await transaction.Tax.ListAsync([TaxStatus.Pending], Most, cancel).ConfigureAwait(false);
+        var undecided = await transaction.Tax.ListAsync(isWaiting: false, Most, cancel).ConfigureAwait(false);
+        var waiting = await transaction.Tax.ListAsync(isWaiting: true, Most, cancel).ConfigureAwait(false);
         return new TaxBacklog(
             moment.Settings.Submission is not null, await transaction.Tax.CountWaitingAsync(cancel).ConfigureAwait(false), [.. undecided, .. waiting]);
     }

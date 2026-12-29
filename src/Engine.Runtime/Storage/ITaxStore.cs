@@ -24,11 +24,11 @@ public interface ITaxStore
     Task<IReadOnlyList<Guid>> ReadWaitingTestsAsync(CancellationToken cancel);
 
     /// <summary>Lists documents of this site by where they stand, the oldest first.</summary>
-    /// <param name="statuses">Pending, rejected or uncertain.</param>
+    /// <param name="isWaiting">True for those that wait to be sent, false for the rejected and uncertain ones.</param>
     /// <param name="most">The most to read.</param>
     /// <param name="cancel">Stops reading.</param>
     /// <returns>The invoices.</returns>
-    Task<IReadOnlyList<TaxBacklogInvoice>> ListAsync(IReadOnlyList<TaxStatus> statuses, int most, CancellationToken cancel);
+    Task<IReadOnlyList<TaxBacklogInvoice>> ListAsync(bool isWaiting, int most, CancellationToken cancel);
 
     /// <summary>Counts the documents of this site that wait to be sent.</summary>
     /// <param name="cancel">Stops counting.</param>

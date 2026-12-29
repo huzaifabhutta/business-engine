@@ -104,6 +104,11 @@ public sealed class TaxScreenTests(Browser browser)
         await CheckWidthAsync(manager);
         await manager.PictureAsync($"tax-3-manager-{width}");
 
+        // Another one is paid while the page is open.
+        await Assertions.Expect(Row(manager, 5)).ToHaveCountAsync(0);
+        await SellAsync(node);
+        await Assertions.Expect(Row(manager, 5)).ToBeVisibleAsync();
+
         // The first one was found there.
         await Row(manager, 1).GetByRole(AriaRole.Button, new() { Name = "Enter number" }).ClickAsync();
         await manager.FillAsync("Number of the tax authority", "12345");
