@@ -4,7 +4,7 @@ namespace App.Screens.Tests;
 /// <summary>Measures in the browser whether people can read a page and hit its buttons.</summary>
 internal static class Readable
 {
-    /// <summary>The usual limits: 4.5 to 1 for text, 3 to 1 for large text, 44 pixels for whatever is pressed, and room for its words. What is switched off may be paler.</summary>
+    /// <summary>The usual limits: 4.5 to 1 for text, 3 to 1 for large text, 44 pixels for whatever is pressed, room for its words, and no word broken in two. What is switched off may be paler.</summary>
     private const string Measure =
         """
         () => {
@@ -40,6 +40,14 @@ internal static class Readable
             const size = parseFloat(style.fontSize);
             const isLarge = size >= 24 || (size >= 18.66 && Number(style.fontWeight) >= 700);
             if (ratio < (isLarge ? 3 : 4.5)) found.push(`${ratio.toFixed(2)} to 1: ${name(e)}`);
+
+            // Very long words and numbers may be broken.
+            for (const word of texts.currentNode.data.matchAll(/\p{L}{2,12}/gu)) {
+              const range = document.createRange();
+              range.setStart(texts.currentNode, word.index);
+              range.setEnd(texts.currentNode, word.index + word[0].length);
+              if (new Set([...range.getClientRects()].map(r => Math.round(r.top))).size > 1) found.push(`"${word[0]}" is broken in two: ${name(e)}`);
+            }
           }
           for (const e of top.querySelectorAll("button, a[href], select, summary, input:not([type=radio], [type=checkbox], [type=file])")) {
             const { height, width } = e.getBoundingClientRect();

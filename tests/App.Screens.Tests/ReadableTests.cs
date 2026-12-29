@@ -38,6 +38,14 @@ public sealed class ReadableTests(Browser browser)
             await Assertions.Expect(owner.Page.Locator(".dish").First).ToBeVisibleAsync(new() { Timeout = 5000 });
             await owner.PictureAsync($"look-{width}-{language}-order");
             await Readable.CheckAsync(owner, "order");
+            if (width < 641)
+            {
+                // The pointer stays on the button, as the last touch does on a phone.
+                await owner.Page.Locator(".toggle").ClickAsync();
+                await owner.PictureAsync($"look-{width}-{language}-ticket");
+                await Readable.CheckAsync(owner, "opened order");
+            }
+
             await owner.Page.EvaluateAsync("location.hash = location.hash.replace('order', 'pay')");
             await owner.Page.Locator(".pay-totals button").First.ClickAsync();
             await owner.PictureAsync($"look-{width}-{language}-pay");

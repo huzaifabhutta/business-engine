@@ -50,7 +50,8 @@ button {
 button:active { transform: translateY(1px); }
 button:disabled { opacity: .45; cursor: default; }
 button.main { background: var(--green); border-color: var(--green); color: #fff; }
-button.main:hover { background: var(--green-dark); }
+/* A finger would leave this behind on the button. */
+@media (hover: hover) { button.main:hover { background: var(--green-dark); } }
 button.danger { color: var(--red); border-color: var(--red); }
 button.quiet { background: none; border-color: transparent; font-weight: 500; }
 button.round { min-width: 48px; padding: 0; font-size: 1.25rem; }
@@ -474,7 +475,7 @@ textarea { font: inherit; width: 100%; padding: 10px 12px; border: 1px solid var
   .cash .keys { gap: 6px; }
   .cash .keys button { min-height: 48px; }
   .toggle { display: block; position: fixed; inset-inline: 12px; bottom: calc(var(--bar) + 10px); min-height: 52px; }
-  .ticket-open .toggle { background: var(--card); color: var(--ink); border-color: var(--line); }
+  .ticket-open button.toggle { background: var(--card); color: var(--ink); border-color: var(--line); }
   .tables { grid-template-columns: repeat(2, 1fr); }
   .size-row { grid-template-columns: 1fr 6rem auto; }
   .groups.report-names { display: none; }
@@ -483,7 +484,11 @@ textarea { font: inherit; width: 100%; padding: 10px 12px; border: 1px solid var
   .page-reports .filters .groups { width: 100%; gap: 6px; }
   .page-reports .filters .groups button { flex: 1 1 auto; padding-inline: 8px; font-size: .92rem; }
   .day small span { display: none; }
-  .row:has(.thumbnail) { padding-inline: 10px; }
+
+  /* The prices go below a name that needs the room. */
+  .row:has(.thumbnail) { flex-wrap: wrap; row-gap: 2px; padding-inline: 10px; }
+  .row > .with-picture { flex: 1 0 auto; max-width: 100%; }
+  .row > .with-picture + .prices { margin-inline-start: auto; }
 
   /* Sheets come from below, where the thumb is. */
   .sheet, .sheet.wide { width: 100%; max-width: 100%; margin: auto 0 0; border-radius: 20px 20px 0 0; padding-bottom: env(safe-area-inset-bottom); }
