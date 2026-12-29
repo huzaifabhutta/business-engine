@@ -20,18 +20,19 @@ run() {
   names="$names $name"
   ( if "$@" > "$logs/$name" 2>&1; then echo 0; else echo 1; fi > "$logs/$name.exit" ) &
 }
-# Coverage changes the compiled engine while it measures, so it has to wait for the tests.
-tests_then_coverage() {
-  "$dotnet" test --no-build --max-parallel-test-modules 4 --timeout 10m &&
-    "$dotnet" test --project tests/Engine.Core.Tests --no-build --timeout 10m --coverlet \
-      --coverlet-output-format cobertura --coverlet-include '[Engine.Core]*' --results-directory "$logs/coverage-report" &&
+coverage() {
+  "$dotnet" test --project tests/Engine.Core.Tests --no-build --timeout 10m --coverlet \
+    --coverlet-output-format cobertura --coverlet-include '[Engine.Core]*' --results-directory "$logs/coverage-report" &&
     python3 tools/check_coverage.py "$logs/coverage-report"
 }
 
 run format "$dotnet" format --verify-no-changes --no-restore
 # The time limits are requirement QLT-5. With all programs at once, each one mostly waits for the others.
 if [ "$1" = "--full" ]; then
-  run tests tests_then_coverage
+  run tests "$dotnet" test --no-build --max-parallel-test-modules 4 --timeout 10m
+  wait
+  # Coverage changes the compiled engine while it measures. Packing uses the whole computer, and some tests measure how long people wait.
+  run coverage coverage
   COMPRESSION=zlib run setup tools/build_setup.sh test
 else
   run tests "$dotnet" test --no-build --max-parallel-test-modules 2 --timeout 30s --filter-not-trait Speed=Slow

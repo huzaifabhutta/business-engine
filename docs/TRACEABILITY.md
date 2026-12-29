@@ -58,6 +58,8 @@ Test names say what must be true, in plain words, and contain no requirement cod
 | MOD-7 | No_module_is_loaded_from_a_file |
 | OPS-1 | Logs_are_deleted_after_30_days_or_when_they_become_too_large, A_full_file_is_followed_by_another_and_a_new_day_starts_a_new_one |
 | OPS-2 | The_logs_of_a_full_day_contain_every_command_but_no_pin_key_code_or_phone_number |
+| OPS-4 | Nothing_is_accepted_from_anybody_else, Whatever_is_changed_afterwards_is_noticed, What_is_not_signed_by_us_is_never_started_and_not_downloaded_again |
+| OPS-5 | It_waits_until_the_night_and_makes_a_backup_first, Without_a_backup_nothing_is_installed, An_open_order_is_never_interrupted, A_version_that_does_not_start_goes_back_with_every_record_and_is_not_tried_again |
 | OPS-6 | The_cloud_accepts_what_a_site_sent_with_every_earlier_version, A_cloud_that_is_already_newer_still_accepts_it_and_finds_no_differences, Whoever_changes_what_a_site_sends_adds_a_sample_of_it |
 | PLT-1 | Every_project_targets_dotnet_10 |
 | PLT-2 | Engine_projects_have_one_build_for_every_platform, Only_the_windows_app_uses_features_of_windows, A_table_is_served_with_the_keyboard_alone, Cash_gets_change_and_only_enough_is_taken, A_full_evening_with_the_keyboard_alone_ends_with_reports_that_all_agree |
