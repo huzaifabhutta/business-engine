@@ -38,8 +38,9 @@ public sealed class StartTests
     public async Task The_app_follows_the_site_when_it_is_empty_or_blocks_this_computer_or_goes_away()
     {
         await using var node = await TestNode.StartAsync();
-        await using var early = await Cashier.StartAsync(node.Node.Address);
+        await using var early = await Cashier.StartAsync(new Uri("http://192.168.1.10:5080"), line: new BadLine { Target = node.Node.Address });
         await early.SeesAsync("This place is not set up yet.");
+        await early.SeesAsync("Set it up on the main computer first.");
 
         await using var other = await Cashier.OpenNodeAsync();
         await using var cashier = await Cashier.SignInAsync(other, "Sana");

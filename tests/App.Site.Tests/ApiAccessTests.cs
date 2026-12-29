@@ -110,6 +110,15 @@ public sealed class ApiAccessTests
     }
 
     [Fact]
+    public async Task A_second_business_cannot_take_the_place_of_the_first_one()
+    {
+        await using var node = await TestNode.OpenAsync();
+        using var other = new Screen(node.Node.Address, Guid.NewGuid(), Guid.NewGuid()) { User = node.Staff[StaffRole.Owner] };
+        Assert.Equal((HttpStatusCode.Conflict, "settings.exist"), await other.RefusalAsync(node.SetUp()));
+        Assert.Contains($"{node.Site}", await node.Counter.Http.GetStringAsync("/screens/start.json", TestContext.Current.CancellationToken), StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public async Task Strangers_can_only_ask_a_few_times_a_minute_and_known_devices_go_on()
     {
         await using var node = await TestNode.OpenAsync();

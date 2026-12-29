@@ -5,6 +5,7 @@ using Engine.Runtime;
 using Engine.Runtime.Commands;
 using Engine.Runtime.Modules;
 using Engine.Runtime.Security;
+using Engine.Runtime.Settings;
 using Engine.Storage;
 
 namespace App.Site;
@@ -20,7 +21,12 @@ internal static class SiteEngine
     /// <param name="printing">The printers, or null if this program only repairs something.</param>
     /// <returns>The engine.</returns>
     public static CommandEngine Create(SqliteDatabase database, SiteNodeOptions options, ModuleHost modules, LoggedNotices notices, SitePrinting? printing = null) =>
-        new(database, options.Time, modules, CreateHandlers(new SystemIdSource(options.Time), notices, modules, options.Time, options.Connectors).Concat(printing is null ? [] : CreatePrinterHandlers(printing, options.Spooler is not null)));
+        new(database, options.Time, modules,
+        [
+            .. CreateHandlers(new SystemIdSource(options.Time), notices, modules, options.Time, options.Connectors)
+                .Select(h => h is SetUpSiteHandler setUp ? new OnlySiteHandler(setUp, database) : h),
+            .. printing is null ? [] : CreatePrinterHandlers(printing, options.Spooler is not null),
+        ]);
 
     /// <summary>What this program does besides the engine. The engine checks who may do it, and knows nothing about printers.</summary>
     public static IReadOnlyList<ICommandHandler> CreatePrinterHandlers(SitePrinting printing, bool hasLocalPrinters) =>

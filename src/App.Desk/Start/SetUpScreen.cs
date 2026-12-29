@@ -1,0 +1,221 @@
+using System.Globalization;
+using App.Desk.Connection;
+using App.Desk.Parts;
+using App.Site;
+using Engine.Contracts.Security;
+using Engine.Core.Refusals;
+using Engine.Core.Taxes;
+using Engine.Runtime.Security;
+using Engine.Runtime.Settings;
+
+namespace App.Desk.Start;
+
+/// <summary>
+/// The first start on the main computer. The owner says what the business is called and who they are, one small step after the other, and
+/// nothing is saved before the last one.
+/// </summary>
+internal sealed class SetUpScreen : DeskScreen
+{
+    private const int LastStep = 3;
+    private readonly Desk _desk;
+    private readonly Action _begin;
+
+    // They stay the same however often the last step is tried, so that a lost answer cannot make a second business.
+    private readonly Guid _business;
+    private readonly Guid _site;
+    private readonly Guid _owner;
+
+    private readonly TextPart _name;
+    private readonly TextPart _branch;
+    private readonly TextPart _code;
+    private readonly TextPart _address;
+    private readonly ListPart _language;
+    private readonly ListPart _area;
+    private readonly TextPart _registration;
+    private readonly TextPart _cash;
+    private readonly TextPart _digital;
+    private readonly TextPart _person;
+    private readonly TextPart _pin;
+    private readonly TextPart _repeated;
+    private int _step;
+
+    /// <summary>Creates the screen.</summary>
+    /// <param name="desk">The app.</param>
+    /// <param name="begin">Looks for the site again.</param>
+    public SetUpScreen(Desk desk, Action begin)
+    {
+        (_desk, _begin) = (desk, begin);
+        (_business, _site, _owner) = (desk.Client.CreateId(), desk.Client.CreateId(), desk.Client.CreateId());
+        _name = Field("name", 60);
+        _branch = Field("branch", 60, "branch-hint");
+        _code = new TextPart(desk.Words["desk.set-up.code"], "A") { Hint = desk.Words["desk.set-up.code-hint"], Longest = 10, IsLeftToRight = true };
+        _address = Field("address", 120);
+        _language = new ListPart(desk.Words["desk.set-up.language"]) { Shape = ListShape.Tabs };
+        _language.Fill([new Row("English") { Subject = "en" }, new Row("اردو") { Subject = "ur" }]);
+        _language.Choose(r => Equals(r.Subject, desk.Words.Language));
+        _area = new ListPart(desk.Words["desk.set-up.area"]) { Shape = ListShape.Tabs };
+        _area.Fill(TaxArea.All.Select(a => new Row(desk.Words[$"desk.area.{a.Code}"]) { Subject = a }));
+        _registration = Field("registration", 30, "optional");
+        _cash = Rate("cash");
+        _digital = Rate("digital");
+        _person = Field("person", 60);
+        _pin = Secret("sign-in.pin");
+        _repeated = Secret("desk.set-up.pin-again");
+        foreach (var field in new[] { _name, _branch, _code, _address, _cash, _digital, _person, _pin, _repeated }) field.Typed = Refresh;
+        _area.Moved = Suggest;
+        Suggest();
+
+        TextPart Field(string word, int longest, string? hint = null) =>
+            new(desk.Words[$"desk.set-up.{word}"]) { Longest = longest, Hint = hint is null ? null : desk.Words[$"desk.set-up.{hint}"] };
+        TextPart Rate(string word) => new(desk.Words[$"desk.set-up.{word}"]) { Longest = 5, IsLeftToRight = true, Hint = desk.Words["desk.set-up.rate-hint"] };
+        TextPart Secret(string word) => new(desk.Words[word]) { Longest = 8, IsSecret = true, IsLeftToRight = true };
+    }
+
+    public override string Title => _desk.Words[$"desk.set-up.title-{_step + 1}"];
+
+    public override IReadOnlyList<Fact> Facts => _step switch
+    {
+        0 => [new(string.Empty, _desk.Words["desk.set-up.explain"]), new(string.Empty, _desk.Words["desk.set-up.old-records"], FactKind.Warning)],
+        1 => [new(string.Empty, _desk.Words["desk.set-up.test-mode"], FactKind.Warning)],
+        _ => [new(string.Empty, _desk.Words["desk.set-up.pin-explain"])],
+    };
+
+    public override IReadOnlyList<Part> Parts => _step switch
+    {
+        0 => [_name, _branch, _address, _code, _language],
+        1 => [_area, _registration, _cash, _digital],
+        2 => [_person, _pin],
+        _ => [_repeated],
+    };
+
+    public override IReadOnlyList<DeskAction> Actions
+    {
+        get
+        {
+            var next = new DeskAction(_desk.Words[_step == LastStep ? "desk.set-up.go" : "desk.set-up.next"], DeskKey.Enter, NextAsync, IsFilledIn) { IsMain = true };
+
+            // Another language begins again, so it can only be chosen at the beginning.
+            return _step == 0 ? [next, new(_desk.Words["language"], DeskKey.F12, _desk.SwitchLanguageAsync)] : [next, new(_desk.Words["sign-in.back"], DeskKey.Escape, GoBackAsync)];
+        }
+    }
+
+    internal override Func<Task>? Back => _step == 0 ? null : GoBackAsync;
+
+    private static decimal? ReadRate(TextPart field) =>
+        decimal.TryParse(field.Trimmed, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var rate) ? rate : null;
+
+    private bool IsFilledIn() => _step switch
+    {
+        0 => _name.Trimmed.Length > 0 && _address.Trimmed.Length > 0 && _code.Trimmed.Length > 0,
+        1 => ReadRate(_cash) is not null && ReadRate(_digital) is not null,
+        2 => _person.Trimmed.Length > 0 && _pin.Text.Length > 0,
+        _ => _repeated.Text.Length > 0,
+    };
+
+    private void Suggest()
+    {
+        var area = (TaxArea)_area.Chosen!.Subject!;
+        _cash.Text = Text(area.Cash);
+        _digital.Text = Text(area.Digital);
+
+        static string Text(decimal? rate) => rate?.ToString(CultureInfo.InvariantCulture) ?? string.Empty;
+    }
+
+    private Task GoBackAsync()
+    {
+        TurnTo(_step - 1);
+        return Task.CompletedTask;
+    }
+
+    private void TurnTo(int step)
+    {
+        _step = step;
+        Activate(Parts[0]);
+        Refresh();
+    }
+
+    private async Task NextAsync()
+    {
+        try
+        {
+            Check();
+        }
+        catch (RefusedException refusal)
+        {
+            _desk.Say(_desk.Words.Explain(refusal.Code, refusal.Message), isBad: true);
+            return;
+        }
+
+        if (_step < LastStep)
+        {
+            TurnTo(_step + 1);
+            return;
+        }
+
+        if (_repeated.Text != _pin.Text)
+        {
+            (_pin.Text, _repeated.Text) = (string.Empty, string.Empty);
+            TurnTo(LastStep - 1);
+            Activate(_pin);
+            _desk.Say(_desk.Words["desk.set-up.pin-different"], isBad: true);
+            return;
+        }
+
+        await SetUpAsync().ConfigureAwait(true);
+    }
+
+    /// <summary>Uses the rules of the engine for this step, long before the last one.</summary>
+    private void Check()
+    {
+        if (_step == 0) SiteSettings.CheckCode(Code);
+        if (_step == 1) _ = (new TaxRate(ReadRate(_cash)!.Value), new TaxRate(ReadRate(_digital)!.Value));
+        if (_step == 2) PinHasher.CheckPin(new SecretText(_pin.Text));
+    }
+
+    private string Code => _code.Trimmed.ToUpperInvariant();
+
+    private async Task SetUpAsync()
+    {
+        var (owner, pin) = (new StaffInfo(_owner, _person.Trimmed, StaffRole.Owner), new SecretText(_pin.Text));
+        try
+        {
+            await _desk.Client.SetUpAsync(_business, _site, owner, CreateSettings(), pin, _desk.Words["desk.set-up.device"], _desk.Session).ConfigureAwait(true);
+        }
+        catch (SiteRefusedException refusal) when (refusal.Code == "settings.exist")
+        {
+            // Someone else was faster, or an answer got lost and something was changed since.
+            _begin();
+            throw;
+        }
+
+        _ = await _desk.Client.SignInAsync(owner, pin, _desk.Session).ConfigureAwait(true);
+        _begin();
+    }
+
+    private SiteSettings CreateSettings()
+    {
+        var area = (TaxArea)_area.Chosen!.Subject!;
+
+        // Before five in the morning, it is still the business day before.
+        var start = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(_desk.Time.GetUtcNow(), TimeZoneInfo.FindSystemTimeZoneById("Asia/Karachi")).DateTime).AddDays(-1);
+        return new SiteSettings
+        {
+            BusinessName = _name.Trimmed,
+            SiteName = _branch.Trimmed.Length > 0 ? _branch.Trimmed : _name.Trimmed,
+            SiteCode = Code,
+            Address = _address.Trimmed,
+            TaxRegistration = _registration.Trimmed.Length > 0 ? _registration.Trimmed : null,
+            TimeZone = "Asia/Karachi",
+            Language = (string)_language.Chosen!.Subject!,
+            Authority = new TaxAuthority(area.Code, area.Basis),
+
+            // Nobody confirmed the rates yet, and only a confirmed one can be used for real.
+            Mode = OperatingMode.Test,
+            TaxRules = [Rule(PaymentKind.Cash, _cash), Rule(PaymentKind.Digital, _digital)],
+            Modules = [.. ShippedModules.All.Select(m => m.Name)],
+            Staff = [new StaffMember(_owner, _person.Trimmed, StaffRole.Owner)],
+        };
+
+        TaxRule Rule(PaymentKind kind, TextPart rate) => new(area.Code, "standard", kind, new TaxRate(ReadRate(rate)!.Value), start, null);
+    }
+}

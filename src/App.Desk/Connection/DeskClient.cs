@@ -13,6 +13,7 @@ using Engine.Contracts.Security;
 using Engine.Runtime;
 using Engine.Runtime.Json;
 using Engine.Runtime.Security;
+using Engine.Runtime.Settings;
 
 namespace App.Desk.Connection;
 
@@ -48,14 +49,20 @@ internal sealed class DeskClient(HttpClient http, IDeskStore store, IIdSource id
         var site = (await CallAsync(HttpMethod.Get, "/screens/start.json", null, null, null, cancel).ConfigureAwait(false)).Deserialize<StartInfo>(JsonSerializerOptions.Web);
         if (site is null || (_identity?.BusinessId == site.BusinessId && _identity.SiteId == site.SiteId)) return site;
 
-        _identity = new DeskIdentity(site.BusinessId, site.SiteId, ids.Create(), Convert.ToHexString(secrets.Create(KeyLength)));
-        store.Write(IdentityName, JsonSerializer.Serialize(_identity));
-        Person = null;
+        Remember(site.BusinessId, site.SiteId);
         return site;
     }
 
     /// <summary>Asks a manager to approve this computer.</summary>
     public Task IntroduceAsync(string name, CancellationToken cancel) => SendAsync(new RequestDevice(name, new SecretText(Identity.Key)), cancel);
+
+    /// <summary>Starts a new business on this computer. If nobody knows whether it worked, the same can be sent again.</summary>
+    public async Task SetUpAsync(Guid businessId, Guid siteId, StaffInfo owner, SiteSettings settings, SecretText pin, string deviceName, CancellationToken cancel)
+    {
+        // Written down first. If the answer gets lost, this computer is still the one that the site knows.
+        if (_identity?.SiteId != siteId) Remember(businessId, siteId);
+        await SendAsync(new SetUpSite(settings, pin, deviceName, new SecretText(Identity.Key), "1"), cancel, new DeskPerson(owner, string.Empty)).ConfigureAwait(false);
+    }
 
     /// <summary>What this site is called, and who works there.</summary>
     public async Task<SiteInfo> ReadSiteAsync(string language, CancellationToken cancel) =>
@@ -170,6 +177,14 @@ internal sealed class DeskClient(HttpClient http, IDeskStore store, IIdSource id
 
     /// <summary>Forgets who was signed in, because the site did.</summary>
     public void Forget() => Person = null;
+
+    /// <summary>This computer becomes a new device of a site.</summary>
+    private void Remember(Guid businessId, Guid siteId)
+    {
+        _identity = new DeskIdentity(businessId, siteId, ids.Create(), Convert.ToHexString(secrets.Create(KeyLength)));
+        store.Write(IdentityName, JsonSerializer.Serialize(_identity));
+        Person = null;
+    }
 
     private async Task<SignInResult> SignInAsAsync(StaffInfo user, SecretText pin, CancellationToken cancel) =>
         await SendAsync(new SignIn(pin), cancel, new DeskPerson(user, string.Empty)).ConfigureAwait(false);

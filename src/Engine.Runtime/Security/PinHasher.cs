@@ -24,9 +24,16 @@ public sealed class PinHasher(ISecretSource secrets, int rounds = PinHasher.Stan
     /// <returns>The method, rounds, random part and hash.</returns>
     public string Hash(SecretText pin)
     {
+        CheckPin(pin);
+        return Create(pin.Reveal());
+    }
+
+    /// <summary>Refuses what is no PIN.</summary>
+    /// <param name="pin">What was typed.</param>
+    public static void CheckPin(SecretText pin)
+    {
         if (pin.Reveal() is not { Length: >= 4 and <= 8 } digits || !digits.All(char.IsAsciiDigit))
             throw new RefusedException("pin.invalid", "A PIN must have 4 to 8 digits.");
-        return Create(digits);
     }
 
     /// <summary>Makes the text that is stored for a password.</summary>

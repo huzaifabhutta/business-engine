@@ -26,7 +26,7 @@ public sealed class OwnSiteTests : IDisposable
         var port = FindFreePort();
         await using var site = new OwnSite(Options(port), () => false);
         await using var cashier = await StartAsync(site);
-        await cashier.SeesAsync("is not set up yet.");
+        await cashier.SeesAsync("Set up this computer: 1 of 4");
         Assert.True(site.IsInside);
         Assert.Contains(_folder.FullName, _protection.Closed);
 
@@ -71,7 +71,7 @@ public sealed class OwnSiteTests : IDisposable
         Assert.False(site.IsInside);
         Assert.Empty(_folder.GetFiles());
         await using var service = await SiteNode.StartAsync(Options(port), Cancel);
-        await cashier.SeesAsync("is not set up yet.");
+        await cashier.SeesAsync("Set up this computer: 1 of 4");
     }
 
     [Fact]
@@ -90,7 +90,7 @@ public sealed class OwnSiteTests : IDisposable
         stranger.Close();
         await answering;
         await cashier.PressAsync(DeskKey.Enter);
-        await cashier.SeesAsync("is not set up yet.");
+        await cashier.SeesAsync("Set up this computer: 1 of 4");
         Assert.True(site.IsInside);
     }
 

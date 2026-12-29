@@ -23,6 +23,9 @@ internal sealed class BadLine : DelegatingHandler
     /// <summary>Only requests to this address get into trouble, or all if it is null.</summary>
     public string? Only { get; set; }
 
+    /// <summary>Where the requests really go, or null for the address that the app knows.</summary>
+    public Uri? Target { get; set; }
+
     /// <summary>Runs before a request goes out, to hold it back.</summary>
     public Func<string, Task>? Before { get; set; }
 
@@ -51,6 +54,7 @@ internal sealed class BadLine : DelegatingHandler
     {
         lock (Requests) Requests.Add((request.RequestUri!.AbsolutePath, request.Headers.TryGetValues("X-Command-Id", out var id) ? id.Single() : null));
         var path = request.RequestUri!.AbsolutePath;
+        if (Target is not null) request.RequestUri = new Uri(Target, request.RequestUri.PathAndQuery);
         if (Before is not null) await Before(path).WaitAsync(cancellationToken);
         var response = await base.SendAsync(request, cancellationToken);
         if (!path.EndsWith("/changes", StringComparison.Ordinal))

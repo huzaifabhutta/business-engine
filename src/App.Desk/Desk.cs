@@ -319,14 +319,33 @@ public sealed class Desk : Observable, IAsyncDisposable
             if (cancel.IsCancellationRequested) return;
             if (site is not null && Client.Person is { } person)
             {
-                await WorkAsync(site, person.Info).ConfigureAwait(true);
+                await WorkAgainAsync(site, person.Info).ConfigureAwait(true);
                 return;
             }
 
             if (name != shown) await GoAsync(create()).ConfigureAwait(true);
             shown = name;
-            if (name is "people" or "name") return;
+            if (name is "people" or "name" or "set-up") return;
             await Task.Delay(_options.Times.Look, cancel).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ContinueOnCapturedContext);
+        }
+    }
+
+    /// <summary>Goes on with a person who is signed in already. No one pressed a key who could be told to try again.</summary>
+    private async Task WorkAgainAsync(SiteInfo site, StaffInfo person)
+    {
+        try
+        {
+            await WorkAsync(site, person).ConfigureAwait(true);
+        }
+        catch (OperationCanceledException)
+        {
+            // The app ends, or the person signed out already.
+        }
+        catch (Exception problem) when (problem is SiteRefusedException or NoConnectionException)
+        {
+            if (problem is SiteRefusedException { Code: SignedOut }) Client.Forget();
+            await Task.Delay(_options.Times.Again, _session.Token).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ContinueOnCapturedContext);
+            if (!_end.IsCancellationRequested) Begin();
         }
     }
 
@@ -335,7 +354,13 @@ public sealed class Desk : Observable, IAsyncDisposable
         var language = new DeskAction(Words["language"], DeskKey.F12, SwitchLanguageAsync);
         try
         {
-            if (await Client.FindSiteAsync(cancel).ConfigureAwait(true) is null) return Notice("connect.no-site");
+            if (await Client.FindSiteAsync(cancel).ConfigureAwait(true) is null)
+            {
+                return _options.Address.IsLoopback
+                    ? ("set-up", null, () => new SetUpScreen(this, Begin)) : Notice("connect.no-site", new Fact(string.Empty, Words["desk.set-up.elsewhere"]));
+            }
+
+
             var site = Speak(await Client.ReadSiteAsync(Words.Language, cancel).ConfigureAwait(true));
             return ("people", site, () => new PeopleScreen(this, site));
         }
