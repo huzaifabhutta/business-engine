@@ -13,4 +13,8 @@
   <ItemGroup>
     <ProjectReference Include="../App.Desk/App.Desk.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- Starts and stops the service from the control panel. By Microsoft, MIT licence. -->
+    <PackageReference Include="System.ServiceProcess.ServiceController" />
+  </ItemGroup>
 </Project>

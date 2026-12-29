@@ -59,8 +59,8 @@ With hundreds of customers, nobody can visit each shop to install or update the 
 - [x] T3.2: The system can be started and stopped, also while nobody is signed in
 
 ### T4 Launcher
-- [ ] T4.1: It runs the site of the current version, starts it again after a crash, and ends it cleanly
-- [ ] T4.2: It opens the app of the current version
+- [x] T4.1: It runs the site of the current version, starts it again after a crash, and ends it cleanly
+- [x] T4.2: It opens the app of the current version
 
 ### T5 Signed packages
 - [ ] T5.1: A package is made and signed with one command, and only an unchanged one with the right signature is accepted

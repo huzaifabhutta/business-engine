@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <!-- The launcher looks for a program with this name. -->
+    <AssemblyName>BusinessEngine</AssemblyName>
+  </PropertyGroup>
+</Project>

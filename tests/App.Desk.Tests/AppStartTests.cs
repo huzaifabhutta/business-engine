@@ -21,19 +21,19 @@ public sealed class AppStartTests : IDisposable
     [InlineData("https://main.shop", true)]
     [InlineData("192.168.1.10", false)]
     [InlineData("file:///etc/passwd", false)]
-    [InlineData("--service", false)]
+    [InlineData("--until-input-ends", false)]
     public void The_app_can_open_for_a_site_on_another_computer(string address, bool isRight) =>
         Assert.Equal(isRight ? new Uri(address) : null, AppStart.Read(["--connect", address])?.OtherComputer);
 
     [Theory]
-    [InlineData("--service --address http://0.0.0.0:5080", true, false)]
+    [InlineData("--until-input-ends --address http://0.0.0.0:5080", true, false)]
     [InlineData("--restore backup.bak", true, true)]
     [InlineData("--replace --cloud https://cloud.example", true, true)]
     [InlineData("--recover old", true, true)]
     [InlineData("--renew-access Counter", true, true)]
     [InlineData("--demo", false, false)]
     [InlineData("--data D:/Shop", false, false)]
-    public void A_service_and_what_support_types_have_no_window(string words, bool hasNoWindow, bool isForOneThing)
+    public void What_the_launcher_and_support_start_has_no_window(string words, bool hasNoWindow, bool isForOneThing)
     {
         var start = AppStart.Read(words.Split(' '))!;
         Assert.Equal((hasNoWindow, isForOneThing), (start.HasNoWindow, start.Site.IsForOneThing));
@@ -43,7 +43,7 @@ public sealed class AppStartTests : IDisposable
     [InlineData("--connect")]
     [InlineData("--connect http://a:1 --data b")]
     [InlineData("--unknown x")]
-    [InlineData("--service --replace")]
+    [InlineData("--until-input-ends --replace")]
     public void Words_that_nobody_understands_start_nothing(string words) => Assert.Null(AppStart.Read(words.Split(' ')));
 
     [Fact]

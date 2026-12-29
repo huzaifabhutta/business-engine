@@ -35,7 +35,7 @@ internal static class Program
 
     private static int RunWithoutWindow(SiteNodeOptions site)
     {
-        // A service has nobody who could read or answer.
+        // Under the launcher, there is nobody who could read or answer.
         if (!site.IsForOneThing) return SiteProgram.RunAsync(site).GetAwaiter().GetResult();
         TextWindow.Open();
         var result = SiteProgram.RunAsync(site).GetAwaiter().GetResult();

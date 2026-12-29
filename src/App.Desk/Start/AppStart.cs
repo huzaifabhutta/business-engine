@@ -12,7 +12,7 @@ public sealed record AppStart(SiteNodeOptions Site)
         BusinessEngine                               opens the app, and runs the site if this computer has no service for it
         BusinessEngine --connect http://192.168.1.10:5080
                                                      opens the app for a site on another computer
-        BusinessEngine --service [...]               runs the site without a window, as a service of Windows
+        BusinessEngine --until-input-ends [...]      runs the site without a window, for the launcher
 
         Everything else is as for App.Site:
 
@@ -37,7 +37,6 @@ public sealed record AppStart(SiteNodeOptions Site)
                 : null;
         }
 
-        var isService = args.Contains("--service");
-        return SiteNodeOptions.Read([.. args.Where(a => a != "--service")]) is { } site ? new AppStart(site) { HasNoWindow = isService || site.IsForOneThing } : null;
+        return SiteNodeOptions.Read(args) is { } site ? new AppStart(site) { HasNoWindow = site.EndsWithInput || site.IsForOneThing } : null;
     }
 }

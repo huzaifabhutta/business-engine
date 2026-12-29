@@ -3,6 +3,7 @@ using App.Site.Backups;
 using App.Site.Health;
 using App.Site.Printing;
 using App.Site.Secrets;
+using App.Updates.Programs;
 using Engine.Contracts.Modules;
 using Engine.Contracts.Tax;
 using Engine.Runtime.Taxes;
@@ -111,6 +112,9 @@ public sealed record SiteNodeOptions(string DataFolder)
     /// <summary>The counter to connect again, instead of starting.</summary>
     internal string? AccessStation { get; init; }
 
+    /// <summary>Whether to stop when the input ends. The launcher closes it, and Windows does if the launcher is gone.</summary>
+    internal bool EndsWithInput { get; init; }
+
     /// <summary>Whether to show an invented restaurant.</summary>
     public bool IsDemonstration { get; init; }
 
@@ -134,6 +138,12 @@ public sealed record SiteNodeOptions(string DataFolder)
         {
             options = options with { IsReplacement = true };
             args = [.. args.Where(a => a != "--replace")];
+        }
+
+        if (args.Contains(SiteSupervisor.UntilInputEnds))
+        {
+            options = options with { EndsWithInput = true };
+            args = [.. args.Where(a => a != SiteSupervisor.UntilInputEnds)];
         }
 
         if (args.Count % 2 != 0) return null;

@@ -214,7 +214,6 @@ public sealed partial class SiteNode : IAsyncDisposable
     private static WebApplication CreateWeb(SiteNodeOptions options, DataFolder folder, ErrorCounter errors)
     {
         var builder = CreateBuilder(options.Address);
-        builder.Services.AddWindowsService(service => service.ServiceName = "Business Engine");
         builder.Logging.ClearProviders();
         builder.Logging.AddFilter("Microsoft", LogLevel.Warning);
         builder.Logging.AddProvider(new LogFileProvider(folder.Logs, options.Time, errors));

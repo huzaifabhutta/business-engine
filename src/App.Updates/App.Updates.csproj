@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- The launcher is one small file, so nothing in here may depend on code that is only found while it runs. -->
+    <IsTrimmable>true</IsTrimmable>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="App.Updates.Tests" />
+  </ItemGroup>
+</Project>

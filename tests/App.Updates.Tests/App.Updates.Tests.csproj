@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="../../src/App.Site/App.Site.csproj" />
+    <ProjectReference Include="../../src/App.Updates/App.Updates.csproj" />
+    <!-- Started as programs of their own, never used as libraries. -->
+    <ProjectReference Include="../../src/App.Launcher/App.Launcher.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="../Samples/Version.Sample/Version.Sample.csproj" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+</Project>

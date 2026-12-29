@@ -1,5 +1,6 @@
 using System.Text.Json;
 using App.Site.Recovery;
+using App.Updates.Programs;
 using App.Web.Description;
 using App.Web.Json;
 
@@ -19,15 +20,16 @@ public static class SiteProgram
         ArgumentNullException.ThrowIfNull(options);
         try
         {
-            if (await DoOneThingAsync(options).ConfigureAwait(false)) return 0;
+            if (await DoOneThingAsync(options).ConfigureAwait(false)) return SiteExit.Done;
             var site = await RunningSite.StartAsync(options, Console.WriteLine, CancellationToken.None).ConfigureAwait(false);
-            await using (site.ConfigureAwait(false)) await site.Node.WaitForStopAsync().ConfigureAwait(false);
-            return 0;
+            await using (site.ConfigureAwait(false))
+                await Task.WhenAny(site.Node.WaitForStopAsync(), options.EndsWithInput ? WaitForInputEndAsync() : Task.Delay(Timeout.Infinite)).ConfigureAwait(false);
+            return SiteExit.Done;
         }
         catch (IOException problem)
         {
             await Console.Error.WriteLineAsync(problem.Message).ConfigureAwait(false);
-            return 1;
+            return SiteExit.Failed;
         }
     }
 
@@ -57,6 +59,12 @@ public static class SiteProgram
         }
 
         return options.IsForOneThing;
+    }
+
+    private static async Task WaitForInputEndAsync()
+    {
+        var input = Console.OpenStandardInput();
+        await using (input.ConfigureAwait(false)) await input.CopyToAsync(Stream.Null).ConfigureAwait(false);
     }
 
     private static string? Ask(string what)
