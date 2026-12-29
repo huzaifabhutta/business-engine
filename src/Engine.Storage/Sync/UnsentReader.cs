@@ -11,8 +11,8 @@ public sealed class UnsentReader(SqliteDatabase database, Guid businessId, Guid 
 {
     private const string OfThisSite = "business_id = @business AND site_id = @site";
 
-    // Work jobs were printed long ago, and the health is that of the old computer.
-    private static readonly string[] NotNeeded = ["jobs", "site_health"];
+    // Work jobs were printed long ago, the health is that of the old computer, and what was sold out then may be here now.
+    private static readonly string[] NotNeeded = ["jobs", "site_health", "sold_out"];
 
     /// <summary>Reads everything that is missing in the cloud, as it was at the end.</summary>
     /// <param name="cancel">Stops reading.</param>

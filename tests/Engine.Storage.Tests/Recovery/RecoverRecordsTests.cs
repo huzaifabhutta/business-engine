@@ -34,8 +34,8 @@ public sealed class RecoverRecordsTests(PostgresServer server)
         CheckAdded(4, added);
         var now = await ReplacedPair.ReadRowsAsync(pair.New);
 
-        // Settings belong to the new computer, work jobs were printed, and the health is that of another computer.
-        string[] left = ["site_settings", "items", "jobs", "site_health", "restaurant_menu_groups", "restaurant_dishes", "restaurant_sizes",
+        // Settings belong to the new computer, work jobs were printed, and the health is that of another computer. What was sold out then may be here now.
+        string[] left = ["site_settings", "items", "sold_out", "jobs", "site_health", "restaurant_menu_groups", "restaurant_dishes", "restaurant_sizes",
             "restaurant_extras", "restaurant_extra_groups", "restaurant_areas", "restaurant_tables", "restaurant_places", "restaurant_place_groups"];
         foreach (var (table, rows) in old.Where(t => !left.Contains(t.Key)))
         {
@@ -60,6 +60,8 @@ public sealed class RecoverRecordsTests(PostgresServer server)
         // Nothing is printed again.
         Assert.NotEmpty(old["jobs"]);
         Assert.Empty(now["jobs"]);
+        Assert.NotEmpty(old["sold_out"]);
+        Assert.Empty(now["sold_out"]);
 
         for (var i = 0; i < 2; i++)
         {
