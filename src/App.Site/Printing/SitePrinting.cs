@@ -100,6 +100,10 @@ internal sealed partial class SitePrinting : IAsyncDisposable
         Task[] work;
         lock (_guard) work = [.. _queues.Values.Select(q => q.Work)];
         await Task.WhenAll(work).ConfigureAwait(false);
+
+        // It reads the records. Whoever closes them next must not find them still in use. Why it ended does not matter any more.
+        Task finding = _source.Task.IsCompleted ? _source.Task.Unwrap() : Task.CompletedTask;
+        await finding.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
         _stop.Dispose();
     }
 
