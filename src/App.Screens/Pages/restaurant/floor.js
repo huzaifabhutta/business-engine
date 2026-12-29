@@ -5,6 +5,7 @@ import { rupees } from "../amounts.js";
 import { action, field, h, openSheet, say, show } from "../dom.js";
 import { explain, t } from "../words.js";
 import { data, minutesSince, nameOf, ordersOfTable, totalOf } from "./data.js";
+import { soldOutButton } from "./sold-out.js";
 import { createDraft, draftsOfTable, keepDrafts, newDrafts } from "./draft.js";
 
 const problem = error => say(explain(error), "bad");
@@ -20,7 +21,8 @@ export const floorPage = {
       .filter(a => a.tables.length);
     show(page, areas.length
       ? areas.map(({ area, tables }) => h("section", {}, h("h1", {}, area.name), h("div", { class: "tables" }, tables.map(card))))
-      : h("p", { class: "empty" }, t("no-tables"), " ", isOwner() && t("no-tables-owner")));
+      : h("p", { class: "empty" }, t("no-tables"), " ", isOwner() && t("no-tables-owner")),
+      data.dishes.length > 0 && h("div", { class: "actions" }, soldOutButton()));
   }),
 };
 

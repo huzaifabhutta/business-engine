@@ -5,6 +5,7 @@ import { count } from "../amounts.js";
 import { action, h, say, show } from "../dom.js";
 import { explain, t } from "../words.js";
 import { data, minutesSince, nameOf, newestOnly } from "./data.js";
+import { soldOutButton } from "./sold-out.js";
 
 const problem = error => say(explain(error), "bad");
 const screens = () => data.places.filter(p => p.isActive && p.hasScreen);
@@ -28,6 +29,7 @@ export const kitchenPage = {
     const clock = setInterval(render, 20000);
     return {
       update(type) {
+        if (type === "item.availability") render();
         if (type === null || type.startsWith("order.") || type === "restaurant.save-place" || type === "restaurant.finish-kitchen-ticket") refresh();
       },
       close() { clearInterval(clock); },
@@ -46,7 +48,8 @@ export const kitchenPage = {
           h("button", { type: "button", "aria-pressed": p === here ? "true" : "false", onclick: () => { api.keep("place", p.placeId); render(); refresh(); } }, p.name))),
         h("div", { class: "jobs" }, open.map(card)),
         open.length === 0 && shown.placeId === here.placeId && h("p", { class: "empty" }, t("kitchen-empty")),
-        done.length > 0 && h("section", {}, h("h1", {}, t("finished")), h("div", { class: "rows" }, done.map(finished))));
+        done.length > 0 && h("section", {}, h("h1", {}, t("finished")), h("div", { class: "rows" }, done.map(finished))),
+        h("div", { class: "actions" }, soldOutButton()));
     }
 
     function finish(ticket, isDone) {

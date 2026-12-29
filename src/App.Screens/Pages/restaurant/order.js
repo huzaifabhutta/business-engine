@@ -6,7 +6,7 @@ import { askForApproval, needsApproval } from "../approval.js";
 import { action, field, h, openSheet, say, show } from "../dom.js";
 import { stepper } from "../parts.js";
 import { explain, t } from "../words.js";
-import { data, extrasOf, findOrder, isShown, nameOf, ordersOfTable, readOrders, totalOf } from "./data.js";
+import { data, extrasOf, findOrder, isShown, isSoldOut, nameOf, ordersOfTable, readOrders, totalOf } from "./data.js";
 import { addLine, attributesOf, changeLine, createLine, dropDraft, findDraft, Gone, hasChanges, keepDrafts, linesOf, removeLine, save, titleData } from "./draft.js";
 
 let lastGroup = null;
@@ -66,8 +66,11 @@ export const orderPage = {
       const all = data.dishes.filter(isShown);
       const found = words.length ? all.filter(d => words.every(w => `${d.code} ${d.name}`.toLowerCase().includes(w))) : all.filter(d => d.groupId === lastGroup);
       groups.classList.toggle("searching", words.length > 0);
-      show(dishes, found.map(dish => h("button", { type: "button", class: "dish", onclick: () => choose(dish) },
-        h("strong", {}, dish.name), h("span", {}, priceOf(dish)))),
+      show(dishes, found.map(dish => {
+        const isGone = dish.sizes.every(size => isSoldOut(dish, size));
+        return h("button", { type: "button", class: "dish", disabled: isGone, onclick: () => choose(dish) },
+          h("strong", {}, dish.name), h("span", {}, isGone ? t("sold-out") : priceOf(dish)));
+      }),
       found.length === 0 && h("p", { class: "empty" }, all.length ? t("nothing-found") : [t("empty-menu"), " ", api.person().role === "Owner" && t("empty-menu-owner")]));
     }
 
@@ -82,7 +85,9 @@ export const orderPage = {
 
     function openDish(dish, extras) {
       let quantity = 1;
-      const sizes = dish.sizes.map((size, i) => ({ size, input: h("input", { type: "radio", name: "size", checked: i === 0, onchange: () => update() }) }));
+      const sizes = dish.sizes.map(size => ({ size, isGone: isSoldOut(dish, size), input: h("input", { type: "radio", name: "size", onchange: () => update() }) }));
+      for (const { isGone, input } of sizes) input.disabled = isGone;
+      sizes.find(s => !s.isGone).input.checked = true;
       const options = extras.map(extra => ({ extra, input: h("input", { type: "checkbox", onchange: () => update() }) }));
       const note = h("input", { maxlength: 200, placeholder: t("note-example"), autocomplete: "off" });
       const amount = h("output", { class: "amount" });
@@ -94,7 +99,7 @@ export const orderPage = {
 
       openSheet(dish.name, close => h("form", { onsubmit: action(async () => { addLine(draft, chosen()); close(); renderTicket(); }, problem) },
         dish.sizes.length > 1 && h("fieldset", {}, h("legend", {}, t("size")), h("div", { class: "segments" },
-          sizes.map(({ size, input }) => h("label", {}, input, h("span", {}, size.name, h("small", {}, rupees(toPaisa(size.price)))))))),
+          sizes.map(({ size, isGone, input }) => h("label", {}, input, h("span", {}, size.name, h("small", {}, isGone ? t("sold-out") : rupees(toPaisa(size.price)))))))),
         extras.length > 0 && h("fieldset", {}, h("legend", {}, t("extras")), h("div", { class: "segments" },
           options.map(({ extra, input }) => h("label", {}, input, h("span", {}, extra.name, toPaisa(extra.price) > 0 && h("small", {}, rupees(toPaisa(extra.price), "+ "))))))),
         field(t("note"), note),
@@ -116,7 +121,8 @@ export const orderPage = {
           h("button", { type: "button", onclick: () => openLine(line) },
             h("span", { class: "line-count" }, count(line.quantity)),
             h("span", { class: "line-name" }, line.name, line.attributes?.note && h("small", {}, line.attributes.note),
-              line.isNew && h("small", { class: "is-new" }, t("new-line"))),
+              line.isNew && h("small", { class: "is-new" }, t("new-line")),
+              line.isNew && isSoldOut(line, { sizeId: line.variantId }) && h("small", { class: "is-gone" }, t("sold-out"))),
             h("span", { class: "line-total" }, rupees(lineTotal(line))))))),
         lines.length === 0 && h("p", { class: "empty" }, t("order-empty")),
         h("div", { class: "ticket-foot" },

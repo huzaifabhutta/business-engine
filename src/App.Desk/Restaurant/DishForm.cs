@@ -16,12 +16,12 @@ internal sealed class DishForm
     private readonly IReadOnlyList<Extra> _all;
     private readonly HashSet<Guid> _chosen = [];
 
-    public DishForm(Desk desk, MenuDish dish, IReadOnlyList<Extra> extras, Action<DishChoice> add)
+    public DishForm(Desk desk, MenuDish dish, IReadOnlyList<DishSize> sizes, IReadOnlyList<Extra> extras, Action<DishChoice> add)
     {
         (_desk, _add, _all) = (desk, add, extras);
         var words = desk.Words;
         _sizes = new ListPart(words["size"]) { Shape = ListShape.Tabs };
-        _sizes.Fill(dish.Sizes.Select(s => new Row(s.Name ?? dish.Name) { Value = words.Rupees(s.Price), Subject = s }));
+        _sizes.Fill(sizes.Select(s => new Row(s.Name ?? dish.Name) { Value = words.Rupees(s.Price), Subject = s }));
         _extras = new ListPart(words["extras"], SwitchAsync) { OpensWith = DeskKey.Space };
         _count = new CountPart(words["quantity"]);
         _note = new TextPart(words["note"]) { Hint = words["note-example"] };

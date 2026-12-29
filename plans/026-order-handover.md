@@ -44,7 +44,7 @@ Orders that start on a customer's phone arrive in the cloud, but the branch has 
 - [x] T1.2: The cloud knows it after the normal sending
 
 ### T2 Sold out on the screens
-- [ ] T2.1: It can be switched in the browser, and all screens show it, also the Windows app and in Urdu
+- [x] T2.1: It can be switched in the browser, and all screens show it, also the Windows app and in Urdu
 
 ### T3 Requests in the cloud
 - [ ] T3.1: A request is checked and kept. One for a site without contact, or for something sold out, is refused with a clear message

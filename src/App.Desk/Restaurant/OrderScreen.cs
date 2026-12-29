@@ -3,6 +3,7 @@ using App.Desk.Dialogs;
 using App.Desk.Parts;
 using App.Desk.Words;
 using Engine.Contracts.Security;
+using Modules.Restaurant.Menu;
 
 namespace App.Desk.Restaurant;
 
@@ -90,7 +91,7 @@ internal sealed class OrderScreen : DeskScreen
     internal override async Task UpdateAsync(string? type)
     {
         if (_order.IsLeaving) return;
-        if (type is null || type.StartsWith("restaurant.", StringComparison.Ordinal) || type == "item.saved") RenderMenu();
+        if (type is null || type.StartsWith("restaurant.", StringComparison.Ordinal) || type is "item.saved" or "item.availability") RenderMenu();
         if (!_order.IsNew && _work.Data.FindOrder(_order.OrderId) is null) await EndAsync().ConfigureAwait(true);
         else RenderOrder();
     }
@@ -121,9 +122,12 @@ internal sealed class OrderScreen : DeskScreen
             ? _work.Data.Dishes.Where(d => words.All(w => $"{d.Item.Code} {d.Name}".Contains(w, StringComparison.CurrentCultureIgnoreCase)))
                 .OrderByDescending(d => d.Item.Code.Equals(_search.Trimmed, StringComparison.OrdinalIgnoreCase))
             : _work.Data.Dishes.Where(d => d.GroupId.Equals(_groups.Chosen?.Subject));
-        _dishes.Fill(found.Select(d => new Row(d.Name) { Detail = d.Item.Code, Value = PriceOf(d), Subject = d }));
+        _dishes.Fill(found.Select(d => new Row(d.Name) { Detail = d.Item.Code, Value = PriceOf(d), Badge = SizesOf(d).Count == 0 ? _words["sold-out"] : null, Subject = d }));
         if (words.Length > 0) _dishes.Choose(_ => true);
     }
+
+    /// <summary>The sizes that are not sold out.</summary>
+    private IReadOnlyList<DishSize> SizesOf(MenuDish dish) => [.. dish.Sizes.Where(s => !_work.Data.IsSoldOut(dish.Dish.ItemId, s.SizeId))];
 
     private string PriceOf(MenuDish dish)
     {
@@ -139,7 +143,7 @@ internal sealed class OrderScreen : DeskScreen
             Count = DeskWords.Count(l.Content.Quantity),
             Detail = OrderDrafts.NoteOf(l.Content) is { Length: > 0 } note ? note : null,
             Value = _words.Rupees(FloorData.TotalOf(l.Content)),
-            Badge = l.IsNew ? _words["new-line"] : l.IsChanged ? _words["not-sent"] : null,
+            Badge = l.IsNew && _work.Data.IsSoldOut(l.Content.ItemId, l.Content.VariantId) ? _words["sold-out"] : l.IsNew ? _words["new-line"] : l.IsChanged ? _words["not-sent"] : null,
             Subject = l.Content.LineId,
         }));
         Refresh();
@@ -148,8 +152,10 @@ internal sealed class OrderScreen : DeskScreen
     private Task ChooseAsync(MenuDish dish)
     {
         var extras = _work.Data.Extras.Where(e => e.GroupIds.Contains(dish.GroupId)).ToArray();
-        if (dish.Sizes.Count == 1 && extras.Length == 0) Add(new DishChoice(dish.Sizes[0], [], 1, string.Empty));
-        else new DishForm(_work.Desk, dish, extras, Add).Open();
+        var sizes = SizesOf(dish);
+        if (sizes.Count == 0) _work.Desk.Say($"{dish.Name}: {_words["sold-out"]}", isBad: true);
+        else if (dish.Sizes.Count == 1 && extras.Length == 0) Add(new DishChoice(sizes[0], [], 1, string.Empty));
+        else new DishForm(_work.Desk, dish, sizes, extras, Add).Open();
         return Task.CompletedTask;
 
         void Add(DishChoice choice)

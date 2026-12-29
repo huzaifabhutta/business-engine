@@ -3,7 +3,7 @@
 import * as api from "../api.js";
 import { lineTotal } from "../amounts.js";
 
-export const data = { site: null, orders: [], areas: [], tables: [], groups: [], dishes: [], extras: [], places: [], items: new Map() };
+export const data = { site: null, orders: [], areas: [], tables: [], groups: [], dishes: [], extras: [], places: [], soldOut: [], items: new Map() };
 
 export async function refresh(type) {
   const everything = type === null;
@@ -12,6 +12,7 @@ export async function refresh(type) {
   if (everything || type === "restaurant.save-area" || type === "restaurant.save-table") work.push(readTables());
   if (everything || type === "item.saved" || /^restaurant\.save-(dish|extra|menu-group)$/.test(type)) work.push(readMenu());
   if (everything || type === "restaurant.save-place") work.push(readPlaces());
+  if (everything || type === "item.availability") work.push(readSoldOut());
   await Promise.all(work);
 }
 
@@ -33,6 +34,8 @@ const readTables = newestOnly(() => api.ask("restaurant.ListTables"), plan => { 
 
 const readPlaces = newestOnly(() => api.ask("restaurant.ListPlaces"), places => { data.places = places; });
 
+export const readSoldOut = newestOnly(() => api.ask("ListSoldOut"), soldOut => { data.soldOut = soldOut; });
+
 const readMenu = newestOnly(() => Promise.all([api.ask("restaurant.ReadMenu"), api.ask("ListItems")]), ([menu, items]) => {
   data.items = new Map(items.map(i => [i.itemId, i]));
   data.groups = menu.groups;
@@ -50,4 +53,10 @@ export const minutesSince = time => Math.max(0, Math.floor((Date.now() - new Dat
 
 export const extrasOf = line => (line.attributes?.extras ?? "").split(",").filter(id => id);
 
+// All of it, or only this size. Something that is gone for today comes back by itself, also when nothing else happens.
+export const isSoldOut = (dish, size) => Boolean(findSoldOut(dish) ?? findSoldOut(dish, size));
+
+// What somebody marked: the whole dish, or exactly this size.
+export const findSoldOut = (dish, size) => data.soldOut.find(s =>
+  s.itemId === dish.itemId && (s.variantId ?? null) === (size?.sizeId ?? null) && (!s.until || new Date(s.until) > Date.now()));
 export const isShown = dish => dish.isActive && data.groups.some(g => g.groupId === dish.groupId && g.isActive);

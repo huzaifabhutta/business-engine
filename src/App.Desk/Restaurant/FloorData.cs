@@ -19,6 +19,8 @@ internal sealed class FloorData
     private readonly Newest<IReadOnlyList<OrderInfo>> _orders;
     private readonly Newest<TablePlan> _tables;
     private readonly Newest<IReadOnlyList<Place>> _places;
+    private readonly Newest<IReadOnlyList<SoldOutInfo>> _soldOut;
+    private IReadOnlyList<SoldOutInfo> _gone = [];
     private readonly Newest<(MenuContent Menu, IReadOnlyList<ItemInfo> Items)> _menu;
 
     public FloorData(DeskClient client, SiteInfo site, TimeProvider time, CancellationToken cancel)
@@ -27,6 +29,7 @@ internal sealed class FloorData
         _orders = new(() => client.AskAsync(new ListOpenOrders(), cancel), orders => Orders = orders);
         _tables = new(() => client.AskAsync(new ListTables(), cancel), plan => Plan = plan);
         _places = new(() => client.AskAsync(new ListPlaces(), cancel), places => IsKitchenTold = places.Any(p => p.IsActive));
+        _soldOut = new(() => client.AskAsync(new ListSoldOut(), cancel), soldOut => _gone = soldOut);
         _menu = new(
             async () => (await client.AskAsync(new ReadMenu(), cancel).ConfigureAwait(true), await client.AskAsync(new ListItems(), cancel).ConfigureAwait(true)),
             answer => UseMenu(answer.Menu, answer.Items));
@@ -58,6 +61,7 @@ internal sealed class FloorData
         if (type is null or "restaurant.save-area" or "restaurant.save-table") work.Add(_tables.ReadAsync());
         if (type is null or "item.saved" or "restaurant.save-dish" or "restaurant.save-extra" or "restaurant.save-menu-group") work.Add(_menu.ReadAsync());
         if (type is null or "restaurant.save-place") work.Add(_places.ReadAsync());
+        if (type is null or "item.availability") work.Add(_soldOut.ReadAsync());
         await Task.WhenAll(work).ConfigureAwait(true);
     }
 
@@ -66,6 +70,9 @@ internal sealed class FloorData
     public OrderInfo? FindOrder(Guid orderId) => Orders.FirstOrDefault(o => o.Content.OrderId == orderId);
 
     public IReadOnlyList<OrderInfo> OrdersOf(Table table) => [.. Orders.Where(o => TableIdOf(o.Content.Attributes) == table.TableId)];
+
+    /// <summary>Whether it cannot be ordered: all of the dish, or only this size.</summary>
+    public bool IsSoldOut(Guid itemId, Guid? sizeId) => _gone.Any(g => g.ItemId == itemId && (g.VariantId is null || g.VariantId == sizeId) && !(g.Until <= _time.GetUtcNow()));
 
     public Table? TableOf(IReadOnlyDictionary<string, string>? attributes) =>
         TableIdOf(attributes) is { } id ? Plan.Tables.FirstOrDefault(t => t.TableId == id) : null;
