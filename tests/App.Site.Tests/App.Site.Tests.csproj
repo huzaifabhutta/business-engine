@@ -5,7 +5,7 @@
     <ProjectReference Include="../Samples/Modules.Clothing.Sample/Modules.Clothing.Sample.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="../Engine.Storage.Tests/Sample.cs" LinkBase="Shared" />
+    <Compile Include="../Engine.Storage.Tests/Sample.cs;../Engine.Storage.Tests/DamagedFile.cs" LinkBase="Shared" />
     <Compile Include="../Architecture.Tests/Repository.cs" LinkBase="Shared" />
   </ItemGroup>
 </Project>

@@ -29,4 +29,7 @@ public static class TaxReasons
 
     /// <summary>The program stopped while it was being sent.</summary>
     public const string Interrupted = "tax.interrupted";
+
+    /// <summary>It waited when a backup was made, and that backup was restored. It may have been sent in between.</summary>
+    public const string Restored = "tax.restored";
 }

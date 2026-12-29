@@ -13,6 +13,7 @@ using Engine.Runtime.Online;
 using Engine.Runtime.Orders;
 using Engine.Runtime.Queries;
 using Engine.Runtime.Receipts;
+using Engine.Runtime.Recovery;
 using Engine.Runtime.Reports;
 using Engine.Runtime.Returns;
 using Engine.Runtime.Sales;
@@ -45,7 +46,7 @@ public static class EngineHandlers
         [
             new SetUpSiteHandler(hasher, modules), new RequestDeviceHandler(), new ApproveDeviceHandler(), new BlockDeviceHandler(),
             new SignInHandler(secrets), new SignOutHandler(), new SetPinHandler(hasher),
-            new ApplySettingsHandler(modules), new ReceiveSettingsHandler(time, modules), new SaveStaffMemberHandler(), new RemoveStaffMemberHandler(), new SaveItemHandler(), new SaveContactHandler(),
+            new ApplySettingsHandler(modules), new ReceiveSettingsHandler(time, modules), new ContinueSiteHandler(time), new SaveStaffMemberHandler(), new RemoveStaffMemberHandler(), new SaveItemHandler(), new SaveContactHandler(),
             new PlaceOrderHandler(), new ChangeOrderHandler(), new JoinOrdersHandler(), new SplitOrderHandler(), new ChangeFulfilmentHandler(),
             new CompleteSaleHandler(recorder), new ReturnGoodsHandler(ids, recorder),
             new MoveCashHandler(), new ChangeStockHandler(), new ReceiveCustomerPaymentHandler(), new CloseDayHandler(),

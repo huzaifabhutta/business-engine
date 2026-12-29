@@ -30,6 +30,12 @@ public interface ITaxStore
     /// <returns>The invoices.</returns>
     Task<IReadOnlyList<TaxBacklogInvoice>> ListAsync(bool isWaiting, int most, CancellationToken cancel);
 
+    /// <summary>Stops everything that waits from being sent by itself, because it may have been sent already. A person has to decide.</summary>
+    /// <param name="reason">The fixed code of the reason.</param>
+    /// <param name="cancel">Stops the work.</param>
+    /// <returns>How many there were.</returns>
+    Task<int> DoubtWaitingAsync(string reason, CancellationToken cancel);
+
     /// <summary>Counts the documents of this site that wait to be sent.</summary>
     /// <param name="cancel">Stops counting.</param>
     /// <returns>Also those that wait for their sale.</returns>

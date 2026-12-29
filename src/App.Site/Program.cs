@@ -1,6 +1,7 @@
 using System.Text.Json;
 using App.Site;
 using App.Site.Demonstration;
+using App.Site.Recovery;
 using App.Web.Description;
 using App.Web.Json;
 
@@ -19,6 +20,12 @@ if (options.DescriptionFile is { } file)
 
 try
 {
+    if (options.RestoreFile is { } backup)
+    {
+        Console.WriteLine(RecoveryWords.Describe(await SiteRestore.RunAsync(options, backup, AskForKey, CancellationToken.None)));
+        return 0;
+    }
+
     var demo = options.IsDemonstration ? await Demonstration.PrepareAsync(options, Console.WriteLine) : null;
     await using var node = await SiteNode.StartAsync(options with { Connectors = ShippedConnectors.All });
     Console.WriteLine($"Ready at {node.Address}");
@@ -40,4 +47,10 @@ catch (IOException problem)
 {
     await Console.Error.WriteLineAsync(problem.Message);
     return 1;
+}
+
+static string? AskForKey()
+{
+    Console.Write("Recovery key: ");
+    return Console.ReadLine();
 }

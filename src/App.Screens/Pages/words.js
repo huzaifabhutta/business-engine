@@ -86,6 +86,7 @@ const words = {
   "tax:tax.service-off": ["The tax authority's program on this computer does not answer. It is tried again by itself.", "اس کمپیوٹر پر ٹیکس ادارے کا پروگرام جواب نہیں دے رہا۔ خود بخود دوبارہ کوشش ہو گی۔"],
   "tax:tax.no-answer": ["It was sent, but no answer came.", "بھیج دیا گیا، لیکن جواب نہیں آیا۔"],
   "tax:tax.answer-unclear": ["It was sent, but the answer was not clear.", "بھیج دیا گیا، لیکن جواب واضح نہیں تھا۔"],
+  "tax:tax.restored": ["The records come from a backup, and this bill may have been sent after it was made.", "ریکارڈ بیک اپ سے لیا گیا ہے، ممکن ہے یہ بل اس کے بعد بھیجا جا چکا ہو۔"],
   "tax:tax.interrupted": ["The program stopped while it was being sent.", "بھیجتے وقت پروگرام بند ہو گیا۔"],
 
   // Devices and staff

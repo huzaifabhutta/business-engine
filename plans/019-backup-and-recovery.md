@@ -40,9 +40,9 @@ Branch computers fail. A restaurant that loses its records, or cannot sell for a
 - [x] T2.4: The site program makes them by itself, also in another folder
 
 ### T3 Restore
-- [ ] T3.1: A backup is restored with its key, and the files that were there are kept
-- [ ] T3.2: After restoring the same old backup twice, no invoice or event number is used again
-- [ ] T3.3: Invoices that waited for a tax number are not sent again by themselves
+- [x] T3.1: A backup is restored with its key, and the files that were there are kept
+- [x] T3.2: After restoring the same old backup twice, no invoice or event number is used again
+- [x] T3.3: Invoices that waited for a tax number are not sent again by themselves
 
 ### T4 Damage
 - [ ] T4.1: With a damaged database nothing can be sold, and every page shows the steps in both languages

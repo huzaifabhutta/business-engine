@@ -61,6 +61,13 @@ internal sealed class SqlTaxStore(SqlScope scope) : ITaxStore
             r.GetEnum<TaxStatus>(6), r.GetStringOrNull(7)),
         cancel, ("business", scope.BusinessId), ("site", scope.SiteId)).ConfigureAwait(false);
 
+    public Task<int> DoubtWaitingAsync(string reason, CancellationToken cancel) => scope.Session.ExecuteAsync(
+        """
+        UPDATE document_tax SET status = 'Uncertain', message = @reason, updated_at = @at
+        WHERE business_id = @business AND status = 'Pending' AND document_id IN (SELECT document_id FROM documents WHERE business_id = @business AND site_id = @site)
+        """,
+        cancel, ("business", scope.BusinessId), ("site", scope.SiteId), ("reason", reason), ("at", SqlText.From(scope.Time.GetUtcNow())));
+
     public async Task<int> CountWaitingAsync(CancellationToken cancel) => (int)(await scope.Session.QueryAsync(
         """
         SELECT COUNT(*) FROM document_tax t JOIN documents d ON d.document_id = t.document_id

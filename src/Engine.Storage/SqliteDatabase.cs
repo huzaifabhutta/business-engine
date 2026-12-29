@@ -67,6 +67,50 @@ public sealed class SqliteDatabase(string connectionString, Guid nodeId, TimePro
         }
     }
 
+    /// <summary>Finds when something was last recorded.</summary>
+    /// <param name="cancel">Stops reading.</param>
+    /// <returns>The time of the last entry of the audit log, which every change writes to.</returns>
+    public Task<DateTimeOffset> FindLastEntryTimeAsync(CancellationToken cancel) => ReadAsync(
+        async session => (await session.QueryAsync(
+            "SELECT MAX(written_at) FROM audit_entries", r => r.GetStringOrNull(0) is { } at ? SqlText.ToTime(at) : DateTimeOffset.MinValue, cancel).ConfigureAwait(false)).Single(),
+        cancel);
+
+    /// <summary>Finds out whether this site sends its records to the cloud.</summary>
+    /// <param name="cancel">Stops reading.</param>
+    /// <returns>True if it ever began to.</returns>
+    public Task<bool> IsSendingToCloudAsync(CancellationToken cancel) => ReadAsync(
+        async session => (await session.QueryAsync("SELECT 1 FROM sync_state", _ => true, cancel).ConfigureAwait(false)).Count > 0, cancel);
+
+    /// <summary>Finds damage in a database file that nobody uses.</summary>
+    /// <param name="connectionString">Where the file is.</param>
+    /// <param name="cancel">Stops before the check.</param>
+    /// <returns>What is damaged, or null if nothing is.</returns>
+    public static async Task<string?> FindDamageAsync(string connectionString, CancellationToken cancel)
+    {
+        var connection = new SqliteConnection(new SqliteConnectionStringBuilder(connectionString) { Pooling = false }.ConnectionString);
+        await using (connection.ConfigureAwait(false))
+        {
+            await connection.OpenAsync(cancel).ConfigureAwait(false);
+            return await DatabaseCheck.FindDamageAsync(connection, isThorough: false, cancel).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>Puts everything into the one file, and closes it, so that it can be moved.</summary>
+    /// <param name="cancel">Stops the work.</param>
+    /// <returns>A task that ends when nobody uses the file any more.</returns>
+    public async Task FinishFileAsync(CancellationToken cancel)
+    {
+        // The log can only be ended when nobody else has the file open.
+        using var pool = new SqliteConnection(connectionString);
+        SqliteConnection.ClearPool(pool);
+        var connection = new SqliteConnection(new SqliteConnectionStringBuilder(connectionString) { Pooling = false }.ConnectionString);
+        await using (connection.ConfigureAwait(false))
+        {
+            await connection.OpenAsync(cancel).ConfigureAwait(false);
+            await new SqlSession(connection, null).ExecuteAsync("PRAGMA journal_mode = DELETE", cancel).ConfigureAwait(false);
+        }
+    }
+
     /// <summary>Changes what the engine notes about sending. Records of the business only change by commands.</summary>
     internal async Task WriteAsync(Func<SqlSession, Task> work, CancellationToken cancel)
     {
