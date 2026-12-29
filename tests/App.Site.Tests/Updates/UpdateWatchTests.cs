@@ -95,6 +95,9 @@ public sealed class UpdateWatchTests
         for (var i = 0; i < 200 && Backups(node).Count == 0; i++) await Task.Delay(50, Cancel);
         await StaysAsync(node);
         Assert.Single(Backups(node));
+
+        // Nobody stays signed in until the next night, so the clock goes back before somebody at the counter looks.
+        _time.Now = DateTimeOffset.UtcNow;
         Assert.Single(await node.Counter.AskAsync(new ListOpenOrders()));
     }
 
