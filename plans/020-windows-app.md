@@ -52,8 +52,8 @@ A cashier needs a fast, native Windows program that works with a keyboard, touch
 - [x] T2.2: A logo is made smaller to fit. A file that is no picture is refused, and the receipt prints without it
 
 ### T3 Jobs and printer language
-- [ ] T3.1: A job shows its place, title, lines and notes in large letters, and the mark Reprint if it may already have printed
-- [ ] T3.2: The bytes for a printer give back exactly the same image, in parts that a small printer can hold
+- [x] T3.1: A job shows its place, title, lines and notes in large letters, and the mark Reprint if it may already have printed
+- [x] T3.2: The bytes for a printer give back exactly the same image, in parts that a small printer can hold
 
 ### T4 Printers that fail
 - [ ] T4.1: Off, out of paper, or cut off halfway: each has its own outcome, and nobody waits longer than the time limit

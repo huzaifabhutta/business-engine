@@ -22,6 +22,15 @@ public sealed class ReadingOrderTests
     public void Mixed_text_is_put_in_the_order_the_eye_sees(string line, bool isRightToLeft, string expected) =>
         Assert.Equal(expected, string.Join('|', ReadingOrder.Arrange(line, isRightToLeft).Select(r => r.IsRightToLeft ? $"<{r.Text}>" : r.Text)));
 
+    [Theory]
+    [InlineData("چکن کڑاہی (فل)", false, true)]
+    [InlineData("Karahi (نان)", true, false)]
+    [InlineData("2 نان", false, true)]
+    [InlineData("12 - 3", true, true)]
+    [InlineData("12 - 3", false, false)]
+    public void A_text_is_read_in_the_direction_of_its_first_letter(string text, bool isPaperRightToLeft, bool expected) =>
+        Assert.Equal(expected, ReadingOrder.IsRightToLeft(text, isPaperRightToLeft));
+
     [Fact]
     public void Marks_stay_with_their_letter_and_hidden_signs_are_left_out()
     {

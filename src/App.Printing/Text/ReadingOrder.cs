@@ -55,6 +55,13 @@ internal static class ReadingOrder
         return [.. runs.Select(r => r.Run)];
     }
 
+    /// <summary>A text is read in the direction of its first letter, whatever stands around it.</summary>
+    /// <param name="text">The text.</param>
+    /// <param name="otherwise">The answer for a text without letters.</param>
+    /// <returns>Whether it is read from right to left.</returns>
+    public static bool IsRightToLeft(string text, bool otherwise) =>
+        text.EnumerateRunes().Select(KindOf).Where(k => k is Kind.Left or Kind.Right).Select(k => k == Kind.Right).DefaultIfEmpty(otherwise).First();
+
     /// <summary>Hidden signs would be drawn as boxes. Only the two that join and separate letters mean something in Urdu.</summary>
     private static IEnumerable<Rune> Clean(string line) => line.EnumerateRunes()
         .Where(r => IsJoiner(r) || Rune.GetUnicodeCategory(r) is not (UnicodeCategory.Format or UnicodeCategory.Control));

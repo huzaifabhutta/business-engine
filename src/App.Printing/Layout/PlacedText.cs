@@ -7,4 +7,5 @@ namespace App.Printing.Layout;
 /// <param name="Top">The first row.</param>
 /// <param name="Right">The first dot after it.</param>
 /// <param name="Bottom">The first row after it.</param>
-internal sealed record PlacedText(string Text, int Page, float Left, float Top, float Right, float Bottom);
+/// <param name="IsRightToLeft">Whether it is read from right to left.</param>
+internal sealed record PlacedText(string Text, int Page, float Left, float Top, float Right, float Bottom, bool IsRightToLeft);

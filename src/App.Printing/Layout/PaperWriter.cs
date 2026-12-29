@@ -108,7 +108,7 @@ internal sealed class PaperWriter(PaperSize paper, bool isRightToLeft) : IDispos
                 canvas.DrawRect(paper.Margin, MathF.Round(top), Width, MathF.Round(height + (2 * padding)) - 2, back);
             }
 
-            foreach (var (lines, left, width, side) in columns)
+            foreach (var (lines, left, width, side, isTurned) in columns)
             {
                 var y = top + padding;
                 foreach (var line in lines)
@@ -120,7 +120,7 @@ internal sealed class PaperWriter(PaperSize paper, bool isRightToLeft) : IDispos
                         _ => isRightToLeft ? left : left + width - line.Width,
                     });
                     line.Draw(canvas, x, MathF.Round(y), paint);
-                    Texts.Add(new PlacedText(line.Text, page, x, y, x + line.Width, y + line.Height));
+                    Texts.Add(new PlacedText(line.Text, page, x, y, x + line.Width, y + line.Height, isTurned));
                     y += line.Height;
                 }
             }
@@ -129,25 +129,25 @@ internal sealed class PaperWriter(PaperSize paper, bool isRightToLeft) : IDispos
     }
 
     /// <summary>Cells that take what they need are measured first, but never get more than half of the row together.</summary>
-    private List<(IReadOnlyList<SetLine> Lines, float Left, float Width, Side Side)> Place(IReadOnlyList<Cell> cells)
+    private List<(IReadOnlyList<SetLine> Lines, float Left, float Width, Side Side, bool IsRightToLeft)> Place(IReadOnlyList<Cell> cells)
     {
         var space = Width - (Gap * (cells.Count - 1));
         var fitting = cells.Count(c => c.Share == 0);
         var widths = cells.Select(c => c.Share > 0 ? 0 : Math.Min(space / 2 / fitting, _typesetter.Set(c.Text, c.Style, Reads(c)).Width + 1)).ToArray();
         var rest = (space - widths.Sum()) / cells.Sum(c => c.Share);
-        var placed = new List<(IReadOnlyList<SetLine>, float, float, Side)>();
+        var placed = new List<(IReadOnlyList<SetLine>, float, float, Side, bool)>();
         var start = 0f;
         for (var i = 0; i < cells.Count; i++)
         {
             var cell = cells[i];
             var width = cell.Share > 0 ? cell.Share * rest : widths[i];
             var left = paper.Margin + (isRightToLeft ? Width - start - width : start);
-            placed.Add((_typesetter.Break(cell.Text, cell.Style, width, Reads(cell)), left, width, cell.Side));
+            placed.Add((_typesetter.Break(cell.Text, cell.Style, width, Reads(cell)), left, width, cell.Side, Reads(cell)));
             start += width + Gap;
         }
 
         return placed;
     }
 
-    private bool Reads(Cell cell) => isRightToLeft && !cell.IsNumber;
+    private bool Reads(Cell cell) => !cell.IsNumber && ReadingOrder.IsRightToLeft(cell.Text, isRightToLeft);
 }

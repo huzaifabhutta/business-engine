@@ -89,6 +89,15 @@ public sealed class ReceiptPictureTests
     }
 
     [Fact]
+    public void An_english_name_on_an_urdu_receipt_keeps_its_own_direction()
+    {
+        var sale = SampleReceipts.Sale("ur");
+        var texts = Draw(sale with { Lines = [sale.Lines[0], sale.Lines[1] with { Name = "Naan (large)" }] }, "80mm").Texts;
+        Assert.False(texts.Single(t => t.Text == "Naan (large)").IsRightToLeft);
+        Assert.True(texts.Single(t => t.Text == sale.Lines[0].Name).IsRightToLeft);
+    }
+
+    [Fact]
     public void A_long_receipt_fills_several_sheets_and_keeps_every_line()
     {
         var sale = SampleReceipts.Sale("en");
