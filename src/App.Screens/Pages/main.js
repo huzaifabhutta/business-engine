@@ -20,6 +20,7 @@ import { explain, speak, t } from "./words.js";
 const app = document.getElementById("app");
 let stopListening = () => {};
 let current = null;
+let turn = 0;
 
 speak(api.recall("language") ?? "en");
 api.onSignedOut(begin);
@@ -27,13 +28,18 @@ begin();
 
 function begin() {
   stopListening();
+  stopListening = () => {};
   window.onhashchange = null;
   current = null;
-  start(app, work).catch(problem => say(explain(problem), "bad"));
+
+  // Someone can sign out or change the language while the pages still load. What was begun before must not go on then.
+  const mine = ++turn;
+  start(app, site => work(site, () => mine === turn)).catch(problem => say(explain(problem), "bad"));
 }
 
-async function work(site) {
+async function work(site, isWanted) {
   await untilReleased();
+  if (!isWanted()) return;
   const status = h("p", { class: "offline", hidden: true }, t("offline"));
   let page = h("main", { class: "page" });
   let opened = null;
@@ -44,6 +50,8 @@ async function work(site) {
   const role = api.person().role;
   const business = site.modules.includes("restaurant") ? restaurant(site) : { pages: [], setup: [], home: "settings", refresh: async () => {}, printing: () => [], placeOf: () => null };
   const guests = guestState(business.placeOf);
+  const stopStates = () => { copy.stop(); tax.stop(); health.stop(); printers.stop(); guests.stop(); };
+  stopListening = stopStates;
   const money = site.isStation || role !== "Operator" ? [billsPage(site)] : [];
   const pages = [
     ...business.pages, ...money, ...(site.isStation ? [cashPage(site)] : []), reportsPage(site, business.hiddenReports), receiptPage(business.home, { ownPrinter }), taxPage(),
@@ -57,6 +65,7 @@ async function work(site) {
   show(app, frame.element);
 
   await business.refresh(null).catch(problem => say(explain(problem), "bad"));
+  if (!isWanted()) return;
   window.onhashchange = open;
   open();
   const stopChanges = api.listen(async changed => {
@@ -69,7 +78,7 @@ async function work(site) {
       await guests.update(type);
     } catch { /* The next change, or the next connection, reads everything again. */ }
   }, isConnected => { status.hidden = isConnected; });
-  stopListening = () => { stopChanges(); copy.stop(); tax.stop(); health.stop(); printers.stop(); guests.stop(); };
+  stopListening = () => { stopChanges(); stopStates(); };
 
   function open() {
     // The browser can report an address that is open already. Opening it again would close it first, and an order that is still empty would be gone.

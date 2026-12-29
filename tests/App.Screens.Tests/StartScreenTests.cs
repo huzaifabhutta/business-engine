@@ -6,6 +6,29 @@ namespace App.Screens.Tests;
 public sealed class StartScreenTests(Browser browser)
 {
     [Fact]
+    public async Task Whoever_changes_the_language_while_the_pages_still_load_keeps_the_order_that_was_begun()
+    {
+        await using var node = await RestaurantNode.OpenAsync(browser);
+        var tablet = await node.AddUnknownAsync();
+        var (asked, answer) = (0, new TaskCompletionSource());
+        await tablet.Page.RouteAsync("**/restaurant.ListTables", async route =>
+        {
+            if (Interlocked.Increment(ref asked) == 1) await answer.Task;
+            await route.ContinueAsync();
+        });
+        await node.ConnectAsync(tablet, "Sana", RestaurantNode.StaffPin);
+        await tablet.PressExactlyAsync("اردو");
+        await tablet.PressTableAsync("4");
+        await Assertions.Expect(tablet.Page.Locator(".page-order")).ToBeVisibleAsync();
+        var late = tablet.Page.WaitForResponseAsync("**/restaurant.ListTables");
+        answer.SetResult();
+        await (await late).FinishedAsync();
+        await tablet.Page.WaitForTimeoutAsync(300);
+        await Assertions.Expect(tablet.Page.Locator(".page-order")).ToBeVisibleAsync();
+        Assert.Contains("#/order/", tablet.Page.Url);
+    }
+
+    [Fact]
     public async Task A_new_tablet_asks_a_manager_approves_it_by_its_code_and_staff_sign_in()
     {
         await using var node = await RestaurantNode.OpenAsync(browser);
