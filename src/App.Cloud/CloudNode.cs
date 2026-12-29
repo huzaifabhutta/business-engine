@@ -134,6 +134,7 @@ public sealed partial class CloudNode : IAsyncDisposable
         var guests = new GuestDesk(database, options.Time, new ModuleHost(options.Modules), requests);
         new GuestApi(guests, log).Map(web);
         ScreenPages.MapForOwners(web);
+        ScreenPages.MapForGuests(web);
         await web.StartAsync(cancel).ConfigureAwait(false);
         return new CloudNode(web, api, database, requests, guests);
     }

@@ -69,7 +69,7 @@ At busy times guests wait for a menu, wait to order and wait again to add someth
 - [x] T6.2: One phone that asks too often has to wait, and other spots notice nothing
 
 ### T7 Page for guests
-- [ ] T7.1: Choosing, ordering, following and calling work on a small phone in English and Urdu, in less than 500 KB without pictures
+- [x] T7.1: Choosing, ordering, following and calling work on a small phone in English and Urdu, in less than 500 KB without pictures
 
 ### T8 Pictures and descriptions
 - [ ] T8.1: An owner adds a picture and a few words to a dish, and guests see them

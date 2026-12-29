@@ -1,0 +1,65 @@
+/* For guests: a printed menu on a small phone, held in one hand. Everything that is pressed often is at the bottom. */
+body.guest { background: var(--card); overflow-wrap: anywhere; }
+body.guest #app { max-width: 40rem; margin-inline: auto; }
+.guest-alone { margin: auto; padding: 32px; text-align: center; font-size: 1.15rem; font-weight: 600; display: grid; gap: 20px; }
+
+.guest-head { min-height: 64px; padding: 8px 8px 8px 16px; justify-content: space-between; }
+:dir(rtl) .guest-head { padding: 8px 16px 8px 8px; }
+.guest-head h1 { font-size: 1.2rem; line-height: 1.3; }
+.guest-head > div { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; min-width: 0; }
+.guest-head .badge { background: var(--amber); color: var(--ink); font-size: .9rem; }
+
+body.guest .page { padding: 0; gap: 0; }
+.guest-groups { display: flex; gap: 4px; padding: 0 8px; overflow-x: auto; scrollbar-width: none; background: var(--card); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 1; }
+.guest-groups button { flex: none; border: 0; border-radius: 0; background: none; padding: 8px 10px; }
+.guest-search { padding: 12px 16px 0; }
+.guest-menu section { scroll-margin-top: 52px; padding: 20px 16px 0; gap: 0; }
+.guest-menu h2 { font-size: 1.35rem; padding-bottom: 6px; border-bottom: 2px solid var(--ink); }
+.guest-menu ul, .guest-lines, .guest-card ul { list-style: none; }
+.guest-menu li { border-bottom: 1px solid var(--line); }
+.guest-dish { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; width: 100%; min-height: 60px; padding: 14px 0; border: 0; border-radius: 0; background: none; text-align: start; }
+.guest-dish-name { font-size: 1.05rem; }
+.guest-dish-price { flex: none; color: var(--green-dark); }
+.guest-dish:disabled { opacity: 1; }
+.guest-dish:disabled span { color: #66736f; font-weight: 500; }
+.guest-menu > :last-child { padding-bottom: 24px; }
+
+.guest-foot { border-top: 1px solid var(--line); background: var(--card); padding-bottom: env(safe-area-inset-bottom); }
+.wide { width: 100%; }
+.guest-bar > button { display: flex; align-items: center; gap: 12px; border-radius: 0; min-height: 56px; text-align: start; }
+.guest-bar span:nth-child(2) { flex: 1; }
+.guest-pieces { display: grid; place-items: center; min-width: 30px; height: 30px; border-radius: 15px; background: #fff; color: var(--green-dark); }
+.guest-sending { background: var(--amber); padding: 14px 16px; font-weight: 600; text-align: center; }
+.guest-tabs { display: grid; grid-template-columns: repeat(3, 1fr); }
+.guest-tabs button { border: 0; border-radius: 0; background: none; min-height: 56px; padding: 4px; border-top: 3px solid transparent; }
+.guest-tabs button[aria-current] { border-top-color: var(--green); color: var(--green-dark); }
+.guest-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #d98a00; margin-inline-start: 6px; }
+
+.guest .sheet .check { justify-content: flex-start; }
+.guest textarea { font: inherit; width: 100%; padding: 10px 12px; border: 1px solid #8b9a96; border-radius: var(--radius); resize: vertical; }
+.guest .segments span small { display: block; }
+.guest-add { display: flex; justify-content: space-between; align-items: center; gap: 12px; white-space: nowrap; }
+.guest-add:disabled { white-space: normal; }
+.guest .sheet-foot { position: sticky; bottom: 0; margin-bottom: -20px; padding-block: 12px 20px; background: var(--card); }
+.guest-order { display: grid; gap: 14px; }
+.guest-lines li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.guest-lines li > div:first-child { min-width: 0; }
+.guest-lines small { display: block; }
+.guest-lines .stepper { flex: none; }
+.guest-lines .stepper button { min-width: 44px; }
+.guest-lines .amount { min-width: 2.2rem; }
+.warning-text { color: var(--red) !important; font-weight: 600; }
+.good-text { color: var(--green-dark); font-weight: 600; }
+
+body.guest .page-guest-table { padding: 16px; gap: 16px; background: var(--ground); }
+.guest-card { background: var(--card); border-radius: var(--radius); border: 1px solid var(--line); border-top: 4px solid var(--green); padding: 14px 16px; }
+.guest-card.waiting { border-top-color: #d98a00; }
+.guest-card.bad { border-top-color: var(--red); }
+.guest-card.over { border-top-color: #8b9a96; }
+.guest-card li { display: flex; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--line); }
+.guest-total { display: flex; justify-content: space-between; font-size: 1.15rem; }
+.guest-calls { display: grid; gap: 14px; }
+.guest-call { display: grid; gap: 6px; }
+
+.guest-message { position: fixed; inset-inline: 12px; bottom: calc(128px + env(safe-area-inset-bottom)); max-width: 36rem; margin-inline: auto; padding: 14px 18px; border-radius: var(--radius); background: var(--ink); color: #fff; font-weight: 600; box-shadow: 0 6px 24px #0004; pointer-events: none; z-index: 2; }
+.guest-message.bad { background: var(--red); }

@@ -16,6 +16,11 @@ public static class ScreenPages
 
     private const string Folder = "Pages/";
 
+    /// <summary>Where the page for guests is. The code follows after a #, so it is short, and never part of a visited address.</summary>
+    public const string GuestAddress = "/o";
+
+    private static readonly FileExtensionContentTypeProvider Types = new();
+
     /// <summary>The names of all files.</summary>
     public static IReadOnlyList<string> Files { get; } =
         [.. Assembly.GetExecutingAssembly().GetManifestResourceNames().Select(n => n.Replace('\\', '/')[Folder.Length..]).Order(StringComparer.Ordinal)];
@@ -54,25 +59,30 @@ public static class ScreenPages
     /// <param name="routes">The web program.</param>
     public static void MapForOwners(IEndpointRouteBuilder routes) => MapFiles(routes, "owner.html");
 
+    /// <summary>Adds the page behind the codes that guests scan. Its files are among those that every program with pages has.</summary>
+    /// <param name="routes">The web program.</param>
+    public static void MapForGuests(IEndpointRouteBuilder routes) => MapFile(routes, "guest.html", GuestAddress);
+
     private static void MapFiles(IEndpointRouteBuilder routes, string start)
     {
-        var types = new FileExtensionContentTypeProvider();
-        foreach (var file in Files)
-        {
-            var content = Read(file);
-            var tag = new EntityTagHeaderValue($"\"{Convert.ToHexString(SHA256.HashData(content))[..32]}\"");
-            var type = types.TryGetContentType(file, out var known) ? known : "application/octet-stream";
-            routes.MapGet(file == start ? "/" : $"/screens/{file}", (HttpContext http) =>
-            {
-                http.Response.Headers.ContentSecurityPolicy = Policy;
-                http.Response.Headers.XContentTypeOptions = "nosniff";
-                http.Response.Headers["Referrer-Policy"] = "no-referrer";
+        foreach (var file in Files) MapFile(routes, file, file == start ? "/" : $"/screens/{file}");
+    }
 
-                // The browser asks each time, and gets the file only when it is new.
-                http.Response.Headers.CacheControl = "no-cache";
-                return Results.Bytes(content, type.StartsWith("text/", StringComparison.Ordinal) ? $"{type}; charset=utf-8" : type, entityTag: tag);
-            });
-        }
+    private static void MapFile(IEndpointRouteBuilder routes, string file, string address)
+    {
+        var content = Read(file);
+        var tag = new EntityTagHeaderValue($"\"{Convert.ToHexString(SHA256.HashData(content))[..32]}\"");
+        var type = Types.TryGetContentType(file, out var known) ? known : "application/octet-stream";
+        routes.MapGet(address, (HttpContext http) =>
+        {
+            http.Response.Headers.ContentSecurityPolicy = Policy;
+            http.Response.Headers.XContentTypeOptions = "nosniff";
+            http.Response.Headers["Referrer-Policy"] = "no-referrer";
+
+            // The browser asks each time, and gets the file only when it is new.
+            http.Response.Headers.CacheControl = "no-cache";
+            return Results.Bytes(content, type.StartsWith("text/", StringComparison.Ordinal) ? $"{type}; charset=utf-8" : type, entityTag: tag);
+        });
     }
 
     /// <summary>Reads one file.</summary>
