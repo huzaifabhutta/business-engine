@@ -176,6 +176,28 @@ public sealed class ExchangeTests : IDisposable
         Assert.Equal(["1.0.0"], _computer.Programs.ListVersions());
     }
 
+    [Fact]
+    public async Task Setup_puts_a_newer_version_in_the_place_of_the_old_one_also_if_it_failed_before()
+    {
+        _computer.Programs.Write(new ProgramState("1.0.0") { Failed = ["1.1.0", "0.9.0"] });
+        _computer.Install("1.1.0", "end 0");
+        Assert.True(await _computer.Exchange().UseAsync("1.1.0", TestContext.Current.CancellationToken));
+        Assert.Equal(("1.1.0", "0.9.0"), (_computer.Programs.Read().Current, Assert.Single(_computer.Programs.Read().Failed)));
+        Assert.Equal(["1.1.0 trial"], _computer.Starts);
+        Assert.False(await _computer.Exchange().UseAsync("1.0.0", TestContext.Current.CancellationToken));
+        Assert.Contains("is older than 1.1.0", _computer.Log[^1], StringComparison.Ordinal);
+        Assert.Equal("1.1.0", _computer.Programs.Read().Current);
+    }
+
+    [Fact]
+    public async Task Setup_goes_back_too_if_the_new_version_does_not_start()
+    {
+        _computer.Programs.Write(new ProgramState("1.0.0"));
+        _computer.Install("1.1.0", "end 1");
+        Assert.False(await _computer.Exchange().UseAsync("1.1.0", TestContext.Current.CancellationToken));
+        AssertRecordsAreAsBefore();
+    }
+
     private string CopyFolder => Path.Combine(_computer.Data, "before-update");
 
     private void AssertRecordsAreAsBefore()

@@ -12,7 +12,8 @@ public sealed class ProgramFolder(string path)
     /// <summary>The folder.</summary>
     public string Path => path;
 
-    private string StateFile => System.IO.Path.Combine(path, "current.json");
+    /// <summary>Beside the versions, because the service may only write there, and never change the launcher.</summary>
+    private string StateFile => System.IO.Path.Combine(path, VersionsName, "current.json");
 
     /// <summary>The program that people and Windows start. It is the same for all versions.</summary>
     public string Launcher => System.IO.Path.Combine(path, OperatingSystem.IsWindows() ? "Business Engine.exe" : "Business Engine");
@@ -120,6 +121,7 @@ public sealed class ProgramFolder(string path)
     internal void Write(ProgramState state)
     {
         var unfinished = $"{StateFile}.new";
+        Directory.CreateDirectory(System.IO.Path.GetDirectoryName(StateFile)!);
         using (var stream = new FileStream(unfinished, FileMode.Create, FileAccess.Write))
         {
             JsonSerializer.Serialize(stream, state, UpdateJson.Default.ProgramState);

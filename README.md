@@ -22,7 +22,15 @@ This builds the program, makes an invented restaurant with two weeks of sales, a
 
 Everything is invented, and every receipt says that it is a test. The data is in a folder of its own and is made again when you start it on another day.
 
-To connect a tablet or phone in the same network, start it with `./demo.sh --address http://0.0.0.0:5080` and type the address that it prints into the browser of the tablet. **Settings** shows the same address. Do this only in a network that you trust, because the connection is not encrypted yet.
+To connect a tablet or phone in the same network, open **Settings** as Ayesha and press **Share over Wi-Fi**. Scan the picture with the tablet, or type the address below it into its browser. Do this only in a network that you trust, because the connection is not encrypted yet.
+
+## On Windows
+
+```
+tools/build_setup.sh test
+```
+
+This makes `artifacts/setup/BusinessEngine-Setup-VERSION-x64.exe`, the one file that a customer opens, and another for ARM computers. It installs the program, starts it with the computer, and lets it through the firewall in private networks. **F10** in the app opens the control panel. Removing the program keeps all records. `docs/RELEASING.md` explains keys, signatures and updates.
 
 ## For developers
 

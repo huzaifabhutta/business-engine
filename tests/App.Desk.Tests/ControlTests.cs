@@ -39,6 +39,7 @@ public sealed class ControlTests : IDisposable
         Assert.Null(await manager.LookAsync(d => d.Dialog));
         await manager.PressAsync(DeskKey.F5);
         await manager.SeesAsync($"open this address on it: http://[::1]:{node.Node.Address.Port}");
+        await manager.SeesAsync("this Wi-Fi has to be a private network");
         Assert.Single(await PictureAsync(manager));
 
         using var tablet = new Screen(new Uri(node.Node.AddressForOthers!), node.Business, node.Site);

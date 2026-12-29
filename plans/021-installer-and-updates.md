@@ -81,8 +81,8 @@ With hundreds of customers, nobody can visit each shop to install or update the 
 - [x] T8.2: A site downloads only what it is offered, and goes on after a broken connection
 
 ### T9 Setup.exe
-- [ ] T9.1: One command builds the file for x64 and ARM64, and its content is checked
-- [ ] T9.2: Removing the program keeps the records
+- [x] T9.1: One command builds the file for x64 and ARM64, and its content is checked
+- [x] T9.2: Removing the program keeps the records
 
 ## Result
 

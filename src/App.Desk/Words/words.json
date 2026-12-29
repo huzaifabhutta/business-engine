@@ -61,6 +61,7 @@
   "desk.control.start": ["Start the system", "سسٹم شروع کریں"],
   "desk.control.stop": ["Stop the system", "سسٹم بند کریں"],
   "desk.control.stop-hint": ["Tablets, kitchen screens and printers stop working until it is started again. Orders that are saved stay as they are.", "جب تک یہ دوبارہ شروع نہ ہو، ٹیبلٹ، کچن کی اسکرینیں اور پرنٹر کام نہیں کریں گے۔ محفوظ آرڈر ویسے ہی رہتے ہیں۔"],
+  "desk.control.private": ["If a tablet cannot connect: in the settings of Windows, under Network, this Wi-Fi has to be a private network.", "اگر ٹیبلٹ نہ جڑے: ونڈوز کی ترتیبات میں نیٹ ورک کے تحت یہ وائی فائی پرائیویٹ نیٹ ورک ہونا چاہیے۔"],
   "desk.control.backup": ["Last backup", "آخری بیک اپ"],
   "desk.control.no-backup": ["None yet. The first one is made tonight.", "ابھی نہیں۔ پہلا آج رات بنے گا۔"],
   "desk.control.version": ["Version", "ورژن"],

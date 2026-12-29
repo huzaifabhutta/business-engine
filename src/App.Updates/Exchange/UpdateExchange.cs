@@ -43,7 +43,31 @@ public sealed class UpdateExchange(ProgramFolder programs, PackageReader reader,
     internal async Task<bool> InstallAsync(CancellationToken stop)
     {
         var state = programs.Read();
-        if (Prepare(state) is not { } version) return false;
+        return Prepare(state) is { } version && await ExchangeAsync(state, version, stop).ConfigureAwait(false);
+    }
+
+    /// <summary>Uses a version that Setup.exe has put beside the others. Somebody wants it now, so it does not matter whether it failed before.</summary>
+    /// <param name="version">The version.</param>
+    /// <param name="stop">Stops the trial and goes back.</param>
+    /// <returns>Whether it is the current one now.</returns>
+    /// <exception cref="IOException">Something is wrong with the disk, or the system still runs. The current version is still the same.</exception>
+    public async Task<bool> UseAsync(string version, CancellationToken stop)
+    {
+        GoBackAfterCut();
+        var state = programs.Read();
+        if (state.Current == version)
+        {
+            programs.Write(state);
+            return true;
+        }
+
+        if (Version.Parse(version) > Version.Parse(state.Current)) return await ExchangeAsync(state, version, stop).ConfigureAwait(false);
+        log($"Version {version} is older than {state.Current}, which is used here.");
+        return false;
+    }
+
+    private async Task<bool> ExchangeAsync(ProgramState state, string version, CancellationToken stop)
+    {
         _records.Make();
         state = state with { Trying = version };
         programs.Write(state);
@@ -56,7 +80,7 @@ public sealed class UpdateExchange(ProgramFolder programs, PackageReader reader,
             return false;
         }
 
-        programs.Write(new ProgramState(version) { Previous = state.Current, Failed = state.Failed });
+        programs.Write(new ProgramState(version) { Previous = state.Current, Failed = [.. state.Failed.Where(v => v != version)] });
         _records.Remove();
         _update.Clear();
         programs.RemoveOthers(version, state.Current);

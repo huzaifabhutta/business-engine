@@ -84,7 +84,7 @@ public sealed class SupervisorTests
         using var computer = new InstalledPrograms();
         foreach (var version in new[] { "1.9.0", "1.10.0", "1.2.0" }) computer.Install(version, "run");
         Directory.CreateDirectory(Path.Combine(computer.Programs.Path, "versions", "2.0.0.unfinished"));
-        if (note is not null) File.WriteAllText(Path.Combine(computer.Programs.Path, "current.json"), note);
+        if (note is not null) File.WriteAllText(Path.Combine(computer.Programs.Path, "versions", "current.json"), note);
         Assert.Equal("1.10.0", computer.Programs.Read().Current);
         Assert.Equal(["1.10.0", "1.9.0", "1.2.0"], computer.Programs.ListVersions());
     }

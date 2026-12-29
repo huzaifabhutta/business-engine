@@ -22,6 +22,27 @@ public sealed class LauncherTests
         Assert.Equal(["1.0.0 start"], computer.Starts);
     }
 
+    [Theory]
+    [InlineData("end 0", 0, "1.1.0")]
+    [InlineData("end 1", 1, "1.0.0")]
+    public async Task Setup_asks_it_to_use_a_version_and_hears_whether_that_worked(string does, int code, string current)
+    {
+        using var computer = new InstalledPrograms();
+        computer.Install("1.0.0", "run");
+        foreach (var version in new[] { "1.0.0", "1.1.0" })
+        {
+            // The first installation has nothing to try, and only writes down which version is used.
+            if (version == "1.1.0") computer.Install(version, does);
+            using var launcher = Launch(computer, "--use", version, "--data", computer.Data);
+            await launcher.WaitForExitAsync(TestContext.Current.CancellationToken);
+            Assert.Equal(version == "1.0.0" ? 0 : code, launcher.ExitCode);
+        }
+
+        Assert.Equal(current, computer.Programs.Read().Current);
+        Assert.Equal(["1.1.0 trial"], computer.Starts);
+        Assert.True(File.Exists(Path.Combine(computer.Programs.Path, "versions", "current.json")));
+    }
+
     [Fact]
     public async Task The_real_system_runs_under_the_launcher_and_ends_with_it_even_if_that_is_killed()
     {

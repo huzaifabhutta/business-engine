@@ -7,6 +7,7 @@ dotnet=$(command -v dotnet || echo "$HOME/.dotnet/dotnet")
 
 python3 plans/plan.py check
 python3 -m unittest discover -s plans -q 2>&1 | tail -1
+python3 -m unittest discover -s tools -q 2>&1 | tail -1
 tools/get_postgres.sh
 "$dotnet" build -v quiet -clp:NoSummary
 
@@ -31,7 +32,7 @@ run format "$dotnet" format --verify-no-changes --no-restore
 # The time limits are requirement QLT-5. With all programs at once, each one mostly waits for the others.
 if [ "$1" = "--full" ]; then
   run tests tests_then_coverage
-  run windows-app tools/build_windows_app.sh
+  COMPRESSION=zlib run setup tools/build_setup.sh test
 else
   run tests "$dotnet" test --no-build --max-parallel-test-modules 2 --timeout 30s --filter-not-trait Speed=Slow
 fi

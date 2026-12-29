@@ -19,6 +19,7 @@ internal static class Program
     private static async Task<int> Main(string[] args)
     {
         var programs = new ProgramFolder(AppContext.BaseDirectory);
+        if (args is ["--use", var version, .. var rest]) return await UseAsync(programs, version, rest).ConfigureAwait(false) ? SiteExit.Done : SiteExit.Failed;
         string[] others = [.. args.Where(a => a != Service)];
         if (args.Contains(Service))
         {
@@ -34,16 +35,36 @@ internal static class Program
 
     private static async Task RunServiceAsync(ProgramFolder programs, string[] args)
     {
+        var (updates, log) = Prepare(programs, args);
+        var builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings());
+        builder.Services.AddWindowsService(service => service.ServiceName = "Business Engine");
+        builder.Services.AddHostedService(_ => new Supervision(new SiteSupervisor(programs, updates, args, new SupervisorTimes(), log.Write)));
+        using var host = builder.Build();
+        await host.RunAsync().ConfigureAwait(false);
+    }
+
+    /// <summary>Setup.exe has put a version here, and waits until it is used.</summary>
+    private static async Task<bool> UseAsync(ProgramFolder programs, string version, string[] args)
+    {
+        var (updates, log) = Prepare(programs, args);
+        try
+        {
+            return await updates.UseAsync(version, CancellationToken.None).ConfigureAwait(false);
+        }
+        catch (Exception problem) when (problem is IOException or UnauthorizedAccessException)
+        {
+            log.Write(problem.Message);
+            return false;
+        }
+    }
+
+    private static (UpdateExchange Updates, LauncherLog Log) Prepare(ProgramFolder programs, string[] args)
+    {
         var data = args.SkipWhile(a => a != "--data").Skip(1).FirstOrDefault()
             ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "BusinessEngine");
         var log = new LauncherLog(Path.Combine(data, "logs", "launcher.log"), TimeProvider.System);
-        var builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings());
-        builder.Services.AddWindowsService(service => service.ServiceName = "Business Engine");
-        var times = new SupervisorTimes();
-        var updates = new UpdateExchange(programs, new PackageReader(ReadKey(), RuntimeInformation.ProcessArchitecture.ToString().ToLowerInvariant()), data, args, times.Trial, log.Write);
-        builder.Services.AddHostedService(_ => new Supervision(new SiteSupervisor(programs, updates, args, times, log.Write)));
-        using var host = builder.Build();
-        await host.RunAsync().ConfigureAwait(false);
+        var reader = new PackageReader(ReadKey(), RuntimeInformation.ProcessArchitecture.ToString().ToLowerInvariant());
+        return (new UpdateExchange(programs, reader, data, args, new SupervisorTimes().Trial, log.Write), log);
     }
 
     /// <summary>The public key for updates, or null if the program was built without one.</summary>
