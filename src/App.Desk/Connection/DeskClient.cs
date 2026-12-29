@@ -48,7 +48,7 @@ internal sealed class DeskClient(HttpClient http, IDeskStore store, IIdSource id
     public async Task<SharingInfo> FindSharingAsync(CancellationToken cancel)
     {
         var site = (await CallAsync(HttpMethod.Get, "/screens/start.json", null, null, null, cancel).ConfigureAwait(false)).Deserialize<StartInfo>(JsonSerializerOptions.Web);
-        return new SharingInfo(site?.NetworkAddress is not null, false, site?.NetworkAddress);
+        return new SharingInfo(site?.NetworkAddress is not null, false, site?.NetworkAddress, null);
     }
 
     /// <summary>Finds the site of the main computer. Null means that it is not set up yet.</summary>

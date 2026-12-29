@@ -45,8 +45,12 @@ function address({ isOn, canChange, address: others }, update) {
   const change = async () => {
     await api.send("ShareOverNetwork", { isOn: !isOn });
 
-    // It opens a moment later.
-    await new Promise(done => setTimeout(done, 500));
+    // It opens a moment later, on a slow computer after a few.
+    for (let i = 0; i < 20; i++) {
+      await new Promise(done => setTimeout(done, 250));
+      const now = await api.ask("ReadSharing");
+      if (now.isOn !== isOn && Boolean(now.address) === now.isOn) break;
+    }
     await update();
   };
   return [

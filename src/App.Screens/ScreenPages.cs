@@ -19,6 +19,9 @@ public static class ScreenPages
     /// <summary>Where the page for guests is. The code follows after a #, so it is short, and never part of a visited address.</summary>
     public const string GuestAddress = "/o";
 
+    /// <summary>Android and Windows show the end of it as the name of the file.</summary>
+    public const string CertificateAddress = "/main-computer.crt";
+
     private static readonly FileExtensionContentTypeProvider Types = new();
 
     /// <summary>The names of all files.</summary>
@@ -36,6 +39,24 @@ public static class ScreenPages
             http.Response.Headers.CacheControl = "no-store";
             // An ordinary result would send nothing at all instead of "null".
             await http.Response.WriteAsJsonAsync(await findSite(http.RequestAborted), http.RequestAborted);
+        });
+    }
+
+    /// <summary>Adds only what a tablet needs to trust the main computer. Nothing else may ever be here, because it is not encrypted.</summary>
+    /// <param name="routes">The web program.</param>
+    /// <param name="offer">What to show.</param>
+    /// <param name="certificate">What the tablet installs.</param>
+    public static void MapOffer(IEndpointRouteBuilder routes, OfferInfo offer, byte[] certificate)
+    {
+        routes.MapGet("/screens/offer.json", (HttpContext http) =>
+        {
+            http.Response.Headers.CacheControl = "no-store";
+            return http.Response.WriteAsJsonAsync(offer, http.RequestAborted);
+        });
+        routes.MapGet(CertificateAddress, (HttpContext http) =>
+        {
+            http.Response.Headers.CacheControl = "no-store";
+            return Results.Bytes(certificate, "application/x-x509-ca-cert");
         });
     }
 

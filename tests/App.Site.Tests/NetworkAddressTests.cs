@@ -6,14 +6,18 @@ namespace App.Site.Tests;
 public sealed class NetworkAddressTests
 {
     [Theory]
-    [InlineData("http://127.0.0.1:5080", "192.168.1.5", null)]
-    [InlineData("http://localhost:5080", "192.168.1.5", null)]
-    [InlineData("http://0.0.0.0:5080", "192.168.1.5", "http://192.168.1.5:5080")]
-    [InlineData("http://[::]:5080", "192.168.1.5", "http://192.168.1.5:5080")]
-    [InlineData("http://192.168.1.9:5080", "192.168.1.5", "http://192.168.1.9:5080")]
-    [InlineData("http://0.0.0.0:5080", null, null)]
-    public void Tablets_get_an_address_that_they_can_open(string listening, string? own, string? expected) =>
-        Assert.Equal(expected, NetworkAddress.Find(new Uri(listening), own));
+    [InlineData("http://127.0.0.1:5080", true, "http://127.0.0.1:5080")]
+    [InlineData("http://localhost:5080", true, "http://localhost:5080")]
+    [InlineData("http://0.0.0.0:5080", false, "http://127.0.0.1:5080")]
+    [InlineData("http://*:5081", false, "http://127.0.0.1:5081")]
+    [InlineData("http://192.168.1.9:5080", false, "http://127.0.0.1:5080")]
+    public void The_main_computer_listens_without_encryption_only_for_itself(string chosen, bool isOnlyForIt, string own)
+    {
+        var options = new SiteNodeOptions("folder") { Address = chosen };
+        Assert.Equal((isOnlyForIt, own), (options.IsOnlyForThisComputer, options.OwnAddress));
+        Assert.True(options.MayShare("192.168.1.9"));
+        Assert.Equal(!chosen.Contains("192", StringComparison.Ordinal), options.MayShare("10.0.0.4"));
+    }
 
     [Fact]
     public async Task The_pages_learn_whether_other_devices_can_connect()

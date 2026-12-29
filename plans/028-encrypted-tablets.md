@@ -40,9 +40,9 @@ Tablets open the pages of the main computer without encryption. Whoever is in th
 - [x] T1.2: It stays the same after a new start, is kept like all secrets, and is made anew if the file came from another computer
 
 ### T2 Two doors
-- [ ] T2.1: Another device gets pages, API and news only over the encrypted address. The open one has only the offer
-- [ ] T2.2: The certificate is renewed while the program runs, by time and with a new address, and a device that trusts the authority notices nothing
-- [ ] T2.3: An address for everyone at the start opens nothing unencrypted either
+- [x] T2.1: Another device gets pages, API and news only over the encrypted address. The open one has only the offer
+- [x] T2.2: The certificate is renewed while the program runs, by time and with a new address, and a device that trusts the authority notices nothing
+- [x] T2.3: An address for everyone at the start opens nothing unencrypted either
 
 ### T3 The page for tablets
 - [ ] T3.1: In English and Urdu, it leads through the steps for the kind of device, and moves on by itself once the certificate is trusted

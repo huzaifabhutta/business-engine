@@ -42,7 +42,7 @@ public sealed class ControlTests : IDisposable
         await manager.SeesAsync("this Wi-Fi has to be a private network");
         Assert.Single(await PictureAsync(manager));
 
-        using var tablet = new Screen(new Uri(node.Node.AddressForOthers!), node.Business, node.Site);
+        using var tablet = await Screen.ConnectAsync(node.Node.AddressForOthers!, node.Business, node.Site);
         await tablet.SendAsync(new RequestDevice("Waiter 1", tablet.Key));
         await manager.SeesAsync("Waiting for approval");
         await manager.SeesAsync($"Waiter 1 · {$"{tablet.Device}"[^4..].ToUpperInvariant()}");

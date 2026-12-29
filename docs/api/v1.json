@@ -10849,12 +10849,19 @@
                             "string",
                             "null"
                           ]
+                        },
+                        "fingerprint": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
                         }
                       },
                       "required": [
                         "isOn",
                         "canChange",
-                        "address"
+                        "address",
+                        "fingerprint"
                       ],
                       "additionalProperties": false
                     },

@@ -1,9 +1,11 @@
+using System.Net;
 using App.Screens;
 using App.Site.Backups;
 using App.Site.Health;
 using App.Site.Logs;
 using App.Site.Printing;
 using App.Site.Sharing;
+using App.Site.Sharing.Encryption;
 using App.Site.Updates;
 using App.Updates.Exchange;
 using App.Web;
@@ -19,6 +21,7 @@ using Engine.Storage.Backups;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Connections;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Server.Kestrel.Https;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -173,12 +176,17 @@ public sealed partial class SiteNode : IAsyncDisposable
             map(web);
             await web.StartAsync(cancel).ConfigureAwait(false);
             var log = web.Services.GetRequiredService<ILoggerFactory>();
-            sharing.Start(new Uri(web.Urls.First()), address =>
+            await sharing.StartAsync(new Uri(web.Urls.First()).Port, (address, authority) =>
             {
-                var door = CreateDoor(address, log);
-                map(door);
-                return door;
-            });
+                var certificate = new SiteCertificate(authority, address.Address, options.Time);
+                var encrypted = CreateDoor(address.EncryptedPort, log, address.Address, certificate);
+                map(encrypted);
+                var open = CreateDoor(address.OpenPort, log, address.Address, null);
+                ScreenPages.MapOffer(open, new OfferInfo(address.Encrypted, authority.Fingerprint), authority.File);
+
+                // A tablet that sees the open one can go on at once.
+                return [encrypted, open];
+            }).ConfigureAwait(false);
         }
 
         async Task StopAsync()
@@ -238,7 +246,8 @@ public sealed partial class SiteNode : IAsyncDisposable
 
     private static WebApplication CreateWeb(SiteNodeOptions options, DataFolder folder, ErrorCounter errors)
     {
-        var builder = CreateBuilder(options.Address);
+        var builder = CreateBuilder();
+        builder.WebHost.UseUrls(options.OwnAddress);
         builder.Logging.ClearProviders();
         builder.Logging.AddFilter("Microsoft", LogLevel.Warning);
         builder.Logging.AddProvider(new LogFileProvider(folder.Logs, options.Time, errors));
@@ -246,20 +255,27 @@ public sealed partial class SiteNode : IAsyncDisposable
     }
 
     /// <summary>One more address, for other devices. It begins and ends while the program goes on.</summary>
-    private static WebApplication CreateDoor(string address, ILoggerFactory log)
+    private static WebApplication CreateDoor(int port, ILoggerFactory log, IPAddress address, SiteCertificate? certificate)
     {
-        var builder = CreateBuilder(address);
+        var builder = CreateBuilder();
+        builder.WebHost.ConfigureKestrel(kestrel => kestrel.Listen(address, port, listen =>
+        {
+            if (certificate is null) return;
+
+            // The first one is made now, so that no tablet waits for it.
+            certificate.Get();
+            listen.UseHttps(new HttpsConnectionAdapterOptions { ServerCertificateSelector = (_, _) => certificate.Get() });
+        }));
         builder.Services.AddSingleton(log);
         builder.Services.AddSingleton<IHostLifetime, NoLifetime>();
         builder.Services.Configure<HostOptions>(host => host.ShutdownTimeout = UntilClosed);
         return builder.Build();
     }
 
-    private static WebApplicationBuilder CreateBuilder(string address)
+    private static WebApplicationBuilder CreateBuilder()
     {
         // A service starts in a folder of Windows, so the program names its own.
         var builder = WebApplication.CreateSlimBuilder(new WebApplicationOptions { ContentRootPath = AppContext.BaseDirectory });
-        builder.WebHost.UseUrls(address);
         builder.WebHost.ConfigureKestrel(kestrel =>
         {
             kestrel.AddServerHeader = false;

@@ -44,10 +44,12 @@ public sealed record SiteNodeOptions(string DataFolder)
         --demo makes an invented restaurant with two weeks of sales, in a folder of its own.
 
         Only this computer can connect, until a manager shares it over Wi-Fi in the control panel of the Windows app. An address such as
-        http://0.0.0.0:5080 shares it from the start.
+        http://0.0.0.0:5080 shares it from the start. What other devices send is always encrypted.
         """;
 
-    /// <summary>Where to listen. At first only for this computer. What other devices send over the network is not encrypted yet.</summary>
+    /// <summary>
+    /// Where to listen. An address for others means that they may connect from the start. Even then, everything that they send is encrypted.
+    /// </summary>
     public string Address { get; init; } = "http://127.0.0.1:5080";
 
     /// <summary>The modules that are shipped with the program.</summary>
@@ -109,6 +111,13 @@ public sealed record SiteNodeOptions(string DataFolder)
 
     /// <summary>Whether nobody chose an address for other devices on purpose.</summary>
     internal bool IsOnlyForThisComputer => BindingAddress.Parse(Address).Host is "localhost" or "127.0.0.1" or "[::1]";
+
+    /// <summary>Where this computer itself connects. Nothing leaves it there, so it needs no encryption.</summary>
+    internal string OwnAddress => IsOnlyForThisComputer ? Address : $"http://127.0.0.1:{BindingAddress.Parse(Address).Port}";
+
+    /// <summary>Whether others may connect at an address of this computer. Someone may have chosen a single one at the start.</summary>
+    /// <param name="network">The address.</param>
+    internal bool MayShare(string network) => IsOnlyForThisComputer || BindingAddress.Parse(Address).Host is var host && (host is "0.0.0.0" or "[::]" or "*" or "+" || host == network);
 
     /// <summary>Tells how many bytes are free on the disk of a file.</summary>
     internal Func<string, long?> ReadFreeSpace { get; init; } = DiskSpace.ReadFree;

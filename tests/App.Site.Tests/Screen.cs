@@ -1,7 +1,9 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using System.Security.Cryptography.X509Certificates;
 using System.Text.Json;
+using App.Screens;
 using App.Web.Identity;
 using Engine.Contracts.Commands;
 using Engine.Contracts.Queries;
@@ -11,11 +13,41 @@ using Engine.Runtime.Json;
 namespace App.Site.Tests;
 
 /// <summary>A counter, tablet or other screen that knows the site only through the network.</summary>
-internal sealed class Screen(Uri address, Guid business, Guid site) : IDisposable
+internal sealed class Screen(HttpClient http, Guid business, Guid site) : IDisposable
 {
+    public Screen(Uri address, Guid business, Guid site)
+        : this(new HttpClient { BaseAddress = address, Timeout = TimeSpan.FromSeconds(20) }, business, site)
+    {
+    }
+
+    /// <summary>Does what a person does at a new tablet: installs the certificate from the open address, and goes on to the encrypted one.</summary>
+    /// <param name="open">What the main computer shows.</param>
+    /// <param name="business">The business.</param>
+    /// <param name="site">The site.</param>
+    public static async Task<Screen> ConnectAsync(string open, Guid business, Guid site)
+    {
+        using var stranger = new HttpClient { BaseAddress = new Uri(open) };
+        var offer = await stranger.GetFromJsonAsync<OfferInfo>("/screens/offer.json", TestContext.Current.CancellationToken);
+        var authority = await stranger.GetByteArrayAsync(ScreenPages.CertificateAddress, TestContext.Current.CancellationToken);
+        return new Screen(Trust(authority, new Uri(offer!.Address)), business, site);
+    }
+
+    /// <summary>A client that trusts one authority, and none of those that this computer knows.</summary>
+    public static HttpClient Trust(byte[] authority, Uri address) => new(new SocketsHttpHandler
+    {
+        SslOptions =
+        {
+            CertificateChainPolicy = new X509ChainPolicy
+            {
+                TrustMode = X509ChainTrustMode.CustomRootTrust, CustomTrustStore = { X509CertificateLoader.LoadCertificate(authority) }, RevocationMode = X509RevocationMode.NoCheck,
+            },
+        },
+    })
+    { BaseAddress = address, Timeout = TimeSpan.FromSeconds(20) };
+
     public static readonly JsonSerializerOptions Json = CreateOptions();
 
-    public HttpClient Http { get; } = new() { BaseAddress = address, Timeout = TimeSpan.FromSeconds(20) };
+    public HttpClient Http { get; } = http;
 
     public Guid Device { get; init; } = Guid.NewGuid();
 

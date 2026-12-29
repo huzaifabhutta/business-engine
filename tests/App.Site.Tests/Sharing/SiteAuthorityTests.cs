@@ -13,7 +13,6 @@ public sealed class SiteAuthorityTests
     // A Mac needs half a second for each key that belongs to a certificate.
     private static readonly SiteAuthority Authority = SiteAuthority.Create(Now);
     private static readonly SiteAuthority Stranger = SiteAuthority.Create(Now);
-    private static readonly X509Certificate2 Stolen = X509Certificate2.CreateFromPem(Authority.Write().Reveal(), Authority.Write().Reveal());
 
     [Theory]
     [InlineData("192.168.1.20")]
@@ -110,15 +109,17 @@ public sealed class SiteAuthorityTests
     [Theory]
     [InlineData("")]
     [InlineData("nothing useful")]
+    [InlineData("only the first half")]
     [InlineData("-----BEGIN CERTIFICATE-----\nAAAA\n-----END CERTIFICATE-----")]
     public void A_damaged_file_does_not_stop_the_shop(string text)
     {
         var folder = Directory.CreateTempSubdirectory("engine-authority");
+        if (text == "only the first half") text = Authority.Write().Reveal().Split("-----BEGIN PRIVATE")[0];
         File.WriteAllText(Path.Combine(folder.FullName, "tablet-authority"), text);
         using (var data = DataFolder.Open(folder.FullName))
         {
             using var authority = data.ReadAuthority(Now);
-            Assert.StartsWith("-----BEGIN CERTIFICATE-----", File.ReadAllText(Path.Combine(folder.FullName, "tablet-authority")), StringComparison.Ordinal);
+            Assert.Equal(authority.Write().Reveal(), File.ReadAllText(Path.Combine(folder.FullName, "tablet-authority")).Trim());
         }
 
         folder.Delete(recursive: true);
@@ -133,7 +134,10 @@ public sealed class SiteAuthorityTests
         add(names);
         request.CertificateExtensions.Add(names.Build());
         request.CertificateExtensions.Add(new X509EnhancedKeyUsageExtension([new Oid("1.3.6.1.5.5.7.3.1")], false));
-        return request.Create(Stolen, Now.AddDays(-1), Now.AddDays(90), [1, 2, 3]);
+        using var stolen = ECDsa.Create();
+        stolen.ImportFromPem(Authority.Write().Reveal());
+        using var authority = X509CertificateLoader.LoadCertificate(Authority.File);
+        return request.Create(authority.SubjectName, X509SignatureGenerator.CreateForECDsa(stolen), Now.AddDays(-1), Now.AddDays(90), [1, 2, 3]);
     }
 
     private static bool IsAccepted(X509Certificate2 certificate, SiteAuthority authority, out string why)
