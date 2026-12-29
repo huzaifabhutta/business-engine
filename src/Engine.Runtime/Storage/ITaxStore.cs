@@ -12,6 +12,22 @@ public interface ITaxStore
     /// <returns>A task that ends when it is added.</returns>
     Task AddAsync(Guid documentId, string stationCode, CancellationToken cancel);
 
+    /// <summary>Finds what can be sent next at each station: the oldest waiting document that does not wait for its sale.</summary>
+    /// <param name="isTestMode">Only documents of this mode.</param>
+    /// <param name="cancel">Stops reading.</param>
+    /// <returns>At most one for each station, the oldest first.</returns>
+    Task<IReadOnlyList<WaitingDocument>> ReadNextAsync(bool isTestMode, CancellationToken cancel);
+
+    /// <summary>Lists waiting documents that were made for testing.</summary>
+    /// <param name="cancel">Stops reading.</param>
+    /// <returns>At most 100 of them.</returns>
+    Task<IReadOnlyList<Guid>> ReadWaitingTestsAsync(CancellationToken cancel);
+
+    /// <summary>Lists the documents that were sent, or were about to be, without an answer being saved.</summary>
+    /// <param name="cancel">Stops reading.</param>
+    /// <returns>Their IDs.</returns>
+    Task<IReadOnlyList<Guid>> ReadUnansweredAsync(CancellationToken cancel);
+
     /// <summary>Finds a registration that something was already sent with in the other mode.</summary>
     /// <param name="registrations">The numbers of the authority.</param>
     /// <param name="isTestMode">The mode they are meant for now.</param>

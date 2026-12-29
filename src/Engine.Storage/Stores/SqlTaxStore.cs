@@ -13,6 +13,30 @@ internal sealed class SqlTaxStore(SqlScope scope) : ITaxStore
         """,
         cancel, ("id", documentId), ("business", scope.BusinessId), ("site", scope.SiteId), ("station", stationCode));
 
+    public async Task<IReadOnlyList<WaitingDocument>> ReadNextAsync(bool isTestMode, CancellationToken cancel) => await scope.Session.QueryAsync(
+        """
+        SELECT document_id, station_code, message FROM (
+          SELECT s.document_id, s.station_code, s.number, t.message, ROW_NUMBER() OVER (PARTITION BY s.station_code ORDER BY s.number, s.document_id) AS place
+          FROM document_tax t JOIN tax_submissions s ON s.document_id = t.document_id JOIN documents d ON d.document_id = t.document_id
+          LEFT JOIN document_tax o ON o.document_id = d.original_document_id
+          WHERE t.business_id = @business AND t.status = 'Pending' AND s.site_id = @site AND d.is_test_mode = @test
+            AND (d.original_document_id IS NULL OR o.status = 'Issued')) waiting
+        WHERE place = 1 ORDER BY number
+        """,
+        r => new WaitingDocument(r.GetGuid(0), r.GetString(1), r.GetStringOrNull(2)),
+        cancel, ("business", scope.BusinessId), ("site", scope.SiteId), ("test", isTestMode ? 1L : 0L)).ConfigureAwait(false);
+
+    public async Task<IReadOnlyList<Guid>> ReadWaitingTestsAsync(CancellationToken cancel) => await scope.Session.QueryAsync(
+        """
+        SELECT s.document_id FROM document_tax t JOIN tax_submissions s ON s.document_id = t.document_id JOIN documents d ON d.document_id = t.document_id
+        WHERE t.business_id = @business AND t.status = 'Pending' AND s.site_id = @site AND d.is_test_mode = 1 LIMIT 100
+        """,
+        r => r.GetGuid(0), cancel, ("business", scope.BusinessId), ("site", scope.SiteId)).ConfigureAwait(false);
+
+    public async Task<IReadOnlyList<Guid>> ReadUnansweredAsync(CancellationToken cancel) => await scope.Session.QueryAsync(
+        "SELECT document_id FROM tax_exchanges WHERE business_id = @business AND site_id = @site AND status IS NULL",
+        r => r.GetGuid(0), cancel, ("business", scope.BusinessId), ("site", scope.SiteId)).ConfigureAwait(false);
+
     public async Task<string?> FindUsedInOtherModeAsync(IEnumerable<string> registrations, bool isTestMode, CancellationToken cancel)
     {
         foreach (var registration in registrations)

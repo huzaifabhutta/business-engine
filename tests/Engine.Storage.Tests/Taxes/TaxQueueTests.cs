@@ -134,7 +134,7 @@ public sealed class TaxQueueTests(PostgresServer server)
     public async Task A_document_with_an_answer_is_not_sent_again_and_keeps_its_answer()
     {
         await using var till = await TaxedTill.OpenAsync(DatabaseKind.Sqlite, server);
-        foreach (var status in new[] { TaxStatus.Issued, TaxStatus.Rejected, TaxStatus.Uncertain, TaxStatus.NotRequired })
+        foreach (var status in new[] { TaxStatus.Issued, TaxStatus.Rejected, TaxStatus.NotRequired })
         {
             var (sale, first) = (await TaxedTill.SellAsync(till), new TaxResult(status, null, null, "first"));
             await till.SendAsync(new RecordTaxResult(sale.SaleId, first, null));
@@ -145,6 +145,15 @@ public sealed class TaxQueueTests(PostgresServer server)
         }
 
         Assert.Equal(0, await till.Site.Raw.ReadAsync<int>("SELECT COUNT(*) FROM tax_exchanges"));
+
+        // Only what was sent can be uncertain.
+        var waiting = await TaxedTill.SellAsync(till);
+        var uncertain = new RecordTaxResult(waiting.SaleId, new TaxResult(TaxStatus.Uncertain, null, null, TaxReasons.NoAnswer), null);
+        Assert.False(await till.SendAsync(uncertain));
+        await till.SendAsync(new StartTaxRequest(waiting.SaleId, "100001", "{}"));
+        Assert.True(await till.SendAsync(uncertain));
+        Assert.False(await till.SendAsync(new StartTaxRequest(waiting.SaleId, "100001", "{}")));
+
         Assert.Equal("tax.document-unknown", await till.RefusalAsync(new StartTaxRequest(Guid.NewGuid(), "100001", "{}")));
         Assert.Equal("tax.document-unknown", await till.RefusalAsync(new RecordTaxResult(Guid.NewGuid(), new TaxResult(TaxStatus.Issued, "9", "qr", null), null)));
     }

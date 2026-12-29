@@ -8,4 +8,25 @@ public static class TaxReasons
 
     /// <summary>The number of the station was already used in the other mode, for testing or for real sales.</summary>
     public const string RegistrationMixed = "tax.registration-mixed";
+
+    /// <summary>The settings have no number of the authority for the station, or not a possible one.</summary>
+    public const string RegistrationMissing = "tax.registration-missing";
+
+    /// <summary>The settings have no code of the authority for a tax category, or not a possible one.</summary>
+    public const string ClassificationMissing = "tax.classification-missing";
+
+    /// <summary>This program cannot send to the authority of the settings.</summary>
+    public const string ConnectorMissing = "tax.connector-missing";
+
+    /// <summary>The authority's service does not work or cannot be reached. Nothing was sent.</summary>
+    public const string ServiceOff = "tax.service-off";
+
+    /// <summary>It was sent, but no answer came in time.</summary>
+    public const string NoAnswer = "tax.no-answer";
+
+    /// <summary>It was sent, but the answer makes no sense.</summary>
+    public const string AnswerUnclear = "tax.answer-unclear";
+
+    /// <summary>The program stopped while it was being sent.</summary>
+    public const string Interrupted = "tax.interrupted";
 }

@@ -21,7 +21,10 @@ public sealed class RecordTaxResultHandler(TimeProvider time) : OpenCommandHandl
             ?? throw new RefusedException("settings.missing", "This site is not set up yet.");
         var before = await transaction.Documents.FindTaxResultAsync(command.DocumentId, cancel).ConfigureAwait(false)
             ?? throw new RefusedException("tax.document-unknown", "Only a completed sale or return is sent to the tax authority.");
-        var isSaved = before.Status == TaxStatus.Pending;
+
+        // Only what was sent can be uncertain. The answer may have been saved while someone else was clearing up.
+        var isSaved = before.Status == TaxStatus.Pending
+            && (command.Result.Status != TaxStatus.Uncertain || await transaction.Tax.IsUnansweredAsync(command.DocumentId, cancel).ConfigureAwait(false));
         if (isSaved)
         {
             await transaction.Tax.EndExchangeAsync(command.DocumentId, command.Result.Status, command.Reply, cancel).ConfigureAwait(false);

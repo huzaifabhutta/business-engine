@@ -362,6 +362,10 @@ Each authority has a tax connector. The engine gives it a completed sale or cred
 | Islamabad (FBR) | Probably through a licensed integrator | To be checked | Later |
 | Balochistan (BRA) | No document found | Unknown | Later |
 
+**The queue.** A sale and its place in the queue are saved together. Invoices are sent in order, one at a time for each registration. The request is saved before it goes out, and the reply after it. A request without a reply after a restart is *Uncertain*. A return waits until its sale has a number. A return of a sale that needed no number needs none either.
+
+**Testing.** The settings for sending are either for testing or for real sales, and must be the same as the mode of the site. A number of the authority that was used in one mode is refused in the other. Invoices made for testing are never sent by a site that really sells.
+
 Punjab's service runs on the site PC, so sending is always done by the **site node**, never the cloud.
 
 Rates are data, not code. Every rate has a start date and a "confirmed by" field. A business cannot go live on an unconfirmed rate.
@@ -665,10 +669,22 @@ public enum TaxStatus { NotRequired, Pending, Issued, Rejected, Uncertain }
 
 public sealed record TaxResult(TaxStatus Status, string? TaxNumber, string? QrContent, string? Message);
 
+/// <summary>All amounts are more than zero, also on a credit note. TaxDocumentLine adds the authority's code and the amounts of each line.</summary>
+public sealed record TaxDocument(
+    DocumentKind Kind, string InvoiceNumber, string? OriginalInvoiceNumber, DateTimeOffset CompletedAt, string Registration, bool IsTestMode,
+    IReadOnlyList<TaxDocumentLine> Lines, IReadOnlyList<Payment> Payments);
+
+/// <summary>Pending is only allowed if the authority certainly did not get the request.</summary>
+public sealed record TaxReply(TaxResult Result, string? Text);
+
+/// <summary>The engine keeps the queue, the records and the times. A connector sees no database.</summary>
 public interface ITaxConnector
 {
     string Authority { get; }
-    Task<TaxResult> SubmitAsync(Guid documentId, CancellationToken cancel);
+    string? FindGap(TaxDocument document);
+    Task<bool> IsReadyAsync(CancellationToken cancel);
+    string Write(TaxDocument document);
+    Task<TaxReply> SendAsync(string request, CancellationToken cancel);
 }
 
 public enum DocumentKind { Sale, CreditNote }

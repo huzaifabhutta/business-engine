@@ -9,8 +9,18 @@ namespace Engine.Runtime.Taxes;
 internal static class TaxQueue
 {
     /// <summary>Puts a sale in the queue, if the site sends its invoices.</summary>
-    public static Task AddSaleAsync(FinishedDocument sale, SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel) =>
-        AddAsync(sale, moment.Settings.Submission is null ? TaxStatus.NotRequired : TaxStatus.Pending, null, moment, transaction, cancel);
+    public static async Task AddSaleAsync(FinishedDocument sale, SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel)
+    {
+        if (moment.Settings.Submission is null)
+        {
+            await AddAsync(sale, TaxStatus.NotRequired, null, moment, transaction, cancel).ConfigureAwait(false);
+            return;
+        }
+
+        // What holds up the one before holds up this one too, and at the counter nobody has to wait to find that out.
+        var next = await transaction.Tax.ReadNextAsync(sale.IsTestMode, cancel).ConfigureAwait(false);
+        await AddAsync(sale, TaxStatus.Pending, next.FirstOrDefault(n => n.StationCode == moment.StationCode)?.Reason, moment, transaction, cancel).ConfigureAwait(false);
+    }
 
     /// <summary>Puts a return in the queue. The authority must know the sale first, so a sale that needed no number has a return that needs none.</summary>
     public static async Task AddReturnAsync(FinishedDocument note, Guid saleId, SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel)

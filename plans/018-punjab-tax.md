@@ -40,10 +40,10 @@ Each sale may need a tax number from PRA, but a slow or broken tax service must 
 - [x] T1.4: A place in the queue can never be changed or removed, and a stored exchange can never be removed
 
 ### T2 Sending
-- [ ] T2.1: Invoices are sent in order, one at a time for each registration, and a slow registration does not hold up another
-- [ ] T2.2: What was cut off between sending and the answer becomes *Uncertain* and is not sent again
-- [ ] T2.3: What was certainly not sent stays *Pending*, with the reason, and is tried again
-- [ ] T2.4: A return is sent only after its sale has a number. Test invoices are never sent by a live site, nor live ones by a test site
+- [x] T2.1: Invoices are sent in order, one at a time for each registration, and a slow registration does not hold up another
+- [x] T2.2: What was cut off between sending and the answer becomes *Uncertain* and is not sent again
+- [x] T2.3: What was certainly not sent stays *Pending*, with the reason, and is tried again
+- [x] T2.4: A return is sent only after its sale has a number. Test invoices are never sent by a live site, nor live ones by a test site
 
 ### T3 Punjab
 - [ ] T3.1: A sale and a return are written as in PRA's document, and the amounts of every request add up

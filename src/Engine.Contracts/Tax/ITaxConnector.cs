@@ -1,14 +1,29 @@
 namespace Engine.Contracts.Tax;
 
-/// <summary>Talks to one tax authority.</summary>
+/// <summary>Talks to one tax authority. The engine keeps the queue, the records and the times.</summary>
 public interface ITaxConnector
 {
     /// <summary>The authority's code, for example "PRA".</summary>
     string Authority { get; }
 
-    /// <summary>Sends one finished document. Expected refusals are results, not exceptions.</summary>
-    /// <param name="documentId">The sale or credit note.</param>
-    /// <param name="cancel">Stops waiting for an answer.</param>
-    /// <returns>The authority's answer.</returns>
-    Task<TaxResult> SubmitAsync(Guid documentId, CancellationToken cancel);
+    /// <summary>Looks for something that is missing in the settings, so that the document cannot be sent yet.</summary>
+    /// <param name="document">The sale or credit note.</param>
+    /// <returns>One of <see cref="TaxReasons"/>, or null if it can be sent.</returns>
+    string? FindGap(TaxDocument document);
+
+    /// <summary>Asks whether the authority's service works, without sending anything.</summary>
+    /// <param name="cancel">Stops waiting.</param>
+    /// <returns>False also if there is no connection.</returns>
+    Task<bool> IsReadyAsync(CancellationToken cancel);
+
+    /// <summary>Writes the request. It is stored, so it holds no passwords or keys. These are only added while sending.</summary>
+    /// <param name="document">The sale or credit note.</param>
+    /// <returns>What to send.</returns>
+    string Write(TaxDocument document);
+
+    /// <summary>Sends one request, once.</summary>
+    /// <param name="request">What was written before.</param>
+    /// <param name="cancel">Stops waiting for an answer. The authority may still have received it.</param>
+    /// <returns>The answer. A refusal is an answer, not an exception.</returns>
+    Task<TaxReply> SendAsync(string request, CancellationToken cancel);
 }
