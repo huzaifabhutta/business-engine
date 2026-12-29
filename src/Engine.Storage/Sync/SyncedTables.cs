@@ -25,6 +25,7 @@ internal static class SyncedTables
         ["sync_sites"] = "It belongs to the cloud.",
         ["settings_versions"] = "It belongs to the cloud.",
         ["settings_changes"] = "It belongs to the cloud.",
+        ["order_requests"] = "It belongs to the cloud.",
         ["settlements"] = "It belongs to the cloud.",
         ["settlement_decisions"] = "It belongs to the cloud.",
         ["settlement_terms"] = "It belongs to the cloud.",

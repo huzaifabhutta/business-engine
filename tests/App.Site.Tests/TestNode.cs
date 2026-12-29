@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using Connectors.Punjab;
 using Engine.Contracts.Commands;
 using Engine.Contracts.Devices;
@@ -5,8 +6,10 @@ using Engine.Contracts.Modules;
 using Engine.Contracts.Security;
 using Engine.Core.Taxes;
 using Engine.Runtime.Items;
+using Engine.Runtime.Modules;
 using Engine.Runtime.Settings;
 using Engine.Runtime.Taxes;
+using Engine.Storage;
 using Engine.Storage.Tests;
 using Microsoft.Data.Sqlite;
 
@@ -17,6 +20,9 @@ internal sealed class TestNode : IAsyncDisposable
 {
     public static readonly SecretText OwnerPin = new("48291537");
     public static readonly SecretText OperatorPin = new("73164208");
+
+    // Creating all tables takes much longer than copying them. The demonstration still begins without any file.
+    private static readonly ConcurrentDictionary<string, Lazy<Task<byte[]>>> Prepared = [];
     private readonly DirectoryInfo _folder = Directory.CreateTempSubdirectory("engine-node");
     private readonly List<Screen> _screens = [];
 
@@ -50,8 +56,21 @@ internal sealed class TestNode : IAsyncDisposable
     private static async Task<TestNode> StartAsync(Uri? taxService, IModule[] modules)
     {
         var node = new TestNode { TaxService = taxService };
+        await File.WriteAllBytesAsync(Path.Combine(node.Folder, "site.db"), await Prepared.GetOrAdd(string.Join(',', modules.Select(m => m.Name)), _ => new(() => PrepareAsync(modules))).Value);
+        await File.WriteAllTextAsync(Path.Combine(node.Folder, "node-id"), $"{Guid.NewGuid()}");
         node.Node = await SiteNode.StartAsync(node.Options(modules), TestContext.Current.CancellationToken);
         return node;
+    }
+
+    private static async Task<byte[]> PrepareAsync(IModule[] modules)
+    {
+        var folder = Directory.CreateTempSubdirectory("engine-node");
+        var file = Path.Combine(folder.FullName, "site.db");
+        await new SqliteDatabase($"Data Source={file};Pooling=False", Guid.NewGuid(), TimeProvider.System, new SystemIdSource(TimeProvider.System))
+            .PrepareAsync(new ModuleHost(modules).Structures, CancellationToken.None);
+        var bytes = await File.ReadAllBytesAsync(file);
+        folder.Delete(recursive: true);
+        return bytes;
     }
 
     /// <summary>A node whose site is set up, with one item and the owner signed in.</summary>

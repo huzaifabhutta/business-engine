@@ -40,6 +40,7 @@ internal sealed class SqlEngineTransaction : IEngineTransaction
         Recovery = new SqlRecoveryStore(scope);
         Online = new SqlOnlineStore(scope);
         Settlements = new SqlSettlementStore(scope);
+        Requests = new SqlRequestStore(scope);
     }
 
     /// <summary>Work that belongs to saving on this kind of database.</summary>
@@ -58,6 +59,8 @@ internal sealed class SqlEngineTransaction : IEngineTransaction
     public IStaffStore Staff { get; }
 
     public IOrderStore Orders { get; }
+
+    public IRequestStore Requests { get; }
 
     public IDocumentStore Documents { get; }
 

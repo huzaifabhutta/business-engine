@@ -47,8 +47,8 @@ Orders that start on a customer's phone arrive in the cloud, but the branch has 
 - [x] T2.1: It can be switched in the browser, and all screens show it, also the Windows app and in Urdu
 
 ### T3 Requests in the cloud
-- [ ] T3.1: A request is checked and kept. One for a site without contact, or for something sold out, is refused with a clear message
-- [ ] T3.2: Accepting, refusing, withdrawing and running out of time exclude each other, also at the same moment
+- [x] T3.1: A request is checked and kept. One for a site without contact, or for something sold out, is refused with a clear message
+- [x] T3.2: Accepting, refusing, withdrawing and running out of time exclude each other, also at the same moment
 
 ### T4 Requests at the site
 - [ ] T4.1: A request reaches the site within a second, and leaves its list when it ended elsewhere

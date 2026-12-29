@@ -48,7 +48,7 @@ public static class OperationList
     /// <returns>The operations by address.</returns>
     public static IReadOnlyList<Operation> Create(IEnumerable<ICommandHandler> commands, QueryEngine queries, IEngine engine) =>
     [
-        .. commands.Where(c => !OnlyForTheProgram.Contains(c.CommandType)).Select(c => Describe(c, engine))
+        .. commands.Where(c => c is not IProgramCommandHandler && !OnlyForTheProgram.Contains(c.CommandType)).Select(c => Describe(c, engine))
             .Concat(queries.Handlers.Select(q => Describe(q, queries)))
             .OrderBy(o => o.Path, StringComparer.Ordinal),
     ];

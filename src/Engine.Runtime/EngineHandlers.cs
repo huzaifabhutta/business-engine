@@ -16,6 +16,7 @@ using Engine.Runtime.Queries;
 using Engine.Runtime.Receipts;
 using Engine.Runtime.Recovery;
 using Engine.Runtime.Reports;
+using Engine.Runtime.Requests;
 using Engine.Runtime.Returns;
 using Engine.Runtime.Sales;
 using Engine.Runtime.Security;
@@ -73,6 +74,7 @@ public static class EngineHandlers
             new AllowSupportHandler(secrets, ids), new EndSupportHandler(), new VisitBusinessHandler(secrets, time),
             new EnterSettlementHandler(), new ImportSettlementsHandler(), new SaveSettlementTermsHandler(),
             new MatchSettlementHandler(), new UndoSettlementMatchHandler(), new SetSettlementAsideHandler(), new BringSettlementBackHandler(),
+            new RequestOrderHandler(), new WithdrawRequestHandler(), new AnswerRequestsHandler(),
         ];
     }
 

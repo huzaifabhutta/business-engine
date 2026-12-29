@@ -72,6 +72,9 @@ public interface IEngineTransaction : IAsyncDisposable
     /// <summary>Who may sign in over the internet. Only the cloud uses it.</summary>
     IOnlineStore Online { get; }
 
+    /// <summary>Orders that customers asked for over the internet. Only the cloud uses it.</summary>
+    IRequestStore Requests { get; }
+
     /// <summary>Money received from banks and wallets. Only the cloud uses it.</summary>
     ISettlementStore Settlements { get; }
 

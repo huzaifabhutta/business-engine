@@ -71,6 +71,27 @@ public sealed record SiteMoment(
         return new SiteMoment(context, settings, now, date, device, person, modules.For(settings)) { IsOnline = isOnline };
     }
 
+    /// <summary>Finds out the same for a command that the program sends to itself. Nobody is signed in, so no device and no person is looked up.</summary>
+    /// <param name="time">The clock.</param>
+    /// <param name="modules">The modules of the program.</param>
+    /// <param name="isOnline">Whether this is the cloud.</param>
+    /// <param name="context">Which program sent the command.</param>
+    /// <param name="transaction">The transaction of the command.</param>
+    /// <param name="cancel">Stops the work.</param>
+    /// <returns>The moment of this command.</returns>
+    internal static async Task<SiteMoment> ReadForProgramAsync(
+        TimeProvider time, ModuleHost modules, bool isOnline, CommandContext context, IEngineTransaction transaction, CancellationToken cancel)
+    {
+        var settings = await transaction.Settings.FindLatestAsync(cancel).ConfigureAwait(false)
+            ?? throw new RefusedException("settings.missing", "This site is not set up yet.");
+        var now = time.GetUtcNow();
+        var date = await FindDateAsync(settings, now, transaction, cancel).ConfigureAwait(false);
+        return new SiteMoment(
+            context, settings, now, date, new Device(context.DeviceId, "Program", null, DeviceState.Approved, string.Empty),
+            new StaffMember(context.UserId, string.Empty, StaffRole.Operator), modules.For(settings))
+        { IsOnline = isOnline };
+    }
+
     /// <summary>Finds the business day that something belongs to.</summary>
     /// <param name="settings">When a day starts, and in which time zone.</param>
     /// <param name="now">When it happens.</param>

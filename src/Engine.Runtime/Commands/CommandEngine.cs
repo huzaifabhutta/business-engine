@@ -59,8 +59,12 @@ public sealed partial class CommandEngine(IEngineDatabase database, TimeProvider
         var transaction = await database.BeginAsync(context.BusinessId, context.SiteId, cancel).ConfigureAwait(false);
         await using (transaction.ConfigureAwait(false))
         {
-            var moment = handler is ISiteCommandHandler site
-                ? await CheckAccessAsync(site.Permission, context, transaction, cancel).ConfigureAwait(false) : null;
+            var moment = handler switch
+            {
+                ISiteCommandHandler site => await CheckAccessAsync(site.Permission, context, transaction, cancel).ConfigureAwait(false),
+                IProgramCommandHandler => await SiteMoment.ReadForProgramAsync(time, modules, isOnline, context, transaction, cancel).ConfigureAwait(false),
+                _ => null,
+            };
             if (await transaction.Commands.FindAsync(context.CommandId, cancel).ConfigureAwait(false) is { } first)
             {
                 return first.Fingerprint == fingerprint
@@ -71,8 +75,9 @@ public sealed partial class CommandEngine(IEngineDatabase database, TimeProvider
             var result = (TResult)await (handler switch
             {
                 ISiteCommandHandler inside => inside.HandleAsync(command, moment!, transaction, cancel),
+                IProgramCommandHandler own => own.HandleAsync(command, moment!, transaction, cancel),
                 IOpenCommandHandler open => open.HandleAsync(command, context, transaction, cancel),
-                _ => throw new InvalidOperationException($"{handler.GetType().Name} is neither for the site nor open."),
+                _ => throw new InvalidOperationException($"{handler.GetType().Name} is neither for the site nor for the program nor open."),
             }).ConfigureAwait(false);
             if (moment is not null)
             {
