@@ -1,0 +1,200 @@
+using System.Net;
+using System.Net.Sockets;
+using App.Desk.Control;
+using App.Desk.Parts;
+using App.Desk.Start;
+using App.Site;
+using App.Site.Printing;
+using App.Site.Tests;
+using Engine.Contracts.Devices;
+using Engine.Contracts.Security;
+using Modules.Restaurant;
+
+namespace App.Desk.Tests;
+
+/// <summary>The control panel of the main computer.</summary>
+public sealed class ControlTests : IDisposable
+{
+    private readonly DirectoryInfo _folder = Directory.CreateTempSubdirectory("control-");
+
+    public void Dispose() => _folder.Delete(recursive: true);
+
+    [Fact]
+    public async Task A_manager_shares_over_Wi_Fi_and_lets_a_tablet_in()
+    {
+        await using var node = await OpenNodeAsync();
+        await node.Counter.SendAsync(new SavePrinters([new("Till", "192.168.1.50", "80mm")], [], []));
+        await using var manager = await SignInAsync(node, "Hamza");
+        await manager.PressAsync(DeskKey.F10);
+        await manager.SeesAsync("The system runs");
+        await manager.SeesAsync("At the moment, only this computer can connect.");
+        await manager.SeesAsync("Last backup None yet. The first one is made tonight.");
+        await manager.SeesAsync($"Version {ProgramVersion.Current}");
+        await manager.SeesAsync("Till · 192.168.1.50");
+        Assert.Empty(await PictureAsync(manager));
+
+        // Nobody blocks the computer that they work at.
+        await manager.ChooseAsync("This device");
+        await manager.PressAsync(DeskKey.Enter);
+        Assert.Null(await manager.LookAsync(d => d.Dialog));
+        await manager.PressAsync(DeskKey.F5);
+        await manager.SeesAsync($"open this address on it: http://[::1]:{node.Node.Address.Port}");
+        Assert.Single(await PictureAsync(manager));
+
+        using var tablet = new Screen(new Uri(node.Node.AddressForOthers!), node.Business, node.Site);
+        await tablet.SendAsync(new RequestDevice("Waiter 1", tablet.Key));
+        await manager.SeesAsync("Waiting for approval");
+        await manager.SeesAsync($"Waiter 1 · {$"{tablet.Device}"[^4..].ToUpperInvariant()}");
+        await manager.ChooseAsync("Waiter 1");
+        await manager.PressAsync(DeskKey.Enter);
+        await manager.SeesAsync("Code for taking payments");
+        await manager.TypeAsync("w1");
+        await manager.PressAsync(DeskKey.Enter);
+        await manager.SeesAsync("Approved · Code for taking payments: W1");
+        await tablet.SignInAsync(node.Staff[StaffRole.Manager], new SecretText(Cashier.StaffPin));
+
+        // It was lost. Nothing happens without a reason.
+        await manager.ChooseAsync("Waiter 1");
+        await manager.PressAsync(DeskKey.Enter);
+        await manager.SeesAsync("== Block: Waiter 1 ==");
+        await manager.PressInVainAsync(DeskKey.Enter);
+        await manager.TypeAsync("Lost");
+        await manager.PressAsync(DeskKey.Enter);
+        await manager.SeesAsync("Blocked");
+        Assert.Equal("device.blocked", (await tablet.RefusalAsync(new ListDevices())).Code);
+
+        await manager.PressAsync(DeskKey.F5);
+        await manager.SeesAsync("At the moment, only this computer can connect.");
+        Assert.Empty(await PictureAsync(manager));
+    }
+
+    [Fact]
+    public async Task Staff_see_that_it_runs_and_nothing_that_only_managers_may_change()
+    {
+        await using var node = await OpenNodeAsync();
+        await using var cashier = await SignInAsync(node, "Sana");
+        await cashier.PressAsync(DeskKey.F10);
+        await cashier.SeesAsync("The system runs. It was started outside this app");
+        await cashier.SeesAsync("At the moment, only this computer can connect.");
+        await cashier.PressInVainAsync(DeskKey.F5);
+        await cashier.PressInVainAsync(DeskKey.F6);
+        Assert.DoesNotContain("Devices", await cashier.ReadAsync(), StringComparison.Ordinal);
+        await cashier.PressInVainAsync(DeskKey.Escape);
+    }
+
+    [Fact]
+    public async Task The_system_is_stopped_and_started_while_nobody_is_signed_in()
+    {
+        await using var site = new OwnSite(Options(), new FakeService());
+        await using var person = await StartAsync(site);
+        await person.SeesAsync("Set up this computer");
+        await person.PressAsync(DeskKey.F10);
+        await person.SeesAsync("The system runs");
+        await person.PressAsync(DeskKey.F6);
+        await person.SeesAsync("== Stop the system ==");
+        Assert.True(site.IsInside);
+        await person.PressAsync(DeskKey.Enter);
+        await person.SeesAsync("The system is off");
+        Assert.False(site.IsInside);
+
+        // It can be left and opened again while it is off.
+        await person.PressAsync(DeskKey.Escape);
+        await person.SeesAsync("No connection. Trying again");
+        await person.PressAsync(DeskKey.F10);
+        await person.SeesAsync("Nobody can take orders or payments");
+        await person.PressAsync(DeskKey.F6);
+        await person.SeesAsync("The system runs");
+        Assert.True(site.IsInside);
+        await person.PressAsync(DeskKey.Escape);
+        await person.SeesAsync("Set up this computer");
+    }
+
+    [Fact]
+    public async Task A_service_is_switched_and_what_Windows_refuses_is_said()
+    {
+        var service = new FakeService { State = SiteState.Stopped, Refusal = "Access is denied." };
+        await using var site = new OwnSite(Options(), service);
+        await using var person = await StartAsync(site, prepares: false);
+        await person.PressAsync(DeskKey.F10);
+        await person.SeesAsync("The system is off");
+        await person.PressAsync(DeskKey.F6);
+        await person.SeesAsync("! Access is denied.");
+        await person.SeesAsync("The system is off");
+        service.Refusal = null;
+        await person.PressAsync(DeskKey.F6);
+        await person.SeesAsync("The system runs");
+        Assert.Equal(SiteState.Running, service.State);
+        await person.PressAsync(DeskKey.F6, DeskKey.Enter);
+        await person.SeesAsync("The system is off");
+        Assert.Equal(SiteState.Stopped, service.State);
+        Assert.False(site.IsInside);
+    }
+
+    [Fact]
+    public async Task Opening_the_app_starts_a_service_that_was_off()
+    {
+        var service = new FakeService { State = SiteState.Stopped };
+        await using var site = new OwnSite(Options(), service);
+        await site.StartAsync(TestContext.Current.CancellationToken);
+        Assert.Equal((SiteState.Running, false), (service.State, site.IsInside));
+    }
+
+    [Fact]
+    public async Task Another_computer_has_no_control_panel()
+    {
+        await using var node = await Cashier.OpenNodeAsync();
+        await using var cashier = await Cashier.SignInAsync(node, "Hamza");
+        await cashier.PressInVainAsync(DeskKey.F10);
+        Assert.DoesNotContain("Control panel", await cashier.ReadAsync(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Everything_can_be_read_in_Urdu()
+    {
+        await using var node = await OpenNodeAsync();
+        await using var manager = await SignInAsync(node, "Hamza");
+        await manager.PressAsync(DeskKey.F12, DeskKey.F10);
+        await manager.SeesAsync("== کنٹرول پینل ==");
+        await manager.SeesAsync("آخری بیک اپ");
+        Assert.DoesNotMatch("[a-z]{4,} [a-z]{2,}", await manager.ReadAsync());
+    }
+
+    private static Task<IReadOnlyList<App.Printing.DotImage>> PictureAsync(Cashier manager) => manager.LookAsync(d => ((ControlScreen)d.Screen).Picture);
+
+    /// <summary>The second address of every computer stands for the network of the building.</summary>
+    private static async Task<TestNode> OpenNodeAsync()
+    {
+        var node = await Cashier.OpenRestaurantAsync();
+        node.Change = options => options with { ReadNetworks = () => ["[::1]"] };
+        await node.RestartAsync(null, new RestaurantModule());
+        return node;
+    }
+
+    /// <summary>The system runs beside the app.</summary>
+    private async Task<Cashier> SignInAsync(TestNode node, string person)
+    {
+        var site = new OwnSite(new SiteNodeOptions(_folder.FullName) { Address = node.Node.Address.ToString() }, new FakeService());
+        var cashier = await StartAsync(site);
+        await cashier.SeesAsync("Name of this device");
+        await cashier.TypeAsync("Counter PC");
+        await cashier.PressAsync(DeskKey.Enter);
+        await cashier.SeesAsync("Waiting for approval");
+        await Cashier.ApproveAsync(node);
+        await cashier.SignInAsync(person, Cashier.StaffPin);
+        return cashier;
+    }
+
+    private static Task<Cashier> StartAsync(OwnSite site, bool prepares = true) => Cashier.StartAsync(site.Address, change: options => options with
+    {
+        Prepare = prepares ? site.StartAsync : _ => Task.CompletedTask,
+        Control = site,
+        HoldsSite = () => site.IsInside,
+    });
+
+    private SiteNodeOptions Options()
+    {
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        return new(_folder.FullName) { Address = $"http://127.0.0.1:{((IPEndPoint)listener.LocalEndpoint).Port}", Modules = [new RestaurantModule()] };
+    }
+}

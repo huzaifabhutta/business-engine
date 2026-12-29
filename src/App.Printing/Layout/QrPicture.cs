@@ -4,7 +4,7 @@ using QRCoder;
 namespace App.Printing.Layout;
 
 /// <summary>Draws QR codes with whole dots, so that a phone can read them from cheap paper.</summary>
-internal static class QrPicture
+public static class QrPicture
 {
     /// <summary>More does not fit into any code of this kind.</summary>
     public const int MaxBytes = 2_000;

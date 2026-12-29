@@ -1,6 +1,7 @@
 using System.Threading.Channels;
 using App.Desk.Closing;
 using App.Desk.Connection;
+using App.Desk.Control;
 using App.Desk.Dialogs;
 using App.Desk.Parts;
 using App.Desk.Start;
@@ -81,6 +82,8 @@ public sealed class Desk : Observable, IAsyncDisposable
     internal DeskClient Client { get; }
 
     internal TimeProvider Time => _options.Time;
+
+    internal ClientTimes Times => _options.Times;
 
     internal IDeskStore Store => _options.Store;
 
@@ -237,6 +240,7 @@ public sealed class Desk : Observable, IAsyncDisposable
         Navigation =
         [
             .. _work.Pages.Select(p => new DeskAction(p.Title, p.Key, () => GoAsync(p.Create()))),
+            .. ControlAction(person.Role is StaffRole.Manager or StaffRole.Owner, null),
             new(Words["desk.more"], DeskKey.F9, () => { _options.OpenPage(_options.Address); return Task.CompletedTask; }),
             new(Words["sign-out"], DeskKey.F11, SignOutAsync),
             new(Words["language"], DeskKey.F12, SwitchLanguageAsync),
@@ -296,10 +300,28 @@ public sealed class Desk : Observable, IAsyncDisposable
     {
         EndSession();
         _work = null;
-        Navigation = [];
+        Navigation = [.. ControlAction(isManager: false, BeginAsync)];
         _warnings = [];
         IsConnected = true;
         Follow(LookAsync(_session.Token));
+    }
+
+    private Task BeginAsync()
+    {
+        Begin();
+        return Task.CompletedTask;
+    }
+
+    /// <summary>The control panel, if this is the main computer.</summary>
+    private IEnumerable<DeskAction> ControlAction(bool isManager, Func<Task>? back)
+    {
+        if (_options.Control is not { } control) yield break;
+        yield return new DeskAction(Words["desk.control"], DeskKey.F10, () =>
+        {
+            // While nobody is signed in, what looks for the site would put its own screen in front again.
+            if (_work is null) EndSession();
+            return GoAsync(new ControlScreen(this, control, isManager, back));
+        });
     }
 
     private void EndSession()
@@ -370,7 +392,7 @@ public sealed class Desk : Observable, IAsyncDisposable
             {
                 "device.not-recognised" => ("name", null, () => new IntroduceScreen(this, Begin)),
                 "device.not-approved" => Notice(
-                    "connect.waiting", new Fact(string.Empty, Words["connect.waiting-explain"]), new Fact(string.Empty, ShortCode(Client.Identity.DeviceId), FactKind.Large)),
+                    "connect.waiting", new Fact(string.Empty, Words["connect.waiting-explain"]), new Fact(string.Empty, DeviceForm.ShortCode(Client.Identity.DeviceId), FactKind.Large)),
                 "device.blocked" => Notice("connect.blocked"),
                 DamageInfo.Code => ("damage", null, () => DamageScreen.Create(this, refusal.Details, language)),
                 _ => (refusal.Code, null, () => new NoticeScreen(Words.Explain(refusal.Code, refusal.Message)) { Do = [language] }),
@@ -383,9 +405,6 @@ public sealed class Desk : Observable, IAsyncDisposable
 
         (string, SiteInfo?, Func<DeskScreen>) Notice(string key, params Fact[] facts) => (key, null, () => new NoticeScreen(Words[key], facts) { Do = [language] });
     }
-
-    /// <summary>Compared by eye, so that a manager approves the right computer and not that of a stranger.</summary>
-    private static string ShortCode(Guid deviceId) => $"{deviceId}"[^4..].ToUpperInvariant();
 
     private DeskStep? FindNavigation(DeskKey key) => Navigation.FirstOrDefault(a => a.Key == key) is { } action ? _screen.Click(action) : null;
 
@@ -494,7 +513,7 @@ public sealed class Desk : Observable, IAsyncDisposable
     }
 
     /// <summary>Remembers work until it is done, so that nothing is cut off at the end and no fault stays unseen.</summary>
-    private void Follow(Task task)
+    internal void Follow(Task task)
     {
         _tasks.Add(task);
         _ = EndAsync();

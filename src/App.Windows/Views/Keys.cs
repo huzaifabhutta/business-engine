@@ -32,6 +32,7 @@ internal static class Keys
         [Key.F7] = DeskKey.F7,
         [Key.F8] = DeskKey.F8,
         [Key.F9] = DeskKey.F9,
+        [Key.F10] = DeskKey.F10,
         [Key.F11] = DeskKey.F11,
         [Key.F12] = DeskKey.F12,
     };

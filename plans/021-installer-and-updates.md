@@ -55,8 +55,8 @@ With hundreds of customers, nobody can visit each shop to install or update the 
 - [x] T2.2: The choice stays after a restart. If the address cannot be used, the main computer still works
 
 ### T3 Control panel
-- [ ] T3.1: It shows whether the system runs, the address with a QR code, devices, printers, the last backup and the version, also in Urdu
-- [ ] T3.2: The system can be started and stopped, also while nobody is signed in
+- [x] T3.1: It shows whether the system runs, the address with a QR code, devices, printers, the last backup and the version, also in Urdu
+- [x] T3.2: The system can be started and stopped, also while nobody is signed in
 
 ### T4 Launcher
 - [ ] T4.1: It runs the site of the current version, starts it again after a crash, and ends it cleanly

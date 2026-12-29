@@ -152,6 +152,9 @@ internal sealed class ScreenView : Decorator, IDisposable
         var end = Follow(new StackPanel());
         end.Children.Add(_facts);
         end.Children.Add(_actions);
+
+        // Lists need the room more than a code that a tablet reads.
+        if (hasPicture && main is not null) end.Children.Add(_picture);
         DockPanel.SetDock(end, beside.Length > 0 ? Dock.Bottom : Dock.Top);
         side.Children.Add(end);
         var lists = Follow(new StackPanel());

@@ -5,6 +5,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using App.Screens;
+using App.Site.Sharing;
 using App.Web.Identity;
 using Engine.Contracts.Commands;
 using Engine.Contracts.Devices;
@@ -42,6 +43,13 @@ internal sealed class DeskClient(HttpClient http, IDeskStore store, IIdSource id
 
     /// <summary>Makes a new ID.</summary>
     public Guid CreateId() => ids.Create();
+
+    /// <summary>Whether other devices can connect, as far as everyone may know it.</summary>
+    public async Task<SharingInfo> FindSharingAsync(CancellationToken cancel)
+    {
+        var site = (await CallAsync(HttpMethod.Get, "/screens/start.json", null, null, null, cancel).ConfigureAwait(false)).Deserialize<StartInfo>(JsonSerializerOptions.Web);
+        return new SharingInfo(site?.NetworkAddress is not null, false, site?.NetworkAddress);
+    }
 
     /// <summary>Finds the site of the main computer. Null means that it is not set up yet.</summary>
     public async Task<StartInfo?> FindSiteAsync(CancellationToken cancel)

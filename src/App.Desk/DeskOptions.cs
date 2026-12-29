@@ -1,4 +1,5 @@
 using App.Desk.Connection;
+using App.Desk.Control;
 
 namespace App.Desk;
 
@@ -15,6 +16,9 @@ public sealed record DeskOptions(Uri Address, IDeskStore Store)
 
     /// <summary>Runs before the app looks for the site, for example to start it. An <see cref="IOException"/> says why that is not possible.</summary>
     public Func<CancellationToken, Task> Prepare { get; init; } = _ => Task.CompletedTask;
+
+    /// <summary>Starts and stops the system of this computer, or null if it is on another one.</summary>
+    public ISiteControl? Control { get; init; }
 
     /// <summary>Whether other devices lose the site when this app ends.</summary>
     public Func<bool> HoldsSite { get; init; } = () => false;

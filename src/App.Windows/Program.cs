@@ -1,6 +1,5 @@
 using System.Diagnostics;
 using System.IO;
-using System.ServiceProcess;
 using System.Windows;
 using App.Desk;
 using App.Desk.Connection;
@@ -85,10 +84,11 @@ internal static class Program
 
     private static MainWindow CreateWindow(Uri? otherComputer, SiteNodeOptions site, string folder, FaultLog faults)
     {
-        var own = new OwnSite(site, HasService);
+        var own = new OwnSite(site, new SiteService(ServiceName));
         var desk = new DeskApp(new DeskOptions(otherComputer ?? own.Address, new FileDeskStore(folder, site.Protection))
         {
             Prepare = otherComputer is null ? own.StartAsync : _ => Task.CompletedTask,
+            Control = otherComputer is null ? own : null,
             HoldsSite = () => own.IsInside,
             OpenPage = page => Process.Start(new ProcessStartInfo(page.AbsoluteUri) { UseShellExecute = true })?.Dispose(),
             Failed = faults.Write,
@@ -102,6 +102,4 @@ internal static class Program
         desk.Start();
         return window;
     }
-
-    private static bool HasService() => ServiceController.GetServices().Any(s => s.ServiceName == ServiceName);
 }

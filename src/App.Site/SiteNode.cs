@@ -108,7 +108,7 @@ public sealed partial class SiteNode : IAsyncDisposable
             sharing = new SiteSharing(folder, options, web.Services.GetRequiredService<ILogger<SiteSharing>>());
             var shared = sharing;
             var commands = SiteEngine.Create(database, options, modules, notices, printing, sharing);
-            var queries = new QueryEngine(database, options.Time, modules, [.. EngineHandlers.CreateQueries(), new ReadPrintersHandler(printing), new ListLocalPrintersHandler(options.Spooler), new ReadSharingHandler(sharing)]);
+            var queries = new QueryEngine(database, options.Time, modules, [.. EngineHandlers.CreateQueries(), new ReadPrintersHandler(printing), new ListLocalPrintersHandler(options.Spooler), new ReadSharingHandler(sharing), new ReadComputerHandler(backups)]);
             var api = new EngineApi(commands, queries, database, modules, options.Time, web.Services.GetRequiredService<ILogger<EngineApi>>(),
                 carriedOut: printing.Note);
             printing.Start(async stop =>
@@ -208,7 +208,7 @@ public sealed partial class SiteNode : IAsyncDisposable
             new CommandEngine(
                 null!, TimeProvider.System, modules,
                 SiteEngine.CreateHandlers(new SystemIdSource(TimeProvider.System), new LoggedNotices(null), modules, TimeProvider.System, []).Concat(SiteEngine.CreatePrinterHandlers(null!, false)).Append(new ShareOverNetworkHandler(null!))).Handlers,
-            new QueryEngine(null!, TimeProvider.System, modules, [.. EngineHandlers.CreateQueries(), new ReadPrintersHandler(null!), new ListLocalPrintersHandler(null), new ReadSharingHandler(null!)]), null!);
+            new QueryEngine(null!, TimeProvider.System, modules, [.. EngineHandlers.CreateQueries(), new ReadPrintersHandler(null!), new ListLocalPrintersHandler(null), new ReadSharingHandler(null!), new ReadComputerHandler(null!)]), null!);
     }
 
     private static WebApplication CreateWeb(SiteNodeOptions options, DataFolder folder, ErrorCounter errors)

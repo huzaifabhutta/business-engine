@@ -51,5 +51,18 @@
   "desk.set-up.go": ["Set up", "تیار کریں"],
   "desk.set-up.device": ["Main computer", "مرکزی کمپیوٹر"],
   "refused:settings.exist": ["This computer is already set up.", "یہ کمپیوٹر پہلے سے تیار ہے۔"],
-  "refused:tax.rate-invalid": ["A tax rate is a number from 0 to 100, for example 16 or 8.5.", "ٹیکس کی شرح 0 سے 100 تک کا عدد ہے، مثلاً 16 یا 8.5۔"]
+  "refused:tax.rate-invalid": ["A tax rate is a number from 0 to 100, for example 16 or 8.5.", "ٹیکس کی شرح 0 سے 100 تک کا عدد ہے، مثلاً 16 یا 8.5۔"],
+  "desk.control": ["Control panel", "کنٹرول پینل"],
+  "desk.state.Running": ["The system runs", "سسٹم چل رہا ہے"],
+  "desk.state.RunningElsewhere": ["The system runs. It was started outside this app, and can only be stopped there.", "سسٹم چل رہا ہے۔ اسے اس ایپ سے باہر شروع کیا گیا تھا، اور وہیں سے بند ہو سکتا ہے۔"],
+  "desk.state.Changing": ["One moment…", "ایک لمحہ…"],
+  "desk.state.Stopped": ["The system is off", "سسٹم بند ہے"],
+  "desk.state.Stopped.hint": ["Nobody can take orders or payments until it is started.", "جب تک یہ شروع نہ ہو، کوئی آرڈر یا ادائیگی نہیں لے سکتا۔"],
+  "desk.control.start": ["Start the system", "سسٹم شروع کریں"],
+  "desk.control.stop": ["Stop the system", "سسٹم بند کریں"],
+  "desk.control.stop-hint": ["Tablets, kitchen screens and printers stop working until it is started again. Orders that are saved stay as they are.", "جب تک یہ دوبارہ شروع نہ ہو، ٹیبلٹ، کچن کی اسکرینیں اور پرنٹر کام نہیں کریں گے۔ محفوظ آرڈر ویسے ہی رہتے ہیں۔"],
+  "desk.control.backup": ["Last backup", "آخری بیک اپ"],
+  "desk.control.no-backup": ["None yet. The first one is made tonight.", "ابھی نہیں۔ پہلا آج رات بنے گا۔"],
+  "desk.control.version": ["Version", "ورژن"],
+  "desk.control.no-printers": ["No printers yet. Add them in the browser under Settings.", "ابھی کوئی پرنٹر نہیں۔ براؤزر میں ترتیبات سے شامل کریں۔"]
 }

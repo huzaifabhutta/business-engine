@@ -73,6 +73,9 @@ public enum DeskKey
     F9,
 
     /// <summary>A function key.</summary>
+    F10,
+
+    /// <summary>A function key.</summary>
     F11,
 
     /// <summary>A function key.</summary>

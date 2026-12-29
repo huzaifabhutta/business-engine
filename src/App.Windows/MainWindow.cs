@@ -65,7 +65,10 @@ internal sealed class MainWindow : Window
     protected override void OnPreviewKeyDown(KeyEventArgs e)
     {
         base.OnPreviewKeyDown(e);
-        if (_isEnding || Keys.Find(e.Key, e.KeyboardDevice.Modifiers) is not { } key) return;
+
+        // Windows calls F10 a key of its own, because it opens menus in other programs.
+        var pressed = e.Key == Key.System ? e.SystemKey : e.Key;
+        if (_isEnding || Keys.Find(pressed, e.KeyboardDevice.Modifiers) is not { } key) return;
 
         // A finger that rests on Enter or F5 does it once. In a field, Space and Delete go on as everywhere in Windows.
         e.Handled = e.IsRepeat && !Keys.GoesOn(key) ? key is not (DeskKey.Space or DeskKey.Delete) : _desk.Press(key);

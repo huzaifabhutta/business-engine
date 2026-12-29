@@ -1,3 +1,4 @@
+using App.Desk.Control;
 using App.Site;
 using Microsoft.AspNetCore.Http;
 
@@ -8,8 +9,8 @@ namespace App.Desk.Start;
 /// it inside itself. Two at the same time would fight over the records.
 /// </summary>
 /// <param name="options">How to run it.</param>
-/// <param name="hasService">Whether a service of this computer runs it, also if that is not ready yet.</param>
-public sealed class OwnSite(SiteNodeOptions options, Func<bool> hasService) : IAsyncDisposable
+/// <param name="service">The service of this computer. If there is one, only that runs the site.</param>
+public sealed class OwnSite(SiteNodeOptions options, ISiteService service) : ISiteControl, IAsyncDisposable
 {
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(3);
     private RunningSite? _site;
@@ -20,19 +21,41 @@ public sealed class OwnSite(SiteNodeOptions options, Func<bool> hasService) : IA
     /// <summary>Whether it runs inside this program, so that it ends together with it.</summary>
     public bool IsInside => _site is not null;
 
-    /// <summary>Starts it if nobody else does.</summary>
-    /// <param name="cancel">Stops the start.</param>
-    /// <returns>A task that ends when it answers, or when somebody else has to start it.</returns>
-    /// <exception cref="IOException">It cannot start here. The message says why.</exception>
+    /// <inheritdoc/>
     public async Task StartAsync(CancellationToken cancel)
     {
         if (_site is not null) return;
 
         // An invented restaurant is never taken for the real one, and the other way round.
-        if (!options.IsDemonstration && (hasService() || await AnswersAsync(cancel).ConfigureAwait(false))) return;
+        if (!options.IsDemonstration)
+        {
+            if (await Task.Run(service.Read, cancel).ConfigureAwait(false) is { } state)
+            {
+                if (state == SiteState.Stopped) await Task.Run(service.TurnOn, cancel).ConfigureAwait(false);
+                return;
+            }
+
+            if (await AnswersAsync(cancel).ConfigureAwait(false)) return;
+        }
 
         // Away from the thread of the window, because looking through a large database takes a while.
         _site = await Task.Run(() => RunningSite.StartAsync(options, _ => { }, cancel), cancel).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc/>
+    public async Task<SiteState> ReadAsync(CancellationToken cancel)
+    {
+        if (_site is not null) return SiteState.Running;
+        if (options.IsDemonstration) return SiteState.Stopped;
+        if (await Task.Run(service.Read, cancel).ConfigureAwait(false) is { } state) return state;
+        return await AnswersAsync(cancel).ConfigureAwait(false) ? SiteState.RunningElsewhere : SiteState.Stopped;
+    }
+
+    /// <inheritdoc/>
+    public async Task StopAsync()
+    {
+        if (_site is null && !options.IsDemonstration) await Task.Run(service.TurnOff).ConfigureAwait(false);
+        await Task.Run(() => DisposeAsync().AsTask()).ConfigureAwait(false);
     }
 
     /// <inheritdoc/>

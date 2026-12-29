@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using App.Site.Health;
 using App.Site.Sharing;
 using Engine.Contracts.Devices;
 using Engine.Contracts.Security;
@@ -42,11 +43,13 @@ public sealed class SharingTests
     }
 
     [Fact]
-    public async Task Only_a_manager_shares_it()
+    public async Task Only_a_manager_shares_it_and_reads_about_the_computer()
     {
         await using var node = await OpenAsync();
         var tablet = await node.AddTabletAsync();
         Assert.Equal((HttpStatusCode.Forbidden, "permission.missing"), await tablet.RefusalAsync(new ShareOverNetwork(true)));
+        Assert.Equal((HttpStatusCode.Forbidden, "permission.missing"), await tablet.RefusalAsync(new ReadComputer()));
+        Assert.Equal(new ComputerInfo(ProgramVersion.Current, null), await node.Counter.AskAsync(new ReadComputer()));
         Assert.False((await tablet.AskAsync(new ReadSharing())).IsOn);
         await RefusesConnectionsAsync(node);
     }

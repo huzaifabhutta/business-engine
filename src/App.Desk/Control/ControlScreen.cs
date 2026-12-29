@@ -1,0 +1,225 @@
+using App.Desk.Connection;
+using App.Desk.Parts;
+using App.Desk.Payments;
+using App.Printing;
+using App.Printing.Layout;
+using App.Site;
+using App.Site.Health;
+using App.Site.Printing;
+using App.Site.Sharing;
+using Engine.Contracts.Devices;
+
+namespace App.Desk.Control;
+
+/// <summary>
+/// The control panel of the main computer: whether the system runs, how other devices connect, and which devices and printers there are.
+/// It also opens while nobody is signed in or the system is off. Then it shows only what everyone may know.
+/// </summary>
+internal sealed class ControlScreen : DeskScreen, IPictureScreen
+{
+    /// <summary>Large enough for the camera of a cheap phone, one step away.</summary>
+    private const int CodeWidth = 360;
+
+    private readonly Desk _desk;
+    private readonly ISiteControl _control;
+    private readonly bool _isManager;
+    private readonly ListPart _devices;
+    private readonly ListPart _printers;
+    private IReadOnlyList<DeviceInfo> _known = [];
+    private bool _isOpen = true;
+    private bool _isChanging;
+    private SiteState? _state;
+    private SharingInfo? _sharing;
+    private ComputerInfo? _computer;
+    private string? _drawn;
+
+    /// <summary>Creates the screen.</summary>
+    /// <param name="desk">The app.</param>
+    /// <param name="control">Starts and stops the system.</param>
+    /// <param name="isManager">Whether a manager is signed in.</param>
+    /// <param name="back">Where Escape leads, or null if the person is signed in and goes on with another page.</param>
+    public ControlScreen(Desk desk, ISiteControl control, bool isManager, Func<Task>? back)
+    {
+        (_desk, _control, _isManager, Back) = (desk, control, isManager, back);
+        _devices = new ListPart(desk.Words["devices"], row =>
+        {
+            new DeviceForm(desk).Open(_known.Single(d => d.DeviceId.Equals(row.Subject)));
+            return Task.CompletedTask;
+        });
+        _printers = new ListPart(desk.Words["printers"]) { WhenEmpty = desk.Words["desk.control.no-printers"] };
+    }
+
+    public override string Title => _desk.Words["desk.control"];
+
+    public override IReadOnlyList<Fact> Facts
+    {
+        get
+        {
+            if (_state is not { } state) return [new(string.Empty, _desk.Words["desk.starting"])];
+            var facts = new List<Fact> { new(string.Empty, _desk.Words[$"desk.state.{state}"], state == SiteState.Stopped ? FactKind.Warning : FactKind.Large) };
+            if (state == SiteState.Stopped) facts.Add(new Fact(string.Empty, _desk.Words["desk.state.Stopped.hint"]));
+            if (_sharing is { } sharing) AddSharing(facts, sharing);
+            if (_computer is { } computer)
+            {
+                facts.Add(computer.LastBackup is { } made
+                    ? new Fact(_desk.Words["desk.control.backup"], Words.DeskWords.DayAndTime(TimeZoneInfo.ConvertTime(made, _desk.Time.LocalTimeZone).DateTime))
+                    : new Fact(_desk.Words["desk.control.backup"], _desk.Words["desk.control.no-backup"]));
+            }
+
+            facts.Add(new Fact(_desk.Words["desk.control.version"], _computer?.Version ?? ProgramVersion.Current));
+            return facts;
+        }
+    }
+
+    public override IReadOnlyList<Part> Parts => _computer is null ? [] : [_devices, _printers];
+
+    /// <summary>The address as a code, so that nobody has to type it into a tablet.</summary>
+    public IReadOnlyList<DotImage> Picture { get; private set; } = [];
+
+    public override IReadOnlyList<DeskAction> Actions =>
+    [
+        .. _sharing is { CanChange: true } sharing
+            ? [new(_desk.Words[sharing.IsOn ? "sharing.stop" : "sharing.start"], DeskKey.F5, () => ShareAsync(!sharing.IsOn)) { IsMain = !sharing.IsOn }] : Array.Empty<DeskAction>(),
+        .. _state switch
+        {
+            SiteState.Stopped => [new(_desk.Words["desk.control.start"], DeskKey.F6, StartAsync) { IsMain = true }],
+            SiteState.Running => [new(_desk.Words["desk.control.stop"], DeskKey.F6, AskToStopAsync) { IsDanger = true }],
+            _ => Array.Empty<DeskAction>(),
+        },
+        .. Back is null ? Array.Empty<DeskAction>() : [new(_desk.Words["sign-in.back"], DeskKey.Escape, Back)],
+    ];
+
+    internal override Func<Task>? Back { get; }
+
+    internal override Task OpenAsync()
+    {
+        _desk.Follow(LookAsync());
+        return Task.CompletedTask;
+    }
+
+    internal override Task UpdateAsync(string? type) => type is null || type.StartsWith("device.", StringComparison.Ordinal) ? ReadAsync() : Task.CompletedTask;
+
+    internal override void Close() => _isOpen = false;
+
+    private void AddSharing(List<Fact> facts, SharingInfo sharing)
+    {
+        if (sharing.Address is { } address) facts.Add(new Fact(_desk.Words["devices.connect"], address, FactKind.Large));
+        else facts.Add(new Fact(string.Empty, _desk.Words[sharing.IsOn ? "sharing.no-network" : "devices.only-here"], sharing.IsOn ? FactKind.Warning : FactKind.Plain));
+        if (sharing is { IsOn: false, CanChange: true }) facts.Add(new Fact(string.Empty, _desk.Words["sharing.explain"], FactKind.Hint));
+    }
+
+    /// <summary>Looks again and again, because the system can also stop by itself.</summary>
+    private async Task LookAsync()
+    {
+        while (_isOpen)
+        {
+            await ReadAsync().ConfigureAwait(true);
+            await Task.Delay(_desk.Times.Look, _desk.Session).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ContinueOnCapturedContext);
+        }
+    }
+
+    private async Task ReadAsync()
+    {
+        try
+        {
+            var state = await _control.ReadAsync(_desk.Session).ConfigureAwait(true);
+
+            // Halfway through a start or a stop, it would look like the opposite.
+            if (_isChanging) return;
+            _state = state;
+            if (state is not (SiteState.Running or SiteState.RunningElsewhere)) (_sharing, _computer) = (null, null);
+            else if (_isManager) await ReadAllAsync().ConfigureAwait(true);
+            else _sharing = await _desk.Client.FindSharingAsync(_desk.Session).ConfigureAwait(true);
+        }
+        catch (Exception problem) when (problem is SiteRefusedException or NoConnectionException or OperationCanceledException)
+        {
+            // It answers in a moment, or it is damaged and another screen says so.
+            (_sharing, _computer) = (null, null);
+        }
+
+        Draw();
+    }
+
+    private async Task ReadAllAsync()
+    {
+        var sharing = await _desk.Client.AskAsync(new ReadSharing(), _desk.Session).ConfigureAwait(true);
+        var devices = await _desk.Client.AskAsync(new ListDevices(), _desk.Session).ConfigureAwait(true);
+        var printers = await _desk.Client.AskAsync(new ReadPrinters(), _desk.Session).ConfigureAwait(true);
+        _computer = await _desk.Client.AskAsync(new ReadComputer(), _desk.Session).ConfigureAwait(true);
+        _sharing = sharing;
+        _known = devices;
+        _devices.Fill(devices.OrderBy(d => d.State).ThenBy(d => d.Name, StringComparer.CurrentCultureIgnoreCase).Select(Describe));
+        _printers.Fill(printers.Printers.Select(p => new Row(p.Name)
+        {
+            Detail = p.Address,
+            Badge = p.Problem is { } problem ? _desk.Words[$"printer.{problem}"] : null,
+            Subject = p.Name,
+        }));
+    }
+
+    private Row Describe(DeviceInfo device) => new($"{device.Name} · {DeviceForm.ShortCode(device.DeviceId)}")
+    {
+        Detail = string.Join(" · ", new[]
+        {
+            device.DeviceId == _desk.Client.Identity.DeviceId ? _desk.Words["devices.this"] : _desk.Words[$"devices.{device.State}"],
+            device.StationCode is { } station ? $"{_desk.Words["devices.station"]}: {station}" : null,
+        }.OfType<string>()),
+        Badge = device.State == DeviceState.Waiting ? _desk.Words["devices.approve"] : null,
+        Subject = device.DeviceId,
+    };
+
+    private void Draw()
+    {
+        // The same picture stays, so that it does not flicker under the camera.
+        if (_sharing?.Address != _drawn)
+        {
+            _drawn = _sharing?.Address;
+            Picture = _drawn is { } address && QrPicture.Draw(address, CodeWidth, CodeWidth) is { } code ? [code] : [];
+        }
+
+        Refresh();
+    }
+
+    private async Task ShareAsync(bool isOn)
+    {
+        await _desk.Client.SendAsync(new ShareOverNetwork(isOn), _desk.Session).ConfigureAwait(true);
+        await ReadAsync().ConfigureAwait(true);
+    }
+
+    private Task StartAsync() => ChangeAsync(() => _control.StartAsync(_desk.Session));
+
+    private async Task ChangeAsync(Func<Task> change)
+    {
+        (_isChanging, _state, _sharing, _computer) = (true, SiteState.Changing, null, null);
+        Draw();
+        try
+        {
+            await change().ConfigureAwait(true);
+        }
+        catch (IOException problem)
+        {
+            _desk.Say(problem.Message, isBad: true);
+        }
+        finally
+        {
+            _isChanging = false;
+        }
+
+        await ReadAsync().ConfigureAwait(true);
+    }
+
+    private Task AskToStopAsync()
+    {
+        var form = new DeskForm(_desk.Words["desk.control.stop"]);
+        form.Say(new Fact(string.Empty, _desk.Words["desk.control.stop-hint"], FactKind.Warning));
+        form.Do = [new(_desk.Words["desk.control.stop"], DeskKey.Enter, StopAsync) { IsDanger = true }];
+        _desk.Open(form);
+        return Task.CompletedTask;
+
+        Task StopAsync()
+        {
+            _desk.Close(form);
+            return ChangeAsync(_control.StopAsync);
+        }
+    }
+}
