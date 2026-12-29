@@ -8,10 +8,11 @@ namespace App.Cloud.Requests;
 
 /// <summary>Where customers and sites meet: takes orders for a site, and tells each side what the other one did.</summary>
 /// <param name="inbox">What waits for the sites.</param>
+/// <param name="reader">Reads for customers.</param>
 /// <param name="api">Carries out the commands, and tells when something changed.</param>
 /// <param name="time">The clock.</param>
 /// <param name="hold">How long a site waits for news before it gets an answer without any.</param>
-internal sealed class RequestDesk(CloudRequests inbox, EngineApi api, TimeProvider time, TimeSpan hold)
+internal sealed class RequestDesk(CloudRequests inbox, RequestReader reader, EngineApi api, TimeProvider time, TimeSpan hold)
 {
     /// <summary>Asks a site to make an order.</summary>
     /// <returns>Until when it can answer.</returns>
@@ -23,6 +24,12 @@ internal sealed class RequestDesk(CloudRequests inbox, EngineApi api, TimeProvid
     /// <returns>What became of it. The site may have been faster.</returns>
     public Task<RequestState> WithdrawAsync(Guid businessId, Guid siteId, Guid orderId, CancellationToken cancel) =>
         SendAsync(new WithdrawRequest(orderId), businessId, siteId, cancel);
+
+    /// <summary>What the customer sees of their order, or null if there is no such order.</summary>
+    public Task<RequestStatus?> FindAsync(Guid businessId, Guid siteId, Guid orderId, CancellationToken cancel) => reader.FindAsync(businessId, siteId, orderId, cancel);
+
+    /// <summary>Whether a site takes orders at the moment.</summary>
+    public Task<bool> IsOpenAsync(Guid businessId, Guid siteId, CancellationToken cancel) => reader.IsOpenAsync(businessId, siteId, cancel);
 
     /// <summary>Answers the question of a site, as soon as there is something new for it.</summary>
     /// <param name="site">The site. Its key was checked.</param>

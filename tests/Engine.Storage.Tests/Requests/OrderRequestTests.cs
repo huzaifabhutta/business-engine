@@ -47,6 +47,31 @@ public sealed class OrderRequestTests(PostgresServer server)
     }
 
     [Fact]
+    public async Task A_customer_reads_what_happened_and_whether_the_site_is_open()
+    {
+        await using var cloud = await RequestCloud.OpenAsync(server, hasContact: false);
+        var (site, reader) = (cloud.Till.Site, new RequestReader(cloud.Pair.CloudDatabase, cloud.Till.Site.Time));
+        Assert.False(await reader.IsOpenAsync(site.Business, site.Site, Cancel));
+        await cloud.NoteContactAsync();
+        Assert.True(await reader.IsOpenAsync(site.Business, site.Site, Cancel));
+
+        var (refused, late) = (cloud.Example(), cloud.Example());
+        var by = await cloud.SendAsync(new RequestOrder(refused));
+        await cloud.SendAsync(new RequestOrder(late));
+        Assert.Equal(new RequestStatus(RequestState.Requested, by, null, null), await FindAsync(refused.OrderId));
+        await cloud.AnswerAsync(refused.OrderId, isAccepted: false, "Too busy");
+        Assert.Equal(new RequestStatus(RequestState.Refused, by, "Too busy", null), await FindAsync(refused.OrderId));
+
+        site.Time.Now = by + OrderRequest.Margin;
+        Assert.Equal(new RequestStatus(RequestState.TimedOut, by, null, null), await FindAsync(late.OrderId));
+        Assert.False(await reader.IsOpenAsync(site.Business, site.Site, Cancel));
+        Assert.Null(await reader.FindAsync(site.Business, Guid.NewGuid(), late.OrderId, Cancel));
+        Assert.Null(await reader.FindAsync(Guid.NewGuid(), site.Site, late.OrderId, Cancel));
+
+        Task<RequestStatus?> FindAsync(Guid order) => reader.FindAsync(site.Business, site.Site, order, Cancel);
+    }
+
+    [Fact]
     public async Task What_the_site_would_refuse_is_refused_in_the_cloud_already_with_the_name_of_what_is_sold_out()
     {
         await using var cloud = await RequestCloud.OpenAsync(server);

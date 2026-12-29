@@ -40,7 +40,7 @@ internal sealed partial class CloudSending : IAsyncDisposable
             var (businessId, siteId) = site.Value;
             using var connection = new CloudConnection(cloud, new SyncIdentity(businessId, siteId, nodeId, key));
             var sender = new SyncSender(
-                new SiteOutbox(database, businessId, siteId, time), connection, ReceiveAsync, WaitAsync, ChoosePercent,
+                new SiteOutbox(database, businessId, siteId, time), connection, ReceiveAsync, () => nextChange(siteId), WaitAsync, ChoosePercent,
                 (code, problem) => LogProblem(log, code, problem.Message));
 
             // While there is no connection, the sender already says so.

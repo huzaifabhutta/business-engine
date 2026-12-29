@@ -26,7 +26,7 @@ public sealed class SettingsDownloadTests(PostgresServer server)
         var (time, start, waited) = (pair.Till.Site.Time, default(DateTimeOffset?), TimeSpan.MaxValue);
         var received = new List<bool>();
         var sender = new SyncSender(
-            pair.Outbox, connection, (download, _) => { received.Add(download.IsComplete); return pair.Till.SendAsync(new ReceiveSettings(download)); },
+            pair.Outbox, connection, (download, _) => { received.Add(download.IsComplete); return pair.Till.SendAsync(new ReceiveSettings(download)); }, SyncSenderTests.NoChange,
             async (_, _) =>
             {
                 time.Now += SyncSender.Pause;

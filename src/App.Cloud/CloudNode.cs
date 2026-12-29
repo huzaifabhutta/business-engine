@@ -8,6 +8,7 @@ using App.Web.Operations;
 using Engine.Contracts.Security;
 using Engine.Core.Refusals;
 using Engine.Runtime.Modules;
+using Engine.Runtime.Requests;
 using Engine.Runtime.Security;
 using Engine.Storage;
 using Engine.Storage.Sync;
@@ -119,7 +120,7 @@ public sealed partial class CloudNode : IAsyncDisposable
         }));
         var api = OnlineApi.Create(options, database, web.Services.GetRequiredService<ILogger<EngineApi>>());
         api.Map(web, web.Lifetime.ApplicationStopping);
-        var requests = new RequestDesk(new CloudRequests(database, options.Time), api, options.Time, options.RequestHold);
+        var requests = new RequestDesk(new CloudRequests(database, options.Time), new RequestReader(database, options.Time), api, options.Time, options.RequestHold);
         web.MapPost(SyncHeaders.RequestsPath, http => AnswerAsync(http, inbox, log, async sender =>
         {
             var question = await SyncMessage.UnpackQuestionAsync(http.Request.Body, http.RequestAborted).ConfigureAwait(false);

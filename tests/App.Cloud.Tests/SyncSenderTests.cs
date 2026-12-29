@@ -41,7 +41,7 @@ public sealed class SyncSenderTests(PostgresServer server)
         using var connection = new CloudConnection(cloud.Address, pair.Sender, wire);
         var problems = new List<string>();
         var sender = new SyncSender(
-            pair.Outbox, connection, NoSettings,
+            pair.Outbox, connection, NoSettings, NoChange,
             async (time, _) =>
             {
                 waits.Add(time);
@@ -56,6 +56,34 @@ public sealed class SyncSenderTests(PostgresServer server)
         Assert.Equal([2.5, 5, 10, 20, 40, 80, 150, 150, 150, 2, 2, 2], waits.Select(w => w.TotalSeconds));
         Assert.Equal(Enumerable.Repeat(SyncSender.NoConnection, 9), problems);
         await pair.CheckSameAsync();
+    }
+
+    [Fact]
+    public async Task A_change_is_sent_soon_but_never_hurries_a_cloud_in_trouble()
+    {
+        await using var pair = await SyncPair.OpenAsync(server);
+        await pair.SendAllAsync();
+        await using var cloud = await CloudNode.StartAsync(Options(pair), Cancel);
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(Cancel);
+        var waits = new List<TimeSpan>();
+        var wire = new Wire { Failures = 2 };
+        using var connection = new CloudConnection(cloud.Address, pair.Sender, wire);
+        var change = new TaskCompletionSource();
+        change.SetResult();
+        var sender = new SyncSender(
+            pair.Outbox, connection, NoSettings, () => waits.Count < 4 ? change.Task : NoChange(),
+            async (time, cancel) =>
+            {
+                waits.Add(time);
+                if (waits.Count == 5) await stop.CancelAsync();
+                stop.Token.ThrowIfCancellationRequested();
+
+                // As in real life, the pause only ends when somebody ends it.
+                if (time == SyncSender.Pause) await Task.Delay(Timeout.Infinite, cancel);
+            },
+            () => 50, (_, _) => { });
+        await sender.RunAsync(stop.Token);
+        Assert.Equal([2.5, 5, 2, 0.3, 2], waits.Select(w => w.TotalSeconds));
     }
 
     [Theory]
@@ -77,7 +105,7 @@ public sealed class SyncSenderTests(PostgresServer server)
         using var connection = new CloudConnection(cloud.Address, pair.Sender, wire);
         await pair.SendAllAsync();
         var sender = new SyncSender(
-            pair.Outbox, connection, NoSettings,
+            pair.Outbox, connection, NoSettings, NoChange,
             async (_, _) =>
             {
                 pair.Till.Site.Time.Now += SyncSender.Pause;
@@ -144,7 +172,7 @@ public sealed class SyncSenderTests(PostgresServer server)
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(Cancel);
         var problems = new List<string>();
         var sender = new SyncSender(
-            pair.Outbox, connection, NoSettings,
+            pair.Outbox, connection, NoSettings, NoChange,
             async (_, _) =>
             {
                 Assert.Equal([SiteWarnings.Replaced], (await pair.Till.Site.AskAsync(new ReadHealth())).Warnings);
@@ -178,7 +206,10 @@ public sealed class SyncSenderTests(PostgresServer server)
 
     internal static SyncSender Sender(SyncPair pair, CloudConnection connection) =>
         new(
-        pair.Outbox, connection, (download, _) => pair.Till.SendAsync(new ReceiveSettings(download)), Task.Delay, () => 50, (_, problem) => throw problem);
+        pair.Outbox, connection, (download, _) => pair.Till.SendAsync(new ReceiveSettings(download)), NoChange, Task.Delay, () => 50, (_, problem) => throw problem);
+
+    /// <summary>For tests where only time makes it send.</summary>
+    internal static Task NoChange() => new TaskCompletionSource().Task;
 
     /// <summary>For businesses that change their settings at the site.</summary>
     internal static Task NoSettings(SettingsDownload download, CancellationToken cancel) => throw new InvalidOperationException("The cloud must not send settings.");

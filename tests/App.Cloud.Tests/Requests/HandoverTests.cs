@@ -52,6 +52,32 @@ public sealed class HandoverTests(PostgresServer server)
     }
 
     [Fact]
+    public async Task The_customer_sees_each_step_of_the_order_within_three_seconds()
+    {
+        await using var site = await HandoverSite.StartAsync(server);
+        var (business, place) = (site.Pair.Sender.BusinessId, site.Pair.Sender.SiteId);
+        Assert.True(await site.Cloud.Requests.IsOpenAsync(business, place, Cancel));
+        Assert.Null(await site.Cloud.Requests.FindAsync(business, place, Guid.NewGuid(), Cancel));
+        var id = await site.RequestAsync();
+        Assert.Equal((RequestState.Requested, null), await ReadAsync());
+        await HandoverSite.UntilAsync(async () => (await site.AskAsync(new ListRequests())).Count == 1, 8, "It never arrived.");
+
+        await StepAsync(FulfilmentStatus.Accepted, () => site.SendAsync(new AnswerRequest(id, true, null)));
+        await StepAsync(FulfilmentStatus.Ready, () => site.SendAsync(new ChangeFulfilment(id, FulfilmentStatus.Ready, null, null)));
+        await StepAsync(FulfilmentStatus.Cancelled, () => site.SendAsync(new ChangeFulfilment(id, FulfilmentStatus.Cancelled, null, "The oven broke")));
+
+        async Task StepAsync(FulfilmentStatus status, Func<Task> work)
+        {
+            await work();
+            var took = await HandoverSite.UntilAsync(async () => await ReadAsync() == (RequestState.Accepted, status), 8, $"The cloud never showed {status}.");
+            Assert.InRange(took, TimeSpan.Zero, TimeSpan.FromSeconds(3));
+        }
+
+        async Task<(RequestState, FulfilmentStatus?)> ReadAsync() =>
+            await site.Cloud.Requests.FindAsync(business, place, id, Cancel) is { } status ? (status.State, status.Progress) : default;
+    }
+
+    [Fact]
     public async Task The_cloud_holds_a_question_until_something_changes_or_time_runs_out()
     {
         await using var pair = await SyncPair.OpenAsync(server);

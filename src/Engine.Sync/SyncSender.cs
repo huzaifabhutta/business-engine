@@ -10,18 +10,22 @@ namespace Engine.Sync;
 /// <param name="outbox">What still has to be sent.</param>
 /// <param name="cloud">The way there.</param>
 /// <param name="receive">Applies settings that came from the cloud.</param>
+/// <param name="nextChange">Gives a task that ends with the next change at the site.</param>
 /// <param name="wait">Waits for some time.</param>
 /// <param name="choosePercent">Gives a random number from 50 to 100, so that sites do not all come back at the same moment.</param>
 /// <param name="report">Gets every problem, for the log.</param>
 public sealed class SyncSender(
-    SiteOutbox outbox, CloudConnection cloud, Func<SettingsDownload, CancellationToken, Task> receive, Func<TimeSpan, CancellationToken, Task> wait,
-    Func<int> choosePercent, Action<string, Exception> report)
+    SiteOutbox outbox, CloudConnection cloud, Func<SettingsDownload, CancellationToken, Task> receive, Func<Task> nextChange,
+    Func<TimeSpan, CancellationToken, Task> wait, Func<int> choosePercent, Action<string, Exception> report)
 {
     /// <summary>What the site notes when the cloud cannot be reached.</summary>
     public const string NoConnection = "sync.no-connection";
 
     /// <summary>What is reported when the cloud does not have the same records.</summary>
     public const string Differences = "sync.differences";
+
+    /// <summary>How long it waits after a change, so that what belongs together goes together.</summary>
+    public static readonly TimeSpan Gathering = TimeSpan.FromMilliseconds(300);
 
     /// <summary>How long it waits when there is nothing to send.</summary>
     public static readonly TimeSpan Pause = TimeSpan.FromSeconds(2);
@@ -49,6 +53,8 @@ public sealed class SyncSender(
         {
             while (true)
             {
+                // Taken before reading, so that no change in between is missed.
+                var change = nextChange();
                 try
                 {
                     var answer = await SendAllAsync(failures > 0 || pauses >= PausesBeforeHello, cancel).ConfigureAwait(false);
@@ -74,7 +80,9 @@ public sealed class SyncSender(
                     await outbox.NoteProblemAsync(code, cancel).ConfigureAwait(false);
                 }
 
-                await wait(failures == 0 ? Pause : WaitAfter(failures, choosePercent()), cancel).ConfigureAwait(false);
+                // A cloud in trouble is left alone, whatever happens at the site.
+                if (failures > 0) await wait(WaitAfter(failures, choosePercent()), cancel).ConfigureAwait(false);
+                else await PauseAsync(change, cancel).ConfigureAwait(false);
             }
         }
         catch (OperationCanceledException) when (cancel.IsCancellationRequested)
@@ -130,6 +138,22 @@ public sealed class SyncSender(
         var differences = await cloud.CompareAsync(figures, cancel).ConfigureAwait(false);
         await outbox.NoteComparisonAsync(differences.Length, cancel).ConfigureAwait(false);
         return differences;
+    }
+
+    /// <summary>Waits for the next change, but not longer than usual.</summary>
+    private async Task PauseAsync(Task change, CancellationToken cancel)
+    {
+        using var enough = CancellationTokenSource.CreateLinkedTokenSource(cancel);
+        var pause = wait(Pause, enough.Token);
+        if (await Task.WhenAny(pause, change).ConfigureAwait(false) == pause)
+        {
+            await pause.ConfigureAwait(false);
+            return;
+        }
+
+        await enough.CancelAsync().ConfigureAwait(false);
+        await pause.ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        await wait(Gathering, cancel).ConfigureAwait(false);
     }
 
     private static string Describe(SyncDifference[] differences) => $"{differences.Length} differences between site and cloud: "
