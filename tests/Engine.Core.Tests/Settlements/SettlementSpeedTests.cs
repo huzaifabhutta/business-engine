@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using Engine.Core.Amounts;
 using Engine.Core.Settlements;
 
@@ -20,13 +19,13 @@ public sealed class SettlementSpeedTests
             if (random.Next(50) != 0) received.Add(new ReceivedMoney(Guid.NewGuid(), amount, date.AddDays(random.Next(3)), reference is null ? null : $"TRX{reference}"));
         }
 
-        // Other programs can slow down a single run, but never make one faster.
+        // The processor's time, because other programs would count in the time on the clock.
         var fastest = TimeSpan.MaxValue;
         for (var run = 0; run < 5 && fastest > TimeSpan.FromSeconds(1); run++)
         {
-            var start = Stopwatch.GetTimestamp();
+            var start = Environment.CpuUsage.TotalTime;
             var result = SettlementMatcher.Match(payments, received, [], [], new DateOnly(2026, 10, 1));
-            fastest = TimeSpan.FromTicks(Math.Min(fastest.Ticks, Stopwatch.GetElapsedTime(start).Ticks));
+            fastest = TimeSpan.FromTicks(Math.Min(fastest.Ticks, (Environment.CpuUsage.TotalTime - start).Ticks));
             Assert.True(result.Payments.Count(p => p.Status == SettlementStatus.Matched) > 14_000);
         }
 

@@ -37,7 +37,7 @@ Card, Raast and wallet payments can go missing for days, and nobody notices beca
 - [x] T1.3: A decision of a person comes before every rule, and an undone match does not come back by itself
 
 ### T2 Reading a statement file
-- [ ] T2.1: Dates and amounts as Pakistani statements write them are read, and lines that cannot be read are named instead of left out silently
+- [x] T2.1: Dates and amounts as Pakistani statements write them are read, and lines that cannot be read are named instead of left out silently
 
 ### T3 Money received
 - [ ] T3.1: Money is entered by hand or imported. The same file twice, or an overlapping one, adds nothing new
