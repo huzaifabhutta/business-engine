@@ -112,13 +112,14 @@ function leave() {
 
 export const readSite = language => get(`/v1/site?language=${language}`);
 
+// Long lists and long reports come in pages. A report has its rows inside, and each page repeats its columns.
 export async function ask(name, query = {}) {
   let answer = await call(`/v1/queries/${name}`, query, null);
-  if (!Array.isArray(answer.result)) return answer.result;
   const all = answer.result;
+  const rowsOf = result => Array.isArray(result) ? result : result.rows;
   while (answer.next) {
     answer = await call(`/v1/pages/${answer.next}`, undefined, null);
-    all.push(...answer.result);
+    rowsOf(all).push(...rowsOf(answer.result));
   }
   return all;
 }

@@ -1,6 +1,9 @@
 using Engine.Contracts.Cash;
 using Engine.Contracts.Sales;
+using Engine.Runtime.Items;
+using Engine.Storage.Tests;
 using Microsoft.Playwright;
+using Modules.Restaurant.Menu;
 
 namespace App.Screens.Tests;
 
@@ -155,5 +158,32 @@ public sealed class CashScreenTests(Browser browser)
         await counter.PressAsync("Take Rs");
         await counter.PressExactlyAsync("Done");
         await counter.SeesAsync("Hall");
+    }
+
+    [Fact]
+    public async Task A_report_with_hundreds_of_rows_is_complete_and_so_is_its_total()
+    {
+        await using var node = await RestaurantNode.OpenAsync(browser);
+        var menu = await node.Node.Counter.AskAsync(new ReadMenu());
+        var lines = new List<SaleLine>();
+        for (var i = 0; i < 230; i++)
+        {
+            var item = Sample.Item($"L{i}", $"Dish {i}", 100);
+            var size = new DishSize(Guid.NewGuid(), null, 100);
+            await node.Node.SendInsideAsync(new SaveItem(item));
+            await node.Node.SendInsideAsync(new SaveDish(new Dish(item.ItemId, menu.Groups[0].GroupId, i, true, [size])));
+            lines.Add(new SaleLine(Guid.NewGuid(), item.ItemId, size.SizeId, null, item.Name, 1, 100, 0, item.TaxCategory));
+        }
+
+        var price = await node.Node.Counter.AskAsync(new PriceSale(lines, 0));
+        await node.Node.SendInsideAsync(new CompleteSale(new SaleDraft(
+            Guid.NewGuid(), null, lines, 0, [new Payment(PaymentMethod.Cash, price.Cash.Total, null)])));
+
+        var manager = await node.AddAsync("Hamza", RestaurantNode.StaffPin);
+        await manager.GoToAsync("Reports");
+        await manager.PressExactlyAsync("Dishes");
+        await Assertions.Expect(manager.Page.Locator(".report tbody tr")).ToHaveCountAsync(230);
+        await Assertions.Expect(manager.Page.Locator(".report tfoot")).ToContainTextAsync("230");
+        await Assertions.Expect(manager.Page.Locator(".report tfoot")).ToContainTextAsync($"Rs {price.Cash.Total:#,0.##}");
     }
 }
