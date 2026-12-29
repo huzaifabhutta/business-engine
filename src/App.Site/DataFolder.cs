@@ -149,6 +149,19 @@ internal sealed class DataFolder : IDisposable
 
     public void SavePrinters(string text) => SafeFile.Write(Printers, text);
 
+    /// <summary>Whether a manager let other devices in the building connect. It belongs to the computer too.</summary>
+    public bool IsShared
+    {
+        get => File.Exists(SharedFile);
+        set
+        {
+            if (value) SafeFile.Write(SharedFile, "Other devices in the network may connect. Without this file, only this computer can.");
+            else File.Delete(SharedFile);
+        }
+    }
+
+    private string SharedFile => Path.Combine(_path, "shared-over-network");
+
     public void SaveCloudKey(SecretText key) => _secrets.Save(CloudKeyFile, key);
 
     private string CloudKeyFile => Path.Combine(_path, "cloud-key");

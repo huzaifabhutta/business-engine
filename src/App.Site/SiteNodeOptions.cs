@@ -7,6 +7,7 @@ using Engine.Contracts.Modules;
 using Engine.Contracts.Tax;
 using Engine.Runtime.Taxes;
 using Engine.Sync;
+using Microsoft.AspNetCore.Http;
 
 namespace App.Site;
 
@@ -37,7 +38,8 @@ public sealed record SiteNodeOptions(string DataFolder)
         --renew-access gives an owner a new PIN, and connects the browser of this computer as a counter. The program must be stopped.
         --demo makes an invented restaurant with two weeks of sales, in a folder of its own.
 
-        Only this computer can connect, unless the address names another one of its own, such as http://0.0.0.0:5080.
+        Only this computer can connect, until a manager shares it over Wi-Fi in the control panel of the Windows app. An address such as
+        http://0.0.0.0:5080 shares it from the start.
         """;
 
     /// <summary>Where to listen. At first only for this computer. What other devices send over the network is not encrypted yet.</summary>
@@ -81,6 +83,15 @@ public sealed record SiteNodeOptions(string DataFolder)
 
     /// <summary>How often to look at the computer.</summary>
     internal HealthTimes HealthTimes { get; init; } = new();
+
+    /// <summary>Finds the addresses of this computer in the networks of the building, the most useful one first.</summary>
+    internal Func<IReadOnlyList<string>> ReadNetworks { get; init; } = NetworkAddress.ReadShared;
+
+    /// <summary>How often to look whether the router gave this computer another address.</summary>
+    internal TimeSpan SharingPause { get; init; } = TimeSpan.FromSeconds(10);
+
+    /// <summary>Whether nobody chose an address for other devices on purpose.</summary>
+    internal bool IsOnlyForThisComputer => BindingAddress.Parse(Address).Host is "localhost" or "127.0.0.1" or "[::1]";
 
     /// <summary>Tells how many bytes are free on the disk of a file.</summary>
     internal Func<string, long?> ReadFreeSpace { get; init; } = DiskSpace.ReadFree;

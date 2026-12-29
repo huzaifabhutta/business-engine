@@ -133,6 +133,11 @@ const words = {
 
   // Printers
   "printers": ["Printers", "پرنٹر"],
+  "sharing.start": ["Share over Wi-Fi", "وائی فائی پر شیئر کریں"],
+  "sharing.stop": ["Stop sharing", "شیئر کرنا بند کریں"],
+  "sharing.explain": ["Tablets in the same network can then connect after you approve them. Only do this in a Wi-Fi for staff with a password that guests do not know.", "پھر اسی نیٹ ورک کے ٹیبلٹ آپ کی منظوری کے بعد جڑ سکتے ہیں۔ یہ صرف عملے کے وائی فائی میں کریں، جس کا پاس ورڈ مہمانوں کو معلوم نہ ہو۔"],
+  "sharing.no-network": ["It is shared, but this computer is in no network. Please check the Wi-Fi or the cable.", "شیئر آن ہے، مگر یہ کمپیوٹر کسی نیٹ ورک میں نہیں ہے۔ وائی فائی یا تار دیکھیں۔"],
+  "refused:sharing.fixed": ["The program was started for everyone in the network. This can only be changed where it is started.", "پروگرام نیٹ ورک میں سب کے لیے شروع کیا گیا تھا۔ یہ صرف وہیں بدل سکتا ہے جہاں سے یہ شروع ہوتا ہے۔"],
   "printers.explain": ["Receipt printers in the network, or connected to the main computer if it uses the Windows app. Without one, the browser prints the receipts.", "نیٹ ورک میں موجود رسید پرنٹر، یا مرکزی کمپیوٹر سے جڑے پرنٹر اگر اس پر ونڈوز ایپ ہو۔ پرنٹر نہ ہو تو رسید براؤزر سے پرنٹ ہوتی ہے۔"],
   "printers.add": ["Add a printer", "پرنٹر شامل کریں"],
   "printers.name-hint": ["For example, Kitchen or Counter.", "مثلاً کچن یا کاؤنٹر۔"],

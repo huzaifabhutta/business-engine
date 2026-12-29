@@ -41,6 +41,13 @@ internal sealed class RestaurantNode : IAsyncDisposable
     public async Task<Tablet> AddAsync(string person, string pin, int width = 1280, int height = 800, string? station = null)
     {
         var tablet = await AddUnknownAsync(width, height);
+        await ConnectAsync(tablet, person, pin, station);
+        return tablet;
+    }
+
+    /// <summary>Approves a browser that shows the first page, and signs someone in there.</summary>
+    public async Task ConnectAsync(Tablet tablet, string person, string pin, string? station = null)
+    {
         await tablet.FillAsync("Name of this device", $"Tablet {_tablets.Count}");
         await tablet.PressAsync("Ask for approval");
         await tablet.SeesAsync("Waiting for approval");
@@ -48,7 +55,6 @@ internal sealed class RestaurantNode : IAsyncDisposable
             await Node.Counter.SendAsync(new ApproveDevice(device.DeviceId, station));
         await tablet.SeesAsync("Who are you?");
         await tablet.SignInAsync(person, pin);
-        return tablet;
     }
 
     /// <summary>A kitchen for food and a bar for drinks, both with a screen.</summary>

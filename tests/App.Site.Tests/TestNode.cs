@@ -112,12 +112,12 @@ internal sealed class TestNode : IAsyncDisposable
         command, new CommandContext(Guid.NewGuid(), Business, Site, Counter.Device, Counter.User, DateTimeOffset.UtcNow));
 
     /// <summary>Stops the node, and starts it again on the same folder and address.</summary>
-    public async Task RestartAsync(Func<Task>? whileStopped = null)
+    public async Task RestartAsync(Func<Task>? whileStopped = null, params IModule[] modules)
     {
         var address = Node.Address;
         await Node.DisposeAsync();
         if (whileStopped is not null) await whileStopped();
-        Node = await SiteNode.StartAsync(Options() with { Address = address.ToString() }, TestContext.Current.CancellationToken);
+        Node = await SiteNode.StartAsync(Options(modules) with { Address = address.ToString() }, TestContext.Current.CancellationToken);
     }
 
     /// <summary>Starts a node that was stopped.</summary>

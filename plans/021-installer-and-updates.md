@@ -38,7 +38,7 @@ With hundreds of customers, nobody can visit each shop to install or update the 
 - **Update**: the site downloads, waits for a quiet time, makes a backup and ends with a special code. The launcher keeps a copy of the database, unpacks, and lets the new version **try to start** without network, printers, tax or cloud. Only if that succeeds, it becomes the current one. Otherwise the copy of the database goes back. Nobody can sell during the trial, so nothing is lost.
 - **Quiet time**: no open order, and nothing was changed for 30 minutes, between 3 and 7 in the morning. Or at the start of the computer, before anybody works, if there is no open order.
 - **Gradual release**: a folder of the cloud holds the packages and a list of who gets which version. The site asks with its own key.
-- **Sharing over Wi-Fi**: a setting in the data folder of the computer, like the printers. The node starts again with the other address, which takes about a second. Screens reconnect by themselves.
+- **Sharing over Wi-Fi**: a setting in the data folder of the computer, like the printers. The main computer always keeps its own private address. Sharing opens a second one beside it, or closes it, so nothing starts again and the counter never notices. It follows the router when that gives out another address.
 - **Control panel and first start** are screens of `App.Desk`. `ISiteControl` is the outside boundary to the Windows service.
 - **`Setup.exe`**: made with NSIS (zlib licence), because it runs on a Mac and makes one file with an uninstaller. It is only a script that copies files, and asks Windows to register the service, the firewall rule and shortcuts.
 - **Not built**: buying a certificate, updates of the launcher itself (the installer does that), and a screen for going live with real taxes. A new restaurant starts in test mode, because no rate is confirmed yet (plan 023).
@@ -51,8 +51,8 @@ With hundreds of customers, nobody can visit each shop to install or update the 
 - [x] T1.3: Another computer cannot set up the site
 
 ### T2 Sharing over Wi-Fi
-- [ ] T2.1: A manager switches it on and off while the program runs. Another device can connect only while it is on
-- [ ] T2.2: The choice stays after a restart. If the address cannot be used, the main computer still works
+- [x] T2.1: A manager switches it on and off while the program runs. Another device can connect only while it is on
+- [x] T2.2: The choice stays after a restart. If the address cannot be used, the main computer still works
 
 ### T3 Control panel
 - [ ] T3.1: It shows whether the system runs, the address with a QR code, devices, printers, the last backup and the version, also in Urdu

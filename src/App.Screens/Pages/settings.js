@@ -15,14 +15,16 @@ export function devicesPage(site, printing) {
     roles: ["Manager", "Owner"],
     open(page) {
       const list = h("div", { class: "rows" });
+      const sharing = h("div", { class: "sharing" });
       const printers = printerSettings(printing);
       show(page,
-        h("section", {}, h("h1", {}, t("devices")), address(), list), printers.section,
+        h("section", {}, h("h1", {}, t("devices")), sharing, list), printers.section,
         api.person().role === "Owner" && h("section", {}, h("h1", {}, t("staff")), h("div", { class: "rows" }, site.staff.map(person))));
       const update = async () => {
         const order = { Waiting: 0, Approved: 1, Blocked: 2 };
         const devices = (await api.ask("ListDevices")).sort((a, b) => order[a.state] - order[b.state] || a.name.localeCompare(b.name));
         show(list, devices.map(d => row(d, update)));
+        show(sharing, address(await api.ask("ReadSharing"), update));
       };
       update().catch(problem);
       printers.update().catch(problem);
@@ -36,9 +38,22 @@ export function devicesPage(site, printing) {
   };
 }
 
-function address() {
-  const others = api.addressForOthers();
-  return h("p", { class: "hint" }, others ? [t("devices.connect"), " ", h("strong", { dir: "ltr" }, others)] : t("devices.only-here"));
+// Whoever switches it off on a tablet would lock themselves out, so the button is only on the main computer.
+const isMainComputer = ["127.0.0.1", "localhost", "[::1]"].includes(location.hostname);
+
+function address({ isOn, canChange, address: others }, update) {
+  const change = async () => {
+    await api.send("ShareOverNetwork", { isOn: !isOn });
+
+    // It opens a moment later.
+    await new Promise(done => setTimeout(done, 500));
+    await update();
+  };
+  return [
+    h("p", { class: "hint" }, others ? [t("devices.connect"), " ", h("strong", { dir: "ltr" }, others)] : t(isOn ? "sharing.no-network" : "devices.only-here")),
+    isMainComputer && canChange && h("button", { type: "button", onclick: action(change, problem) }, t(isOn ? "sharing.stop" : "sharing.start")),
+    isMainComputer && canChange && !isOn && h("p", { class: "hint" }, t("sharing.explain")),
+  ];
 }
 
 function row(device, update) {

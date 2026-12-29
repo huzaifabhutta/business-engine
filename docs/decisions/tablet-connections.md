@@ -31,7 +31,7 @@ How it is to be built:
 
 ## Until then
 
-- The program listens only to its own computer. Someone has to choose another address on purpose.
+- The program listens only to its own computer. A manager has to switch on sharing over Wi-Fi, and the screen says which Wi-Fi is suitable. Only addresses of the building are opened, never one that the internet can reach.
 - A shop that uses tablets needs a Wi-Fi for staff only, with WPA2 or WPA3 and a password that guests do not get. Guests need another one.
 - Way 1 must be ready before a shop that pays us uses tablets. It is to be tried on real tablets first, because this decision rests on documents and not on a test.
 

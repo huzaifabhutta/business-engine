@@ -7,6 +7,9 @@ namespace App.Screens.Tests;
 /// <summary>The Chrome that is installed on this computer, without a window.</summary>
 public sealed class Browser : IAsyncLifetime
 {
+    /// <summary>The main computer as another device sees it.</summary>
+    public const string OtherName = "main-computer.test";
+
     // Only started when a test needs it, because the quick tests do not.
     private readonly Lazy<Task<(IPlaywright Playwright, IBrowser Chrome)>> _chrome = new(StartAsync);
 
@@ -39,6 +42,12 @@ public sealed class Browser : IAsyncLifetime
     private static async Task<(IPlaywright Playwright, IBrowser Chrome)> StartAsync()
     {
         var playwright = await Playwright.CreateAsync();
-        return (playwright, await playwright.Chromium.LaunchAsync(new() { Channel = "chrome" }));
+        return (playwright, await playwright.Chromium.LaunchAsync(new()
+        {
+            Channel = "chrome",
+
+            // A name that no browser takes for the main computer, although it leads there.
+            Args = [$"--host-resolver-rules=MAP {OtherName} 127.0.0.1"],
+        }));
     }
 }

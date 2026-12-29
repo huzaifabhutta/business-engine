@@ -316,4 +316,6 @@ body:has(.page-pay, .page-receipt) #messages { inset-inline: auto 16px; }
   @keyframes rise { from { transform: translateY(12px); opacity: 0; } }
 }
 
+.sharing { display: grid; gap: var(--gap); justify-items: start; margin-bottom: var(--gap); }
+.sharing p { margin: 0; }
 .printers .fields { margin-top: var(--gap); max-width: 40rem; }

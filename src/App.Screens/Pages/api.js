@@ -10,7 +10,6 @@ export class NoConnection extends Error {}
 export const damaged = "database.damaged";
 
 const unanswered = new Map();
-let networkAddress = null;
 let identity = read("device");
 let session = read("session");
 let whenSignedOut = () => {};
@@ -42,14 +41,10 @@ export const onSignedOut = run => { whenSignedOut = run; };
 /** For pages without "listen": runs after each change that this browser made itself. */
 export const onChanged = run => { whenChanged = run; };
 
-/** What other devices open to connect, or null if only this computer can. */
-export const addressForOthers = () => networkAddress;
-
 export async function findSite() {
   const response = await reach("/screens/start.json", { cache: "no-store" });
   const start = await response.json();
   if (!response.ok) throw new Refused(start);
-  networkAddress = start?.networkAddress ?? null;
   if (start) connect(start);
   if (start && (identity?.businessId !== start.businessId || identity?.siteId !== start.siteId)) {
     identity = { businessId: start.businessId, siteId: start.siteId, deviceId: newId(), key: hex(crypto.getRandomValues(new Uint8Array(32))), isKnown: false };

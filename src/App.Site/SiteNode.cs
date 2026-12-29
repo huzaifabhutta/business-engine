@@ -3,6 +3,7 @@ using App.Site.Backups;
 using App.Site.Health;
 using App.Site.Logs;
 using App.Site.Printing;
+using App.Site.Sharing;
 using App.Web;
 using App.Web.Operations;
 using Engine.Contracts.Commands;
@@ -34,6 +35,9 @@ public sealed partial class SiteNode : IAsyncDisposable
 
     private static readonly TimeSpan UntilSetUp = TimeSpan.FromMilliseconds(500);
 
+    /// <summary>How long devices may finish what they began when they cannot connect any more.</summary>
+    private static readonly TimeSpan UntilClosed = TimeSpan.FromSeconds(3);
+
     private readonly DataFolder _folder;
     private readonly WebApplication _web;
     private readonly string _source;
@@ -41,8 +45,8 @@ public sealed partial class SiteNode : IAsyncDisposable
     private readonly QueryEngine? _queries;
     private readonly IReadOnlyList<IAsyncDisposable> _background;
 
-    private SiteNode(DataFolder folder, string source, WebApplication web, EngineApi? api, QueryEngine? queries, IReadOnlyList<IAsyncDisposable> background) =>
-        (_folder, _source, _web, _api, _queries, _background) = (folder, source, web, api, queries, background);
+    private SiteNode(DataFolder folder, string source, WebApplication web, SiteSharing sharing, EngineApi? api, QueryEngine? queries, IReadOnlyList<IAsyncDisposable> background) =>
+        (_folder, _source, _web, Sharing, _api, _queries, _background) = (folder, source, web, sharing, api, queries, [sharing, .. background]);
 
     /// <summary>What is damaged in the database, or null if nothing is. A damaged node only shows what to do.</summary>
     public string? Damage { get; private init; }
@@ -61,8 +65,11 @@ public sealed partial class SiteNode : IAsyncDisposable
     /// <summary>Where it listens.</summary>
     public Uri Address => new(_web.Urls.First());
 
+    /// <summary>Whether other devices can connect.</summary>
+    internal SiteSharing Sharing { get; }
+
     /// <summary>What other devices open to connect, or null if only this computer can.</summary>
-    public string? AddressForOthers => NetworkAddress.Find(Address, NetworkAddress.ReadOwn());
+    public string? AddressForOthers => Sharing.Info.Address;
 
     /// <summary>Prepares the database and starts to listen.</summary>
     /// <param name="options">How to start.</param>
@@ -74,6 +81,7 @@ public sealed partial class SiteNode : IAsyncDisposable
         var source = new SqliteConnectionStringBuilder { DataSource = folder.Database }.ConnectionString;
         WebApplication? web = null;
         SitePrinting? printing = null;
+        SiteSharing? sharing = null;
         try
         {
             var (ids, errors) = (new SystemIdSource(options.Time), new ErrorCounter(options.Time));
@@ -85,9 +93,9 @@ public sealed partial class SiteNode : IAsyncDisposable
                 var log = web.Services.GetRequiredService<ILogger<SiteNode>>();
                 LogDamage(log, damage);
                 var newest = backups.List() is [var first, ..] ? first : null;
-                ScreenPages.MapDamaged(web, new DamageInfo(damage, newest?.MadeAt, newest?.File, options.Cloud is not null, options.Program));
-                await web.StartAsync(cancel).ConfigureAwait(false);
-                return new SiteNode(folder, source, web, null, null, []) { Damage = damage };
+                sharing = new SiteSharing(folder, options, web.Services.GetRequiredService<ILogger<SiteSharing>>());
+                await OpenAsync(pages => ScreenPages.MapDamaged(pages, new DamageInfo(damage, newest?.MadeAt, newest?.File, options.Cloud is not null, options.Program))).ConfigureAwait(false);
+                return new SiteNode(folder, source, web, sharing, null, null, []) { Damage = damage };
             }
 
             var modules = new ModuleHost(options.Modules);
@@ -97,8 +105,10 @@ public sealed partial class SiteNode : IAsyncDisposable
             web = CreateWeb(options, folder, errors);
             var notices = new LoggedNotices(web.Services.GetRequiredService<ILogger<LoggedNotices>>());
             printing = new SitePrinting(folder, options, web.Services.GetRequiredService<ILogger<SitePrinting>>());
-            var commands = SiteEngine.Create(database, options, modules, notices, printing);
-            var queries = new QueryEngine(database, options.Time, modules, [.. EngineHandlers.CreateQueries(), new ReadPrintersHandler(printing), new ListLocalPrintersHandler(options.Spooler)]);
+            sharing = new SiteSharing(folder, options, web.Services.GetRequiredService<ILogger<SiteSharing>>());
+            var shared = sharing;
+            var commands = SiteEngine.Create(database, options, modules, notices, printing, sharing);
+            var queries = new QueryEngine(database, options.Time, modules, [.. EngineHandlers.CreateQueries(), new ReadPrintersHandler(printing), new ListLocalPrintersHandler(options.Spooler), new ReadSharingHandler(sharing)]);
             var api = new EngineApi(commands, queries, database, modules, options.Time, web.Services.GetRequiredService<ILogger<EngineApi>>(),
                 carriedOut: printing.Note);
             printing.Start(async stop =>
@@ -107,13 +117,12 @@ public sealed partial class SiteNode : IAsyncDisposable
                 while ((site = await database.FindSiteAsync(stop).ConfigureAwait(false)) is null) await Task.Delay(UntilSetUp, stop).ConfigureAwait(false);
                 return new PrintSource(database, api.Engine, modules, new PrintSite(site.Value.BusinessId, site.Value.SiteId, nodeId), ids, options.Time, api.NextChangeAsync);
             });
-            api.Map(web, web.Lifetime.ApplicationStopping);
-            var listening = web;
-            ScreenPages.Map(web, async stop => await database.FindSiteAsync(stop) is { } site
-                ? new StartInfo(site.BusinessId, site.SiteId, NetworkAddress.Find(new Uri(listening.Urls.First()), NetworkAddress.ReadOwn()))
-                : null);
             var key = options.Cloud is null ? null : folder.ReadCloudKey();
-            await web.StartAsync(cancel).ConfigureAwait(false);
+            await OpenAsync(pages =>
+            {
+                api.Map(pages, pages.Lifetime.ApplicationStopping);
+                ScreenPages.Map(pages, async stop => await database.FindSiteAsync(stop) is { } site ? new StartInfo(site.BusinessId, site.SiteId, shared.Info.Address) : null);
+            }).ConfigureAwait(false);
             var sending = options.Cloud is { } cloud && key is not null
                 ? new CloudSending(database, api.Engine, cloud, nodeId, key, options.Time, web.Services.GetRequiredService<ILogger<CloudSending>>()) : null;
             var taxes = new TaxSending(
@@ -125,7 +134,7 @@ public sealed partial class SiteNode : IAsyncDisposable
             var health = new HealthWatch(
                 database, () => HealthWatch.Look(folder.Database, options.ReadFreeSpace, backups, backup.Problem, errors.CountLastDay(), options.Time.GetUtcNow()),
                 options.HealthTimes, options.Time, web.Services.GetRequiredService<ILogger<HealthWatch>>());
-            return new SiteNode(folder, source, web, api, queries, sending is null ? [health, backup, taxes, printing] : [health, backup, taxes, printing, sending]) { Printing = printing };
+            return new SiteNode(folder, source, web, sharing, api, queries, sending is null ? [health, backup, taxes, printing] : [health, backup, taxes, printing, sending]) { Printing = printing };
         }
         catch (IOException problem) when (problem.InnerException is AddressInUseException)
         {
@@ -139,8 +148,23 @@ public sealed partial class SiteNode : IAsyncDisposable
             throw;
         }
 
+        // The same pages at every address, of which the own one comes first.
+        async Task OpenAsync(Action<WebApplication> map)
+        {
+            map(web);
+            await web.StartAsync(cancel).ConfigureAwait(false);
+            var log = web.Services.GetRequiredService<ILoggerFactory>();
+            sharing.Start(new Uri(web.Urls.First()), address =>
+            {
+                var door = CreateDoor(address, log);
+                map(door);
+                return door;
+            });
+        }
+
         async Task StopAsync()
         {
+            if (sharing is not null) await sharing.DisposeAsync().ConfigureAwait(false);
             if (printing is not null) await printing.DisposeAsync().ConfigureAwait(false);
             if (web is not null) await web.DisposeAsync().ConfigureAwait(false);
             Close(source, folder);
@@ -183,25 +207,41 @@ public sealed partial class SiteNode : IAsyncDisposable
         return OperationList.Create(
             new CommandEngine(
                 null!, TimeProvider.System, modules,
-                SiteEngine.CreateHandlers(new SystemIdSource(TimeProvider.System), new LoggedNotices(null), modules, TimeProvider.System, []).Concat(SiteEngine.CreatePrinterHandlers(null!, false))).Handlers,
-            new QueryEngine(null!, TimeProvider.System, modules, [.. EngineHandlers.CreateQueries(), new ReadPrintersHandler(null!), new ListLocalPrintersHandler(null)]), null!);
+                SiteEngine.CreateHandlers(new SystemIdSource(TimeProvider.System), new LoggedNotices(null), modules, TimeProvider.System, []).Concat(SiteEngine.CreatePrinterHandlers(null!, false)).Append(new ShareOverNetworkHandler(null!))).Handlers,
+            new QueryEngine(null!, TimeProvider.System, modules, [.. EngineHandlers.CreateQueries(), new ReadPrintersHandler(null!), new ListLocalPrintersHandler(null), new ReadSharingHandler(null!)]), null!);
     }
 
     private static WebApplication CreateWeb(SiteNodeOptions options, DataFolder folder, ErrorCounter errors)
     {
-        // A service starts in a folder of Windows, so the program names its own.
-        var builder = WebApplication.CreateSlimBuilder(new WebApplicationOptions { ContentRootPath = AppContext.BaseDirectory });
-        builder.WebHost.UseUrls(options.Address);
-        builder.WebHost.ConfigureKestrel(kestrel =>
-        {
-            kestrel.AddServerHeader = false;
-            kestrel.Limits.MaxRequestBodySize = LargestRequest;
-        });
+        var builder = CreateBuilder(options.Address);
         builder.Services.AddWindowsService(service => service.ServiceName = "Business Engine");
         builder.Logging.ClearProviders();
         builder.Logging.AddFilter("Microsoft", LogLevel.Warning);
         builder.Logging.AddProvider(new LogFileProvider(folder.Logs, options.Time, errors));
         return builder.Build();
+    }
+
+    /// <summary>One more address, for other devices. It begins and ends while the program goes on.</summary>
+    private static WebApplication CreateDoor(string address, ILoggerFactory log)
+    {
+        var builder = CreateBuilder(address);
+        builder.Services.AddSingleton(log);
+        builder.Services.AddSingleton<IHostLifetime, NoLifetime>();
+        builder.Services.Configure<HostOptions>(host => host.ShutdownTimeout = UntilClosed);
+        return builder.Build();
+    }
+
+    private static WebApplicationBuilder CreateBuilder(string address)
+    {
+        // A service starts in a folder of Windows, so the program names its own.
+        var builder = WebApplication.CreateSlimBuilder(new WebApplicationOptions { ContentRootPath = AppContext.BaseDirectory });
+        builder.WebHost.UseUrls(address);
+        builder.WebHost.ConfigureKestrel(kestrel =>
+        {
+            kestrel.AddServerHeader = false;
+            kestrel.Limits.MaxRequestBodySize = LargestRequest;
+        });
+        return builder;
     }
 
     [LoggerMessage(Level = LogLevel.Critical, Message = "The database is damaged, so nothing can be sold: {Damage}")]
