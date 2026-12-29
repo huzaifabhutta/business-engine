@@ -1,5 +1,7 @@
 using System.Globalization;
+using System.Security.Cryptography;
 using App.Site.Secrets;
+using App.Site.Sharing.Encryption;
 using Engine.Contracts.Security;
 using Engine.Runtime;
 using Engine.Runtime.Security;
@@ -161,6 +163,33 @@ internal sealed class DataFolder : IDisposable
     }
 
     private string SharedFile => Path.Combine(_path, "shared-over-network");
+
+    /// <summary>
+    /// The certificate authority that tablets of this shop trust, made when it is first needed. One that was made on another computer cannot
+    /// be read here, and then there is a new one.
+    /// </summary>
+    /// <param name="now">The time.</param>
+    /// <exception cref="IOException">The file cannot be read or written at the moment.</exception>
+    public SiteAuthority ReadAuthority(DateTimeOffset now)
+    {
+        if (File.Exists(AuthorityFile))
+        {
+            try
+            {
+                return SiteAuthority.Read(_secrets.Read(AuthorityFile));
+            }
+            catch (Exception problem) when (problem is CryptographicException or IOException { InnerException: CryptographicException or FormatException })
+            {
+                // Tablets have to trust the new one once. No record is lost.
+            }
+        }
+
+        var authority = SiteAuthority.Create(now);
+        _secrets.Save(AuthorityFile, authority.Write());
+        return authority;
+    }
+
+    private string AuthorityFile => Path.Combine(_path, "tablet-authority");
 
     public void SaveCloudKey(SecretText key) => _secrets.Save(CloudKeyFile, key);
 
