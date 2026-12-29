@@ -12,8 +12,8 @@ namespace App.Site.Sharing.Encryption;
 /// <param name="time">The clock.</param>
 internal sealed class SiteCertificate(SiteAuthority authority, IPAddress address, TimeProvider time)
 {
-    /// <summary>A computer that was off for months still has time to renew it.</summary>
-    private static readonly TimeSpan BeforeEnd = TimeSpan.FromDays(120);
+    /// <summary>Early enough for a tablet whose clock runs two weeks ahead.</summary>
+    private static readonly TimeSpan BeforeEnd = TimeSpan.FromDays(15);
 
     private readonly Lock _turn = new();
     private X509Certificate2? _current;

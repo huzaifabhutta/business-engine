@@ -68,8 +68,10 @@ public sealed class SiteAuthorityTests
         // One common program checks this name too, and would refuse any other.
         Assert.EndsWith(".local", certificate.Subject, StringComparison.Ordinal);
         Assert.True(installed.NotAfter > Now.AddYears(19).UtcDateTime);
-        Assert.InRange(certificate.NotAfter - certificate.NotBefore, TimeSpan.FromDays(365), TimeSpan.FromDays(825));
-        Assert.True(certificate.NotBefore < Now.AddDays(-29).LocalDateTime);
+
+        // Browsers allow 47 days from 2029 on. Clocks that are two weeks wrong do no harm.
+        Assert.True(certificate.NotAfter - certificate.NotBefore < TimeSpan.FromDays(47));
+        Assert.InRange(Now, certificate.NotBefore.AddDays(14), certificate.NotAfter.AddDays(-29));
         Assert.Matches("^([0-9A-F]{4} ){4}[0-9A-F]{4}$", Authority.Fingerprint);
         Assert.StartsWith(Authority.Fingerprint.Replace(" ", string.Empty, StringComparison.Ordinal), Convert.ToHexString(SHA256.HashData(Authority.File)), StringComparison.Ordinal);
     }

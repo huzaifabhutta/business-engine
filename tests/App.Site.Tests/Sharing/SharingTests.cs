@@ -189,7 +189,7 @@ public sealed class SharingTests
     public async Task The_certificate_is_renewed_while_the_program_runs_and_tablets_notice_nothing()
     {
         // The client looks at the real clock, so the program begins in the past.
-        var time = new ManualTime(DateTimeOffset.UtcNow.AddDays(-300));
+        var time = new ManualTime(DateTimeOffset.UtcNow.AddDays(-20));
         await using var node = await TestNode.StartAsync();
         node.Change = options => options with { Address = "http://0.0.0.0:0", ReadNetworks = () => ["[::1]"], Time = time };
         await node.Node.DisposeAsync();
@@ -203,11 +203,11 @@ public sealed class SharingTests
         time.Now = DateTimeOffset.UtcNow;
         var second = await ReadServerAsync(tablet.Http.BaseAddress!, authority);
         Assert.NotEqual(first.Thumbprint, second.Thumbprint);
-        Assert.True(second.NotAfter > DateTime.Now.AddDays(360));
+        Assert.True(second.NotAfter > DateTime.Now.AddDays(29));
         Assert.Equal(HttpStatusCode.OK, (await tablet.Http.GetAsync("/v1/health", Cancel)).StatusCode);
 
         // Somebody corrects a clock that ran ahead.
-        time.Now = DateTimeOffset.UtcNow.AddDays(-100);
+        time.Now = DateTimeOffset.UtcNow.AddDays(-20);
         Assert.True((await ReadServerAsync(tablet.Http.BaseAddress!, authority)).NotBefore < time.Now.LocalDateTime);
     }
 

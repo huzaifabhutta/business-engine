@@ -17,11 +17,14 @@ internal sealed class SiteAuthority : IDisposable
     /// <summary>Longer than any tablet lasts. A new authority would mean a visit to each one.</summary>
     private const int YearsOfAuthority = 20;
 
-    /// <summary>iPads refuse certificates that are valid for longer than 825 days.</summary>
-    private static readonly TimeSpan Lifetime = TimeSpan.FromDays(365);
+    /// <summary>
+    /// Together with <see cref="BeforeNow"/>, it stays below the 47 days that browsers allow from 2029 on. They say that this is only for
+    /// public authorities, but some have refused others too. As it is renewed by itself, a short one costs nothing.
+    /// </summary>
+    private static readonly TimeSpan Lifetime = TimeSpan.FromDays(30);
 
     /// <summary>The clocks of tablets and of old computers are often wrong.</summary>
-    private static readonly TimeSpan BeforeNow = TimeSpan.FromDays(30);
+    private static readonly TimeSpan BeforeNow = TimeSpan.FromDays(15);
 
     private static readonly Oid ForServers = new("1.3.6.1.5.5.7.3.1");
 
