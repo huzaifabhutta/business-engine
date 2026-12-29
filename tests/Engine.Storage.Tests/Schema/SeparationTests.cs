@@ -125,6 +125,7 @@ public sealed class SeparationTests(PostgresServer server)
             INSERT INTO settlement_decisions VALUES ('{business}', 1, '{business}', '', '{business}', NULL, NULL, NULL, '', '{business}', '');
             INSERT INTO settlement_terms VALUES ('{business}', '', '', 0, 0, 0);
             INSERT INTO order_requests VALUES ('{Guid.NewGuid()}', '{business}', '{business}', 'Requested', 1, '', '', NULL, NULL, '');
+            INSERT INTO waiting_requests VALUES ('{Guid.NewGuid()}', '{business}', '{business}', '', '', '', NULL, NULL, NULL);
             INSERT INTO online_invitations VALUES ('{business}', '{business}', '{business}', '', '', '');
             INSERT INTO sync_sites (business_id, site_id, key_hash, last_number, last_fingerprint, is_complete) VALUES ('{business}', '{business}', '', 0, '', 1);
             """,

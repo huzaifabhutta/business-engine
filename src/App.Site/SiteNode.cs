@@ -136,7 +136,7 @@ public sealed partial class SiteNode : IAsyncDisposable
             if (options.IsTrial) return new SiteNode(folder, source, web, sharing, api, queries, [printing]) { Printing = printing };
 
             var sending = options.Cloud is { } cloud && key is not null
-                ? new CloudSending(database, api.Engine, cloud, nodeId, key, options.Time, web.Services.GetRequiredService<ILogger<CloudSending>>()) : null;
+                ? new CloudSending(database, api.Engine, api.NextChangeAsync, cloud, nodeId, key, options.Time, web.Services.GetRequiredService<ILogger<CloudSending>>()) : null;
             var taxes = new TaxSending(
                 database, api.Engine, api.NextChangeAsync, options.Connectors, nodeId, ids, options.TaxTimes, web.Services.GetRequiredService<ILogger<TaxSending>>());
             var secrets = new SystemSecretSource();

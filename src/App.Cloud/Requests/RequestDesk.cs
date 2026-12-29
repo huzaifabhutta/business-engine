@@ -1,0 +1,65 @@
+using App.Web;
+using Engine.Contracts.Commands;
+using Engine.Contracts.Orders;
+using Engine.Runtime.Requests;
+using Engine.Storage.Sync;
+
+namespace App.Cloud.Requests;
+
+/// <summary>Where customers and sites meet: takes orders for a site, and tells each side what the other one did.</summary>
+/// <param name="inbox">What waits for the sites.</param>
+/// <param name="api">Carries out the commands, and tells when something changed.</param>
+/// <param name="time">The clock.</param>
+/// <param name="hold">How long a site waits for news before it gets an answer without any.</param>
+internal sealed class RequestDesk(CloudRequests inbox, EngineApi api, TimeProvider time, TimeSpan hold)
+{
+    /// <summary>Asks a site to make an order.</summary>
+    /// <returns>Until when it can answer.</returns>
+    /// <exception cref="CommandRefusedException">The site is closed, or cannot make this.</exception>
+    public Task<DateTimeOffset> RequestAsync(Guid businessId, Guid siteId, OrderDraft order, CancellationToken cancel) =>
+        SendAsync(new RequestOrder(order), businessId, siteId, cancel);
+
+    /// <summary>The customer does not want it any more.</summary>
+    /// <returns>What became of it. The site may have been faster.</returns>
+    public Task<RequestState> WithdrawAsync(Guid businessId, Guid siteId, Guid orderId, CancellationToken cancel) =>
+        SendAsync(new WithdrawRequest(orderId), businessId, siteId, cancel);
+
+    /// <summary>Answers the question of a site, as soon as there is something new for it.</summary>
+    /// <param name="site">The site. Its key was checked.</param>
+    /// <param name="question">What it says and knows.</param>
+    /// <param name="cancel">The site does not wait any more.</param>
+    /// <returns>Everything that concerns it now.</returns>
+    public async Task<RequestList> AnswerAsync(SyncIdentity site, RequestQuestion question, CancellationToken cancel)
+    {
+        if (question.Answers.Count > 0) await SendAsync(new AnswerRequests(question.Answers), site.BusinessId, site.SiteId, cancel).ConfigureAwait(false);
+
+        // How long somebody waits is real time, also where the clock of the business is not.
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(cancel);
+        var end = Task.Delay(hold, stop.Token);
+        try
+        {
+            while (true)
+            {
+                // Taken before reading, so that nothing in between is missed.
+                var change = api.NextChangeAsync(site.SiteId);
+                var requests = await inbox.ReadAsync(site, cancel).ConfigureAwait(false);
+                var list = RequestList.Create(requests);
+                if (list.Version != question.Known || end.IsCompleted) return list;
+
+                // One that nobody answers has to leave the screens of the site too.
+                var next = requests.Where(r => r.State == RequestState.Requested).Select(r => r.AnswerBy - time.GetUtcNow()).DefaultIfEmpty(hold).Min();
+                var runsOut = Task.Delay(next > TimeSpan.Zero ? next : TimeSpan.Zero, stop.Token);
+                await Task.WhenAny(change, end, runsOut).ConfigureAwait(false);
+                cancel.ThrowIfCancellationRequested();
+            }
+        }
+        finally
+        {
+            await stop.CancelAsync().ConfigureAwait(false);
+        }
+    }
+
+    // Nobody of the business sends this, so the audit entry has no person.
+    private Task<TResult> SendAsync<TResult>(ICommand<TResult> command, Guid businessId, Guid siteId, CancellationToken cancel) =>
+        api.Engine.ExecuteAsync(command, new CommandContext(Guid.NewGuid(), businessId, siteId, CloudNode.NodeId, Guid.Empty, time.GetUtcNow()), cancel);
+}

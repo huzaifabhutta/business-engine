@@ -5,12 +5,6 @@ namespace Engine.Runtime.Storage;
 /// <summary>Orders that customers asked a site for over the internet. Only the cloud uses it.</summary>
 public interface IRequestStore
 {
-    /// <summary>Notes that the site asked what waits for it, and so has contact.</summary>
-    /// <param name="now">The time.</param>
-    /// <param name="cancel">Stops the work.</param>
-    /// <returns>A task that ends when it is saved.</returns>
-    Task NoteContactAsync(DateTimeOffset now, CancellationToken cancel);
-
     /// <summary>Whether the site can hear of an order now.</summary>
     /// <param name="now">The time.</param>
     /// <param name="cancel">Stops reading.</param>
@@ -37,10 +31,4 @@ public interface IRequestStore
     /// <param name="cancel">Stops the work.</param>
     /// <returns>True if this counts. False if something else was first, or if there is no such request.</returns>
     Task<bool> EndAsync(Guid orderId, RequestState state, string? reason, DateTimeOffset now, CancellationToken cancel);
-
-    /// <summary>Reads what concerns the site: requests that it can answer, and accepted ones until the cloud has the order that the site made of it.</summary>
-    /// <param name="now">The time.</param>
-    /// <param name="cancel">Stops reading.</param>
-    /// <returns>The requests, the oldest first.</returns>
-    Task<IReadOnlyList<OrderRequest>> ReadForSiteAsync(DateTimeOffset now, CancellationToken cancel);
 }

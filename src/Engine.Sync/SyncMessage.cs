@@ -1,6 +1,8 @@
 using System.IO.Compression;
 using System.Text.Json;
 using Engine.Core.Refusals;
+using Engine.Runtime.Json;
+using Engine.Runtime.Requests;
 using Engine.Runtime.Settings;
 using Engine.Storage.Sync;
 
@@ -64,6 +66,30 @@ public static class SyncMessage
     /// <returns>The bytes to send.</returns>
     public static byte[] Pack(SyncRows rows) => Zip(json => JsonSerializer.Serialize(json, rows, Strict));
 
+    /// <summary>Packs the question of a site about orders from the internet.</summary>
+    /// <param name="question">What to send.</param>
+    /// <returns>The bytes to send.</returns>
+    public static byte[] Pack(RequestQuestion question) => Zip(json => JsonSerializer.Serialize(json, question, EngineJson.Options));
+
+    /// <summary>Packs the orders from the internet that concern a site.</summary>
+    /// <param name="list">What to send.</param>
+    /// <returns>The bytes to send.</returns>
+    public static byte[] Pack(RequestList list) => Zip(json => JsonSerializer.Serialize(json, list, EngineJson.Options));
+
+    /// <summary>Unpacks the question of a site. Nothing about it can be trusted.</summary>
+    /// <param name="packed">The bytes.</param>
+    /// <param name="cancel">Stops reading.</param>
+    /// <returns>The question.</returns>
+    /// <exception cref="RefusedException">It is too large, or no question.</exception>
+    public static Task<RequestQuestion> UnpackQuestionAsync(Stream packed, CancellationToken cancel) => ReadAsync(packed, ReadAsEngine<RequestQuestion>, cancel);
+
+    /// <summary>Unpacks the orders that came from the cloud.</summary>
+    /// <param name="packed">The bytes.</param>
+    /// <param name="cancel">Stops reading.</param>
+    /// <returns>The list. Half of it is never returned.</returns>
+    /// <exception cref="RefusedException">It is too large, or not all of it came.</exception>
+    public static Task<RequestList> UnpackRequestsAsync(Stream packed, CancellationToken cancel) => ReadAsync(packed, ReadAsEngine<RequestList>, cancel);
+
     /// <summary>Unpacks a part of a table that came from the cloud.</summary>
     /// <param name="packed">The bytes.</param>
     /// <param name="cancel">Stops reading.</param>
@@ -107,6 +133,10 @@ public static class SyncMessage
 
     private static T Read<T>(ReadOnlyMemory<byte> bytes) =>
         JsonSerializer.Deserialize<T>(bytes.Span, Strict) ?? throw new FormatException("There is nothing in it.");
+
+    // Orders have exact amounts, which the engine writes in its own way.
+    private static T ReadAsEngine<T>(ReadOnlyMemory<byte> bytes) =>
+        JsonSerializer.Deserialize<T>(bytes.Span, EngineJson.Options) ?? throw new FormatException("There is nothing in it.");
 
     private static string ReadRow(JsonElement row) =>
         row.ValueKind == JsonValueKind.Object ? row.GetRawText() : throw new FormatException("A row is no object.");

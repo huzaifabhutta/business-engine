@@ -21,6 +21,9 @@ public static class SyncHeaders
     /// <summary>Where it gets the file of that version. The question names the version too.</summary>
     public const string UpdateFilePath = "/v1/sync/update/file";
 
+    /// <summary>Where a site brings answers to orders from the internet, and hears of new ones.</summary>
+    public const string RequestsPath = "/v1/sync/requests";
+
     /// <summary>The business.</summary>
     public const string BusinessId = "X-Business-Id";
 

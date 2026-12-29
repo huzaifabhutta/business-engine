@@ -75,6 +75,9 @@ public interface IEngineTransaction : IAsyncDisposable
     /// <summary>Orders that customers asked for over the internet. Only the cloud uses it.</summary>
     IRequestStore Requests { get; }
 
+    /// <summary>Orders from the internet that the site has not taken over yet. Only a site uses it.</summary>
+    IWaitingStore Waiting { get; }
+
     /// <summary>Money received from banks and wallets. Only the cloud uses it.</summary>
     ISettlementStore Settlements { get; }
 

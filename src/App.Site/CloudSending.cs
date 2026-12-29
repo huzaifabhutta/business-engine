@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using Engine.Contracts.Commands;
 using Engine.Contracts.Security;
+using Engine.Runtime.Requests;
 using Engine.Runtime.Settings;
 using Engine.Storage;
 using Engine.Storage.Sync;
@@ -16,8 +17,9 @@ internal sealed partial class CloudSending : IAsyncDisposable
     private readonly Task _work;
 
     /// <summary>Starts at once.</summary>
-    public CloudSending(SqliteDatabase database, IEngine engine, Uri cloud, Guid nodeId, SecretText key, TimeProvider time, ILogger<CloudSending> log) =>
-        _work = Task.Run(() => RunAsync(database, engine, cloud, nodeId, key, time, log));
+    public CloudSending(
+        SqliteDatabase database, IEngine engine, Func<Guid, Task> nextChange, Uri cloud, Guid nodeId, SecretText key, TimeProvider time, ILogger<CloudSending> log) =>
+        _work = Task.Run(() => RunAsync(database, engine, nextChange, cloud, nodeId, key, time, log));
 
     public async ValueTask DisposeAsync()
     {
@@ -26,7 +28,8 @@ internal sealed partial class CloudSending : IAsyncDisposable
         _stop.Dispose();
     }
 
-    private async Task RunAsync(SqliteDatabase database, IEngine engine, Uri cloud, Guid nodeId, SecretText key, TimeProvider time, ILogger log)
+    private async Task RunAsync(
+        SqliteDatabase database, IEngine engine, Func<Guid, Task> nextChange, Uri cloud, Guid nodeId, SecretText key, TimeProvider time, ILogger log)
     {
         try
         {
@@ -36,15 +39,25 @@ internal sealed partial class CloudSending : IAsyncDisposable
 
             var (businessId, siteId) = site.Value;
             using var connection = new CloudConnection(cloud, new SyncIdentity(businessId, siteId, nodeId, key));
-            await new SyncSender(
-                new SiteOutbox(database, businessId, siteId, time), connection, ReceiveAsync, (duration, cancel) => Task.Delay(duration, time, cancel),
-                () => RandomNumberGenerator.GetInt32(50, 101), (code, problem) => LogProblem(log, code, problem.Message)).RunAsync(_stop.Token).ConfigureAwait(false);
+            var sender = new SyncSender(
+                new SiteOutbox(database, businessId, siteId, time), connection, ReceiveAsync, WaitAsync, ChoosePercent,
+                (code, problem) => LogProblem(log, code, problem.Message));
 
-            // Nobody at the site sends this, so the audit entry has no person.
+            // While there is no connection, the sender already says so.
+            var requests = new RequestReceiver(
+                new WaitingRequests(database, businessId, siteId), connection,
+                (list, cancel) => engine.ExecuteAsync(new ReceiveRequests(list), CreateContext(), cancel), () => nextChange(siteId), WaitAsync, ChoosePercent,
+                problem => LogRequests(log, problem));
+            await Task.WhenAll(sender.RunAsync(_stop.Token), requests.RunAsync(_stop.Token)).ConfigureAwait(false);
+
+            Task WaitAsync(TimeSpan duration, CancellationToken cancel) => Task.Delay(duration, time, cancel);
+            static int ChoosePercent() => RandomNumberGenerator.GetInt32(50, 101);
+
+            // Nobody at the site sends these commands, so the audit entries have no person.
+            CommandContext CreateContext() => new(Guid.NewGuid(), businessId, siteId, nodeId, Guid.Empty, time.GetUtcNow());
             async Task ReceiveAsync(SettingsDownload download, CancellationToken cancel)
             {
-                var context = new CommandContext(Guid.NewGuid(), businessId, siteId, nodeId, Guid.Empty, time.GetUtcNow());
-                if (await engine.ExecuteAsync(new ReceiveSettings(download), context, cancel).ConfigureAwait(false)) LogSettings(log, download.Version);
+                if (await engine.ExecuteAsync(new ReceiveSettings(download), CreateContext(), cancel).ConfigureAwait(false)) LogSettings(log, download.Version);
             }
         }
         catch (OperationCanceledException) when (_stop.IsCancellationRequested)
@@ -55,6 +68,9 @@ internal sealed partial class CloudSending : IAsyncDisposable
 
     [LoggerMessage(Level = LogLevel.Information, Message = "The settings of the cloud are used now, version {Version}")]
     private static partial void LogSettings(ILogger log, long version);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "Orders from the internet could not be received")]
+    private static partial void LogRequests(ILogger log, Exception problem);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Sending to the cloud does not work: {Code}. {Reason}")]
     private static partial void LogProblem(ILogger log, string code, string reason);

@@ -51,8 +51,8 @@ Orders that start on a customer's phone arrive in the cloud, but the branch has 
 - [x] T3.2: Accepting, refusing, withdrawing and running out of time exclude each other, also at the same moment
 
 ### T4 Requests at the site
-- [ ] T4.1: A request reaches the site within a second, and leaves its list when it ended elsewhere
-- [ ] T4.2: An accepted request becomes an order with everything that belongs to it, such as the kitchen ticket. A refused one never does
+- [x] T4.1: A request reaches the site within a second, and leaves its list when it ended elsewhere
+- [x] T4.2: An accepted request becomes an order with everything that belongs to it, such as the kitchen ticket. A refused one never does
 
 ### T5 Cut connections
 - [ ] T5.1: The connection is cut at 200 random moments, and each request ends in exactly one way on both sides

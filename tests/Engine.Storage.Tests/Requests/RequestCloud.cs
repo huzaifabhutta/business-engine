@@ -4,6 +4,7 @@ using Engine.Contracts.Sales;
 using Engine.Runtime.Commands;
 using Engine.Runtime.Requests;
 using Engine.Runtime.Storage;
+using Engine.Storage.Sync;
 using Engine.Storage.Tests.Sales;
 using Engine.Storage.Tests.Sync;
 
@@ -46,13 +47,10 @@ internal sealed class RequestCloud(SyncPair pair) : IAsyncDisposable
 
     public Task<int> AnswerAsync(Guid order, bool isAccepted, string? reason = null) => SendAsync(new AnswerRequests([new RequestAnswer(order, isAccepted, reason)]));
 
-    public Task NoteContactAsync() => UseAsync(async t =>
-    {
-        await t.Requests.NoteContactAsync(Till.Site.Time.Now, Cancel);
-        return true;
-    });
+    /// <summary>The site asks what waits for it.</summary>
+    public Task<IReadOnlyList<OrderRequest>> ReadForSiteAsync() => new CloudRequests(pair.CloudDatabase, Till.Site.Time).ReadAsync(pair.Sender, Cancel);
 
-    public Task<IReadOnlyList<OrderRequest>> ReadForSiteAsync() => UseAsync(t => t.Requests.ReadForSiteAsync(Till.Site.Time.Now, Cancel));
+    public Task NoteContactAsync() => ReadForSiteAsync();
 
     public async Task<RequestState> StateAsync(Guid order) => (await UseAsync(t => t.Requests.FindAsync(order, Cancel)))!.StateAt(Till.Site.Time.Now);
 

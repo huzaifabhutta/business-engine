@@ -61,6 +61,9 @@ public sealed record CloudNodeOptions(string Database)
     /// <summary>How long it takes to try out one password. Only tests use fewer rounds.</summary>
     internal int PasswordRounds { get; init; } = PinHasher.StandardRounds;
 
+    /// <summary>How long a site waits for orders before it asks again. Servers in between often cut what is silent for longer.</summary>
+    internal TimeSpan RequestHold { get; init; } = TimeSpan.FromSeconds(25);
+
     /// <summary>The versions of the site program, or null if this cloud has none.</summary>
     public ReleaseShelf? Releases { get; init; }
 

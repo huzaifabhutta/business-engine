@@ -11,10 +11,7 @@ namespace Engine.Storage.Stores;
 internal sealed class SqlRequestStore(SqlScope scope) : IRequestStore
 {
     private const string OfThisSite = "business_id = @business AND site_id = @site";
-    private const string Columns = "order_json, state, requested_at, answer_by, ended_at, reason";
-
-    public Task NoteContactAsync(DateTimeOffset now, CancellationToken cancel) =>
-        scope.Session.ExecuteAsync($"UPDATE sync_sites SET asked_at = @now WHERE {OfThisSite}", cancel, WithSite(("now", SqlText.From(now))));
+    internal const string Columns = "order_json, state, requested_at, answer_by, ended_at, reason";
 
     public async Task<bool> IsOpenAsync(DateTimeOffset now, CancellationToken cancel) => (await scope.Session.QueryAsync(
         $"SELECT 1 FROM sync_sites WHERE {OfThisSite} AND asked_at > @since", _ => 1, cancel, WithSite(("since", SqlText.From(now - OrderRequest.LongestSilence))))
@@ -42,21 +39,7 @@ internal sealed class SqlRequestStore(SqlScope scope) : IRequestStore
                 ("id", orderId), ("state", state.ToString()), ("open", state == RequestState.Accepted ? 1L : 0L), ("now", SqlText.From(now)), ("reason", reason)))
             .ConfigureAwait(false) == 1;
 
-    public async Task<IReadOnlyList<OrderRequest>> ReadForSiteAsync(DateTimeOffset now, CancellationToken cancel)
-    {
-        // Otherwise all accepted ones of the last years would be looked at each time.
-        await scope.Session.ExecuteAsync(
-            $"""
-            UPDATE order_requests SET is_open = 0 WHERE {OfThisSite} AND is_open = 1
-              AND ((state = 'Requested' AND answer_by <= @now)
-                OR (state = 'Accepted' AND EXISTS (SELECT 1 FROM orders o WHERE o.order_id = order_requests.order_id)))
-            """,
-            cancel, WithSite(("now", SqlText.From(now)))).ConfigureAwait(false);
-        return await scope.Session.QueryAsync(
-            $"SELECT {Columns} FROM order_requests WHERE {OfThisSite} AND is_open = 1 ORDER BY requested_at, order_id", Read, cancel, WithSite()).ConfigureAwait(false);
-    }
-
-    private static OrderRequest Read(DbDataReader row) => new(
+    internal static OrderRequest Read(DbDataReader row) => new(
         JsonSerializer.Deserialize<OrderDraft>(row.GetString(0), EngineJson.Options)!, Enum.Parse<RequestState>(row.GetString(1)),
         SqlText.ToTime(row.GetString(2)), SqlText.ToTime(row.GetString(3)), row.GetStringOrNull(4) is { } ended ? SqlText.ToTime(ended) : null, row.GetStringOrNull(5));
 

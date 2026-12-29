@@ -5,6 +5,7 @@ using System.Net.Http.Json;
 using System.Net.Security;
 using System.Security.Authentication;
 using System.Text.Json;
+using Engine.Runtime.Requests;
 using Engine.Runtime.Settings;
 using Engine.Storage.Sync;
 
@@ -87,6 +88,18 @@ public sealed class CloudConnection : IDisposable
     public Task<SyncRows> ReadRowsAsync(string table, string? after, CancellationToken cancel) => AskAsync(
         HttpMethod.Get, $"{SyncHeaders.RecordsPath}?table={table}{(after is null ? string.Empty : $"&after={Uri.EscapeDataString(after)}")}", null, SyncMessage.UnpackRowsAsync, cancel);
 
+    /// <summary>Brings answers to orders from the internet, and asks what waits. The cloud can take up to half a minute until it has something new.</summary>
+    /// <param name="question">The answers, and what is known.</param>
+    /// <param name="cancel">Stops waiting. The cloud may still have saved the answers.</param>
+    /// <returns>Everything that concerns the site.</returns>
+    /// <exception cref="CloudRefusedException">The cloud does not answer this site.</exception>
+    /// <exception cref="HttpRequestException">The cloud could not be reached, or has a problem of its own.</exception>
+    public async Task<RequestList> AskForRequestsAsync(RequestQuestion question, CancellationToken cancel)
+    {
+        using var content = Zipped(SyncMessage.Pack(question));
+        return await AskAsync(HttpMethod.Post, SyncHeaders.RequestsPath, content, SyncMessage.UnpackRequestsAsync, cancel).ConfigureAwait(false);
+    }
+
     /// <summary>Asks which version of the program this site may get.</summary>
     /// <param name="kind">The kind of this computer.</param>
     /// <param name="cancel">Stops waiting.</param>
@@ -133,14 +146,20 @@ public sealed class CloudConnection : IDisposable
     private async Task<T> PostAsync<T>(string path, byte[] message, CancellationToken cancel)
         where T : class
     {
-        using var content = new ByteArrayContent(message);
-        content.Headers.ContentType = new MediaTypeHeaderValue("application/json");
-        content.Headers.ContentEncoding.Add("gzip");
+        using var content = Zipped(message);
         return await AskAsync(
             HttpMethod.Post, path, content,
             async (answer, stop) => await JsonSerializer.DeserializeAsync<T>(answer, JsonSerializerOptions.Web, stop).ConfigureAwait(false)
                 ?? throw new JsonException("The cloud answered nothing."),
             cancel).ConfigureAwait(false);
+    }
+
+    private static ByteArrayContent Zipped(byte[] message)
+    {
+        var content = new ByteArrayContent(message);
+        content.Headers.ContentType = new MediaTypeHeaderValue("application/json");
+        content.Headers.ContentEncoding.Add("gzip");
+        return content;
     }
 
     private async Task<T> AskAsync<T>(HttpMethod method, string path, HttpContent? content, Func<Stream, CancellationToken, Task<T>> read, CancellationToken cancel)

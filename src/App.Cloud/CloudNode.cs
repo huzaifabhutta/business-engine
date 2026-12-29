@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Globalization;
 using App.Cloud.Online;
+using App.Cloud.Requests;
 using App.Screens;
 using App.Web;
 using App.Web.Operations;
@@ -33,13 +34,17 @@ public sealed partial class CloudNode : IAsyncDisposable
     private readonly EngineApi _api;
     private readonly PostgresDatabase _database;
 
-    private CloudNode(WebApplication web, EngineApi api, PostgresDatabase database) => (_web, _api, _database) = (web, api, database);
+    private CloudNode(WebApplication web, EngineApi api, PostgresDatabase database, RequestDesk requests) =>
+        (_web, _api, _database, Requests) = (web, api, database, requests);
 
     /// <summary>The cloud as a computer that records something. It never changes, because its records are numbered one after another.</summary>
     internal static Guid NodeId { get; } = new("c10d0000-0000-4000-8000-000000000001");
 
     /// <summary>What owners can do over the internet.</summary>
     internal IReadOnlyList<Operation> Operations => _api.Operations;
+
+    /// <summary>Takes orders of customers.</summary>
+    internal RequestDesk Requests { get; }
 
     /// <summary>Every address of the program.</summary>
     internal IReadOnlyList<RouteEndpoint> Addresses => [.. ((IEndpointRouteBuilder)_web).DataSources.SelectMany(d => d.Endpoints).OfType<RouteEndpoint>()];
@@ -114,9 +119,18 @@ public sealed partial class CloudNode : IAsyncDisposable
         }));
         var api = OnlineApi.Create(options, database, web.Services.GetRequiredService<ILogger<EngineApi>>());
         api.Map(web, web.Lifetime.ApplicationStopping);
+        var requests = new RequestDesk(new CloudRequests(database, options.Time), api, options.Time, options.RequestHold);
+        web.MapPost(SyncHeaders.RequestsPath, http => AnswerAsync(http, inbox, log, async sender =>
+        {
+            var question = await SyncMessage.UnpackQuestionAsync(http.Request.Body, http.RequestAborted).ConfigureAwait(false);
+
+            // A program that stops does not wait until the site has heard something.
+            using var stop = CancellationTokenSource.CreateLinkedTokenSource(http.RequestAborted, web.Lifetime.ApplicationStopping);
+            return Results.Bytes(SyncMessage.Pack(await requests.AnswerAsync(sender, question, stop.Token).ConfigureAwait(false)), "application/gzip");
+        }));
         ScreenPages.MapForOwners(web);
         await web.StartAsync(cancel).ConfigureAwait(false);
-        return new CloudNode(web, api, database);
+        return new CloudNode(web, api, database, requests);
     }
 
     /// <summary>Lets a site send its records.</summary>
