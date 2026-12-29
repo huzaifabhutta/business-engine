@@ -4,6 +4,7 @@
     <Project Path="src/App.Desk/App.Desk.csproj" />
     <Project Path="src/App.Launcher/App.Launcher.csproj" />
     <Project Path="src/App.Printing/App.Printing.csproj" />
+    <Project Path="src/App.Release/App.Release.csproj" />
     <Project Path="src/App.Screens/App.Screens.csproj" />
     <Project Path="src/App.Site/App.Site.csproj" />
     <Project Path="src/App.Updates/App.Updates.csproj" />

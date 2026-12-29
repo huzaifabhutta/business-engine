@@ -63,8 +63,8 @@ With hundreds of customers, nobody can visit each shop to install or update the 
 - [x] T4.2: It opens the app of the current version
 
 ### T5 Signed packages
-- [ ] T5.1: A package is made and signed with one command, and only an unchanged one with the right signature is accepted
-- [ ] T5.2: An older version, another kind of computer and a path that leaves the folder are refused
+- [x] T5.1: A package is made and signed with one command, and only an unchanged one with the right signature is accepted
+- [x] T5.2: An older version, another kind of computer and a path that leaves the folder are refused
 
 ### T6 Exchange of versions
 - [ ] T6.1: A version that starts becomes the current one, and the one before stays on the disk
