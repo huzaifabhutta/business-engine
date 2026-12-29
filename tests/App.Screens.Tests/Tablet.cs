@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Microsoft.Playwright;
 
 namespace App.Screens.Tests;
@@ -28,11 +29,22 @@ public sealed class Tablet : IAsyncDisposable
 
     public Task FillAsync(string label, string text) => Page.GetByLabel(label).First.FillAsync(text);
 
-    /// <summary>Opens a page, and waits until it is there.</summary>
+    /// <summary>Opens a page, and waits until it is there. On a phone, some pages stand behind the last button.</summary>
     public async Task GoToAsync(string tab)
     {
-        var link = Page.GetByRole(AriaRole.Link, new() { Name = tab, Exact = true });
-        await link.ClickAsync();
+        var name = new Regex($"^{Regex.Escape(tab)}$");
+        var link = Page.Locator("header nav a", new() { HasTextRegex = name });
+        await link.WaitForAsync(new() { State = WaitForSelectorState.Attached });
+        if (await link.IsVisibleAsync())
+        {
+            await link.ClickAsync();
+        }
+        else
+        {
+            await Page.Locator("header nav .more").ClickAsync();
+            await Page.Locator("dialog a", new() { HasTextRegex = name }).ClickAsync();
+        }
+
         await Assertions.Expect(link).ToHaveAttributeAsync("aria-current", "page");
     }
 

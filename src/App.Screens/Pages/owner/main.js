@@ -3,6 +3,7 @@
 import * as api from "../api.js";
 import { billsPage } from "../bills.js";
 import { h, show, turnTo } from "../dom.js";
+import { createFrame } from "../frame.js";
 import { receiptPage } from "../receipt.js";
 import { reportsPage } from "../reports.js";
 import { restaurant } from "../restaurant/restaurant.js";
@@ -34,11 +35,11 @@ function begin() {
     if (!api.person()) return;
     const again = setTimeout(begin, 5000);
     stop = () => clearTimeout(again);
-    show(app, h("main", { class: "start" }, h("div", { class: "start-card" }, h("h1", {}, explain(problem)), leaveButton())));
+    show(app, h("main", { class: "start" }, h("div", { class: "start-card" }, h("h1", {}, explain(problem)), h("button", { type: "button", class: "quiet", onclick: leave }, t("sign-out")))));
   });
 }
 
-const leaveButton = () => h("button", { type: "button", class: "quiet", onclick: () => api.signOut().catch(() => {}).then(begin) }, t("sign-out"));
+const leave = () => api.signOut().catch(() => {}).then(begin);
 
 async function work() {
   const sites = (await api.ask("ListSites")).filter(s => s.isOwner);
@@ -56,14 +57,15 @@ async function work() {
 
   let page = h("main", { class: "page" });
   let opened = null;
-  const tabs = h("nav", {});
   const choice = h("select", { "aria-label": t("owner.which"), onchange: () => goTo(choice.value, location.hash) },
     sites.map(s => h("option", { value: s.siteId, selected: s.siteId === api.device().siteId }, s.name)));
   await business.refresh(null);
-  show(app,
-    h("header", { class: "owner-frame" }, sites.length > 1 ? choice : h("strong", { class: "business" }, site.businessName),
-      h("div", { class: "who" }, languageButton(begin), leaveButton()), tabs),
-    isVisitor && h("p", { class: "visitor" }, t("owner.visitor")), page);
+  const frame = createFrame({
+    place: sites.length > 1 ? choice : h("strong", { class: "business" }, site.businessName), tools: languageButton(begin), leave,
+    person: site.staff.find(user => user.userId === api.person().userId)?.name,
+    alerts: isVisitor && h("p", { class: "visitor" }, t("owner.visitor")), page,
+  });
+  show(app, frame.element);
 
   // The cloud does not call. Whoever looks at the page again wants to see what is new.
   const read = async () => {
@@ -87,9 +89,7 @@ async function work() {
     opened = location.hash;
     const found = pages.find(p => p.name === name) ?? pages[0];
     const args = rest.map(decodeURIComponent);
-    const tab = found.tabOf?.(args) ?? found.name;
-    show(tabs, pages.filter(p => p.title).map(p => h("a", { href: `#/${p.name}`, "aria-current": p.name === tab ? "page" : null }, t(p.title))));
-    tabs.querySelector("[aria-current]")?.scrollIntoView({ block: "nearest", inline: "center" });
+    frame.showPages(pages, found.tabOf?.(args) ?? found.name);
     current?.close?.();
     page = turnTo(page, found.name);
     current = found.open(page, args) ?? null;

@@ -20,6 +20,7 @@ const words = {
   "sign-in.wrong": ["This PIN is not right.", "یہ پن درست نہیں۔"],
   "sign-in.locked": ["Too many wrong PINs. Try again at {time}.", "بہت زیادہ غلط پن۔ {time} پر دوبارہ کوشش کریں۔"],
   "sign-out": ["Sign out", "باہر نکلیں"],
+  "more-pages": ["More", "مزید"],
   "role.Operator": ["{Operator}", "{Operator}"],
   "role.Manager": ["Manager", "مینیجر"],
   "role.Owner": ["Owner", "مالک"],

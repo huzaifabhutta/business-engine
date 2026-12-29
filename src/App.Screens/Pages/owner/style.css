@@ -1,9 +1,7 @@
 /* The owner's pages are made for a phone first. */
-.owner-frame { flex-wrap: wrap; column-gap: 8px; padding: 0 12px; }
-.owner-frame .business { display: block; flex: 1; max-width: none; padding-block: 12px; }
-.owner-frame select { flex: 1; width: auto; min-width: 0; margin-block: 6px; background: #22332f; border-color: #52625e; color: #fff; font-weight: 700; }
-.owner-frame nav { order: 3; flex: 1 0 100%; min-height: 48px; }
-.owner-frame nav a { padding: 0 12px; }
+header select { min-width: 0; padding: 6px; background: #22332f; border-color: #52625e; color: #fff; font-weight: 700; font-size: .85rem; }
+@media (max-width: 900px) { header select { flex: 1 1 8rem; font-size: 1rem; } }
+@media (max-width: 640px) { header .business { display: -webkit-box; } }
 .visitor { background: var(--amber); padding: 8px 16px; font-weight: 600; text-align: center; }
 .start-card .secret { font-size: 1.15rem; font-weight: 700; letter-spacing: .06em; overflow-wrap: anywhere; direction: ltr; text-align: center; user-select: all; }
 .start-card ol { margin: 0; padding-inline-start: 1.4em; display: grid; gap: 14px; }

@@ -9,6 +9,13 @@ export function stepper(amount, less, more) {
     h("button", { type: "button", "aria-label": t("more"), onclick: more }, "+"));
 }
 
+// The first letter in a circle. The colour is always the same for a name, so that people find themselves sooner. It means nothing else.
+export function avatar(name) {
+  const [letter] = name.trim();
+  const colour = [...name].reduce((sum, one) => sum + one.codePointAt(0), 0) % 6;
+  return h("span", { class: `avatar colour-${colour}`, "aria-hidden": "true" }, letter?.toUpperCase());
+}
+
 // Digits and order are the same in both languages, because people compare them with other papers.
 export function dateAndTime(time) {
   const date = new Date(time);

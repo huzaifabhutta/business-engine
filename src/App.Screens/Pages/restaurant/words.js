@@ -2,7 +2,7 @@ import { addWords } from "../words.js";
 
 addWords({
   "tables": ["Tables", "میزیں"],
-  "others": ["Takeaway & phone", "ٹیک اوے اور فون"],
+  "others": ["Takeaway & phone", "ٹیک اوے، فون"],
   "menu": ["Menu", "مینو"],
   "plan": ["Table plan", "میزوں کا نقشہ"],
 

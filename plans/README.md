@@ -55,5 +55,6 @@ The hooks in `.githooks` run `./check.sh` and refuse anything else. After clonin
 | 018-021 | Punjab tax, backups, Windows app, updates |
 | 022-025 | Real hardware, PRA, hosting and trials. Need the owner |
 | 026-027 | **Guests order from their phone by QR code.** Picked after 021, while 022-025 wait |
+| 028-029 | Encrypted tablets, and screens that are easier to use |
 
 Not planned yet: online payment by guests, online store, delivery, pharmacy, mart, clothing, and other provinces.

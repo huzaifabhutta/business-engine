@@ -12,6 +12,17 @@ export function h(tag, attributes = {}, ...children) {
   return element;
 }
 
+// Only a name. Nothing is loaded from there.
+const Drawing = "http://www.w3.org/2000/svg";
+
+// The same for drawings.
+export function svg(tag, attributes = {}, ...children) {
+  const element = document.createElementNS(Drawing, tag);
+  for (const [name, value] of Object.entries(attributes)) if (value !== null) element.setAttribute(name, value);
+  add(element, children);
+  return element;
+}
+
 export function add(parent, children) {
   for (const child of [children].flat(Infinity)) {
     if (child === null || child === undefined || child === false) continue;

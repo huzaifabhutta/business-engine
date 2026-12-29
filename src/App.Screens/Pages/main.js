@@ -1,10 +1,11 @@
-// The frame around every page: who is signed in, where to go, and whether there is a connection.
+// The pages of the staff: which there are for whom, and which one is open.
 
 import * as api from "./api.js";
 import { billsPage } from "./bills.js";
 import { cashPage } from "./cash.js";
 import { copyState } from "./copy.js";
 import { h, say, show, turnTo, untilReleased } from "./dom.js";
+import { createFrame } from "./frame.js";
 import { guestState } from "./guests.js";
 import { healthState } from "./health.js";
 import { ownPrinter, printerState } from "./printers.js";
@@ -36,7 +37,6 @@ async function work(site) {
   const status = h("p", { class: "offline", hidden: true }, t("offline"));
   let page = h("main", { class: "page" });
   let opened = null;
-  const tabs = h("nav", {});
   const copy = copyState();
   const tax = taxState();
   const health = healthState();
@@ -50,12 +50,11 @@ async function work(site) {
     ...business.setup, devicesPage(site, business.printing),
   ].filter(p => !p.roles || p.roles.includes(role));
 
-  show(app,
-    h("header", { class: pages.filter(p => p.title).length > 6 ? "many" : null },
-      h("strong", { class: "business" }, site.businessName), tabs,
-      h("div", { class: "who" }, tax.button, copy.button, h("span", {}, api.person().name), languageButton(begin),
-        h("button", { type: "button", class: "quiet", onclick: () => api.signOut().catch(() => {}).then(begin) }, t("sign-out")))),
-    status, health.line, printers.line, guests.line, page);
+  const frame = createFrame({
+    place: h("strong", { class: "business" }, site.businessName), person: api.person().name, tools: [tax.button, copy.button, languageButton(begin)],
+    leave: () => api.signOut().catch(() => {}).then(begin), alerts: [status, health.line, printers.line, guests.line], page,
+  });
+  show(app, frame.element);
 
   await business.refresh(null).catch(problem => say(explain(problem), "bad"));
   window.onhashchange = open;
@@ -80,9 +79,7 @@ async function work(site) {
     const found = pages.find(p => p.name === name) ?? pages[0];
     if (!found) return;
     const args = rest.map(decodeURIComponent);
-    const tab = found.tabOf?.(args) ?? found.name;
-    show(tabs, pages.filter(p => p.title).map(p =>
-      h("a", { href: `#/${p.name}`, "aria-current": p.name === tab ? "page" : null }, t(p.title))));
+    frame.showPages(pages, found.tabOf?.(args) ?? found.name);
     current?.close?.();
     page = turnTo(page, found.name);
     current = found.open(page, args) ?? null;

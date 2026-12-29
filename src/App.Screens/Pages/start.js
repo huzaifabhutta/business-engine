@@ -2,7 +2,7 @@
 
 import * as api from "./api.js";
 import { action, field, h, say, show } from "./dom.js";
-import { dateAndTime } from "./parts.js";
+import { avatar, dateAndTime } from "./parts.js";
 import { currentLanguage, explain, speak, t } from "./words.js";
 
 const problem = error => say(explain(error), "bad");
@@ -67,7 +67,8 @@ export async function start(app, whenReady) {
   function chooseName(site) {
     frame(h("p", { class: "place" }, `${site.businessName}, ${site.siteName}`), h("h1", {}, t("sign-in.who")),
       h("div", { class: "people" }, site.staff.map(user => h("button", { type: "button", onclick: () => enterPin(site, user) },
-        h("strong", {}, user.name), h("span", {}, t(`role.${user.role}`))))));
+        avatar(user.name), h("strong", {}, user.name), h("small", {}, t(`role.${user.role}`))))));
+    app.querySelector(".start-card").classList.add("wide");
   }
 
   function enterPin(site, user) {
@@ -84,7 +85,7 @@ export async function start(app, whenReady) {
       pin.focus();
     }, error => { pin.value = ""; result.textContent = explain(error); });
 
-    frame(h("h1", {}, user.name),
+    frame(h("div", { class: "start-person" }, avatar(user.name), h("h1", {}, user.name)),
       h("form", { onsubmit: go }, pin, result,
         h("div", { class: "keys", dir: "ltr" }, ["1", "2", "3", "4", "5", "6", "7", "8", "9"].map(key),
           h("button", { type: "button", "aria-label": t("remove"), onclick: () => { pin.value = pin.value.slice(0, -1); } }, "⌫"), key("0"),

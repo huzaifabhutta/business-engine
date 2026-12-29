@@ -144,19 +144,20 @@ public sealed class SettingsDownloadTests(PostgresServer server)
     /// <summary>Cuts settings on their way, as if that was all. A connection that ends with a fault is easier to notice.</summary>
     private sealed class CutWire() : DelegatingHandler(new SocketsHttpHandler())
     {
+        // Asking the cloud thousands of times for the same settings would only test how patient it is.
+        private byte[] _settings = [];
+
         public int? Cut { get; set; }
 
-        public int Last { get; private set; }
+        public int Last => _settings.Length;
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
+            if (request.RequestUri!.AbsolutePath != SyncHeaders.SettingsPath) return await base.SendAsync(request, cancellationToken);
+            if (Cut is { } cut) return new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(_settings, 0, cut) };
             var answer = await base.SendAsync(request, cancellationToken);
-            if (request.RequestUri!.AbsolutePath != SyncHeaders.SettingsPath || !answer.IsSuccessStatusCode) return answer;
-            var bytes = await answer.Content.ReadAsByteArrayAsync(cancellationToken);
-            Last = bytes.Length;
-            if (Cut is not { } cut) return answer;
-            answer.Dispose();
-            return new HttpResponseMessage(HttpStatusCode.OK) { Content = new ByteArrayContent(bytes, 0, cut) };
+            if (answer.IsSuccessStatusCode) _settings = await answer.Content.ReadAsByteArrayAsync(cancellationToken);
+            return answer;
         }
     }
 }

@@ -3,7 +3,7 @@ body.guest { background: var(--card); overflow-wrap: anywhere; }
 body.guest #app { max-width: 40rem; margin-inline: auto; }
 .guest-alone { margin: auto; padding: 32px; text-align: center; font-size: 1.15rem; font-weight: 600; display: grid; gap: 20px; }
 
-.guest-head { min-height: 64px; padding: 8px 8px 8px 16px; justify-content: space-between; }
+.guest-head { flex-direction: row; align-items: center; min-height: 64px; padding: 8px 8px 8px 16px; justify-content: space-between; }
 :dir(rtl) .guest-head { padding: 8px 16px 8px 8px; }
 .guest-head h1 { font-size: 1.2rem; line-height: 1.3; }
 .guest-head > div { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; min-width: 0; }
