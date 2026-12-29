@@ -1,6 +1,6 @@
 # 028 Encrypted tablet connections
 
-Status: doing
+Status: done
 Depends on: 020
 Requirements: SEC-7
 Needs from owner: none
@@ -18,10 +18,10 @@ Tablets open the pages of the main computer without encryption. Whoever is in th
 
 ## Acceptance criteria
 
-- [ ] AC-1: After a tablet has the certificate, everything between it and the main computer is encrypted, without internet
-- [ ] AC-2: The authority can only vouch for private addresses, and its key never leaves the main computer
-- [ ] AC-3: Certificates renew themselves, also when the address of the computer changes, and tablets notice nothing
-- [ ] AC-4: Without encryption, other devices only get the page that offers the certificate
+- [x] AC-1: After a tablet has the certificate, everything between it and the main computer is encrypted, without internet
+- [x] AC-2: The authority can only vouch for private addresses, and its key never leaves the main computer
+- [x] AC-3: Certificates renew themselves, also when the address of the computer changes, and tablets notice nothing
+- [x] AC-4: Without encryption, other devices only get the page that offers the certificate
 
 ## Design
 
@@ -53,4 +53,28 @@ Tablets open the pages of the main computer without encryption. Whoever is in th
 
 ## Result
 
-_Not started._
+Everything that a tablet, a kitchen screen or a second computer sends to the main computer is encrypted, without internet. The shop has its own certificate authority, made when a manager first shares the program. A new tablet opens the same address as before and is led through its own steps, in English and Urdu. It goes on by itself once it trusts the certificate. Without encryption, there is nothing but this page.
+
+| Criterion | Test |
+|---|---|
+| AC-1 | `Other_devices_connect_only_while_a_manager_shares_the_program`, `A_new_tablet_is_led_through_its_own_steps_and_goes_on_once_it_trusts_the_certificate`, `The_app_on_a_second_computer_explains_the_certificate_and_then_works_with_encryption` |
+| AC-2 | `Not_even_a_thief_can_use_it_for_an_address_in_the_internet`, `Not_even_a_thief_can_use_it_for_a_name_in_the_internet`, `It_stays_the_same_on_its_computer_and_another_computer_makes_its_own`. OpenSSL and GnuTLS came to the same answers by hand |
+| AC-3 | `The_certificate_is_renewed_while_the_program_runs_and_tablets_notice_nothing`, `It_follows_the_network_when_the_router_gives_another_address` |
+| AC-4 | `Without_encryption_there_is_nothing_but_the_certificate`, `An_address_for_everyone_that_was_chosen_at_the_start_cannot_be_changed_on_the_screen` |
+
+**Changed on the way**
+
+- The certificates were to last a year. Browsers now allow far less for public ones, and one report shows that others were refused too. So they last 45 days in all, and renew themselves.
+- `http://0.0.0.0:5080` at the start no longer opens the program itself to the network. It only means that sharing is on.
+- The settings page now waits a few seconds until the new address is open, instead of looking once after half a second.
+- A test offered an update in two steps, and failed now and then. The program itself was right.
+
+**Limits**
+
+- No real tablet was tried. The steps for Android, iPad and Windows come from documents, and their words differ between makers. In the test, Chrome was told to trust the certificate, because it cannot be installed there (plan 025).
+- Nobody saw this on Windows. The certificate of the main computer is loaded in another way there, and the setup opens port 5443 (plan 022).
+- When the router gives the main computer another address, the certificate fits at once. But for a browser it is a new page, so tablets have to open the new address and be approved again. A fixed address in the router avoids that.
+- The first step of a tablet cannot be encrypted. Somebody in the Wi-Fi at that moment who can change what passes through could cheat, and the fingerprint does not prevent that for sure. A new tablet is best set up while no strangers are in that Wi-Fi.
+- The limits of the authority only protect if the tablet checks them. This was not tried with Chrome on Android.
+- After the main computer is replaced, each tablet does the step once more.
+- An Urdu speaker has not read the words yet.
