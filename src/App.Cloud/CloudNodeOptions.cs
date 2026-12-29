@@ -19,6 +19,7 @@ public sealed record CloudNodeOptions(string Database)
         App.Cloud --replace BUSINESS-ID SITE-ID
         App.Cloud --manage BUSINESS-ID
         App.Cloud --invite BUSINESS-ID SITE-ID OWNER-NAME
+        App.Cloud --sites
         App.Cloud --support NAME
 
         --prepare brings the database to the newest structure. It needs ENGINE_DATABASE_OWNER.
@@ -26,6 +27,8 @@ public sealed record CloudNodeOptions(string Database)
         --replace is for a site whose computer broke. It prints a code for App.Site --replace on the new one. The old one is refused at once.
         --manage moves the items, prices, staff and settings of a business here. Its sites cannot change them any more.
         --invite prints a link that lets an owner join once. It also helps an owner who lost their phone.
+        --sites shows how every site is: its version, when it last sent something, invoices without a tax number, errors and warnings. It needs
+          ENGINE_DATABASE_OWNER, and shows nothing that a business sold.
         --support makes a key for a member of our support. They also need a code from the owner each time.
 
         The database is named by ENGINE_DATABASE, which must not be a user that owns the tables.

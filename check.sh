@@ -32,7 +32,7 @@ run format "$dotnet" format --verify-no-changes --no-restore
 if [ "$1" = "--full" ]; then
   run tests tests_then_coverage
 else
-  run tests "$dotnet" test --no-build --max-parallel-test-modules 4 --timeout 30s --filter-not-trait Speed=Slow
+  run tests "$dotnet" test --no-build --max-parallel-test-modules 2 --timeout 30s --filter-not-trait Speed=Slow
 fi
 wait
 

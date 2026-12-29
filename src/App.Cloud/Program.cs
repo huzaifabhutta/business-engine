@@ -16,6 +16,9 @@ switch (args)
     case ["--prepare"] when Environment.GetEnvironmentVariable("ENGINE_DATABASE_OWNER") is { Length: > 0 } owner:
         await PostgresDatabase.PrepareAsync(owner, new ModuleHost(options.Modules).Structures, CancellationToken.None);
         return 0;
+    case ["--sites"] when Environment.GetEnvironmentVariable("ENGINE_DATABASE_OWNER") is { Length: > 0 } owner:
+        Console.WriteLine(await CloudNode.DescribeSitesAsync(options with { Database = owner }));
+        return 0;
     case ["--allow", var business, var site] when options.Database.Length > 0 && Guid.TryParse(business, out var businessId) && Guid.TryParse(site, out var siteId):
         Console.WriteLine((await CloudNode.AllowAsync(options, businessId, siteId)).Reveal());
         return 0;

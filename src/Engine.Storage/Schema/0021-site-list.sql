@@ -1,0 +1,2 @@
+-- Our support looks after all sites, so the owner of the database can list them. The program itself still sees one business at a time.
+--@ listed sync_sites

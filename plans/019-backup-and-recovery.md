@@ -63,7 +63,7 @@ Branch computers fail. A restaurant that loses its records, or cannot sell for a
 - [x] T7.3: A tax number that only the old computer knew is taken over, so that the invoice is not sent twice
 
 ### T8 Support view
-- [ ] T8.1: Support sees version, last sync, waiting tax submissions, errors and warnings of each site
+- [x] T8.1: Support sees version, last sync, waiting tax submissions, errors and warnings of each site
 
 ## Acceptance criteria
 

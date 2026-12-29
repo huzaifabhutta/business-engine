@@ -28,6 +28,9 @@ internal abstract class SqlDialect
     /// <summary>Lets one row be found by a value that nobody else has, before its business is known. A site has one business and needs nothing.</summary>
     public virtual string Sought(string table, string column) => string.Empty;
 
+    /// <summary>Lets the user that owns the tables read the rows of all businesses in one table. A site has one business and needs nothing.</summary>
+    public virtual string List(string table) => string.Empty;
+
     /// <summary>Statements to run before the first structure change.</summary>
     public virtual string Prepare => string.Empty;
 }

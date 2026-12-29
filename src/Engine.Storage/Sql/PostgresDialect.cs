@@ -43,6 +43,12 @@ internal sealed class PostgresDialect : SqlDialect
 
         """;
 
+    public override string List(string table) =>
+        $"""
+        CREATE POLICY {table}_listed ON {table} FOR SELECT TO CURRENT_USER USING (true);
+
+        """;
+
     private static string Separate(string table, string rights) =>
         $"""
         GRANT {rights} ON {table} TO {Role};

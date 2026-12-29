@@ -111,6 +111,15 @@ public sealed class PostgresServer : IAsyncLifetime
         await ExecuteAsync("postgres", $"DROP DATABASE {name} WITH (FORCE)");
     }
 
+    /// <summary>Gives an empty database whose owner has no special rights, as on a rented server.</summary>
+    internal async Task<string> CreateRentedAsync()
+    {
+        var name = $"rented_{Interlocked.Increment(ref _databases)}";
+        await ExecuteAsync("postgres", $"CREATE ROLE {name} LOGIN NOSUPERUSER");
+        await ExecuteAsync("postgres", $"CREATE DATABASE {name} OWNER {name} STRATEGY file_copy");
+        return ConnectionString(name, name);
+    }
+
     internal string ConnectionString(string database, string user) =>
         $"Host={_folder.FullName};Database={database};Username={user};Maximum Pool Size=20;Include Error Detail=true";
 

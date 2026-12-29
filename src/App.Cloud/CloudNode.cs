@@ -134,6 +134,17 @@ public sealed partial class CloudNode : IAsyncDisposable
         return code;
     }
 
+    /// <summary>Tells support how all sites are.</summary>
+    /// <param name="options">How to reach the database, as the user that owns the tables.</param>
+    /// <param name="cancel">Stops reading.</param>
+    /// <returns>What to print.</returns>
+    public static async Task<string> DescribeSitesAsync(CloudNodeOptions options, CancellationToken cancel = default)
+    {
+        var (database, _, _, _) = Open(options);
+        await using (database.ConfigureAwait(false))
+            return SiteWords.Describe(await new SiteList(database).ReadAsync(cancel).ConfigureAwait(false), options.Time.GetUtcNow());
+    }
+
     /// <summary>Moves the settings of a business to the cloud. From then on its sites get them from here, and cannot change them.</summary>
     /// <param name="options">How to reach the database.</param>
     /// <param name="businessId">The business.</param>
