@@ -1,6 +1,6 @@
 # 029 Easier and better-looking screens
 
-Status: doing
+Status: done
 Depends on: 028
 Requirements: API-6
 Needs from owner: none
@@ -18,13 +18,13 @@ The owner asked for a better look and easier use. A walk through a busy evening 
 
 ## Acceptance criteria
 
-- [ ] AC-1: On a phone, a tablet and a PC, every page is reached without scrolling sideways, and it is always visible who is signed in
-- [ ] AC-2: A waiter changes the number of a dish that was not sent yet with one tap, and sees on the menu how many are in the order
-- [ ] AC-3: The tables show whose they are, how many are free, and where food is cooking or ready
-- [ ] AC-4: The kitchen sees without reading which orders wait too long, hears new ones, and sees how many of each dish to make
-- [ ] AC-5: A cashier takes cash with a number pad on the screen, and sees the change without scrolling
-- [ ] AC-6: An owner finds a dish by typing, and sees a chart and the figures of a report first, also on a phone
-- [ ] AC-7: Text has enough contrast (4.5 to 1) and buttons are at least 44 pixels high on all these pages, in English and Urdu, measured by a test
+- [x] AC-1: On a phone, a tablet and a PC, every page is reached without scrolling sideways, and it is always visible who is signed in
+- [x] AC-2: A waiter changes the number of a dish that was not sent yet with one tap, and sees on the menu how many are in the order
+- [x] AC-3: The tables show whose they are, how many are free, and where food is cooking or ready
+- [x] AC-4: The kitchen sees without reading which orders wait too long, hears new ones, and sees how many of each dish to make
+- [x] AC-5: A cashier takes cash with a number pad on the screen, and sees the change without scrolling
+- [x] AC-6: An owner finds a dish by typing, and sees a chart and the figures of a report first, also on a phone
+- [x] AC-7: Text has enough contrast (4.5 to 1) and buttons are at least 44 pixels high on all these pages, in English and Urdu, measured by a test
 
 ## Design
 
@@ -33,10 +33,10 @@ The owner asked for a better look and easier use. A walk through a busy evening 
 - **`frame.js`** makes the frame for staff and owners: the pages stand at the side of a wide screen and at the bottom of a narrow one. A phone shows four, and the rest behind *More*. All alerts are above the page.
 - **`icons.js`** draws our own icons as lines. No icon stands alone without words for screen readers.
 - **`keypad.js`**: one number pad, for PINs and for cash. A keyboard works as before.
-- **Kitchen state of tables** (`restaurant/cooking.js`): read from the tickets that every place already has. "Ready" is shown for 15 minutes, because nobody tells the program when food was served. Kitchens with only a printer show nothing.
+- **Kitchen state of tables** (`restaurant/cooking.js`): read from the tickets that every place already has. "Ready" is shown for 15 minutes, because nobody tells the program when food was served. It can disappear earlier if a kitchen finishes more than 20 orders in that time. Kitchens with only a printer show nothing.
 - **Waiting too long** is 15 and 30 minutes, fixed for now. Trials in restaurants (plan 025) show whether each needs its own.
 - **The sound** is made by the browser, without a file. Browsers allow it only after a touch, so the page says when it is still silent.
-- **The chart** (`chart.js`) is for reports with one row for each day. It repeats the table below it and adds no figures of its own.
+- **The chart** (`chart.js`) is for reports with one row for each day. It repeats the table below it and adds no figures of its own. Above 92 days there is no chart, because the bars would be too thin to touch.
 - **Not built:** drawing the real floor plan, marking food as served, pictures of dishes for staff, themes for each restaurant, a dark look.
 
 ## Tasks
@@ -73,4 +73,17 @@ The owner asked for a better look and easier use. A walk through a busy evening 
 
 ## Result
 
-_Not started._
+Done on 2026-12-30. All seven criteria are measured by tests in a real browser, most of them on a phone, a tablet and a PC. Pictures of a demonstration evening were also looked at by eye.
+
+- **Contrast, height of buttons and broken words** are measured on every page of staff, guests and owners, in English and Urdu.
+- **Mistakes made on purpose** were noticed by the tests, such as a chart that skips empty days or a kitchen that rings for old orders. One test did not notice its mistake at first, and was made stricter.
+
+Real mistakes found on the way, each with its own commit and test:
+
+- An order that was begun while the pages were still loading could disappear
+- The next person could sometimes not sign in directly after someone signed out. The repair of the mistake above had caused this
+- The search for updates could fail when an update was taken back at that moment
+- The demonstration began with a false warning about backups
+- On a phone, names of dishes were broken in two, and "Add more" was dark on dark after a touch
+
+**Limits:** no real phone, tablet or kitchen screen was used, and nobody has heard the new sound in a kitchen. No Urdu speaker has read the words. The Windows app has its own drawing and did not change.
