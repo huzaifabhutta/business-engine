@@ -12,7 +12,7 @@ namespace App.Site.Tests.Taxes;
 /// Behaves like the program of the Punjab tax authority on the computer of a site, on a free port. It was written from the published
 /// document and checks each invoice against it. How the real one behaves beyond that document is not known.
 /// </summary>
-internal sealed class PunjabSimulator : IAsyncDisposable
+public sealed class PunjabSimulator : IAsyncDisposable
 {
     private readonly ConcurrentQueue<string> _received = new();
     private readonly WebApplication _web;

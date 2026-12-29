@@ -1,9 +1,12 @@
+using Connectors.Punjab;
 using Engine.Contracts.Commands;
 using Engine.Contracts.Devices;
 using Engine.Contracts.Modules;
 using Engine.Contracts.Security;
+using Engine.Core.Taxes;
 using Engine.Runtime.Items;
 using Engine.Runtime.Settings;
+using Engine.Runtime.Taxes;
 using Engine.Storage.Tests;
 using Microsoft.Data.Sqlite;
 
@@ -34,19 +37,30 @@ internal sealed class TestNode : IAsyncDisposable
     /// <summary>The counter, where the owner is signed in.</summary>
     public Screen Counter { get; private set; } = null!;
 
+    /// <summary>Where a simulated tax authority listens, or null if the site sends no invoices.</summary>
+    public Uri? TaxService { get; private init; }
+
+    /// <summary>How long to wait for it.</summary>
+    public TaxSenderTimes TaxTimes { get; set; } = new() { Pause = TimeSpan.FromMilliseconds(200) };
+
     public Item Tea { get; } = Sample.Item("1", "Tea", 100);
 
-    public static async Task<TestNode> StartAsync(params IModule[] modules)
+    public static Task<TestNode> StartAsync(params IModule[] modules) => StartAsync(null, modules);
+
+    private static async Task<TestNode> StartAsync(Uri? taxService, IModule[] modules)
     {
-        var node = new TestNode();
+        var node = new TestNode { TaxService = taxService };
         node.Node = await SiteNode.StartAsync(node.Options(modules), TestContext.Current.CancellationToken);
         return node;
     }
 
     /// <summary>A node whose site is set up, with one item and the owner signed in.</summary>
-    public static async Task<TestNode> OpenAsync(params IModule[] modules)
+    public static Task<TestNode> OpenAsync(params IModule[] modules) => OpenAsync(null, modules);
+
+    /// <summary>The same, and its invoices go to a simulated tax authority.</summary>
+    public static async Task<TestNode> OpenAsync(Uri? taxService, params IModule[] modules)
     {
-        var node = await StartAsync(modules);
+        var node = await StartAsync(taxService, modules);
         node.Counter = node.AddScreen();
         node.Counter.User = node.Staff[StaffRole.Owner];
         await node.Counter.SendAsync(node.SetUp([.. modules.Select(m => m.Name)]));
@@ -55,10 +69,21 @@ internal sealed class TestNode : IAsyncDisposable
         return node;
     }
 
-    public SiteNodeOptions Options(params IModule[] modules) => new(Folder) { Address = "http://127.0.0.1:0", Modules = modules };
+    public SiteNodeOptions Options(params IModule[] modules) => new(Folder) { Address = "http://127.0.0.1:0", Modules = modules, Connectors = TaxService is null ? [] : [new PunjabConnector(TaxService)], TaxTimes = TaxTimes };
 
     public SetUpSite SetUp(params string[] modules) =>
-        new(Sample.Settings(Staff) with { Modules = modules }, OwnerPin, "Counter", Counter?.Key ?? new SecretText(new string('k', 40)), "1");
+        new(CreateSettings() with { Modules = modules }, OwnerPin, "Counter", Counter?.Key ?? new SecretText(new string('k', 40)), "1");
+
+    public SiteSettings CreateSettings()
+    {
+        var settings = Sample.Settings(Staff);
+        return TaxService is null ? settings : settings with
+        {
+            Authority = new TaxAuthority("PRA", settings.Authority.DiscountBasis),
+            TaxRules = [.. settings.TaxRules.Select(r => r with { AuthorityCode = "PRA" })],
+            Submission = Sample.Submission,
+        };
+    }
 
     /// <summary>A screen that nobody knows yet.</summary>
     public Screen AddScreen()
@@ -84,17 +109,18 @@ internal sealed class TestNode : IAsyncDisposable
         command, new CommandContext(Guid.NewGuid(), Business, Site, Counter.Device, Counter.User, DateTimeOffset.UtcNow));
 
     /// <summary>Stops the node, and starts it again on the same folder and address.</summary>
-    public async Task RestartAsync()
+    public async Task RestartAsync(Func<Task>? whileStopped = null)
     {
         var address = Node.Address;
         await Node.DisposeAsync();
+        if (whileStopped is not null) await whileStopped();
         Node = await SiteNode.StartAsync(Options() with { Address = address.ToString() }, TestContext.Current.CancellationToken);
     }
 
-    /// <summary>Changes the database behind the engine's back.</summary>
+    /// <summary>Changes the database behind the engine's back, on a connection of its own. The engine's may be for reading only.</summary>
     public async Task DamageAsync(string sql)
     {
-        await using var connection = new SqliteConnection($"Data Source={Path.Combine(Folder, "site.db")}");
+        await using var connection = new SqliteConnection($"Data Source={Path.Combine(Folder, "site.db")};Pooling=False");
         await connection.OpenAsync();
         await using var command = new SqliteCommand($"PRAGMA foreign_keys = OFF; {sql}", connection);
         await command.ExecuteNonQueryAsync();

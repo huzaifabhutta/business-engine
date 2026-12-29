@@ -40,8 +40,7 @@ public sealed class TaxSender(
             var (change, pause) = (nextChange(), Task.Delay(times.Pause, time, stop));
             try
             {
-                await SettleAsync(stop).ConfigureAwait(false);
-                foreach (var registration in await ReadRegistrationsAsync(stop).ConfigureAwait(false))
+                foreach (var registration in await PrepareAsync(stop).ConfigureAwait(false))
                 {
                     if (!lanes.TryGetValue(registration, out var lane) || lane.IsCompleted) lanes[registration] = SendAllAsync(registration, stop);
                 }
@@ -62,12 +61,12 @@ public sealed class TaxSender(
         await Task.WhenAll(lanes.Values).ConfigureAwait(false);
     }
 
-    /// <summary>Clears up what cannot be sent any more.</summary>
-    private async Task SettleAsync(CancellationToken cancel)
+    /// <summary>Clears up what cannot be sent any more, and finds the registrations that have something to send.</summary>
+    private async Task<IReadOnlyList<string>> PrepareAsync(CancellationToken cancel)
     {
-        var (unanswered, tests) = await ReadAsync(
+        var (submission, waiting, unanswered, tests) = await ReadAsync(
             async (transaction, settings) => (
-                await transaction.Tax.ReadUnansweredAsync(cancel).ConfigureAwait(false),
+                settings.Submission, await ReadNextAsync(transaction, settings, cancel).ConfigureAwait(false), await transaction.Tax.ReadUnansweredAsync(cancel).ConfigureAwait(false),
                 settings.Mode == OperatingMode.Live ? await transaction.Tax.ReadWaitingTestsAsync(cancel).ConfigureAwait(false) : []),
             cancel).ConfigureAwait(false);
 
@@ -78,13 +77,7 @@ public sealed class TaxSender(
         // Nobody needs a number for a sale that was only tried out.
         foreach (var documentId in tests.Except(unanswered))
             await SaveAsync(documentId, new TaxReply(new TaxResult(TaxStatus.NotRequired, null, null, null), null)).ConfigureAwait(false);
-    }
 
-    /// <summary>Finds the registrations that have something to send, and notes where one is missing.</summary>
-    private async Task<IReadOnlyList<string>> ReadRegistrationsAsync(CancellationToken cancel)
-    {
-        var (submission, waiting) = await ReadAsync(
-            async (transaction, settings) => (settings.Submission, await ReadNextAsync(transaction, settings, cancel).ConfigureAwait(false)), cancel).ConfigureAwait(false);
         foreach (var document in waiting.Where(w => submission?.Registrations.ContainsKey(w.StationCode) != true))
             await HoldAsync(document, TaxReasons.RegistrationMissing).ConfigureAwait(false);
         return [.. waiting.Select(w => submission?.Registrations.GetValueOrDefault(w.StationCode)).OfType<string>().Distinct(StringComparer.Ordinal)];

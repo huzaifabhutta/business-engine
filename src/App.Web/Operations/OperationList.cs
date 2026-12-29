@@ -4,6 +4,7 @@ using Engine.Contracts.Events;
 using Engine.Contracts.Queries;
 using Engine.Contracts.Security;
 using Engine.Contracts.Sync;
+using Engine.Contracts.Tax;
 using Engine.Runtime.Commands;
 using Engine.Runtime.Online;
 using Engine.Runtime.Queries;
@@ -34,8 +35,8 @@ public static class OperationList
         typeof(MatchSettlement), typeof(UndoSettlementMatch), typeof(SetSettlementAside), typeof(BringSettlementBack),
     ];
 
-    // They are about the numbers and the connection of the site's own computer.
-    private static readonly HashSet<Type> OnlyAtTheSite = [typeof(ListChanges), typeof(ReadSyncState)];
+    // They are about the numbers and the connections of the site's own computer.
+    private static readonly HashSet<Type> OnlyAtTheSite = [typeof(ListChanges), typeof(ReadSyncState), typeof(ReadTaxResult)];
 
     /// <summary>Creates the list.</summary>
     /// <param name="commands">Which commands there are.</param>

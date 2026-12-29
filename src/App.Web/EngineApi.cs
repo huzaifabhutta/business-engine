@@ -82,6 +82,11 @@ public sealed partial class EngineApi : IDisposable
         routes.MapGet("/v1/health", () => Results.Json(new { status = "ready" }));
     }
 
+    /// <summary>Lets the program wait for the next command at a site.</summary>
+    /// <param name="siteId">The site.</param>
+    /// <returns>A task that ends then. Take it before reading, so that no change in between is missed.</returns>
+    public Task NextChangeAsync(Guid siteId) => _signal.NextAsync(siteId);
+
     /// <inheritdoc/>
     public void Dispose() => _strangers.Dispose();
 

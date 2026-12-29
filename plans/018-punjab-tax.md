@@ -51,8 +51,8 @@ Each sale may need a tax number from PRA, but a slow or broken tax service must 
 - [x] T3.3: The connector refuses an address outside this computer, and no test names a real one
 
 ### T4 In the site program
-- [ ] T4.1: The site node sends by itself after a sale, and goes on after a restart
-- [ ] T4.2: Nobody can send the program's own tax commands over the network
+- [x] T4.1: The site node sends by itself after a sale, and goes on after a restart
+- [x] T4.2: Nobody can send the program's own tax commands over the network
 
 ### T5 The manager's decisions
 - [ ] T5.1: A manager lists the invoices without a number with their reasons, and an operator cannot

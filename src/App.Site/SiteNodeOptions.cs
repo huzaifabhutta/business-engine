@@ -1,4 +1,6 @@
 using Engine.Contracts.Modules;
+using Engine.Contracts.Tax;
+using Engine.Runtime.Taxes;
 using Engine.Sync;
 
 namespace App.Site;
@@ -30,8 +32,14 @@ public sealed record SiteNodeOptions(string DataFolder)
     /// <summary>Where a copy of all records is sent, or null for nowhere.</summary>
     public Uri? Cloud { get; init; }
 
+    /// <summary>The tax authorities that can be reached. None unless the program names them, so that no test ever sends an invoice by accident.</summary>
+    public IReadOnlyList<ITaxConnector> Connectors { get; init; } = [];
+
     /// <summary>The clock.</summary>
     public TimeProvider Time { get; init; } = TimeProvider.System;
+
+    /// <summary>How long to wait for a tax authority.</summary>
+    internal TaxSenderTimes TaxTimes { get; init; } = new();
 
     /// <summary>Where to write the description of the API, instead of starting.</summary>
     internal string? DescriptionFile { get; init; }
