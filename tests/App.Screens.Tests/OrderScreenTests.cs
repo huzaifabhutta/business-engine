@@ -14,8 +14,15 @@ public sealed class OrderScreenTests(Browser browser)
         await using var node = await RestaurantNode.OpenAsync(browser);
         var tablet = await node.AddAsync("Sana", RestaurantNode.StaffPin, width, height);
         await tablet.PictureAsync($"{device}-1-tables-free");
-        var (first, second) = ((await tablet.TableCard("1").BoundingBoxAsync())!, (await tablet.TableCard("2").BoundingBoxAsync())!);
-        Assert.Equal((first.Y, true), (second.Y, second.X > first.X));
+
+        // Both are measured in one step. Between two steps, the page may draw them again.
+        await tablet.TableCard("2").WaitForAsync();
+        Assert.True(await tablet.Page.EvaluateAsync<bool>("""
+            () => {
+              const [first, second] = ["1", "2"].map(name => document.querySelector(`[data-table='${name}']`).getBoundingClientRect());
+              return first.y === second.y && second.x > first.x;
+            }
+            """));
 
         await tablet.PressTableAsync("4");
         await tablet.PressAsync("Chicken Karahi");

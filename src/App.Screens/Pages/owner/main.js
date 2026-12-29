@@ -2,7 +2,7 @@
 
 import * as api from "../api.js";
 import { billsPage } from "../bills.js";
-import { h, show } from "../dom.js";
+import { clear, h, show } from "../dom.js";
 import { receiptPage } from "../receipt.js";
 import { reportsPage } from "../reports.js";
 import { restaurant } from "../restaurant/restaurant.js";
@@ -87,7 +87,7 @@ async function work() {
     show(tabs, pages.filter(p => p.title).map(p => h("a", { href: `#/${p.name}`, "aria-current": p.name === tab ? "page" : null }, t(p.title))));
     tabs.querySelector("[aria-current]")?.scrollIntoView({ block: "nearest", inline: "center" });
     current?.close?.();
-    page.replaceChildren();
+    clear(page);
     page.className = `page page-${found.name}`;
     current = found.open(page, args) ?? null;
     page.scrollTop = 0;

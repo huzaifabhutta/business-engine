@@ -19,9 +19,39 @@ export function add(parent, children) {
   }
 }
 
+// A press only counts when the button is still the same one as the finger is lifted.
+// So a place under a finger is not drawn again until the finger is gone.
+let pressed = null;
+const waiting = new Map();
+
+function release() {
+  pressed = null;
+  const places = [...waiting];
+  waiting.clear();
+  for (const [place, children] of places) show(place, ...children);
+}
+
+// After a touch, the browser reports the click a moment later than the lifted finger.
+const releaseSoon = () => { const lifted = pressed; setTimeout(() => { if (pressed === lifted) release(); }, 100); };
+
+window.addEventListener("pointerdown", event => { pressed = event.target; }, true);
+window.addEventListener("pointerup", releaseSoon, true);
+window.addEventListener("pointercancel", releaseSoon, true);
+window.addEventListener("blur", release);
+
+// What the button itself does is drawn at once. What had to wait follows.
+window.addEventListener("click", () => { pressed = null; setTimeout(release); }, true);
+
 export function show(parent, ...children) {
-  parent.replaceChildren();
+  if (pressed && parent.contains(pressed)) return void waiting.set(parent, children);
+  clear(parent);
   add(parent, children);
+}
+
+// Empties a place at once, and forgets what was waiting to be drawn there.
+export function clear(parent) {
+  waiting.delete(parent);
+  parent.replaceChildren();
 }
 
 // A sheet over the page. Escape and a tap next to it close it.

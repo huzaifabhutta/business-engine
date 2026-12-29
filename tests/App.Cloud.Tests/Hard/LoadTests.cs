@@ -10,6 +10,9 @@ using Engine.Sync;
 
 namespace App.Cloud.Tests.Hard;
 
+/// <summary>Whatever measures time runs alone, so that other tests cannot make it slower, nor it them.</summary>
+[CollectionDefinition(nameof(LoadTests), DisableParallelization = true)]
+[Collection(nameof(LoadTests))]
 public sealed partial class LoadTests(PostgresServer server)
 {
     private const int Sites = 100;
