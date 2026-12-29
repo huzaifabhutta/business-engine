@@ -1,6 +1,6 @@
 # 020 Windows app and printing
 
-Status: doing
+Status: done
 Depends on: 018, 019
 Requirements: PLT-4, PLT-7, RCP-8, RCP-11, RCP-12, SEC-8
 Needs from owner: none
@@ -20,11 +20,11 @@ A cashier needs a fast, native Windows program that works with a keyboard, touch
 
 ## Acceptance criteria
 
-- [ ] AC-1: The app builds for x64 and ARM64 with 0 warnings, and includes .NET
-- [ ] AC-2: Screen logic is separate from the windows, and its tests pass on this Mac
-- [ ] AC-3: Receipt images for all three sizes, in English and Urdu, are checked by eye
-- [ ] AC-4: A simulated printer that is off, out of paper or fails halfway never affects a sale
-- [ ] AC-5: Tax keys are encrypted using Windows protection. This is confirmed on Windows in plan 022
+- [x] AC-1: The app builds for x64 and ARM64 with 0 warnings, and includes .NET
+- [x] AC-2: Screen logic is separate from the windows, and its tests pass on this Mac
+- [x] AC-3: Receipt images for all three sizes, in English and Urdu, are checked by eye
+- [x] AC-4: A simulated printer that is off, out of paper or fails halfway never affects a sale
+- [x] AC-5: Tax keys are encrypted using Windows protection. This is confirmed on Windows in plan 022
 
 ## Design
 
@@ -109,4 +109,34 @@ A cashier needs a fast, native Windows program that works with a keyboard, touch
 
 ## Result
 
-_Not started._
+A cashier can work a whole evening in a native Windows program: tables, takeaway and phone orders, payment, receipts, closing and reports, with the keyboard alone or by touch, in English and Urdu. The program runs the site inside itself, beside a Windows service, or for a main computer elsewhere. Receipts and kitchen tickets are drawn as pictures and go to printers in the network or on USB. **The window has been built, but nobody has seen it run yet**, because it needs Windows (plan 022).
+
+| Criterion | Test |
+|---|---|
+| AC-1 | `tools/build_windows_app.sh`, part of `check.sh --full`: both kinds with 0 warnings, with .NET, WPF, the database and the drawing library for the right kind of computer (about 335 MB each) |
+| AC-2 | `Only_the_windows_app_uses_features_of_windows`, `A_table_is_served_with_the_keyboard_alone`, `A_full_evening_with_the_keyboard_alone_ends_with_reports_that_all_agree` |
+| AC-3 | By eye for 58 mm, 80 mm and A4 in both languages, and `Every_line_amount_and_word_is_on_the_paper`, `Nothing_leaves_the_paper_or_covers_something_else` |
+| AC-4 | `Whatever_happens_to_a_printer_the_sale_stays_the_same`, `The_counter_goes_on_selling_while_a_printer_is_busy` |
+| AC-5 | `Every_secret_is_encrypted_from_the_beginning_and_comes_back`, `A_program_on_windows_without_protection_keeps_and_uses_no_secret`. `WindowsProtection` itself was only compiled |
+
+Checked by hand: PLT-7, by building both kinds and reading for which computer each file was made.
+
+**Changed on the way**
+
+- Task T12 was added: many cheap receipt printers have only USB and no address.
+- WPF instead of WinUI 3, whose build tools only run on Windows. Only `App.Windows/Views` and `MainWindow` depend on that.
+- Long reports in the browser ended after 200 rows, with a total that was too low. This is repaired.
+- The wait for a tax number left too little of the 5 seconds to draw the receipt on a slow computer. It now ends after 4.
+- Two faults of the browser pages came to light because a test failed about once in twelve runs under load. A page that someone had left could draw itself over the next one when its answer came late. And a table that was tapped while the language changed could fall back to the table plan.
+- Support reads on the screen which program to start for a repair. At first, the name was missing.
+- The data folder is closed to other people of a Windows computer, but only if it was empty at the start. A shared folder stays open.
+
+**Not proven, and for the owner to decide**
+
+- Never tried on Windows: the look of the window, keys and touch, Windows protection, the service, USB printers and real paper. Expect mistakes there. Some newer printer drivers may want another kind of data.
+- Menu, table plan, settings, bills, returns and taxes open in the browser (F9).
+- Tablet connections are not encrypted yet. The way is decided, and it is now a plan of its own (028). It has to be ready before a paying shop uses tablets, so SEC-7 moved there. PLT-6 is proven in plan 022, on a computer without .NET.
+- Windows protection belongs to the computer, so a harmful program on it could read the secrets.
+- A cheap printer that never answers can lose a job unnoticed. Without paper, some do not open the drawer.
+- There is no first set-up screen for a real business.
+- The Urdu words and letters need a native reader.
