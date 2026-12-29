@@ -1,6 +1,6 @@
 # 017 Matching card and wallet money
 
-Status: doing
+Status: done
 Depends on: 016
 Requirements: CAL-12
 Needs from owner: none
@@ -55,11 +55,34 @@ Card, Raast and wallet payments can go missing for days, and nobody notices beca
 
 ## Acceptance criteria
 
-- [ ] AC-1: Matched, waiting, missing and unknown are each shown correctly in a prepared example
-- [ ] AC-2: Two equally possible matches are left for a person to decide
-- [ ] AC-3: Importing the same file twice changes nothing
-- [ ] AC-4: A wrong match can be undone, and both actions are recorded
+- [x] AC-1: Matched, waiting, missing and unknown are each shown correctly in a prepared example
+- [x] AC-2: Two equally possible matches are left for a person to decide
+- [x] AC-3: Importing the same file twice changes nothing
+- [x] AC-4: A wrong match can be undone, and both actions are recorded
 
 ## Result
 
-_Not started._
+An owner sees on a phone which card, Raast and wallet money has arrived, what is on its way, what is missing and what nobody can place. A statement is brought in as a CSV file after a preview, or typed in. Where more than one bill is possible, the owner decides, and can undo it. The day page reminds of missing money, and the report "Money that does not fit" lists it.
+
+| Criterion | Test |
+|---|---|
+| AC-1 | `Money_is_matched_waiting_missing_or_unknown`, `The_report_the_owners_page_and_the_night_agree` |
+| AC-2 | `Two_equally_possible_payments_are_left_for_a_person`, `An_owner_imports_a_file_decides_undoes_and_changes_the_fee` |
+| AC-3 | `The_same_file_twice_adds_nothing`, `An_overlapping_file_adds_only_what_is_new`, and the second import in `An_owner_imports_a_file_decides_undoes_and_changes_the_fee` |
+| AC-4 | `SettlementDecisionTests`, with the person and the time of each decision |
+
+**Changed on the way**
+
+- Missing money is a question of its own (`ReadMissingMoney`) and not part of the night's figures. With 5 months of card payments of ten busy sites, the comparison takes about 2 seconds, and the figures of the day should not wait for it.
+- It stays silent about a method until its first money is entered. Otherwise it would warn every evening whoever does not use this.
+- After an undone match, the only other possible bill is taken by itself, and the page says so.
+- The commit check starts 4 test programs at once instead of all 7. Its time limits did not change.
+
+77 deliberate mistakes were tried in all tasks. A few went unnoticed at first, and the tests are stricter now.
+
+**Not proven, and for the owner to decide**
+
+- No real statement of a Pakistani bank or wallet was tried. Please bring one of each before the first sale. Excel files must be saved as CSV first.
+- If a bank's numbers always differ from what the staff writes down, a person has to decide each time. This is on purpose, because money could otherwise go missing unnoticed.
+- One payout for many sales, several wallet companies side by side, and bank transfers are not compared.
+- The Urdu words need a native reader.
