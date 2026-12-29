@@ -65,8 +65,8 @@ At busy times guests wait for a menu, wait to order and wait again to add someth
 - [x] T5.1: A call for a waiter or for the bill reaches the site within a second, and leaves the list when it is done
 
 ### T6 What guests can reach
-- [ ] T6.1: Without an account, a phone can read what is offered, order, call, and see its own spot, and nothing else
-- [ ] T6.2: One phone that asks too often has to wait, and other spots notice nothing
+- [x] T6.1: Without an account, a phone can read what is offered, order, call, and see its own spot, and nothing else
+- [x] T6.2: One phone that asks too often has to wait, and other spots notice nothing
 
 ### T7 Page for guests
 - [ ] T7.1: Choosing, ordering, following and calling work on a small phone in English and Urdu, in less than 500 KB without pictures

@@ -11,6 +11,13 @@ public interface IRequestStore
     /// <returns>False when it had no contact for a while, or never.</returns>
     Task<bool> IsOpenAsync(DateTimeOffset now, CancellationToken cancel);
 
+    /// <summary>Reads what one phone or computer asked for.</summary>
+    /// <param name="sender">What it is known by.</param>
+    /// <param name="since">Nothing older.</param>
+    /// <param name="cancel">Stops reading.</param>
+    /// <returns>The requests, the newest first.</returns>
+    Task<IReadOnlyList<OrderRequest>> ReadOfSenderAsync(string sender, DateTimeOffset since, CancellationToken cancel);
+
     /// <summary>Adds a request.</summary>
     /// <param name="request">The request.</param>
     /// <param name="cancel">Stops the work.</param>

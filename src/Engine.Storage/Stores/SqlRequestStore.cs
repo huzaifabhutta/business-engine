@@ -29,6 +29,10 @@ internal sealed class SqlRequestStore(SqlScope scope) : IRequestStore
     public async Task<OrderRequest?> FindAsync(Guid orderId, CancellationToken cancel) => (await scope.Session.QueryAsync(
         $"SELECT {Columns} FROM order_requests WHERE {OfThisSite} AND order_id = @id", Read, cancel, WithSite(("id", orderId))).ConfigureAwait(false)).SingleOrDefault();
 
+    public async Task<IReadOnlyList<OrderRequest>> ReadOfSenderAsync(string sender, DateTimeOffset since, CancellationToken cancel) => await scope.Session.QueryAsync(
+        $"SELECT {Columns} FROM order_requests WHERE {OfThisSite} AND sender = @sender AND requested_at > @since ORDER BY requested_at DESC, order_id",
+        Read, cancel, WithSite(("sender", sender), ("since", SqlText.From(since)))).ConfigureAwait(false);
+
     public async Task<bool> EndAsync(Guid orderId, RequestState state, string? reason, DateTimeOffset now, CancellationToken cancel) =>
         await scope.Session.ExecuteAsync(
             $"""

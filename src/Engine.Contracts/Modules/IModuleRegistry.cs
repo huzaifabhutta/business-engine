@@ -38,6 +38,14 @@ public interface IModuleRegistry
         where TQuery : IQuery<TResult>
         where TResult : notnull;
 
+    /// <summary>Adds a query for customers, who have no account. Only the program itself can ask it.</summary>
+    /// <typeparam name="TQuery">The type of query.</typeparam>
+    /// <typeparam name="TResult">The answer.</typeparam>
+    /// <param name="handler">Answers it.</param>
+    void AddPublicQuery<TQuery, TResult>(IPublicQueryHandler<TQuery, TResult> handler)
+        where TQuery : IQuery<TResult>
+        where TResult : notnull;
+
     /// <summary>Checks every sale before it is completed.</summary>
     /// <param name="check">The check.</param>
     void AddSaleCheck(ISaleCheck check);

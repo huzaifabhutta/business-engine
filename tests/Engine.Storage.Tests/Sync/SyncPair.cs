@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Engine.Contracts.Commands;
+using Engine.Contracts.Modules;
 using Engine.Contracts.Queries;
 using Engine.Contracts.Security;
 using Engine.Runtime;
@@ -44,12 +45,12 @@ internal sealed class SyncPair : IAsyncDisposable
 
     private static CancellationToken Cancel => TestContext.Current.CancellationToken;
 
-    public static async Task<SyncPair> OpenAsync(PostgresServer server)
+    public static async Task<SyncPair> OpenAsync(PostgresServer server, params IModule[] others)
     {
-        var site = await TestSite.CreateAsync(DatabaseKind.Sqlite, server, [new RestaurantModule()]);
+        var site = await TestSite.CreateAsync(DatabaseKind.Sqlite, server, [new RestaurantModule(), .. others]);
         site.Submission = Sample.Submission;
         var cloud = await RawDatabase.CreateAsync(DatabaseKind.Postgres, server, modules: site.Modules.Structures);
-        var pair = new SyncPair(await Till.OpenAsync(site, "restaurant"), cloud);
+        var pair = new SyncPair(await Till.OpenAsync(site, ["restaurant", .. others.Select(m => m.Name)]), cloud);
         pair.Sender = new SyncIdentity(site.Business, site.Site, Guid.NewGuid(), Key);
         await pair.Inbox.AllowAsync(site.Business, site.Site, Key, Cancel);
         await pair.Outbox.StartCopyAsync(Cancel);

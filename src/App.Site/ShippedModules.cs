@@ -1,5 +1,6 @@
 using Engine.Contracts.Modules;
 using Modules.Restaurant;
+using Modules.SelfOrdering;
 
 namespace App.Site;
 
@@ -7,5 +8,5 @@ namespace App.Site;
 public static class ShippedModules
 {
     /// <summary>All of them.</summary>
-    public static IReadOnlyList<IModule> All { get; } = [new RestaurantModule()];
+    public static IReadOnlyList<IModule> All { get; } = [new RestaurantModule(), new SelfOrderingModule()];
 }

@@ -21,7 +21,7 @@ public sealed class OnlineApiTests(PostgresServer server)
         Assert.Equal(
             [
                 "AllowSupport", "ApplySettings", "BringSettlementBack", "CopyReceipt", "EndSupport", "EnterSettlement", "ImportSettlements", "InviteOwner", "Join", "MatchSettlement", "RemoveStaffMember", "restaurant.SaveArea", "restaurant.SaveDish", "restaurant.SaveExtra",
-                "restaurant.SaveMenuGroup", "restaurant.SavePlace", "restaurant.SaveTable", "SaveItem", "SaveSettlementTerms", "SaveStaffMember", "SetSettlementAside", "SignInWithPassword", "SignOut", "UndoSettlementMatch", "VisitAsSupport",
+                "restaurant.SaveMenuGroup", "restaurant.SavePlace", "restaurant.SaveTable", "SaveItem", "SaveSettlementTerms", "SaveStaffMember", "selfordering.ChooseAcceptance", "selfordering.ReplaceCode", "selfordering.SaveSpot", "SetSettlementAside", "SignInWithPassword", "SignOut", "UndoSettlementMatch", "VisitAsSupport",
             ],
             cloud.Node.Operations.Where(o => o.IsCommand).Select(o => o.Name).Order(StringComparer.OrdinalIgnoreCase));
 
@@ -49,8 +49,8 @@ public sealed class OnlineApiTests(PostgresServer server)
         var addresses = cloud.Node.Addresses.Where(a => !pages.Contains(a.RoutePattern.RawText!)).ToArray();
         Assert.Equal(pages.Count, cloud.Node.Addresses.Count - addresses.Length);
 
-        // Besides the operations: health, description, site, pages, and seven for the programs of sites.
-        Assert.Equal(cloud.Node.Operations.Count + 11, addresses.Length);
+        // Besides the operations: health, description, site, pages, seven for the programs of sites, and five for guests.
+        Assert.Equal(cloud.Node.Operations.Count + 16, addresses.Length);
         Assert.Subset(addresses.Select(a => a.RoutePattern.RawText!).ToHashSet(), open.ToHashSet());
 
         (owner.Business, owner.Site) = (other, otherSite);
@@ -60,8 +60,8 @@ public sealed class OnlineApiTests(PostgresServer server)
             using var answer = await owner.PostAsync(path, new { }, address.Metadata.GetMetadata<HttpMethodMetadata>()!.HttpMethods[0]);
             var code = (await answer.Content.ReadFromJsonAsync<JsonElement>(Cancel)).GetProperty("code").GetString();
 
-            // The addresses for the programs of sites do not take the code of a person at all.
-            Assert.True(code == (path.StartsWith("/v1/sync/", StringComparison.Ordinal) ? "request.invalid" : "staff.signed-out"), $"{path} answered {code}.");
+            // The addresses for the programs of sites and for guests do not take the code of a person at all.
+            Assert.True(code == (path.StartsWith("/v1/sync/", StringComparison.Ordinal) || path.StartsWith("/v1/guest/", StringComparison.Ordinal) ? "request.invalid" : "staff.signed-out"), $"{path} answered {code}.");
         }
     }
 

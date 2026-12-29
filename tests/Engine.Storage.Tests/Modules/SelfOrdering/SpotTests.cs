@@ -1,5 +1,6 @@
 using System.Buffers.Text;
 using Engine.Contracts.Security;
+using Engine.Runtime.Queries;
 using Engine.Storage.Tests.Sales;
 using Modules.Clothing.Sample;
 using Modules.SelfOrdering;
@@ -21,12 +22,12 @@ public sealed class SpotTests(PostgresServer server)
         Assert.NotEqual(code, await till.SendAsync(new SaveSpot(door)));
         Assert.Equal(new SpotCode(till.Site.Business, till.Site.Site, window.SpotId), SpotCode.TryRead(code, out var read) ? read : null);
 
-        var opened = await till.Site.AskAsync(new OpenSpot(code));
+        var opened = await FindAsync(till, code);
         Assert.Equal((window.SpotId, "Window", "room"), (opened.SpotId, opened.Name, opened.Channel));
         Assert.Equal(Place, opened.Attributes);
 
         Assert.Equal(code, await till.SendAsync(new SaveSpot(window with { Name = "کھڑکی" })));
-        Assert.Equal("کھڑکی", (await till.Site.AskAsync(new OpenSpot(code))).Name);
+        Assert.Equal("کھڑکی", (await FindAsync(till, code)).Name);
         await till.SendAsync(new SaveSpot(Create("Room 10")));
         await till.SendAsync(new SaveSpot(Create("Room 2")));
         Assert.Equal(
@@ -42,7 +43,7 @@ public sealed class SpotTests(PostgresServer server)
         var (old, other) = (await till.SendAsync(new SaveSpot(window)), await till.SendAsync(new SaveSpot(door)));
         var next = await till.SendAsync(new ReplaceCode(window.SpotId));
         Assert.Equal("selfordering.code-unknown", await RefusalAsync(till, old));
-        Assert.Equal((window.SpotId, door.SpotId), ((await till.Site.AskAsync(new OpenSpot(next))).SpotId, (await till.Site.AskAsync(new OpenSpot(other))).SpotId));
+        Assert.Equal((window.SpotId, door.SpotId), ((await FindAsync(till, next)).SpotId, (await FindAsync(till, other)).SpotId));
 
         await till.SendAsync(new SaveSpot(window with { IsActive = false }));
         Assert.Equal("selfordering.code-unknown", await RefusalAsync(till, next));
@@ -116,5 +117,8 @@ public sealed class SpotTests(PostgresServer server)
     private static Spot Create(string name) => new(Guid.NewGuid(), name, "room", Place, true);
 
     private static async Task<string> RefusalAsync(Till till, string code) =>
-        (await Assert.ThrowsAsync<Contracts.Commands.CommandRefusedException>(() => till.Site.AskAsync(new OpenSpot(code)))).Code;
+        (await Assert.ThrowsAsync<Contracts.Commands.CommandRefusedException>(() => FindAsync(till, code))).Code;
+
+    private static Task<Spot> FindAsync(Till till, string code) =>
+        new PublicQueries(till.Site.Database, till.Site.Time, till.Site.Modules).AskAsync(new OpenSpot(code), till.Site.Business, till.Site.Site, TestContext.Current.CancellationToken);
 }

@@ -70,6 +70,9 @@ internal sealed partial class ModuleRegistration : IModuleRegistry
 
     public List<IQueryHandler> Queries { get; } = [];
 
+    /// <summary>What the program can ask for customers.</summary>
+    public List<PublicQueryRunner> PublicQueries { get; } = [];
+
     public void AddStructureStep(string name, string sql) => _steps.Add((name, sql));
 
     public void AddSettings(params ReadOnlySpan<string> tables) => _settings.AddRange(tables);
@@ -81,6 +84,10 @@ internal sealed partial class ModuleRegistration : IModuleRegistry
     public void AddQuery<TQuery, TResult>(IModuleQueryHandler<TQuery, TResult> handler)
         where TQuery : IQuery<TResult>
         where TResult : notnull => Queries.Add(new ModuleQueryAdapter<TQuery, TResult>(Name, handler));
+
+    public void AddPublicQuery<TQuery, TResult>(IPublicQueryHandler<TQuery, TResult> handler)
+        where TQuery : IQuery<TResult>
+        where TResult : notnull => PublicQueries.Add(PublicQueryRunner.Create(Name, handler));
 
     public void AddSaleCheck(ISaleCheck check) => SaleChecks.Add(check);
 

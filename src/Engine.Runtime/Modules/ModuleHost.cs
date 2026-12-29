@@ -35,6 +35,8 @@ public sealed class ModuleHost
 
     internal IEnumerable<IQueryHandler> Queries => _modules.Values.SelectMany(m => m.Queries);
 
+    internal IEnumerable<PublicQueryRunner> PublicQueries => _modules.Values.SelectMany(m => m.PublicQueries);
+
     /// <summary>Finds the modules that a business has switched on.</summary>
     /// <param name="settings">The settings of the business.</param>
     /// <returns>Its modules.</returns>

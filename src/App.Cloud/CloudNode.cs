@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Globalization;
+using App.Cloud.Guests;
 using App.Cloud.Online;
 using App.Cloud.Requests;
 using App.Screens;
@@ -34,9 +35,10 @@ public sealed partial class CloudNode : IAsyncDisposable
     private readonly WebApplication _web;
     private readonly EngineApi _api;
     private readonly PostgresDatabase _database;
+    private readonly GuestDesk _guests;
 
-    private CloudNode(WebApplication web, EngineApi api, PostgresDatabase database, RequestDesk requests) =>
-        (_web, _api, _database, Requests) = (web, api, database, requests);
+    private CloudNode(WebApplication web, EngineApi api, PostgresDatabase database, RequestDesk requests, GuestDesk guests) =>
+        (_web, _api, _database, Requests, _guests) = (web, api, database, requests, guests);
 
     /// <summary>The cloud as a computer that records something. It never changes, because its records are numbered one after another.</summary>
     internal static Guid NodeId { get; } = new("c10d0000-0000-4000-8000-000000000001");
@@ -129,9 +131,11 @@ public sealed partial class CloudNode : IAsyncDisposable
             using var stop = CancellationTokenSource.CreateLinkedTokenSource(http.RequestAborted, web.Lifetime.ApplicationStopping);
             return Results.Bytes(SyncMessage.Pack(await requests.AnswerAsync(sender, question, stop.Token).ConfigureAwait(false)), "application/gzip");
         }));
+        var guests = new GuestDesk(database, options.Time, new ModuleHost(options.Modules), requests);
+        new GuestApi(guests, log).Map(web);
         ScreenPages.MapForOwners(web);
         await web.StartAsync(cancel).ConfigureAwait(false);
-        return new CloudNode(web, api, database, requests);
+        return new CloudNode(web, api, database, requests, guests);
     }
 
     /// <summary>Lets a site send its records.</summary>
@@ -209,6 +213,7 @@ public sealed partial class CloudNode : IAsyncDisposable
         await _web.StopAsync().ConfigureAwait(false);
         await _web.DisposeAsync().ConfigureAwait(false);
         _api.Dispose();
+        _guests.Dispose();
         await _database.DisposeAsync().ConfigureAwait(false);
     }
 

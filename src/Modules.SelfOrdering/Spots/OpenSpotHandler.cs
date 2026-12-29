@@ -1,13 +1,10 @@
 using Engine.Contracts.Commands;
 using Engine.Contracts.Modules;
-using Engine.Contracts.Security;
 
 namespace Modules.SelfOrdering.Spots;
 
-internal sealed class OpenSpotHandler : IModuleQueryHandler<OpenSpot, Spot>
+internal sealed class OpenSpotHandler : IPublicQueryHandler<OpenSpot, Spot>
 {
-    public string Permission => EnginePermissions.Sell;
-
     public async Task<Spot> HandleAsync(OpenSpot query, ModuleContext context, CancellationToken cancel)
     {
         // One answer for everything that is wrong, so that nobody learns which spots exist.

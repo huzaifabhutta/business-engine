@@ -4,6 +4,7 @@ using Engine.Contracts.Modules;
 using Engine.Contracts.Security;
 using Engine.Runtime.Security;
 using Modules.Restaurant;
+using Modules.SelfOrdering;
 
 namespace App.Cloud;
 
@@ -50,7 +51,7 @@ public sealed record CloudNodeOptions(string Database)
     public string Address { get; init; } = "http://127.0.0.1:5090";
 
     /// <summary>The modules that sites may use. They are the same as in the site program.</summary>
-    public IReadOnlyList<IModule> Modules { get; init; } = [new RestaurantModule()];
+    public IReadOnlyList<IModule> Modules { get; init; } = [new RestaurantModule(), new SelfOrderingModule()];
 
     /// <summary>Encrypts what must be read again, such as the secrets of the second step. It has 64 digits from 0 to F.</summary>
     public SecretText? SecretKey { get; init; }

@@ -1,11 +1,12 @@
 using System.Globalization;
 using System.Text.Json;
 using App.Desk.Parts;
+using App.Site;
 using App.Site.Tests;
 using Engine.Core.Taxes;
 using Engine.Runtime.Json;
 using Engine.Runtime.Settings;
-using Modules.Restaurant;
+
 
 namespace App.Desk.Tests;
 
@@ -16,7 +17,7 @@ public sealed class SetUpTests
     [Fact]
     public async Task An_owner_sets_up_a_new_computer_and_is_signed_in()
     {
-        await using var node = await TestNode.StartAsync(new RestaurantModule());
+        await using var node = await TestNode.StartAsync([.. ShippedModules.All]);
         var store = new MemoryStore();
         await using (var owner = await Cashier.StartAsync(node.Node.Address, store))
         {
@@ -40,7 +41,7 @@ public sealed class SetUpTests
     [Fact]
     public async Task Wrong_entries_are_explained_at_once_and_nothing_is_saved()
     {
-        await using var node = await TestNode.StartAsync(new RestaurantModule());
+        await using var node = await TestNode.StartAsync([.. ShippedModules.All]);
         var line = new BadLine();
         await using var owner = await Cashier.StartAsync(node.Node.Address, line: line);
         await owner.SeesAsync("Set up this computer");
@@ -91,7 +92,7 @@ public sealed class SetUpTests
     [Fact]
     public async Task A_lost_answer_never_makes_a_second_business()
     {
-        await using var node = await TestNode.StartAsync(new RestaurantModule());
+        await using var node = await TestNode.StartAsync([.. ShippedModules.All]);
         var line = new BadLine { Only = "/SetUpSite" };
         await using var owner = await Cashier.StartAsync(node.Node.Address, line: line);
         await owner.SeesAsync("Set up this computer");
@@ -109,7 +110,7 @@ public sealed class SetUpTests
     [Fact]
     public async Task The_work_begins_also_when_the_network_was_gone_just_after_the_set_up()
     {
-        await using var node = await TestNode.StartAsync(new RestaurantModule());
+        await using var node = await TestNode.StartAsync([.. ShippedModules.All]);
         var line = new BadLine { Only = "/restaurant.ListTables" };
         await using var owner = await Cashier.StartAsync(node.Node.Address, line: line);
         await FillInAsync(owner);
@@ -122,7 +123,7 @@ public sealed class SetUpTests
     [Fact]
     public async Task Two_people_set_up_the_same_computer_and_only_the_first_one_counts()
     {
-        await using var node = await TestNode.StartAsync(new RestaurantModule());
+        await using var node = await TestNode.StartAsync([.. ShippedModules.All]);
         await using var first = await Cashier.StartAsync(node.Node.Address);
         await using var second = await Cashier.StartAsync(node.Node.Address);
         await FillInAsync(first);
@@ -138,7 +139,7 @@ public sealed class SetUpTests
     [Fact]
     public async Task Everything_can_be_read_in_Urdu()
     {
-        await using var node = await TestNode.StartAsync(new RestaurantModule());
+        await using var node = await TestNode.StartAsync([.. ShippedModules.All]);
         await using var owner = await Cashier.StartAsync(node.Node.Address);
         await owner.SeesAsync("Set up this computer");
         await owner.PressAsync(DeskKey.F12);

@@ -100,7 +100,7 @@ public sealed class CutHandoverTests(PostgresServer server)
                 if (customer < 2)
                 {
                     await Task.Delay(random.Next(20), Cancel);
-                    told[id] = await cloud.Requests.WithdrawAsync(pair.Sender.BusinessId, pair.Sender.SiteId, id, Cancel);
+                    told[id] = await cloud.Requests.WithdrawAsync(pair.Sender.BusinessId, pair.Sender.SiteId, new WithdrawRequest(id), Cancel);
                 }
 
                 // Sometimes nobody comes for a while.

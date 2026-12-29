@@ -139,7 +139,7 @@ public sealed partial class EngineApi : IDisposable
             if (isCommand) who["CommandId"] = commandId;
             var context = await _identifier.IdentifyAsync(http, proof, commandId);
             (who["SiteId"], who["DeviceId"], who["UserId"]) = (context.SiteId, context.DeviceId, context.UserId);
-            if (await run(context) is { } answer) await WriteAsync(http, StatusCodes.Status200OK, answer);
+            if (await run(context) is { } answer) await AnswerWriter.WriteAsync(http, StatusCodes.Status200OK, answer);
         }
         catch (Exception problem) when (problem is OperationCanceledException && (http.RequestAborted.IsCancellationRequested || http.Response.HasStarted))
         {
@@ -147,10 +147,10 @@ public sealed partial class EngineApi : IDisposable
         }
         catch (Exception problem)
         {
-            var refusal = Explain(problem);
+            var refusal = AnswerWriter.Explain(problem);
             outcome = refusal.Code;
             if (refusal.Code == "engine.failed") LogFault(problem, name);
-            if (!http.Response.HasStarted) await WriteAsync(http, refusal.Status, refusal);
+            if (!http.Response.HasStarted) await AnswerWriter.WriteAsync(http, refusal);
         }
 
         LogOutcome(name, outcome, (long)_time.GetElapsedTime(started).TotalMilliseconds);
@@ -160,22 +160,6 @@ public sealed partial class EngineApi : IDisposable
     {
         using var permit = _strangers.AttemptAcquire(http);
         if (!permit.IsAcquired) throw new CommandRefusedException("request.too-many", "Too many requests. Please wait a minute.");
-    }
-
-    private static Refusal Explain(Exception problem) => problem switch
-    {
-        CommandRefusedException refused => new Refusal(refused.Code, refused.Message),
-        JsonException json => new Refusal("request.invalid", $"The request could not be read at {json.Path ?? "$"}."),
-        BadHttpRequestException => new Refusal("request.invalid", "The request is too large or broken."),
-        _ => new Refusal("engine.failed", "Something went wrong. Please try again."),
-    };
-
-    private static async Task WriteAsync(HttpContext http, int status, object content)
-    {
-        http.Response.StatusCode = status;
-        http.Response.Headers.CacheControl = "no-store";
-        http.Response.Headers.XContentTypeOptions = "nosniff";
-        await http.Response.WriteAsJsonAsync(content, content.GetType(), ApiJson.Options, http.RequestAborted);
     }
 
     [LoggerMessage(LogLevel.Information, "{Operation} ended with {Outcome} after {Milliseconds} ms")]

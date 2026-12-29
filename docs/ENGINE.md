@@ -632,6 +632,10 @@ public interface IModuleRegistry
         where TCommand : ICommand<TResult> where TResult : notnull;
     void AddQuery<TQuery, TResult>(IModuleQueryHandler<TQuery, TResult> handler)
         where TQuery : IQuery<TResult> where TResult : notnull;
+
+    /// <summary>For customers without an account. Only the program itself can ask it.</summary>
+    void AddPublicQuery<TQuery, TResult>(IPublicQueryHandler<TQuery, TResult> handler)
+        where TQuery : IQuery<TResult> where TResult : notnull;
     void AddSaleCheck(ISaleCheck check);
     void AddOrderCheck(IOrderCheck check);
     void AddCatalog(ICatalogSource source);

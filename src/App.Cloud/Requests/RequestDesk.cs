@@ -22,10 +22,15 @@ internal sealed class RequestDesk(CloudRequests inbox, RequestReader reader, Eng
     public Task<DateTimeOffset> RequestAsync(Guid businessId, Guid siteId, OrderDraft order, CancellationToken cancel) =>
         SendAsync(new RequestOrder(order), businessId, siteId, cancel);
 
+    /// <summary>Asks a site to make what a customer chose on their own phone.</summary>
+    /// <returns>Until when it can answer.</returns>
+    /// <exception cref="CommandRefusedException">The site is closed, cannot make this, or has other prices now.</exception>
+    public Task<DateTimeOffset> ChooseAsync(Guid businessId, Guid siteId, RequestChoices choices, CancellationToken cancel) => SendAsync(choices, businessId, siteId, cancel);
+
     /// <summary>The customer does not want it any more.</summary>
     /// <returns>What became of it. The site may have been faster.</returns>
-    public Task<RequestState> WithdrawAsync(Guid businessId, Guid siteId, Guid orderId, CancellationToken cancel) =>
-        SendAsync(new WithdrawRequest(orderId), businessId, siteId, cancel);
+    public Task<RequestState> WithdrawAsync(Guid businessId, Guid siteId, WithdrawRequest withdrawal, CancellationToken cancel) =>
+        SendAsync(withdrawal, businessId, siteId, cancel);
 
     /// <summary>Calls the staff of a site.</summary>
     /// <returns>The call, or the one that waits there already.</returns>

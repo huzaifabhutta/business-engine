@@ -1,5 +1,6 @@
 using App.Site;
 using Engine.Contracts.Commands;
+using Engine.Contracts.Modules;
 using Engine.Contracts.Orders;
 using Engine.Contracts.Queries;
 using Engine.Contracts.Sales;
@@ -20,9 +21,10 @@ internal sealed class HandoverSite(SyncPair pair, CloudNode cloud, SiteNode site
 
     private static CancellationToken Cancel => TestContext.Current.CancellationToken;
 
-    public static async Task<HandoverSite> StartAsync(PostgresServer server)
+    public static async Task<HandoverSite> StartAsync(PostgresServer server, Func<Till, Task>? prepare = null, params IModule[] others)
     {
-        var pair = await SyncPair.OpenAsync(server);
+        var pair = await SyncPair.OpenAsync(server, others);
+        if (prepare is not null) await prepare(pair.Till);
         var options = SyncSenderTests.Options(pair) with { Time = TimeProvider.System };
         await pair.SendAllAsync();
         var cloud = await CloudNode.StartAsync(options, Cancel);
@@ -31,7 +33,7 @@ internal sealed class HandoverSite(SyncPair pair, CloudNode cloud, SiteNode site
         await File.WriteAllTextAsync(Path.Combine(folder, "node-id"), $"{pair.Sender.NodeId}", Cancel);
         await File.WriteAllTextAsync(Path.Combine(folder, "cloud-key"), key.Reveal(), Cancel);
         var site = await SiteNode.StartAsync(
-            new SiteNodeOptions(folder) { Address = "http://127.0.0.1:0", Cloud = cloud.Address, Modules = [new RestaurantModule()] }, Cancel);
+            new SiteNodeOptions(folder) { Address = "http://127.0.0.1:0", Cloud = cloud.Address, Modules = [new RestaurantModule(), .. others] }, Cancel);
         var handover = new HandoverSite(pair, cloud, site);
         await UntilAsync(async () => await pair.Cloud.ReadAsync<int>("SELECT COUNT(*) FROM sync_sites WHERE asked_at IS NOT NULL") == 1, 8, "The site never asked.");
         return handover;
@@ -46,7 +48,7 @@ internal sealed class HandoverSite(SyncPair pair, CloudNode cloud, SiteNode site
         return order.OrderId;
     }
 
-    public Task<RequestState> WithdrawAsync(Guid order) => cloud.Requests.WithdrawAsync(pair.Sender.BusinessId, pair.Sender.SiteId, order, Cancel);
+    public Task<RequestState> WithdrawAsync(Guid order) => cloud.Requests.WithdrawAsync(pair.Sender.BusinessId, pair.Sender.SiteId, new WithdrawRequest(order), Cancel);
 
     public Task<TResult> SendAsync<TResult>(ICommand<TResult> command) =>
         site.Engine.ExecuteAsync(command, pair.Till.Site.Context() with { OccurredAt = DateTimeOffset.UtcNow }, Cancel);
@@ -61,14 +63,14 @@ internal sealed class HandoverSite(SyncPair pair, CloudNode cloud, SiteNode site
     public async Task<RequestState> StateAsync(Guid order) =>
         Enum.Parse<RequestState>((await pair.Cloud.ReadAsync<string>($"SELECT state FROM order_requests WHERE order_id = '{order}'"))!);
 
-    /// <summary>Waits until something is true, and gives how long it took.</summary>
-    public static async Task<TimeSpan> UntilAsync(Func<Task<bool>> isTrue, int seconds, string otherwise)
+    /// <summary>Waits until something is true, and gives how long it took. Whoever asks for a guest needs a longer pause, because phones may not ask that often.</summary>
+    public static async Task<TimeSpan> UntilAsync(Func<Task<bool>> isTrue, int seconds, string otherwise, int pause = 10)
     {
         var start = TimeProvider.System.GetTimestamp();
         while (!await isTrue())
         {
             Assert.True(TimeProvider.System.GetElapsedTime(start) < TimeSpan.FromSeconds(seconds), otherwise);
-            await Task.Delay(10, Cancel);
+            await Task.Delay(pause, Cancel);
         }
 
         return TimeProvider.System.GetElapsedTime(start);

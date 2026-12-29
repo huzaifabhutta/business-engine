@@ -11,6 +11,7 @@
     <ProjectReference Include="../Connectors.Punjab/Connectors.Punjab.csproj" />
     <ProjectReference Include="../Engine.Sync/Engine.Sync.csproj" />
     <ProjectReference Include="../Modules.Restaurant/Modules.Restaurant.csproj" />
+    <ProjectReference Include="../Modules.SelfOrdering/Modules.SelfOrdering.csproj" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="App.Cloud.Tests" />
