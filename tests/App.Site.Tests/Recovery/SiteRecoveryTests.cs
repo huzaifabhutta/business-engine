@@ -39,7 +39,7 @@ public sealed class SiteRecoveryTests
     public void The_person_hears_everything_that_somebody_has_to_look_at()
     {
         var quiet = RecoveryWords.Describe(new RecoveredSite(new RecoveredRecords(0, 0, [], 0, 0), 0));
-        Assert.StartsWith("No sale is missing.", quiet, StringComparison.Ordinal);
+        Assert.StartsWith("No sale was missing.", quiet, StringComparison.Ordinal);
         Assert.Equal(2, quiet.Split('\n').Length);
 
         var all = RecoveryWords.Describe(new RecoveredSite(new RecoveredRecords(12, 3, ["LHR-1-000007"], 1, 2), 4));

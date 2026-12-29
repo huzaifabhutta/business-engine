@@ -18,13 +18,15 @@ internal sealed class SqlHealthStore(SqlScope scope) : IHealthStore
             cancel, site).ConfigureAwait(false);
         var conditions = await scope.Session.QueryAsync(
             """
-            SELECT (SELECT MIN(applied_at) FROM site_settings WHERE business_id = @business AND site_id = @site),
+            SELECT COALESCE(
+                (SELECT started_at FROM site_nodes WHERE business_id = @business AND site_id = @site AND node_id = @node AND number_code <> ''),
+                (SELECT MIN(applied_at) FROM site_settings WHERE business_id = @business AND site_id = @site)),
               (SELECT COUNT(*) FROM sync_state WHERE business_id = @business AND site_id = @site),
               (SELECT last_success_at FROM sync_state WHERE business_id = @business AND site_id = @site),
               (SELECT problem FROM sync_state WHERE business_id = @business AND site_id = @site)
             """,
             r => new SiteCondition(SqlText.ToTime(r.GetString(0)), computers.SingleOrDefault(), r.GetInt64(1) > 0, ReadTime(r.GetStringOrNull(2)), r.GetStringOrNull(3)),
-            cancel, site[..2]).ConfigureAwait(false);
+            cancel, site).ConfigureAwait(false);
         return conditions.Single();
     }
 

@@ -1,6 +1,7 @@
 using Engine.Contracts.Health;
 using Engine.Contracts.Security;
 using Engine.Core.Health;
+using Engine.Runtime.Recovery;
 using Engine.Storage.Tests.Sync;
 
 namespace Engine.Storage.Tests.Health;
@@ -40,6 +41,21 @@ public sealed class ReadHealthTests(PostgresServer server)
         await site.NoteComputerAsync(Full);
         site.MoveToNewComputer();
         Assert.Empty((await site.AskAsync(new ReadHealth())).Warnings);
+    }
+
+    [Fact]
+    public async Task A_computer_that_just_took_over_an_old_site_is_not_blamed_for_a_missing_backup()
+    {
+        await using var site = await TestSite.CreateAsync(DatabaseKind.Sqlite, server);
+        await site.SetUpAsync();
+        site.Time.Now += TimeSpan.FromDays(300);
+        site.MoveToNewComputer();
+        await site.SendAsync(new ContinueSite(ContinueReason.Replaced, site.Time.Now));
+        var computer = Full with { FreeBytes = null, BackupProblem = null };
+        await site.NoteComputerAsync(computer);
+        Assert.Empty((await site.AskAsync(new ReadHealth())).Warnings);
+        site.Time.Now += TimeSpan.FromDays(3);
+        Assert.Equal([SiteWarnings.NoBackup], (await site.AskAsync(new ReadHealth())).Warnings);
     }
 
     [Fact]

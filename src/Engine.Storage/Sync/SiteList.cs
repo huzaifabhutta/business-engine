@@ -52,9 +52,15 @@ public sealed class SiteList(PostgresDatabase database)
             """,
             r => (r.GetInt64(0), r.GetInt64(1)), cancel, site).ConfigureAwait(false)).Single();
 
-        // The first settings tell since when the site works. Before they arrived, nothing can be late.
+        // The first settings tell since when the site works, unless its computer was replaced. Before they arrived, nothing can be late.
         var since = (await session.QueryAsync(
-            "SELECT MIN(applied_at) FROM site_settings WHERE business_id = @business AND site_id = @site", r => ReadTime(r.GetStringOrNull(0)), cancel, site)
+            """
+            SELECT COALESCE(
+              (SELECT n.started_at FROM site_health h JOIN site_nodes n ON n.business_id = h.business_id AND n.site_id = h.site_id AND n.node_id = h.node_id
+                WHERE h.business_id = @business AND h.site_id = @site AND n.number_code <> '' ORDER BY h.noted_at DESC LIMIT 1),
+              (SELECT MIN(applied_at) FROM site_settings WHERE business_id = @business AND site_id = @site))
+            """,
+            r => ReadTime(r.GetStringOrNull(0)), cancel, site)
             .ConfigureAwait(false)).Single();
         var warnings = since is null ? [] : new SiteCondition(since.Value, computer, IsConnected: true, lastSync).FindWarnings(database.Time.GetUtcNow());
         return new SiteOverview(businessId, siteId, name, computer, lastSync, isComplete, waiting, undecided, differences, warnings);

@@ -21,7 +21,7 @@ internal static class SiteWords
         ? "No site may send its records here yet."
         : string.Join(
             Environment.NewLine,
-            [$"{sites.Count} sites, {sites.Count(s => s.NeedsHelp)} of them need somebody to look.", .. sites.SelectMany(s => Describe(s, now))]);
+            [$"Sites: {sites.Count}. Somebody has to look at: {sites.Count(s => s.NeedsHelp)}.", .. sites.SelectMany(s => Describe(s, now))]);
 
     private static IEnumerable<string> Describe(SiteOverview site, DateTimeOffset now)
     {

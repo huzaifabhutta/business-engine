@@ -1,7 +1,7 @@
 namespace Engine.Core.Health;
 
 /// <summary>What is known about a site and its computer.</summary>
-/// <param name="WorkingSince">When the site was set up. What never happened is counted from then.</param>
+/// <param name="WorkingSince">When the site was set up, or when this computer took the place of another. What never happened is counted from then.</param>
 /// <param name="Computer">What the program saw of its computer, or null if it did not look yet.</param>
 /// <param name="IsConnected">Whether the site sends to the cloud at all.</param>
 /// <param name="LastSyncAt">When the cloud last confirmed something, or null if it never did.</param>

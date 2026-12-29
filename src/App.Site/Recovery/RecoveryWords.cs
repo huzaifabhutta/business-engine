@@ -37,7 +37,7 @@ internal static class RecoveryWords
         List<string> lines =
         [
             records.Documents == 0
-                ? "No sale is missing. Everything that the old computer sold is already here."
+                ? "No sale was missing. If the old computer had other records that it had not sent, such as cash movements or open orders, they are here now."
                 : $"{records.Documents} sales and returns of the old computer were missing and are here now. The cloud gets them when the program runs.",
         ];
         if (records.MovedDocuments > 0)

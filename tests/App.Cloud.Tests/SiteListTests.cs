@@ -2,6 +2,7 @@ using Engine.Contracts.Sales;
 using Engine.Contracts.Security;
 using Engine.Contracts.Tax;
 using Engine.Core.Health;
+using Engine.Runtime.Recovery;
 using Engine.Runtime.Taxes;
 using Engine.Storage;
 using Engine.Storage.Sync;
@@ -40,7 +41,7 @@ public sealed class SiteListTests(PostgresServer server)
         var said = await CloudNode.DescribeSitesAsync(SyncSenderTests.Options(pair) with { Database = pair.Cloud.OwnerConnection }, Cancel);
         foreach (var part in new[]
         {
-            "2 sites, 1 of them need", $"! {site.Name}", "version 1.4.0, last sync 25 hours ago, errors in 24 hours: 7", "waiting for a tax number: 2, to be decided by a manager: 1",
+            "Sites: 2. Somebody has to look at: 1.", $"! {site.Name}", "version 1.4.0, last sync 25 hours ago, errors in 24 hours: 7", "waiting for a tax number: 2, to be decided by a manager: 1",
             "The disk is nearly full.", "Nothing arrived for more than 24 hours.", "backup.disk-full", "Never connected",
         })
         {
@@ -56,9 +57,10 @@ public sealed class SiteListTests(PostgresServer server)
         await using var pair = await SyncPair.OpenAsync(server);
         await pair.Till.Site.NoteComputerAsync(new ComputerCondition("1.0.0", 5, pair.Till.Site.Time.Now, null, 3));
         await pair.SendAllAsync();
-        pair.Till.Site.Time.Now += TimeSpan.FromHours(1);
+        pair.Till.Site.Time.Now += TimeSpan.FromDays(300);
         pair.Till.Site.MoveToNewComputer();
-        await pair.Till.Site.NoteComputerAsync(new ComputerCondition("1.1.0", 9_000_000_000, pair.Till.Site.Time.Now, null, 0));
+        await pair.Till.SendAsync(new ContinueSite(ContinueReason.Replaced, pair.Till.Site.Time.Now));
+        await pair.Till.Site.NoteComputerAsync(new ComputerCondition("1.1.0", 9_000_000_000, null, null, 0));
         await pair.SendAllAsync();
         var figures = (await pair.Outbox.ReadFiguresAsync(Cancel))!;
         await pair.Inbox.CompareAsync(pair.Sender, figures with { Figures = [.. figures.Figures.Skip(1)] }, Cancel);
