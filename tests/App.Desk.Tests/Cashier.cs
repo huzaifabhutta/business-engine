@@ -179,6 +179,14 @@ internal sealed class Cashier : IAsyncDisposable
 
     public Task SeesAsync(string words) => WaitAsync(() => Draw().Contains(words, StringComparison.Ordinal), () => $"'{words}' is missing.\n{Draw()}");
 
+    /// <summary>Presses a key and waits for the screen that comes. The one before may already have the same words.</summary>
+    public async Task PressForNewScreenAsync(DeskKey key)
+    {
+        var before = await LookAsync(d => d.Screen);
+        await PressAsync(key);
+        await WaitAsync(() => !ReferenceEquals(_desk.Screen, before), () => $"{key} shows no other screen.\n{Draw()}");
+    }
+
     public Task DoesNotSeeAsync(string words) => WaitAsync(() => !Draw().Contains(words, StringComparison.Ordinal), () => $"'{words}' is still there.\n{Draw()}");
 
     /// <summary>Closes the window.</summary>

@@ -21,6 +21,7 @@ internal sealed class CashScreen : DeskScreen
     private IReadOnlyDictionary<Guid, string> _names = new Dictionary<Guid, string>();
     private bool _hasDrawer;
     private int _asked;
+    private int _answered;
 
     /// <param name="desk">The app.</param>
     /// <param name="counts">What was counted already.</param>
@@ -85,11 +86,12 @@ internal sealed class CashScreen : DeskScreen
 
     private async Task ReadAsync()
     {
-        // Several can be under way. An old answer must not take the place of a newer one.
+        // Several can be under way. An old answer must not take the place of a newer one, but until that one is here, it is the best there is.
         var turn = ++_asked;
         var day = await _desk.Client.AskAsync(new ReadOpenDay(), _desk.Session).ConfigureAwait(true);
         var printers = await _desk.Client.AskAsync(new ReadPrinters(), _desk.Session).ConfigureAwait(true);
-        if (turn != _asked) return;
+        if (turn < _answered) return;
+        _answered = turn;
         (_day, _hasDrawer) = (day, printers.Stations.Any(s => s.DeviceId == Me && s.HasDrawer));
         Render();
     }

@@ -74,7 +74,7 @@ public sealed class SignInTests
 
         await using var again = await Cashier.StartAsync(node.Node.Address, store);
         await again.SeesAsync("اس ڈیوائس کو جوڑیں");
-        await again.PressAsync(DeskKey.F12);
+        await again.PressForNewScreenAsync(DeskKey.F12);
         await again.SeesAsync("Connect this device");
         await again.TypeAsync("PC");
         await again.PressAsync(DeskKey.Enter);

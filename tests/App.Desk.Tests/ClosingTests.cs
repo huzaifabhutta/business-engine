@@ -93,6 +93,42 @@ public sealed partial class ClosingTests
     }
 
     [Fact]
+    public async Task The_cash_is_shown_although_a_newer_answer_is_still_on_its_way()
+    {
+        await using var node = await Cashier.OpenRestaurantAsync();
+        using var line = new BadLine();
+        await using var cashier = await Cashier.SignInAsync(node, "Sana", station: "2", line: line);
+        await cashier.SeesAsync("F3 Cash");
+
+        // The first answer waits until something new made the screen ask again, and that second answer comes later still.
+        var (isHeld, first, second, asked) = (new TaskCompletionSource(), new TaskCompletionSource(), new TaskCompletionSource(), 0);
+        line.After = path => path.EndsWith("/ReadOpenDay", StringComparison.Ordinal) ? Interlocked.Increment(ref asked) switch
+        {
+            1 => Hold(isHeld, first.Task),
+            2 => Hold(first, second.Task),
+            _ => Task.CompletedTask,
+        } : Task.CompletedTask;
+        await cashier.PressWithoutWaitingAsync(DeskKey.F3);
+        await isHeld.Task.WaitAsync(TimeSpan.FromSeconds(8), TestContext.Current.CancellationToken);
+        await node.Counter.SendAsync(new MoveCash(node.Counter.Device, CashMoveKind.PaidIn, 100, "Change"));
+        try
+        {
+            await cashier.SeesAsync("Not counted yet");
+        }
+        finally
+        {
+            first.TrySetResult();
+            second.SetResult();
+        }
+
+        static Task Hold(TaskCompletionSource reached, Task until)
+        {
+            reached.TrySetResult();
+            return until;
+        }
+    }
+
+    [Fact]
     public async Task An_old_answer_does_not_ask_for_the_opening_cash_again()
     {
         await using var node = await Cashier.OpenRestaurantAsync();
