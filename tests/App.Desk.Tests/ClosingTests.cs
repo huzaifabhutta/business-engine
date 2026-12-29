@@ -50,7 +50,7 @@ public sealed partial class ClosingTests
         await cashier.SeesAsync("Counted: Rs 6,558");
         Assert.DoesNotMatch(Expected(), await cashier.ReadAsync());
         Assert.NotEmpty(line.Answers);
-        Assert.All(line.Answers, answer => Assert.DoesNotMatch(Expected(), answer));
+        Assert.All(line.Answers, answer => Assert.DoesNotMatch(Expected(), Chance().Replace(answer, string.Empty)));
 
         // A look at another screen and another language do not lose it.
         await cashier.PressAsync(DeskKey.F1, DeskKey.F12, DeskKey.F12, DeskKey.F3);
@@ -60,6 +60,7 @@ public sealed partial class ClosingTests
         await cashier.PressAsync(DeskKey.Enter);
         await cashier.SeesAsync("Rs 30 missing");
         await cashier.SeesAsync("Expected: Rs 6,588");
+        Assert.Contains(line.Answers, answer => Expected().IsMatch(Chance().Replace(answer, string.Empty)));
         Assert.DoesNotContain("Reports of this day", await cashier.ReadAsync(), StringComparison.Ordinal);
         await cashier.PressAsync(DeskKey.F5);
         await cashier.SeesAsync("Not counted yet");
@@ -149,4 +150,8 @@ public sealed partial class ClosingTests
 
     [GeneratedRegex("6,?588|Expected:|\"expected\"")]
     private static partial Regex Expected();
+
+    /// <summary>IDs, keys and times, which can have any digits in them.</summary>
+    [GeneratedRegex(@"[0-9A-Za-z+/_-]{20,}|\d{4}-\d\d-\d\dT[\d:.]+")]
+    private static partial Regex Chance();
 }
