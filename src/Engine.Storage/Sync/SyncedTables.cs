@@ -6,7 +6,7 @@ internal static class SyncedTables
     /// <summary>The tables of the engine, in the order of a complete copy: what others refer to comes first, and closed days come last.</summary>
     public static IReadOnlyList<string> Engine { get; } =
     [
-        "site_settings", "devices", "items", "contacts", "documents", "document_lines", "document_payments", "document_tax",
+        "site_settings", "site_nodes", "devices", "items", "contacts", "documents", "document_lines", "document_payments", "document_tax",
         "tax_submissions", "tax_exchanges", "orders", "cash_entries",
         "stock_entries", "customer_entries", "receipt_issues", "exception_entries", "jobs", "events", "audit_entries", "audit_ends", "day_closings",
         "cash_closings",

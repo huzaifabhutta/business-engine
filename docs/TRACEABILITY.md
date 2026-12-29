@@ -89,6 +89,7 @@ Test names say what must be true, in plain words, and contain no requirement cod
 | RCP-10 | Jobs_wait_until_they_are_printed_also_after_a_restart, A_job_disappears_when_the_change_that_caused_it_fails, A_module_queues_jobs_together_with_the_change_that_caused_them, A_job_disappears_when_the_module_or_the_change_fails, Tickets_wait_for_the_printer_after_a_restart_and_a_possible_repeat_is_marked |
 | RCP-11 | Tickets_wait_for_the_printer_after_a_restart_and_a_possible_repeat_is_marked |
 | REL-1 | A_program_killed_during_a_sale_never_loses_or_half_saves_one, Sqlite_keeps_a_log_and_waits_for_the_disk |
+| REL-4 | The_first_computer_numbers_as_always_and_each_later_one_under_a_code_of_its_own |
 | RPT-1 | Each_report_shows_the_figures_calculated_by_hand, The_list_has_the_reports_of_the_engine_and_its_modules_that_the_person_may_run |
 | RPT-2 | Four_reports_agree_exactly_over_random_sales_and_returns |
 | RPT-3 | A_sale_after_midnight_is_reported_on_the_evening_before, Night_sales_count_towards_the_evening_before |

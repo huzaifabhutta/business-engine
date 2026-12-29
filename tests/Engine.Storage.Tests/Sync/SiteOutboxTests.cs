@@ -45,7 +45,7 @@ public sealed class SiteOutboxTests(PostgresServer server)
         var batch = (await outbox.ReadNextAsync(Cancel))!;
         Assert.Equal((last + 1, true, false), (batch.First, batch.IsComplete, batch.StartsCopy));
         Assert.Equal(
-            ["audit_ends", "audit_entries", "cash_entries", "document_lines", "document_payments", "documents", "events", "exception_entries", "stock_entries"],
+            ["audit_ends", "audit_entries", "cash_entries", "document_lines", "document_payments", "documents", "events", "exception_entries", "site_nodes", "stock_entries"],
             batch.Entries.Select(e => e.Table).Where(t => t != "document_tax").Distinct().Order());
         Assert.Equal(sale, Read(batch, "documents").Single().GetProperty("document_id").GetGuid());
         Assert.Equal(2, Read(batch, "document_lines").Count);

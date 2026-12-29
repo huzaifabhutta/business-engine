@@ -336,7 +336,7 @@ Each change to settings has a version number. The site asks for everything after
 
 ### 8.4 Replacing a site PC
 
-The new PC signs in and downloads the site from the cloud. It gets a new node ID, and **the old PC is blocked from syncing**. Invoice numbers continue under a new station code, so a number can never be used twice. Sales the old PC had not sent stay on that PC until recovered, and the owner is shown the time of the last sync.
+The new PC signs in and downloads the site from the cloud. It gets a new node ID, and **the old PC is blocked from syncing**. The station keeps its code, drawer and tax registration, but the code of the new PC is added to its invoice numbers, such as `LHR-1-7KQM2-000001`, so a number can never be used twice. The same happens after restoring a backup. Sales the old PC had not sent stay on that PC until recovered, and the owner is shown the time of the last sync.
 
 ### 8.5 Updates
 

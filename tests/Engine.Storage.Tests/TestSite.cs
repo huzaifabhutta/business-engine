@@ -25,12 +25,12 @@ internal sealed class TestSite : IAsyncDisposable
 
     // The real number of rounds has its own test. Here it would only make everything slow.
     internal static readonly PinHasher FastHasher = new(Secrets, rounds: 10);
-    private readonly PostgresDatabase? _postgres;
+    private readonly List<PostgresDatabase> _postgres = [];
 
-    private TestSite(RawDatabase raw, IEngineDatabase database, PostgresDatabase? postgres, ManualTime time, IEnumerable<ICommandHandler> handlers)
+    private TestSite(RawDatabase raw, ManualTime time, IEnumerable<ICommandHandler> handlers)
     {
-        (Raw, Database, _postgres, Time) = (raw, database, postgres, time);
-        Use([.. handlers]);
+        (Raw, Time) = (raw, time);
+        MoveToNewComputer(handlers);
     }
 
     public Guid Business { get; private set; } = Guid.NewGuid();
@@ -39,7 +39,7 @@ internal sealed class TestSite : IAsyncDisposable
 
     public RawDatabase Raw { get; }
 
-    public IEngineDatabase Database { get; }
+    public IEngineDatabase Database { get; private set; }
 
     public ManualTime Time { get; }
 
@@ -86,10 +86,19 @@ internal sealed class TestSite : IAsyncDisposable
     public static TestSite On(RawDatabase raw, params ICommandHandler[] handlers)
     {
         var time = new ManualTime(new DateTimeOffset(2026, 12, 28, 10, 0, 0, TimeSpan.Zero));
-        var ids = new SystemIdSource(time);
-        var postgres = raw.Kind == DatabaseKind.Postgres ? new PostgresDatabase(raw.AppConnection, Guid.NewGuid(), time, ids) : null;
-        IEngineDatabase database = postgres is null ? new SqliteDatabase(raw.AppConnection, Guid.NewGuid(), time, ids) : postgres;
-        return new TestSite(raw, database, postgres, time, handlers);
+        return new TestSite(raw, time, handlers);
+    }
+
+    /// <summary>Goes on with the same records on a computer with another ID.</summary>
+    public void MoveToNewComputer() => MoveToNewComputer([]);
+
+    [MemberNotNull(nameof(Engine), nameof(Database))]
+    private void MoveToNewComputer(IEnumerable<ICommandHandler> handlers)
+    {
+        var ids = new SystemIdSource(Time);
+        if (Raw.Kind == DatabaseKind.Postgres) _postgres.Add(new PostgresDatabase(Raw.AppConnection, Guid.NewGuid(), Time, ids));
+        Database = Raw.Kind == DatabaseKind.Postgres ? _postgres[^1] : new SqliteDatabase(Raw.AppConnection, Guid.NewGuid(), Time, ids);
+        Use([.. handlers]);
     }
 
     /// <summary>Works for another business on the same database from now on.</summary>
@@ -132,7 +141,7 @@ internal sealed class TestSite : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
-        if (_postgres is not null) await _postgres.DisposeAsync();
+        foreach (var database in _postgres) await database.DisposeAsync();
         await Raw.DisposeAsync();
     }
 }
