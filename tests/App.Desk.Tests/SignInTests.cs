@@ -36,6 +36,30 @@ public sealed class SignInTests
     }
 
     [Fact]
+    public async Task Whoever_types_a_pin_after_someone_signed_out_is_not_sent_back_by_a_slow_answer()
+    {
+        await using var node = await Cashier.OpenNodeAsync();
+        using var line = new BadLine();
+        await using var cashier = await Cashier.SignInAsync(node, "Sana", line: line);
+        await cashier.SeesAsync("F11 ");
+        var answer = new TaskCompletionSource();
+        line.After = path => path.EndsWith("/SignOut", StringComparison.Ordinal) ? answer.Task : Task.CompletedTask;
+        await cashier.PressWithoutWaitingAsync(DeskKey.F11);
+
+        // The site ends the connection for changes at once, which is long before its answer arrives.
+        await Task.Delay(500, TestContext.Current.CancellationToken);
+        var isFree = (await cashier.ReadAsync()).Contains("Who are you?", StringComparison.Ordinal);
+        if (!isFree) answer.SetResult();
+        await cashier.ChooseAsync("Ayesha");
+        await cashier.PressWithoutWaitingAsync(DeskKey.Enter);
+        await cashier.SeesAsync("== Ayesha ==");
+        await cashier.TypeAsync("1234");
+        answer.TrySetResult();
+        await Task.Delay(300, TestContext.Current.CancellationToken);
+        Assert.Contains("[****]", await cashier.ReadAsync(), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task The_language_changes_everywhere_and_is_kept()
     {
         await using var node = await Cashier.OpenNodeAsync();

@@ -286,6 +286,8 @@ public sealed class Desk : Observable, IAsyncDisposable
 
     private async Task SignOutAsync()
     {
+        // The site also ends the connection for changes. Whoever listened to it would begin again too, and disturb the next person.
+        EndSession();
         await Client.SignOutAsync(_end.Token).ConfigureAwait(true);
         Begin();
     }
