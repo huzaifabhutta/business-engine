@@ -12,6 +12,7 @@ fabric
 food
 garment
 grocery
+guest
 hall
 kitchen
 medicine

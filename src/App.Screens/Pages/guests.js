@@ -12,13 +12,15 @@ const problem = error => say(explain(error), "bad");
 const AskEvery = 20_000;
 
 export function guestState(placeOf) {
-  const line = h("button", { type: "button", class: "guest-line", hidden: true, onclick: open });
+  const line = h("button", { type: "button", class: "guest-line", hidden: true, onclick: openList });
   const list = h("div", { class: "guest-list" });
 
   // What somebody types stays while other things arrive.
   const reasons = new Map();
   let [requests, calls, shown] = [[], [], ""];
   let [asked, used] = [0, 0];
+  let close = () => {};
+  const open = () => requests.filter(r => r.isAccepted === null).length;
   const update = async () => {
     const turn = ++asked;
     const answers = await Promise.all([api.ask("ListRequests"), api.ask("ListCalls")]);
@@ -34,15 +36,14 @@ export function guestState(placeOf) {
   const timer = setInterval(() => update().catch(() => {}), AskEvery);
   return { line, update: type => type === null || /^(request|call)\./.test(type) ? update() : null, stop: () => clearInterval(timer) };
 
-  function open() {
-    openSheet(t("guests.title"), () => list);
+  function openList() {
+    close = openSheet(t("guests.title"), () => list);
     drawList();
   }
 
   function draw() {
-    const open = requests.filter(r => r.isAccepted === null).length;
-    line.hidden = open + calls.length === 0;
-    show(line, open > 0 && h("span", {}, t("guests.orders", { count: open })), calls.length > 0 && h("span", {}, t("guests.calls", { count: calls.length })), h("span", { class: "guest-answer" }, t("guests.look")));
+    line.hidden = open() + calls.length === 0;
+    show(line, open() > 0 && h("span", {}, t("guests.orders", { count: open() })), calls.length > 0 && h("span", {}, t("guests.calls", { count: calls.length })), h("span", { class: "guest-answer" }, t("guests.look")));
     drawList();
   }
 
@@ -80,6 +81,9 @@ export function guestState(placeOf) {
       // Somebody else may have been quicker.
       await update();
     }
+
+    // Whoever answered the last one goes on with their work. If somebody else did, the sheet stays and says so.
+    if (open() + calls.length === 0) close();
   }
 }
 

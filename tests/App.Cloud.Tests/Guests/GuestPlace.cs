@@ -1,4 +1,6 @@
 using App.Cloud.Tests.Requests;
+using App.Screens.Tests;
+using Engine.Contracts.Devices;
 using Engine.Contracts.Security;
 using Engine.Storage.Tests;
 using Engine.Storage.Tests.Modules.Restaurant;
@@ -13,6 +15,9 @@ namespace App.Cloud.Tests.Guests;
 /// <summary>A restaurant with a code on each of its two tables, its own program and the cloud.</summary>
 internal sealed class GuestPlace : IAsyncDisposable
 {
+    private const string Pin = "73164208";
+    private readonly HashSet<StaffRole> _known = [];
+
     public HandoverSite Site { get; private set; } = null!;
 
     public Diner Diner { get; private set; } = null!;
@@ -31,6 +36,25 @@ internal sealed class GuestPlace : IAsyncDisposable
     }
 
     public GuestPhone Phone(string code) => new(Site.Cloud.Address, code);
+
+    /// <summary>One of the staff in a browser at the site. With the code of a station, it takes payments.</summary>
+    public async Task<Tablet> SignInAsync(Browser browser, string name, StaffRole role, string? station = null, int width = 1280, int height = 800)
+    {
+        Site.Pair.Till.Site.Role = StaffRole.Owner;
+
+        // A new PIN signs the person out everywhere else.
+        if (_known.Add(role)) await Site.SendAsync(new SetPin(Site.Pair.Till.Site.Staff[role], new SecretText(Pin)));
+        var tablet = await browser.OpenAsync(Site.Address, width, height);
+        await tablet.Page.GotoAsync("/");
+        await tablet.FillAsync("Name of this device", "Tablet");
+        await tablet.PressAsync("Ask for approval");
+        await tablet.SeesAsync("Waiting for approval");
+        foreach (var device in (await Site.AskAsync(new ListDevices())).Where(d => d.State == DeviceState.Waiting))
+            await Site.SendAsync(new ApproveDevice(device.DeviceId, station));
+        await tablet.SeesAsync("Who are you?");
+        await tablet.SignInAsync(name, Pin);
+        return tablet;
+    }
 
     public async ValueTask DisposeAsync() => await Site.DisposeAsync();
 

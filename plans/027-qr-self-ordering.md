@@ -82,7 +82,7 @@ At busy times guests wait for a menu, wait to order and wait again to add someth
 - [x] T10.1: Waiting orders and calls are seen on every screen, and are answered with the keyboard
 
 ### T11 The whole evening
-- [ ] T11.1: Two phones at one table and the staff play everything from the first scan to the paid bill
+- [x] T11.1: Two phones at one table and the staff play everything from the first scan to the paid bill
 
 ## Result
 

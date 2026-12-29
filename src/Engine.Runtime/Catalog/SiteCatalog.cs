@@ -11,7 +11,7 @@ namespace Engine.Runtime.Catalog;
 /// <summary>What a site offers at one moment, and how it becomes an order.</summary>
 internal sealed class SiteCatalog
 {
-    /// <summary>More than any table orders at once. Beyond it, somebody only wants to disturb.</summary>
+    /// <summary>More than anybody orders at once. Beyond it, somebody only wants to disturb.</summary>
     private const int MostChoices = 50;
 
     private const decimal LargestQuantity = 100;

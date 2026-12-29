@@ -1,6 +1,5 @@
 using App.Screens.Tests;
 using Engine.Contracts.Calls;
-using Engine.Contracts.Devices;
 using Engine.Contracts.Orders;
 using Engine.Contracts.Security;
 using Engine.Storage.Tests;
@@ -15,8 +14,6 @@ namespace App.Cloud.Tests.Guests;
 [Trait("Speed", "Slow")]
 public sealed class GuestStaffTests(PostgresServer server, Browser browser) : IAsyncLifetime
 {
-    private const string Pin = "73164208";
-
     private GuestPlace _place = null!;
 
     public async ValueTask InitializeAsync() => _place = await GuestPlace.OpenAsync(server);
@@ -26,7 +23,7 @@ public sealed class GuestStaffTests(PostgresServer server, Browser browser) : IA
     [Fact]
     public async Task Orders_and_calls_of_guests_are_seen_on_every_page_and_answered_there()
     {
-        await using var waiter = await SignInAsync("Sana", StaffRole.Operator, 820, 1180);
+        await using var waiter = await _place.SignInAsync(browser, "Sana", StaffRole.Operator, width: 820, height: 1180);
         using var ali = _place.Phone(_place.One);
         using var zara = _place.Phone(_place.Two);
         var line = waiter.Page.Locator(".guest-line");
@@ -53,13 +50,14 @@ public sealed class GuestStaffTests(PostgresServer server, Browser browser) : IA
         await Assertions.Expect(call).ToHaveCountAsync(0);
         Assert.Empty(await _place.Site.AskAsync(new ListCalls()));
         await order.GetByRole(AriaRole.Button, new() { Name = "Accept" }).ClickAsync();
-        await waiter.SeesAsync("Everything is answered.");
+        await Assertions.Expect(waiter.Page.Locator("dialog")).ToHaveCountAsync(0);
         await Assertions.Expect(line).ToBeHiddenAsync();
         await Assertions.Expect(waiter.TableCard("1")).ToContainTextAsync("Guest's phone");
         Assert.Single(await _place.Site.AskAsync(new ListOpenOrders()));
 
         // The next one is refused with a reason. What was typed stays while something else arrives.
         await zara.OrderAsync(GuestPhone.Choice(_place.Diner.Naan, _place.Diner.Plain, 40));
+        await line.ClickAsync();
         await call.GetByRole(AriaRole.Button, new() { Name = "Refuse" }).ClickAsync();
         await waiter.FillAsync("Why?", "Nobody sits there");
         await ali.CallAsync(CallTopics.Staff);
@@ -76,7 +74,7 @@ public sealed class GuestStaffTests(PostgresServer server, Browser browser) : IA
     [Fact]
     public async Task Codes_are_printed_for_all_tables_or_one_and_a_replaced_one_opens_nothing_any_more()
     {
-        await using var owner = await SignInAsync("Ayesha", StaffRole.Owner);
+        await using var owner = await _place.SignInAsync(browser, "Ayesha", StaffRole.Owner);
         await owner.Page.AddInitScriptAsync("window.printed = 0; window.print = () => { window.printed++; };");
         await owner.Page.ReloadAsync();
         await owner.GoToAsync("Table plan");
@@ -127,7 +125,7 @@ public sealed class GuestStaffTests(PostgresServer server, Browser browser) : IA
     [Fact]
     public async Task An_owner_stops_and_starts_orders_by_phone_and_the_paper_on_the_tables_stays_good()
     {
-        await using var owner = await SignInAsync("Ayesha", StaffRole.Owner);
+        await using var owner = await _place.SignInAsync(browser, "Ayesha", StaffRole.Owner);
         await using var phone = await browser.OpenAsync(_place.Site.Cloud.Address, 360, 640);
         await phone.Page.GotoAsync($"/o#{_place.One}");
         await phone.SeesAsync("Chicken Karahi");
@@ -157,21 +155,5 @@ public sealed class GuestStaffTests(PostgresServer server, Browser browser) : IA
             async () => await _place.Site.Pair.Cloud.ReadAsync<int>("SELECT COUNT(*) FROM selfordering_spots WHERE name = 'Table Window'") == 1, 8, "The cloud never got the name.");
         await phone.Page.ReloadAsync();
         await Assertions.Expect(phone.Page.Locator("header")).ToContainTextAsync("Table Window");
-    }
-
-    private async Task<Tablet> SignInAsync(string name, StaffRole role, int width = 1280, int height = 800)
-    {
-        _place.Site.Pair.Till.Site.Role = StaffRole.Owner;
-        await _place.Site.SendAsync(new SetPin(_place.Site.Pair.Till.Site.Staff[role], new SecretText(Pin)));
-        var tablet = await browser.OpenAsync(_place.Site.Address, width, height);
-        await tablet.Page.GotoAsync("/");
-        await tablet.FillAsync("Name of this device", "Tablet");
-        await tablet.PressAsync("Ask for approval");
-        await tablet.SeesAsync("Waiting for approval");
-        foreach (var device in (await _place.Site.AskAsync(new ListDevices())).Where(d => d.State == DeviceState.Waiting))
-            await _place.Site.SendAsync(new ApproveDevice(device.DeviceId, null));
-        await tablet.SeesAsync("Who are you?");
-        await tablet.SignInAsync(name, Pin);
-        return tablet;
     }
 }

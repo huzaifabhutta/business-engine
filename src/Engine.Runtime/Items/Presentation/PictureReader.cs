@@ -2,7 +2,7 @@ using Engine.Runtime.Storage;
 
 namespace Engine.Runtime.Items.Presentation;
 
-/// <summary>Reads pictures for everyone who has a key, such as a guest who reads the menu.</summary>
+/// <summary>Reads pictures for everyone who has a key, such as a customer who looks at what is offered.</summary>
 /// <param name="database">The database.</param>
 public sealed class PictureReader(IEngineDatabase database)
 {
