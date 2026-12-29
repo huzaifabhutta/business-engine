@@ -46,6 +46,34 @@ public sealed class LauncherTests
         Assert.Contains("Version 1.0.0 was started.", await File.ReadAllTextAsync(Path.Combine(computer.Data, "logs", "launcher.log"), TestContext.Current.CancellationToken), StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task The_real_system_arrives_as_an_update_tries_its_start_and_takes_over()
+    {
+        using var computer = new InstalledPrograms();
+        File.Delete(computer.DatabaseFile);
+        computer.Install("1.0.0", "end 10");
+        var built = Path.Combine(computer.Data, "built");
+        CopyReal(built);
+        computer.OfferFolder("1.1.0", built);
+        var address = $"http://127.0.0.1:{FindFreePort()}";
+        using var stop = new CancellationTokenSource();
+        var work = computer.Supervise(null, "--address", address).RunAsync(stop.Token);
+        using var http = new HttpClient { BaseAddress = new Uri(address) };
+        try
+        {
+            await WaitForAnswerAsync(http, true);
+        }
+        finally
+        {
+            await stop.CancelAsync();
+            await work;
+        }
+
+        await WaitForAnswerAsync(http, false);
+        Assert.Equal(("1.1.0", "1.0.0"), (computer.Programs.Read().Current, computer.Programs.Read().Previous));
+        Assert.Equal("It was stopped.", computer.Log[^1]);
+    }
+
     private static Process Launch(InstalledPrograms computer, params string[] args)
     {
         Directory.CreateDirectory(computer.Programs.Path);

@@ -72,8 +72,9 @@ With hundreds of customers, nobody can visit each shop to install or update the 
 - [x] T6.3: A version that failed is not tried again
 
 ### T7 The right moment
-- [ ] T7.1: An update waits for a quiet time and never interrupts open orders
-- [ ] T7.2: A backup is made first. Without one, nothing is installed
+- [x] T7.1: An update waits for a quiet time and never interrupts open orders
+- [x] T7.2: A backup is made first. Without one, nothing is installed
+- [x] T7.3: An app that is still open changes to the new version by itself, as soon as nobody is signed in
 
 ### T8 Gradual release
 - [ ] T8.1: Support offers a version to chosen sites, then to all, and can take it back

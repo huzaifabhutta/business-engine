@@ -23,6 +23,12 @@ public sealed record DeskOptions(Uri Address, IDeskStore Store)
     /// <summary>Whether other devices lose the site when this app ends.</summary>
     public Func<bool> HoldsSite { get; init; } = () => false;
 
+    /// <summary>Whether an update was installed since this app was opened.</summary>
+    public Func<bool> IsOutdated { get; init; } = () => false;
+
+    /// <summary>Closes this app and opens the new version.</summary>
+    public Action StartAgain { get; init; } = () => { };
+
     /// <summary>The clock of this computer.</summary>
     public TimeProvider Time { get; init; } = TimeProvider.System;
 

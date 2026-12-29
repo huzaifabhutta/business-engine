@@ -5,6 +5,7 @@ using App.Desk;
 using App.Desk.Connection;
 using App.Desk.Start;
 using App.Site;
+using App.Updates.Programs;
 using App.Windows.Printing;
 using App.Windows.Running;
 using App.Windows.Secrets;
@@ -46,13 +47,28 @@ internal static class Program
     private static int RunApp(AppStart start, SiteNodeOptions site)
     {
         var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Name, site.IsDemonstration ? "app-demonstration" : "app");
-        using var only = new OnlyOne(site.IsDemonstration ? $"{Name}.Demonstration" : Name);
-        if (!only.IsFirst)
+        string? next;
+        using (var only = new OnlyOne(site.IsDemonstration ? $"{Name}.Demonstration" : Name))
         {
-            only.CallFirst();
-            return 0;
+            if (!only.IsFirst)
+            {
+                only.CallFirst();
+                return 0;
+            }
+
+            next = RunWindow(start, site, folder, only);
         }
 
+        // An update was installed. Only now, because the new one would otherwise find this one still open.
+        if (next is not null) Process.Start(new ProcessStartInfo(next) { UseShellExecute = false })?.Dispose();
+        return 0;
+    }
+
+    /// <summary>Shows the window until it is closed.</summary>
+    /// <returns>What to start afterwards, or null.</returns>
+    private static string? RunWindow(AppStart start, SiteNodeOptions site, string folder, OnlyOne only)
+    {
+        string? next = null;
         using var faults = new FaultLog(Path.Combine(folder, "logs"), TimeProvider.System);
         var app = new Application { ShutdownMode = ShutdownMode.OnMainWindowClose };
 
@@ -71,7 +87,7 @@ internal static class Program
         // Only from here on does everything that waits come back to the thread of the window.
         app.Startup += (_, _) =>
         {
-            var window = CreateWindow(start.OtherComputer, site, folder, faults);
+            var window = CreateWindow(start.OtherComputer, site, folder, faults, launcher => next = launcher);
             app.SessionEnding += (_, _) => window.EndAtOnce();
             only.WhenCalled(() => window.Dispatcher.BeginInvoke(() =>
             {
@@ -79,21 +95,30 @@ internal static class Program
                 window.Activate();
             }));
         };
-        return app.Run();
+        app.Run();
+        return next;
     }
 
-    private static MainWindow CreateWindow(Uri? otherComputer, SiteNodeOptions site, string folder, FaultLog faults)
+    private static MainWindow CreateWindow(Uri? otherComputer, SiteNodeOptions site, string folder, FaultLog faults, Action<string> startNext)
     {
+        MainWindow? window = null;
+        var programs = otherComputer is null && !site.IsDemonstration ? ProgramFolder.Around(AppContext.BaseDirectory) : null;
         var own = new OwnSite(site, new SiteService(ServiceName));
         var desk = new DeskApp(new DeskOptions(otherComputer ?? own.Address, new FileDeskStore(folder, site.Protection))
         {
             Prepare = otherComputer is null ? own.StartAsync : _ => Task.CompletedTask,
             Control = otherComputer is null ? own : null,
+            IsOutdated = () => programs?.IsOutdated(ProgramVersion.Current) == true,
+            StartAgain = () =>
+            {
+                startNext(programs!.Launcher);
+                window!.Close();
+            },
             HoldsSite = () => own.IsInside,
             OpenPage = page => Process.Start(new ProcessStartInfo(page.AbsoluteUri) { UseShellExecute = true })?.Dispose(),
             Failed = faults.Write,
         });
-        var window = new MainWindow(desk, async () =>
+        window = new MainWindow(desk, async () =>
         {
             await desk.DisposeAsync().ConfigureAwait(true);
             await own.DisposeAsync().ConfigureAwait(true);

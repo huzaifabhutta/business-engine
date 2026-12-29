@@ -29,6 +29,7 @@ public sealed class Desk : Observable, IAsyncDisposable
     private readonly HashSet<object> _running = [];
     private readonly HashSet<Task> _tasks = [];
     private readonly CancellationTokenSource _end = new();
+    private bool _startsAgain;
     private CancellationTokenSource _session = new();
     private DeskScreen _screen;
     private DeskMessage? _message;
@@ -304,6 +305,23 @@ public sealed class Desk : Observable, IAsyncDisposable
         _warnings = [];
         IsConnected = true;
         Follow(LookAsync(_session.Token));
+        Follow(WaitForUpdateAsync(_session.Token));
+    }
+
+    /// <summary>Changes to a new version while nobody is signed in.</summary>
+    private async Task WaitForUpdateAsync(CancellationToken cancel)
+    {
+        while (!cancel.IsCancellationRequested && !_startsAgain)
+        {
+            if (_options.IsOutdated())
+            {
+                _startsAgain = true;
+                _options.StartAgain();
+                return;
+            }
+
+            await Task.Delay(_options.Times.Look, cancel).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ContinueOnCapturedContext);
+        }
     }
 
     private Task BeginAsync()

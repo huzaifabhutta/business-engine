@@ -24,12 +24,12 @@ internal static class PackageWriter
 
     /// <summary>Packs a folder and signs it.</summary>
     /// <returns>The file with the program. What was signed is beside it, with the ending ".json".</returns>
-    public static string Pack(string folder, string version, string kind, string privateFile, string target)
+    public static string Pack(string folder, string version, string kind, string privateFile, string target, CompressionLevel level = CompressionLevel.SmallestSize)
     {
         Directory.CreateDirectory(target);
         var unfinished = Path.Combine(target, $"{version}-{kind}.unfinished");
         File.Delete(unfinished);
-        ZipFile.CreateFromDirectory(folder, unfinished, CompressionLevel.SmallestSize, includeBaseDirectory: false);
+        ZipFile.CreateFromDirectory(folder, unfinished, level, includeBaseDirectory: false);
         PackageInfo info;
         using (var stream = File.OpenRead(unfinished)) info = new PackageInfo(version, kind, stream.Length, Convert.ToHexString(SHA256.HashData(stream)));
         var file = Path.Combine(target, info.FileName());

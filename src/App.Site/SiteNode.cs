@@ -4,6 +4,8 @@ using App.Site.Health;
 using App.Site.Logs;
 using App.Site.Printing;
 using App.Site.Sharing;
+using App.Site.Updates;
+using App.Updates.Exchange;
 using App.Web;
 using App.Web.Operations;
 using Engine.Contracts.Commands;
@@ -140,7 +142,12 @@ public sealed partial class SiteNode : IAsyncDisposable
             var health = new HealthWatch(
                 database, () => HealthWatch.Look(folder.Database, options.ReadFreeSpace, backups, backup.Problem, errors.CountLastDay(), options.Time.GetUtcNow()),
                 options.HealthTimes, options.Time, web.Services.GetRequiredService<ILogger<HealthWatch>>());
-            return new SiteNode(folder, source, web, sharing, api, queries, sending is null ? [health, backup, taxes, printing] : [health, backup, taxes, printing, sending]) { Printing = printing };
+
+            // Only the launcher can install one. It has to stop before the backup that it uses.
+            var updates = options.EndsWithInput
+                ? new UpdateWatch(new UpdateFolder(options.DataFolder), database, backup, options, web.Services.GetRequiredService<ILogger<UpdateWatch>>()) : null;
+            IAsyncDisposable?[] background = [updates, health, backup, taxes, printing, sending];
+            return new SiteNode(folder, source, web, sharing, api, queries, [.. background.OfType<IAsyncDisposable>()]) { Printing = printing, UpdateReady = updates?.Ready };
         }
         catch (IOException problem) when (problem.InnerException is AddressInUseException)
         {
@@ -176,6 +183,9 @@ public sealed partial class SiteNode : IAsyncDisposable
             Close(source, folder);
         }
     }
+
+    /// <summary>Ends when the launcher should install an update now, or null if there is no launcher.</summary>
+    internal Task? UpdateReady { get; private init; }
 
     /// <summary>Waits until Windows, or someone at the keyboard, stops the program.</summary>
     /// <returns>A task that ends then.</returns>

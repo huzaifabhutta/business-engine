@@ -12,6 +12,12 @@ internal sealed partial class NightlyBackup : IAsyncDisposable
     private const int Hour = 4;
 
     private readonly CancellationTokenSource _stop = new();
+    private readonly SemaphoreSlim _onlyOne = new(1);
+    private readonly SqliteDatabase _database;
+    private readonly BackupFolder _folder;
+    private readonly Func<BackupMaker> _createMaker;
+    private readonly TimeProvider _time;
+    private readonly ILogger _log;
     private readonly Task _work;
 
     /// <summary>Starts to wait for the night.</summary>
@@ -21,8 +27,11 @@ internal sealed partial class NightlyBackup : IAsyncDisposable
     /// <param name="times">How often to look at the clock.</param>
     /// <param name="time">The clock.</param>
     /// <param name="log">For support.</param>
-    public NightlyBackup(SqliteDatabase database, BackupFolder folder, Func<BackupMaker> createMaker, BackupTimes times, TimeProvider time, ILogger<NightlyBackup> log) =>
-        _work = Task.Run(() => RunAsync(database, folder, createMaker, times, time, log));
+    public NightlyBackup(SqliteDatabase database, BackupFolder folder, Func<BackupMaker> createMaker, BackupTimes times, TimeProvider time, ILogger<NightlyBackup> log)
+    {
+        (_database, _folder, _createMaker, _time, _log) = (database, folder, createMaker, time, log);
+        _work = Task.Run(() => RunAsync(times));
+    }
 
     /// <summary>Why the last try failed, or null if it did not.</summary>
     public string? Problem { get; private set; }
@@ -41,24 +50,31 @@ internal sealed partial class NightlyBackup : IAsyncDisposable
         return !backups.Any(b => b.MadeAt <= now && TimeZoneInfo.ConvertTime(b.MadeAt, zone).DateTime >= night);
     }
 
+    /// <summary>Makes sure that there is a backup with everything up to a moment.</summary>
+    /// <param name="moment">The moment.</param>
+    /// <param name="cancel">Stops the work.</param>
+    /// <returns>Whether there is one.</returns>
+    public Task<bool> MakeAfterAsync(DateTimeOffset moment, CancellationToken cancel) =>
+        MakeAsync((backups, now) => Task.FromResult(!backups.Any(b => b.MadeAt > moment && b.MadeAt <= now)), cancel);
+
     public async ValueTask DisposeAsync()
     {
         // A node may be stopped twice.
         if (!_stop.IsCancellationRequested) await _stop.CancelAsync().ConfigureAwait(false);
         await _work.ConfigureAwait(false);
         _stop.Dispose();
+        _onlyOne.Dispose();
     }
 
-    private static async Task<TimeZoneInfo?> FindZoneAsync(SqliteDatabase database, CancellationToken cancel)
+    private async Task<TimeZoneInfo?> FindZoneAsync(CancellationToken cancel)
     {
-        if (await database.FindSiteAsync(cancel).ConfigureAwait(false) is not { } site) return null;
-        IEngineTransaction transaction = await database.BeginReadAsync(site.BusinessId, site.SiteId, cancel).ConfigureAwait(false);
+        if (await _database.FindSiteAsync(cancel).ConfigureAwait(false) is not { } site) return null;
+        IEngineTransaction transaction = await _database.BeginReadAsync(site.BusinessId, site.SiteId, cancel).ConfigureAwait(false);
         await using (transaction.ConfigureAwait(false))
             return (await transaction.Settings.FindLatestAsync(cancel).ConfigureAwait(false))?.ToBusinessDay().TimeZone;
     }
 
-    private async Task RunAsync(
-        SqliteDatabase database, BackupFolder folder, Func<BackupMaker> createMaker, BackupTimes times, TimeProvider time, ILogger log)
+    private async Task RunAsync(BackupTimes times)
     {
         try
         {
@@ -66,7 +82,7 @@ internal sealed partial class NightlyBackup : IAsyncDisposable
             {
                 // First a pause, so that the start of the computer is not even slower.
                 await Task.Delay(Problem is null ? times.Pause : times.AfterProblem, _stop.Token).ConfigureAwait(false);
-                await MakeIfDueAsync(database, folder, createMaker, time, log).ConfigureAwait(false);
+                await MakeAsync(async (backups, now) => await FindZoneAsync(_stop.Token).ConfigureAwait(false) is { } zone && IsDue(backups, now, zone), _stop.Token).ConfigureAwait(false);
             }
         }
         catch (OperationCanceledException) when (_stop.IsCancellationRequested)
@@ -75,20 +91,29 @@ internal sealed partial class NightlyBackup : IAsyncDisposable
         }
     }
 
-    private async Task MakeIfDueAsync(SqliteDatabase database, BackupFolder folder, Func<BackupMaker> createMaker, TimeProvider time, ILogger log)
+    /// <summary>Makes a backup if it is needed.</summary>
+    /// <returns>False if that was not possible.</returns>
+    private async Task<bool> MakeAsync(Func<IReadOnlyList<SiteBackup>, DateTimeOffset, Task<bool>> isNeeded, CancellationToken cancel)
     {
+        await _onlyOne.WaitAsync(cancel).ConfigureAwait(false);
         try
         {
-            var now = time.GetUtcNow();
-            if (await FindZoneAsync(database, _stop.Token).ConfigureAwait(false) is not { } zone || !IsDue(folder.List(), now, zone)) return;
-            var backup = await createMaker().MakeAsync(now, _stop.Token).ConfigureAwait(false);
+            var now = _time.GetUtcNow();
+            if (!await isNeeded(_folder.List(), now).ConfigureAwait(false)) return true;
+            var backup = await _createMaker().MakeAsync(now, cancel).ConfigureAwait(false);
             Problem = null;
-            LogMade(log, backup.File);
+            LogMade(_log, backup.File);
+            return true;
         }
-        catch (Exception problem) when (!_stop.IsCancellationRequested)
+        catch (Exception problem) when (!cancel.IsCancellationRequested)
         {
             Problem = (problem as BackupException)?.Code ?? "backup.failed";
-            LogProblem(log, Problem, problem);
+            LogProblem(_log, Problem, problem);
+            return false;
+        }
+        finally
+        {
+            _onlyOne.Release();
         }
     }
 

@@ -14,6 +14,34 @@ public sealed class ProgramFolder(string path)
 
     private string StateFile => System.IO.Path.Combine(path, "current.json");
 
+    /// <summary>The program that people and Windows start. It is the same for all versions.</summary>
+    public string Launcher => System.IO.Path.Combine(path, OperatingSystem.IsWindows() ? "Business Engine.exe" : "Business Engine");
+
+    /// <summary>Finds the folder that a running program belongs to.</summary>
+    /// <param name="folder">Where the running program is.</param>
+    /// <returns>The folder, or null if the program was not installed.</returns>
+    public static ProgramFolder? Around(string folder)
+    {
+        var own = new DirectoryInfo(System.IO.Path.TrimEndingDirectorySeparator(folder));
+        return own.Parent is { Name: VersionsName, Parent: { } root } ? new ProgramFolder(root.FullName) : null;
+    }
+
+    /// <summary>Whether another version is used by now.</summary>
+    /// <param name="version">The version of the program that asks.</param>
+    /// <returns>True if it should be started again.</returns>
+    public bool IsOutdated(string version)
+    {
+        try
+        {
+            return Read().Current != version;
+        }
+        catch (Exception problem) when (problem is IOException or UnauthorizedAccessException)
+        {
+            // The launcher writes there just now.
+            return false;
+        }
+    }
+
     /// <summary>Finds out which version is used.</summary>
     /// <returns>The state. Without a readable file, it is the newest version that is there.</returns>
     /// <exception cref="IOException">There is no version at all.</exception>

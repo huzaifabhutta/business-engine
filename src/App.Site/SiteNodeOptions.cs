@@ -3,6 +3,7 @@ using App.Site.Backups;
 using App.Site.Health;
 using App.Site.Printing;
 using App.Site.Secrets;
+using App.Site.Updates;
 using App.Updates.Exchange;
 using App.Updates.Programs;
 using Engine.Contracts.Modules;
@@ -82,6 +83,9 @@ public sealed record SiteNodeOptions(string DataFolder)
 
     /// <summary>How often to look whether a backup is due.</summary>
     internal BackupTimes BackupTimes { get; init; } = new();
+
+    /// <summary>How often to look whether an update can be installed.</summary>
+    internal UpdateTimes UpdateTimes { get; init; } = new();
 
     /// <summary>How often to look at the computer.</summary>
     internal HealthTimes HealthTimes { get; init; } = new();

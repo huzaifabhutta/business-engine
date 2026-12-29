@@ -68,9 +68,9 @@ internal sealed class Cashier : IAsyncDisposable
     }
 
     /// <summary>An approved computer where someone signed in. With the code of a station, it takes payments.</summary>
-    public static async Task<Cashier> SignInAsync(TestNode node, string person, string pin = StaffPin, string? station = null, BadLine? line = null, MemoryStore? store = null)
+    public static async Task<Cashier> SignInAsync(TestNode node, string person, string pin = StaffPin, string? station = null, BadLine? line = null, MemoryStore? store = null, Func<DeskOptions, DeskOptions>? change = null)
     {
-        var cashier = await StartAsync(node.Node.Address, store, line);
+        var cashier = await StartAsync(node.Node.Address, store, line, change);
         await cashier.SeesAsync("Name of this device");
         await cashier.TypeAsync("Counter PC");
         await cashier.PressAsync(DeskKey.Enter);
