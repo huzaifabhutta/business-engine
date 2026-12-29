@@ -195,7 +195,7 @@ The list of standard reports is in specification section 7.1.
 | SEC-4 | Owners sign in to the cloud with a password and a second step | Must | System |
 | SEC-5 | PINs and passwords are stored only as slow, salted hashes | Must | Unit |
 | SEC-6 | All internet traffic uses TLS 1.2 or later, and certificates are always checked | Must | System |
-| SEC-7 | Traffic inside the site is encrypted. *The method for tablets is an open question, section 19* | Should | System |
+| SEC-7 | Traffic inside the site is encrypted. Each site has its own certificate authority, which a tablet installs once: [decisions/tablet-connections.md](decisions/tablet-connections.md) | Should | System |
 | SEC-8 | Tax keys and passwords are encrypted using Windows protection on site and a key service in the cloud | Must | System |
 | SEC-9 | Audit entries are chained by SHA-256, and a tool can check the whole chain | Must | Unit |
 | SEC-10 | Logs never contain PINs, passwords, keys or full phone numbers | Must | System |
@@ -262,7 +262,6 @@ All are checked by *System* tests.
 
 | Question | Affects | Decide by |
 |---|---|---|
-| How are tablets connected securely inside the site? Browsers do not trust a certificate made by the site PC. To be built in plan 028: [decisions/tablet-connections.md](decisions/tablet-connections.md) | SEC-7 | Before the restaurant module is used on tablets |
 | Does Punjab's service offer any way to ask whether an invoice was already received? | TAX-4 | Before the Punjab connection |
 | Must the cloud be hosted in Pakistan? | REL-7, SEC-8 | Before choosing a host |
 | Which hardware do target restaurants really have? | PLT-5, all of section 15 | During owner visits |

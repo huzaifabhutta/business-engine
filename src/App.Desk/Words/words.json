@@ -3,6 +3,8 @@
   "desk.more-hint": ["Bills, menu, devices and printers open in the browser.", "بل، مینو، ڈیوائسز اور پرنٹر براؤزر میں کھلتے ہیں۔"],
   "desk.starting": ["Starting…", "شروع ہو رہا ہے…"],
   "desk.not-started": ["The program cannot start.", "پروگرام شروع نہیں ہو سکا۔"],
+  "desk.no-trust": ["This computer does not trust the main computer yet.", "یہ کمپیوٹر ابھی مرکزی کمپیوٹر پر بھروسہ نہیں کرتا۔"],
+  "desk.no-trust-hint": ["The main computer shows an address for tablets. Open it in the browser of this computer, and follow the steps there. It is needed once, and then this program goes on by itself.", "مرکزی کمپیوٹر ٹیبلٹس کے لیے ایک پتہ دکھاتا ہے۔ اسے اس کمپیوٹر کے براؤزر میں کھولیں اور وہاں لکھے قدم پورے کریں۔ یہ صرف ایک بار کرنا ہے، پھر یہ پروگرام خود آگے بڑھ جائے گا۔"],
   "desk.start-again": ["Try again", "دوبارہ کوشش کریں"],
   "desk.leave": ["Close the program", "پروگرام بند کریں"],
   "desk.leave-hint": ["This is the main computer. Tablets, kitchen screens and printers stop working until the program is open here again.", "یہ مرکزی کمپیوٹر ہے۔ جب تک پروگرام یہاں دوبارہ نہ کھلے، ٹیبلٹ، کچن کی اسکرینیں اور پرنٹر کام نہیں کریں گے۔"],

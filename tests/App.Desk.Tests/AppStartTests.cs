@@ -17,13 +17,15 @@ public sealed class AppStartTests : IDisposable
     }
 
     [Theory]
-    [InlineData("http://192.168.1.10:5080", true)]
-    [InlineData("https://main.shop", true)]
-    [InlineData("192.168.1.10", false)]
-    [InlineData("file:///etc/passwd", false)]
-    [InlineData("--until-input-ends", false)]
-    public void The_app_can_open_for_a_site_on_another_computer(string address, bool isRight) =>
-        Assert.Equal(isRight ? new Uri(address) : null, AppStart.Read(["--connect", address])?.OtherComputer);
+    [InlineData("http://192.168.1.10:5080", "https://192.168.1.10:5443")]
+    [InlineData("https://192.168.1.10:5443", "https://192.168.1.10:5443")]
+    [InlineData("https://main.shop", "https://main.shop")]
+    [InlineData("http://127.0.0.1:5080", "http://127.0.0.1:5080")]
+    [InlineData("192.168.1.10", null)]
+    [InlineData("file:///etc/passwd", null)]
+    [InlineData("--until-input-ends", null)]
+    public void The_app_can_open_for_a_site_on_another_computer_but_never_without_encryption(string address, string? expected) =>
+        Assert.Equal(expected is null ? null : new Uri(expected), AppStart.Read(["--connect", address])?.OtherComputer);
 
     [Theory]
     [InlineData("--until-input-ends --address http://0.0.0.0:5080", true, false)]

@@ -49,7 +49,7 @@ Tablets open the pages of the main computer without encryption. Whoever is in th
 - [x] T3.2: The fingerprint on it is the one that a manager sees on the main computer, in the browser and in the Windows app
 
 ### T4 Around it
-- [ ] T4.1: The setup lets both ports through, the Windows app on a second computer works over the encrypted address, and the instructions are right
+- [x] T4.1: The setup lets both ports through, the Windows app on a second computer works over the encrypted address, and the instructions are right
 
 ## Result
 

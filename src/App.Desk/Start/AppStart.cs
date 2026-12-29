@@ -1,4 +1,5 @@
 using App.Site;
+using App.Site.Sharing;
 
 namespace App.Desk.Start;
 
@@ -11,7 +12,8 @@ public sealed record AppStart(SiteNodeOptions Site)
         """
         BusinessEngine                               opens the app, and runs the site if this computer has no service for it
         BusinessEngine --connect http://192.168.1.10:5080
-                                                     opens the app for a site on another computer
+                                                     opens the app for a site on another computer. What it sends there is encrypted,
+                                                     so first open the same address in the browser and follow the steps
         BusinessEngine --until-input-ends [...]      runs the site without a window, for the launcher
 
         Everything else is as for App.Site:
@@ -36,10 +38,14 @@ public sealed record AppStart(SiteNodeOptions Site)
         if (args is ["--connect", var address])
         {
             return Uri.TryCreate(address, UriKind.Absolute, out var other) && other.Scheme is "http" or "https"
-                ? new AppStart(SiteNodeOptions.Read([])!) { OtherComputer = other }
+                ? new AppStart(SiteNodeOptions.Read([])!) { OtherComputer = Encrypt(other) }
                 : null;
         }
 
         return SiteNodeOptions.Read(args) is { } site ? new AppStart(site) { HasNoWindow = site.EndsWithInput || site.IsForOneThing } : null;
     }
+
+    /// <summary>The main computer shows the address where a new device begins. Everything else is only at the encrypted one beside it.</summary>
+    private static Uri Encrypt(Uri shown) =>
+        shown.Scheme == Uri.UriSchemeHttps || shown.IsLoopback ? shown : new Uri(new SharedAddress(shown.Host, shown.Port).Encrypted);
 }

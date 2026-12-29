@@ -33,7 +33,9 @@ internal sealed class Screen(HttpClient http, Guid business, Guid site) : IDispo
     }
 
     /// <summary>A client that trusts one authority, and none of those that this computer knows.</summary>
-    public static HttpClient Trust(byte[] authority, Uri address) => new(new SocketsHttpHandler
+    public static HttpClient Trust(byte[] authority, Uri address) => new(CreateTrusting(authority)) { BaseAddress = address, Timeout = TimeSpan.FromSeconds(20) };
+
+    public static SocketsHttpHandler CreateTrusting(byte[] authority) => new()
     {
         SslOptions =
         {
@@ -42,8 +44,7 @@ internal sealed class Screen(HttpClient http, Guid business, Guid site) : IDispo
                 TrustMode = X509ChainTrustMode.CustomRootTrust, CustomTrustStore = { X509CertificateLoader.LoadCertificate(authority) }, RevocationMode = X509RevocationMode.NoCheck,
             },
         },
-    })
-    { BaseAddress = address, Timeout = TimeSpan.FromSeconds(20) };
+    };
 
     public static readonly JsonSerializerOptions Json = CreateOptions();
 

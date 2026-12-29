@@ -435,6 +435,10 @@ public sealed class Desk : Observable, IAsyncDisposable
                 _ => (refusal.Code, null, () => new NoticeScreen(Words.Explain(refusal.Code, refusal.Message)) { Do = [language] }),
             };
         }
+        catch (NoConnectionException problem) when (problem.IsForTrust)
+        {
+            return Notice("desk.no-trust", new Fact(string.Empty, Words["desk.no-trust-hint"]));
+        }
         catch (Exception problem) when (problem is NoConnectionException or OperationCanceledException)
         {
             return Notice("offline");

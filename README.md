@@ -22,7 +22,7 @@ This builds the program, makes an invented restaurant with two weeks of sales, a
 
 Everything is invented, and every receipt says that it is a test. The data is in a folder of its own and is made again when you start it on another day.
 
-To connect a tablet or phone in the same network, open **Settings** as Ayesha and press **Share over Wi-Fi**. Scan the picture with the tablet, or type the address below it into its browser. Do this only in a network that you trust, because the connection is not encrypted yet.
+To connect a tablet or phone in the same network, open **Settings** as Ayesha and press **Share over Wi-Fi**. Scan the picture with the tablet, or type the address below it into its browser. The tablet then leads you through trusting this computer, which is needed once. From then on, everything between them is encrypted.
 
 ## On Windows
 

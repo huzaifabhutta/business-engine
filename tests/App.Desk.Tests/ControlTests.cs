@@ -3,6 +3,7 @@ using System.Net.Sockets;
 using App.Desk.Control;
 using App.Desk.Parts;
 using App.Desk.Start;
+using App.Screens;
 using App.Site;
 using App.Site.Printing;
 using App.Site.Sharing;
@@ -196,6 +197,35 @@ public sealed class ControlTests : IDisposable
         await manager.SeesAsync("== کنٹرول پینل ==");
         await manager.SeesAsync("آخری بیک اپ");
         Assert.DoesNotMatch("[a-z]{4,} [a-z]{2,}", await manager.ReadAsync());
+    }
+
+    [Fact]
+    public async Task The_app_on_a_second_computer_explains_the_certificate_and_then_works_with_encryption()
+    {
+        await using var node = await OpenNodeAsync();
+        await node.Counter.SendAsync(new ShareOverNetwork(true));
+        for (var i = 0; node.Node.AddressForOthers is null && i < 400; i++) await Task.Delay(20, TestContext.Current.CancellationToken);
+
+        // For a computer in the building, as "::1" is this computer itself.
+        var other = AppStart.Read(["--connect", node.Node.AddressForOthers!.Replace("[::1]", "192.168.1.10", StringComparison.Ordinal)])!.OtherComputer!;
+        var address = new UriBuilder(other) { Host = "[::1]" }.Uri;
+
+        // Nothing is sent before the main computer has proved who it is.
+        await using (var stranger = await Cashier.StartAsync(address))
+        {
+            await stranger.SeesAsync("This computer does not trust the main computer yet.");
+            await stranger.SeesAsync("Open it in the browser of this computer");
+        }
+
+        using var http = new HttpClient();
+        var authority = await http.GetByteArrayAsync(new Uri(new Uri(node.Node.AddressForOthers!), ScreenPages.CertificateAddress), TestContext.Current.CancellationToken);
+        await using var second = await Cashier.StartAsync(address, line: new BadLine(Screen.CreateTrusting(authority)));
+        await second.SeesAsync("Name of this device");
+        await second.TypeAsync("Second PC");
+        await second.PressAsync(DeskKey.Enter);
+        await second.SeesAsync("Waiting for approval");
+        await Cashier.ApproveAsync(node);
+        await second.SignInAsync("Hamza", Cashier.StaffPin);
     }
 
     private static Task<IReadOnlyList<App.Printing.DotImage>> PictureAsync(Cashier manager) => manager.LookAsync(d => ((ControlScreen)d.Screen).Picture);

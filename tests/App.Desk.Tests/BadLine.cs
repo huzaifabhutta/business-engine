@@ -8,7 +8,11 @@ internal sealed class BadLine : DelegatingHandler
     private readonly List<string> _answers = [];
     private readonly List<(string Path, string? CommandId)> _requests = [];
 
-    public BadLine() : base(new SocketsHttpHandler())
+    public BadLine() : this(new SocketsHttpHandler())
+    {
+    }
+
+    public BadLine(HttpMessageHandler network) : base(network)
     {
     }
 
