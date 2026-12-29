@@ -51,17 +51,17 @@ internal sealed class Cashier : IAsyncDisposable
     }
 
     /// <summary>A small restaurant where everyone has a PIN.</summary>
-    public static async Task<TestNode> OpenRestaurantAsync()
+    public static async Task<TestNode> OpenRestaurantAsync(Uri? taxService = null)
     {
-        var node = await OpenNodeAsync(new RestaurantModule());
+        var node = await OpenNodeAsync(taxService, new RestaurantModule());
         await SmallRestaurant.FillAsync(node.Counter);
         return node;
     }
 
     /// <summary>A site where everyone has a PIN.</summary>
-    public static async Task<TestNode> OpenNodeAsync(params IModule[] modules)
+    public static async Task<TestNode> OpenNodeAsync(Uri? taxService = null, params IModule[] modules)
     {
-        var node = await TestNode.OpenAsync(modules);
+        var node = await TestNode.OpenAsync(taxService, modules);
         await node.Counter.SendAsync(new SetPin(node.Staff[StaffRole.Operator], new SecretText(StaffPin)));
         await node.Counter.SendAsync(new SetPin(node.Staff[StaffRole.Manager], new SecretText(StaffPin)));
         return node;

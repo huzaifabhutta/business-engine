@@ -4,5 +4,10 @@
   "desk.find-table": ["Table number", "میز کا نمبر"],
   "desk.order": ["Order", "آرڈر"],
   "desk.one-more": ["One more", "ایک اور"],
-  "desk.one-less": ["One less", "ایک کم"]
+  "desk.one-less": ["One less", "ایک کم"],
+  "desk.notes": ["Notes", "نوٹ"],
+  "desk.receipt": ["Receipt", "رسید"],
+  "desk.receipt-at": ["The receipt comes out of the printer {name}.", "رسید پرنٹر {name} سے نکل رہی ہے۔"],
+  "desk.no-printer": ["No printer is linked to this computer. A manager can link one under Printers, in the browser.", "اس کمپیوٹر سے کوئی پرنٹر نہیں جڑا۔ مینیجر براؤزر میں پرنٹر کے تحت جوڑ سکتا ہے۔"],
+  "desk.print-again": ["Print again", "دوبارہ پرنٹ کریں"]
 }

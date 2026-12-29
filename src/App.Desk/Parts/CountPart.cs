@@ -22,5 +22,9 @@ public sealed class CountPart(string label, decimal value = 1) : TextPart(label,
     /// <summary>What was sold in parts, such as half a kilogram, stays as it is. Nobody types such a number here.</summary>
     private bool IsRight(decimal number) => number == value || (number is >= 1 and <= Most && decimal.Truncate(number) == number);
 
-    private void Step(int by) => Text = Math.Clamp((Value ?? 0) + by, 1, Most).ToString("0.###", CultureInfo.InvariantCulture);
+    private void Step(int by)
+    {
+        Text = Math.Clamp((Value ?? 0) + by, 1, Most).ToString("0.###", CultureInfo.InvariantCulture);
+        Mark();
+    }
 }

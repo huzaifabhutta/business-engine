@@ -74,6 +74,8 @@ public sealed class PartTests
         Assert.Equal(1, count.Value);
         await PressAsync(count, DeskKey.Up, DeskKey.Plus);
         Assert.Equal(3, count.Value);
+        count.Type("7");
+        Assert.Equal(7, count.Value);
         foreach (var wrong in new[] { "", "0", "1.5", "-2", "x", "1000", "1,5" })
         {
             count.Text = wrong;

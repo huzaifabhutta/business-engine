@@ -1,4 +1,5 @@
 using App.Desk.Parts;
+using Engine.Contracts.Orders;
 using Engine.Contracts.Security;
 using Modules.Restaurant.Orders;
 using Modules.Restaurant.Tables;
@@ -8,14 +9,18 @@ namespace App.Desk.Restaurant;
 /// <summary>What the screens of a restaurant share while one person works.</summary>
 internal sealed class RestaurantWork
 {
+    private readonly Dictionary<Guid, Guid> _rests = [];
+
     public RestaurantWork(Desk desk, SiteInfo site, StaffInfo person)
     {
-        (Desk, Person) = (desk, person);
+        (Desk, Site, Person) = (desk, site, person);
         Data = new FloorData(desk.Client, site, desk.Time, desk.Session);
         Drafts = new OrderDrafts(desk, Data, person);
     }
 
     public Desk Desk { get; }
+
+    public SiteInfo Site { get; }
 
     public StaffInfo Person { get; }
 
@@ -40,6 +45,15 @@ internal sealed class RestaurantWork
 
     /// <summary>To the page that shows this order among others.</summary>
     public Task GoBackAsync(bool hasTable) => Desk.GoAsync(hasTable ? new FloorScreen(this) : new OthersScreen(this));
+
+    public Task GoBackAsync(IReadOnlyDictionary<string, string>? attributes) => GoBackAsync(FloorData.TableIdOf(attributes) is not null);
+
+    public Task PayAsync(OrderInfo order) => Desk.GoAsync(new PayScreen(this, order));
+
+    /// <summary>The order that a guest's own bill was taken from, so that the next guest can pay.</summary>
+    public void RememberSplit(Guid newOrderId, Guid restId) => _rests[newOrderId] = restId;
+
+    public OrderInfo? FindRestOf(Guid orderId) => _rests.TryGetValue(orderId, out var restId) ? Data.FindOrder(restId) : null;
 
     /// <summary>What an order is called.</summary>
     public string TitleOf(string channel, IReadOnlyDictionary<string, string>? attributes) =>

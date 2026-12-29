@@ -88,8 +88,8 @@ A cashier needs a fast, native Windows program that works with a keyboard, touch
 - [x] T9.2: What is not saved survives a restart, and two people can change one order
 
 ### T10 Payment
-- [ ] T10.1: Cash, digital, shared and by dish: the right amount is taken once, also when an answer is lost
-- [ ] T10.2: The receipt comes out at the printer of the counter, and can be seen and printed again
+- [x] T10.1: Cash, digital, shared and by dish: the right amount is taken once, also when an answer is lost
+- [x] T10.2: The receipt comes out at the printer of the counter, and can be seen and printed again
 
 ### T11 Closing and reports
 - [ ] T11.1: Cash is counted before the expected amount is known, and every report can be read

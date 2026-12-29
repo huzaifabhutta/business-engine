@@ -18,7 +18,7 @@ internal sealed class OrderEnding(RestaurantWork work, OrderChanges order, Func<
 
     private DeskWords Words => work.Desk.Words;
 
-    public void MoveOrJoin()
+    public Task MoveOrJoinAsync()
     {
         var list = new ListPart(Words["move"], row => row.Subject is Table table ? tryAsync(() => MoveAsync(table)) : ConfirmJoin((OrderInfo)row.Subject!, row.Title)) { Shape = ListShape.Tiles };
         list.Fill(
@@ -32,6 +32,7 @@ internal sealed class OrderEnding(RestaurantWork work, OrderChanges order, Func<
         var form = new DeskForm(Words["move"], list);
         form.Say(new Fact(string.Empty, Words["move-explain"], FactKind.Hint));
         Desk.Open(form);
+        return Task.CompletedTask;
     }
 
     public Task CancelAsync()

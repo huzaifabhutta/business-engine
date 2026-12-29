@@ -64,7 +64,8 @@ internal sealed class OrderScreen : DeskScreen
             return
             [
                 new(_words[_work.Data.IsKitchenTold ? "send-order" : "save-order"], DeskKey.F5, SaveAsync, () => hasLines && _order.HasChanges) { IsMain = _order.HasChanges || _order.IsNew },
-                new(_words["move"], DeskKey.F7, () => IfSavedAsync(_ending.MoveOrJoin), () => !_order.IsNew),
+                new(_words["pay"], DeskKey.F6, () => IfSavedAsync(() => _work.PayAsync(_work.Data.FindOrder(_order.OrderId)!)), () => !_order.IsNew && hasLines) { IsMain = !_order.HasChanges },
+                new(_words["move"], DeskKey.F7, () => IfSavedAsync(_ending.MoveOrJoinAsync), () => !_order.IsNew),
                 new(_words["cancel-order"], DeskKey.F8, _ending.CancelAsync, () => !_order.IsNew) { IsDanger = true },
                 new(_words["desk.one-more"], DeskKey.Plus, () => StepAsync(1), () => hasLines),
                 new(_words["desk.one-less"], DeskKey.Minus, () => StepAsync(-1), () => ChosenLine is { Content.Quantity: > 1 }),
@@ -199,11 +200,11 @@ internal sealed class OrderScreen : DeskScreen
         return Task.CompletedTask;
     }
 
-    private async Task IfSavedAsync(Action run)
+    private Task IfSavedAsync(Func<Task> run)
     {
-        await Task.CompletedTask.ConfigureAwait(true);
-        if (_order.HasChanges) _work.Desk.Say(_words["save-first"], isBad: true);
-        else run();
+        if (!_order.HasChanges) return run();
+        _work.Desk.Say(_words["save-first"], isBad: true);
+        return Task.CompletedTask;
     }
 
     private Task SaveAsync() => TryAsync(async () =>

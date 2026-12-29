@@ -16,7 +16,7 @@ public class TextPart(string label, string text = "") : Part(label)
         set
         {
             ArgumentNullException.ThrowIfNull(value);
-            _isMarked = false;
+            IsMarked = false;
             if (Set(ref _text, value.Length > Longest ? value[..Longest] : value)) Typed?.Invoke();
         }
     }
@@ -39,11 +39,18 @@ public class TextPart(string label, string text = "") : Part(label)
     /// <summary>Whether it is shown now.</summary>
     public override bool IsShown => _isShown;
 
-    /// <summary>Someone comes to this field. What they type takes the place of what is in it, as everywhere on Windows.</summary>
-    internal void Mark() => _isMarked = true;
+    /// <summary>Whether what someone types takes the place of what is in it. A window shows the text as selected.</summary>
+    public bool IsMarked
+    {
+        get => _isMarked;
+        private set => Set(ref _isMarked, value);
+    }
+
+    /// <summary>Someone comes to this field, or it was filled in for them.</summary>
+    internal void Mark() => IsMarked = true;
 
     /// <summary>Adds letters at the end, or in place of the old text if nobody typed yet.</summary>
-    internal void Type(string letters) => Text = _isMarked ? letters : _text + letters;
+    internal void Type(string letters) => Text = IsMarked ? letters : _text + letters;
 
     internal void Show(bool isShown) => Set(ref _isShown, isShown, nameof(IsShown));
 
