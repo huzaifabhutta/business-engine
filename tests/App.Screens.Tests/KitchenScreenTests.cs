@@ -132,6 +132,131 @@ public sealed class KitchenScreenTests(Browser browser)
         Assert.Equal([(true, false, 1), (false, true, 1)], places.Select(p => (p.HasScreen, p.HasPrinter, p.GroupIds.Count)));
     }
 
+    [Fact]
+    public async Task An_order_that_waits_too_long_is_seen_by_its_colour_and_its_words()
+    {
+        await using var node = await RestaurantNode.OpenAsync(browser);
+        await node.OpenKitchensAsync();
+        var waiter = await node.AddAsync("Sana", RestaurantNode.StaffPin);
+        var kitchen = await node.AddAsync("Sana", RestaurantNode.StaffPin, 820, 1180);
+        await SendNaanAsync(waiter, "1");
+        var colours = new List<string>();
+        foreach (var (minutes, words) in new[] { (0, "Table 10 min"), (14, "Table 114 min"), (16, "Table 1Waiting16 min"), (29, "Table 1Waiting29 min"), (31, "Table 1Too long31 min") })
+        {
+            await kitchen.Page.Clock.SetFixedTimeAsync(DateTime.UtcNow.AddMinutes(minutes).AddSeconds(5));
+            await kitchen.GoToAsync("Tables");
+            await kitchen.GoToAsync("Kitchen");
+            await Assertions.Expect(kitchen.Page.Locator(".job-head")).ToHaveTextAsync(words);
+            colours.Add(await kitchen.Page.Locator(".job-head").EvaluateAsync<string>("e => getComputedStyle(e).backgroundColor"));
+            if (minutes > 0) await Readable.CheckAsync(kitchen, $"kitchen after {minutes} minutes");
+        }
+
+        Assert.Equal((colours[0], colours[2], 3), (colours[1], colours[3], colours.Distinct().Count()));
+        await kitchen.PictureAsync("kitchen-7-late");
+    }
+
+    [Fact]
+    public async Task A_new_order_sounds_once_where_the_sound_is_on_and_never_for_what_was_there_before()
+    {
+        await using var node = await RestaurantNode.OpenAsync(browser);
+        await node.OpenKitchensAsync();
+        var waiter = await node.AddAsync("Sana", RestaurantNode.StaffPin);
+        var kitchen = await node.AddUnknownAsync();
+        await kitchen.Page.AddInitScriptAsync(
+            """
+            window.tones = 0;
+            const start = OscillatorNode.prototype.start;
+            OscillatorNode.prototype.start = function (...when) { window.tones++; return start.apply(this, when); };
+            """);
+        await kitchen.Page.ReloadAsync();
+        await node.ConnectAsync(kitchen, "Sana", RestaurantNode.StaffPin);
+        await SendNaanAsync(waiter, "1");
+        await kitchen.GoToAsync("Kitchen");
+        await Assertions.Expect(Tickets(kitchen)).ToHaveCountAsync(1);
+        await SendNaanAsync(waiter, "2");
+        await Assertions.Expect(Tickets(kitchen)).ToHaveCountAsync(2);
+        Assert.Equal(0, await TonesAsync());
+
+        // Whoever turns it on hears at once how it sounds.
+        await kitchen.PressExactlyAsync("Sound off");
+        await kitchen.SeesAsync("Sound on");
+        Assert.Equal(2, await TonesAsync());
+        await SendNaanAsync(waiter, "3");
+        await Assertions.Expect(Tickets(kitchen)).ToHaveCountAsync(3);
+        Assert.Equal(4, await TonesAsync());
+
+        // Finished, brought back, another place and another page: nothing of that is a new order.
+        await kitchen.Page.Locator(".job .main").First.ClickAsync();
+        await Assertions.Expect(Tickets(kitchen)).ToHaveCountAsync(2);
+        await kitchen.PressExactlyAsync("Bring back");
+        await Assertions.Expect(Tickets(kitchen)).ToHaveCountAsync(3);
+        await kitchen.PressExactlyAsync("Bar");
+        await kitchen.SeesAsync("Nothing to make at the moment.");
+        await kitchen.PressExactlyAsync("Main kitchen");
+        await Assertions.Expect(Tickets(kitchen)).ToHaveCountAsync(3);
+        await kitchen.GoToAsync("Tables");
+        await kitchen.GoToAsync("Kitchen");
+        await Assertions.Expect(Tickets(kitchen)).ToHaveCountAsync(3);
+        Assert.Equal(4, await TonesAsync());
+
+        // The device remembers it, but a browser is silent until somebody touches the page.
+        await kitchen.Page.ReloadAsync();
+        await Assertions.Expect(Tickets(kitchen)).ToHaveCountAsync(3);
+        await kitchen.SeesAsync("Sound on");
+        if (await kitchen.Page.EvaluateAsync<bool>("() => new AudioContext().state !== 'running'")) await kitchen.SeesAsync("Touch the screen once");
+        await kitchen.PictureAsync("kitchen-8-silent");
+        await kitchen.Page.Locator("h2").First.ClickAsync();
+        await Assertions.Expect(kitchen.Page.Locator(".sound-hint")).ToHaveCountAsync(0);
+        await SendNaanAsync(waiter, "4");
+        await Assertions.Expect(Tickets(kitchen)).ToHaveCountAsync(4);
+        Assert.Equal(2, await TonesAsync());
+
+        Task<int> TonesAsync() => kitchen.Page.EvaluateAsync<int>("() => window.tones");
+    }
+
+    [Fact]
+    public async Task How_many_of_each_dish_are_to_be_made_stands_above_the_orders()
+    {
+        await using var node = await RestaurantNode.OpenAsync(browser);
+        await node.OpenKitchensAsync();
+        var waiter = await node.AddAsync("Hamza", RestaurantNode.StaffPin);
+        var kitchen = await node.AddAsync("Sana", RestaurantNode.StaffPin);
+        await kitchen.GoToAsync("Kitchen");
+        await SendAsync("1", "Roghni Naan", "Roghni Naan", "Naan");
+        await Assertions.Expect(Tickets(kitchen)).ToHaveCountAsync(1);
+        await Assertions.Expect(ToMake()).ToHaveCountAsync(0);
+        await SendAsync("2", "Roghni Naan");
+        await Assertions.Expect(ToMake()).ToHaveTextAsync(["3Roghni Naan", "1Naan"]);
+
+        // Not made yet, so it does not have to be made any more, whether or not the kitchen pressed "Understood".
+        await waiter.PressTableAsync("2");
+        await waiter.PressAsync("Cancel order");
+        await waiter.FillAsync("Why is it cancelled?", "Guests left");
+        await waiter.Page.Locator("dialog button.danger").ClickAsync();
+        await waiter.SeesAsync("Order cancelled");
+        await Assertions.Expect(ToMake()).ToHaveTextAsync(["2Roghni Naan", "1Naan"]);
+        await kitchen.PictureAsync("kitchen-9-to-make");
+        await kitchen.PressExactlyAsync("Understood");
+        await Assertions.Expect(Tickets(kitchen)).ToHaveCountAsync(2);
+        await Assertions.Expect(ToMake()).ToHaveTextAsync(["2Roghni Naan", "1Naan"]);
+
+        // Once the first order is made, nothing of it is counted.
+        await kitchen.Page.Locator(".job", new() { HasText = "Table 1" }).GetByRole(AriaRole.Button, new() { Name = "Done" }).ClickAsync();
+        await SendAsync("3", "Naan");
+        await Assertions.Expect(ToMake()).ToHaveTextAsync(["1Naan"]);
+
+        ILocator ToMake() => kitchen.Page.Locator(".to-make li");
+
+        async Task SendAsync(string table, params string[] dishes)
+        {
+            await waiter.PressTableAsync(table);
+            await waiter.PressExactlyAsync("Tandoor");
+            foreach (var dish in dishes) await waiter.Page.Locator(".dish", new() { Has = waiter.Page.GetByText(dish, new() { Exact = true }) }).ClickAsync();
+            await waiter.PressAsync("Send order");
+            await waiter.PressExactlyAsync("Back");
+        }
+    }
+
     private static ILocator Tickets(Tablet tablet) => tablet.Page.Locator(".job");
 
     private static async Task<int> CountLinesAsync(RestaurantNode node) =>

@@ -56,9 +56,9 @@ The owner asked for a better look and easier use. A walk through a busy evening 
 - [x] T3.2: A table shows that food is cooking, and that it is ready as soon as the kitchen is done
 
 ### T4 Kitchen
-- [ ] T4.1: Orders change their colour and words after 15 and 30 minutes
-- [ ] T4.2: A new order sounds once on a screen where the sound is on, and never for orders that were there before
-- [ ] T4.3: How many of each dish are to be made stands above the orders
+- [x] T4.1: Orders change their colour and words after 15 and 30 minutes
+- [x] T4.2: A new order sounds once on a screen where the sound is on, and never for orders that were there before
+- [x] T4.3: How many of each dish are to be made stands above the orders
 
 ### T5 Paying
 - [ ] T5.1: Cash is typed on the screen or on a keyboard, and the change and the button are visible at once on a PC, a tablet and a phone

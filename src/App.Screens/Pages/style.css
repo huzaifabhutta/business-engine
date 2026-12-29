@@ -182,9 +182,18 @@ header :focus-visible { outline-color: var(--amber); outline-offset: -3px; }
 /* The kitchen. It is read from a few steps away. */
 .jobs { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: var(--gap); align-items: start; }
 .job { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
-.job-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 10px 14px; background: var(--amber); font-weight: 700; }
+.job-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 10px 14px; background: #dfe7e3; font-weight: 700; }
 .job-head h2 { font-size: 1.5rem; overflow-wrap: anywhere; }
-.job-head span { white-space: nowrap; }
+.job-head span { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.job.waiting .job-head { background: var(--amber); }
+.job.late { border-color: var(--orange); }
+.job.late .job-head { background: var(--orange); color: #fff; }
+.kitchen-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px var(--gap); }
+.with-icon { display: flex; align-items: center; gap: 8px; margin-inline-start: auto; }
+.sound-hint { padding: 10px 14px; border-radius: var(--radius); background: var(--amber-soft); font-weight: 600; }
+.to-make { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; }
+.to-make li { display: flex; align-items: baseline; gap: 8px; padding: 6px 14px; border-radius: 20px; background: var(--green-soft); font-weight: 600; }
+.to-make b { font-size: 1.3rem; }
 .job ul { list-style: none; padding: 6px 14px; }
 .job li { display: flex; gap: 10px; padding: 8px 0; font-size: 1.3rem; border-bottom: 1px solid var(--line); }
 .job li:last-child { border-bottom: 0; }
