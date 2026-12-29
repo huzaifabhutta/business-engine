@@ -116,12 +116,14 @@ public sealed class ReceiptPrintingTests
     public async Task What_comes_much_too_late_is_not_printed_and_opens_no_drawer()
     {
         var printer = new SimulatedPrinter { IsOpen = true };
-        await using var node = await PrintingNode.OpenAsync(change: t => t with { Drawer = TimeSpan.FromMilliseconds(300), Receipt = TimeSpan.FromMilliseconds(1_500) });
+        await using var node = await PrintingNode.OpenAsync(change: t => t with { Drawer = TimeSpan.FromMilliseconds(300), Receipt = TimeSpan.FromSeconds(2) });
         node.Node.Printing!.Save(new PrinterSettings([PrintingNode.Printer("Counter", printer.Port)], [], [node.Receipts("Counter")]));
         await node.Counter.SendAsync(new IssueReceipt(await node.SellAsync(), ReceiptMedium.Paper));
-        await Task.Delay(1_000, Cancel);
+
+        // When the printer opens, the first one is a second too old, and the other one has a second left.
+        await Task.Delay(2_000, Cancel);
         var second = await node.Counter.SendAsync(new IssueReceipt(await node.SellAsync(), ReceiptMedium.Paper));
-        await Task.Delay(700, Cancel);
+        await Task.Delay(1_000, Cancel);
         printer.IsOpen = false;
 
         await PrintingNode.UntilAsync(() => printer.Paper.Pieces.Count == 1, "The newer receipt did not come out.");

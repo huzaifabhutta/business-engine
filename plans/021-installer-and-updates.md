@@ -20,14 +20,14 @@ With hundreds of customers, nobody can visit each shop to install or update the 
 
 ## Acceptance criteria
 
-- [ ] AC-1: Update logic is tested: outside business hours, with a backup first
-- [ ] AC-2: An unsigned or changed update is refused
-- [ ] AC-3: An update that fails to start returns to the old version with data intact
-- [ ] AC-4: A new version can be limited to chosen sites
-- [ ] AC-5: One `Setup.exe`, built on this Mac, holds everything: program, service, shortcuts and the permission in the firewall
-- [ ] AC-6: On a new computer, an owner sets up the restaurant on the screen, and can sign in afterwards
-- [ ] AC-7: The control panel shows whether the system runs, its devices, printers and last backup, and starts and stops it
-- [ ] AC-8: Sharing over Wi-Fi is off at first. Only a manager switches it, while the program runs. Another device then opens the shown address, and cannot any more after it is switched off
+- [x] AC-1: Update logic is tested: outside business hours, with a backup first
+- [x] AC-2: An unsigned or changed update is refused
+- [x] AC-3: An update that fails to start returns to the old version with data intact
+- [x] AC-4: A new version can be limited to chosen sites
+- [x] AC-5: One `Setup.exe`, built on this Mac, holds everything: program, service, shortcuts and the permission in the firewall
+- [x] AC-6: On a new computer, an owner sets up the restaurant on the screen, and can sign in afterwards
+- [x] AC-7: The control panel shows whether the system runs, its devices, printers and last backup, and starts and stops it
+- [x] AC-8: Sharing over Wi-Fi is off at first. Only a manager switches it, while the program runs. Another device then opens the shown address, and cannot any more after it is switched off
 
 ## Design
 
@@ -86,4 +86,36 @@ With hundreds of customers, nobody can visit each shop to install or update the 
 
 ## Result
 
-_Not started._
+A customer opens one file, `Setup.exe`. It installs the program, the Windows service, the firewall rule and the shortcuts, and then a new owner sets up the restaurant on the screen. The control panel (F10) shows whether everything runs, and shares it over Wi-Fi with a QR code for tablets and phones. New versions arrive signed from our cloud, first at a few sites, and install at night after a backup. If one does not start, the old one is back with every record. **Everything was built and checked on this Mac, but no `Setup.exe` has ever been opened on Windows** (plan 022).
+
+| Criterion | Test |
+|---|---|
+| AC-1 | `The_night_is_quiet_when_nobody_works_and_every_order_is_paid`, `It_waits_until_the_night_and_makes_a_backup_first`, `Without_a_backup_nothing_is_installed`, `An_open_order_is_never_interrupted` |
+| AC-2 | `Nothing_is_accepted_from_anybody_else`, `Whatever_is_changed_afterwards_is_noticed`, `What_is_not_signed_by_us_is_never_started_and_not_downloaded_again` |
+| AC-3 | `A_version_that_does_not_start_goes_back_with_every_record_and_is_not_tried_again`, `After_a_power_cut_in_the_middle_everything_is_as_before_and_the_update_is_tried_again` |
+| AC-4 | `A_version_goes_to_chosen_sites_then_to_all_and_can_be_taken_back`, `A_site_gets_what_it_is_offered_and_forgets_what_is_taken_back` |
+| AC-5 | `tools/build_setup.sh`, part of `check.sh --full`, reads the finished files. `tools/test_setup.py` proves that this check notices each missing part |
+| AC-6 | `An_owner_sets_up_a_new_computer_and_is_signed_in`, `A_lost_answer_never_makes_a_second_business` |
+| AC-7 | `Staff_see_that_it_runs_and_nothing_that_only_managers_may_change`, `The_system_is_stopped_and_started_while_nobody_is_signed_in`, `A_service_is_switched_and_what_Windows_refuses_is_said` |
+| AC-8 | `Other_devices_connect_only_while_a_manager_shares_the_program`, `A_manager_shares_over_Wi_Fi_and_lets_a_tablet_in` |
+
+Checked by hand: OPS-7, by reading the steps in `docs/RELEASING.md` against the tests of AC-4.
+
+**Changed on the way**
+
+- Criterion T7.3 was added: an app that is open during an update would otherwise go on with the old version for days.
+- An update is also possible just after the computer was switched on, because many shops switch it off at night.
+- A download that is too long by accident was asked for again and again. A test found that, and it is repaired.
+- The first check of a finished `Setup.exe` found the folder name of the developer's Mac inside the launcher. It is no longer there.
+
+**Not proven, and for the owner to decide**
+
+- Never tried on Windows: `Setup.exe`, the service and its few rights, the firewall, printing from the service, updates and removing the program. Expect mistakes there.
+- The key for updates does not exist yet. The owner makes it once and keeps it in two places. Whoever has it can install programs at every customer, and if it is lost, no installed program accepts updates.
+- Programs are signed with a certificate for tests. Until one is bought, Windows warns people who open a downloaded `Setup.exe`.
+- The windows of `Setup.exe` are only in English.
+- A new restaurant starts in test mode, and every bill says so, until its taxes are confirmed (plan 023).
+- An update is about 120 MB, which matters on a mobile connection.
+- An order that is forgotten and stays open holds back updates.
+- The launcher itself is only updated with a new `Setup.exe`.
+- When the router gives the main computer another address, tablets have to open the new one.
