@@ -1,0 +1,23 @@
+using Engine.Core.Refusals;
+using Engine.Core.Taxes;
+
+namespace Engine.Runtime.Settings;
+
+/// <summary>How a site sends its invoices to the tax authority.</summary>
+/// <param name="Mode">Whether the numbers below are for trying out or for real sales. Must be the mode of the site.</param>
+/// <param name="Registrations">The number that the authority gave to each station, by station code.</param>
+/// <param name="Classifications">The authority's code for each tax category.</param>
+public sealed record TaxSubmission(
+    OperatingMode Mode, IReadOnlyDictionary<string, string> Registrations, IReadOnlyDictionary<string, string> Classifications)
+{
+    /// <summary>Refuses what could send a real sale to a trial connection, or the other way round.</summary>
+    /// <param name="mode">The mode of the site.</param>
+    internal void Check(OperatingMode mode)
+    {
+        if (Mode != mode)
+            throw new RefusedException("settings.tax-mode-mixed", "The connection to the tax authority and the site must both be for testing, or both be real.");
+        foreach (var station in Registrations.Keys) SiteSettings.CheckCode(station);
+        if (Registrations.Values.Concat(Classifications.Values).Any(string.IsNullOrWhiteSpace))
+            throw new RefusedException("settings.tax-number-missing", "A number or code for the tax authority is empty.");
+    }
+}

@@ -5,7 +5,9 @@ using Engine.Contracts.Receipts;
 using Engine.Contracts.Reports;
 using Engine.Contracts.Returns;
 using Engine.Contracts.Sales;
+using Engine.Contracts.Tax;
 using Engine.Runtime.Items;
+using Engine.Runtime.Taxes;
 using Engine.Storage.Tests.Sales;
 using Modules.Restaurant.Kitchen;
 using Modules.Restaurant.Menu;
@@ -27,6 +29,11 @@ internal static class MixedWork
             Guid.NewGuid(), "counter", [Till.Line(till.Large, 1)], new Fulfilment(FulfilmentMethod.Immediate, null, null, null), [])));
         var onCredit = till.Example(Till.Pay(PaymentMethod.Cash, 2_000), Till.Pay(PaymentMethod.CustomerCredit, 204));
         await till.SendAsync(new CompleteSale(onCredit));
+
+        // If the site is connected to a tax authority, this sale gets its number and the next ones wait.
+        await till.SendAsync(new StartTaxRequest(onCredit.SaleId, "100001", "{}"));
+        await till.SendAsync(new RecordTaxResult(onCredit.SaleId, new TaxResult(TaxStatus.Issued, "9000001", "https://example.com/9000001", null), "{}"));
+
         await till.SendAsync(new IssueReceipt(onCredit.SaleId, ReceiptMedium.Paper));
         await till.SendAsync(new IssueReceipt(onCredit.SaleId, ReceiptMedium.Paper));
         await till.SendAsync(new ReceiveCustomerPayment(till.Customer, new Payment(PaymentMethod.Raast, 204, "R-1")));

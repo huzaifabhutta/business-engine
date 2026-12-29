@@ -183,6 +183,38 @@
                           "additionalProperties": false
                         }
                       },
+                      "submission": {
+                        "type": [
+                          "object",
+                          "null"
+                        ],
+                        "properties": {
+                          "mode": {
+                            "enum": [
+                              "Test",
+                              "Live"
+                            ]
+                          },
+                          "registrations": {
+                            "type": "object",
+                            "additionalProperties": {
+                              "type": "string"
+                            }
+                          },
+                          "classifications": {
+                            "type": "object",
+                            "additionalProperties": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "required": [
+                          "mode",
+                          "registrations",
+                          "classifications"
+                        ],
+                        "additionalProperties": false
+                      },
                       "modules": {
                         "type": "array",
                         "items": {
@@ -3995,6 +4027,38 @@
                           ],
                           "additionalProperties": false
                         }
+                      },
+                      "submission": {
+                        "type": [
+                          "object",
+                          "null"
+                        ],
+                        "properties": {
+                          "mode": {
+                            "enum": [
+                              "Test",
+                              "Live"
+                            ]
+                          },
+                          "registrations": {
+                            "type": "object",
+                            "additionalProperties": {
+                              "type": "string"
+                            }
+                          },
+                          "classifications": {
+                            "type": "object",
+                            "additionalProperties": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "required": [
+                          "mode",
+                          "registrations",
+                          "classifications"
+                        ],
+                        "additionalProperties": false
                       },
                       "modules": {
                         "type": "array",

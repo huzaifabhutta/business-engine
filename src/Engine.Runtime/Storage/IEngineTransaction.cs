@@ -30,6 +30,9 @@ public interface IEngineTransaction : IAsyncDisposable
     /// <summary>Finished sales and credit notes.</summary>
     IDocumentStore Documents { get; }
 
+    /// <summary>What goes to the tax authority.</summary>
+    ITaxStore Tax { get; }
+
     /// <summary>Records as reports see them, and what an owner should notice.</summary>
     IReportStore Reports { get; }
 

@@ -10,6 +10,10 @@ namespace Engine.Storage.Tests;
 /// <summary>A made-up business. Its tax rates are only for tests.</summary>
 internal static class Sample
 {
+    /// <summary>Invented numbers for two stations.</summary>
+    public static TaxSubmission Submission { get; } = new(
+        OperatingMode.Test, new Dictionary<string, string> { ["1"] = "100001", ["2"] = "100002" }, new Dictionary<string, string> { ["standard"] = "98010000" });
+
     public static SiteSettings Settings(IReadOnlyDictionary<StaffRole, Guid> staff) => new()
     {
         BusinessName = "Sample Business",

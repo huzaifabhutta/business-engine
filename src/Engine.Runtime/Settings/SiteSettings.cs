@@ -42,6 +42,9 @@ public sealed partial record SiteSettings
     /// <summary>All tax rates, with the date each one starts.</summary>
     public required IReadOnlyList<TaxRule> TaxRules { get; init; }
 
+    /// <summary>How invoices are sent to the authority, or null if this site does not send them.</summary>
+    public TaxSubmission? Submission { get; init; }
+
     /// <summary>The modules that are switched on. The words of later ones win.</summary>
     public IReadOnlyList<string> Modules { get; init; } = [];
 
@@ -71,6 +74,7 @@ public sealed partial record SiteSettings
             throw new RefusedException("settings.staff-repeated", "Someone is in the staff list twice.");
 
         _ = new TaxRuleBook(TaxRules);
+        Submission?.Check(Mode);
     }
 
     /// <summary>Whether someone is an owner of this site.</summary>

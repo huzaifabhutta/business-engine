@@ -1,5 +1,6 @@
 using Engine.Contracts.Security;
 using Engine.Core.Refusals;
+using Engine.Core.Taxes;
 using Engine.Runtime.Commands;
 using Engine.Runtime.Modules;
 using Engine.Runtime.Storage;
@@ -22,6 +23,13 @@ public sealed class ApplySettingsHandler(ModuleHost modules) : CommandHandler<Ap
     {
         command.Settings.Check();
         _ = modules.For(command.Settings);
+
+        // An authority gives different numbers for testing and for real sales, so this one must be a mistake.
+        if (command.Settings.Submission is { } submission
+            && await transaction.Tax.FindUsedInOtherModeAsync(submission.Registrations.Values, submission.Mode == OperatingMode.Test, cancel).ConfigureAwait(false) is { } used)
+        {
+            throw new RefusedException("settings.tax-registration-used", $"The number {used} was already used {(submission.Mode == OperatingMode.Test ? "for real sales" : "for testing")}.");
+        }
 
         // Someone else may have no PIN yet. Then nobody could sign in as an owner any more.
         if (!command.Settings.IsOwner(moment.Operator.UserId))

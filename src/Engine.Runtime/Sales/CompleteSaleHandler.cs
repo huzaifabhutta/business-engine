@@ -1,7 +1,6 @@
 using Engine.Contracts.Receipts;
 using Engine.Contracts.Sales;
 using Engine.Contracts.Security;
-using Engine.Contracts.Tax;
 using Engine.Core.Amounts;
 using Engine.Core.Billing;
 using Engine.Core.Refusals;
@@ -13,6 +12,7 @@ using Engine.Runtime.Orders;
 using Engine.Runtime.Settings;
 using Engine.Runtime.Stock;
 using Engine.Runtime.Storage;
+using Engine.Runtime.Taxes;
 
 namespace Engine.Runtime.Sales;
 
@@ -44,8 +44,7 @@ public sealed class CompleteSaleHandler(DocumentRecorder recorder) : CommandHand
 
         await recorder.RecordAsync(document, transaction, cancel).ConfigureAwait(false);
         await discounts.RecordAsync(sale.SaleId, moment, transaction, cancel).ConfigureAwait(false);
-        await transaction.Documents.SetTaxResultAsync(
-            document.DocumentId, new TaxResult(TaxStatus.NotRequired, null, null, null), cancel).ConfigureAwait(false);
+        await TaxQueue.AddSaleAsync(document, moment, transaction, cancel).ConfigureAwait(false);
 
         var payments = order is null ? sale.Payments : OrderPayment.NewPayments(sale, order);
         await PaymentPoster.PostAsync(

@@ -48,6 +48,7 @@ internal sealed class SyncPair : IAsyncDisposable
     {
         var site = await TestSite.CreateAsync(DatabaseKind.Sqlite, server);
         await site.InstallAsync(new RestaurantModule());
+        site.Submission = Sample.Submission;
         var cloud = await RawDatabase.CreateAsync(DatabaseKind.Postgres, server);
         await PostgresDatabase.PrepareAsync(cloud.OwnerConnection, site.Modules.Structures, Cancel);
         var pair = new SyncPair(await Till.OpenAsync(site, "restaurant"), cloud);

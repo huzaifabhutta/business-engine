@@ -4,6 +4,7 @@ using Engine.Contracts.Orders;
 using Engine.Contracts.Receipts;
 using Engine.Contracts.Sales;
 using Engine.Contracts.Security;
+using Engine.Runtime.Taxes;
 using Engine.Storage.Sql;
 using Engine.Storage.Tests.Orders;
 using Engine.Storage.Tests.Sales;
@@ -91,6 +92,7 @@ public sealed class SeparationTests(PostgresServer server)
     private static async Task FillAsync(TestSite site, Guid business, int sales)
     {
         site.SwitchTo(business);
+        site.Submission = Sample.Submission;
         var till = await Till.OpenAsync(site);
         await till.SendAsync(new SignIn(TestSite.OwnerPin));
         for (var i = 1; i <= sales; i++)
@@ -99,6 +101,7 @@ public sealed class SeparationTests(PostgresServer server)
             var sale = till.Example(Till.Pay(PaymentMethod.Cash, 2_000), Till.Pay(PaymentMethod.CustomerCredit, 204));
             await till.SendAsync(new CompleteSale(sale));
             await till.SendAsync(new IssueReceipt(sale.SaleId, ReceiptMedium.Paper));
+            await till.SendAsync(new StartTaxRequest(sale.SaleId, "100001", "{}"));
             await till.SendAsync(new QueueJob("back", "Title", [new JobLine(1, "Text", null)]));
             await till.SendAsync(new CloseDay(new DateOnly(2026, 12, 27 + i), [new(site.Device, 2_000)]));
         }

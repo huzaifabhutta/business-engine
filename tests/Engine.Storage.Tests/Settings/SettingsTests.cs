@@ -21,6 +21,10 @@ public sealed class SettingsTests(PostgresServer server)
         { "settings.owner-missing", Good with { Staff = [.. Good.Staff.Where(s => s.Role != StaffRole.Owner)] } },
         { "settings.staff-repeated", Good with { Staff = [Good.Staff[0], Good.Staff[0]] } },
         { "tax.rules-conflict", Good with { TaxRules = [Good.TaxRules[0], Good.TaxRules[0] with { Rate = new TaxRate(1) }] } },
+        { "settings.tax-mode-mixed", Good with { Submission = new TaxSubmission(OperatingMode.Live, new Dictionary<string, string>(), new Dictionary<string, string>()) } },
+        { "settings.tax-mode-mixed", Good with { Mode = OperatingMode.Live, Submission = Sample.Submission } },
+        { "settings.tax-number-missing", Good with { Submission = Sample.Submission with { Registrations = new Dictionary<string, string> { ["1"] = " " } } } },
+        { "settings.code-invalid", Good with { Submission = Sample.Submission with { Registrations = new Dictionary<string, string> { ["one"] = "100001" } } } },
     };
 
     [Theory]

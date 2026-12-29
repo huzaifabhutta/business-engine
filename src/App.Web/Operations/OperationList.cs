@@ -9,6 +9,7 @@ using Engine.Runtime.Online;
 using Engine.Runtime.Queries;
 using Engine.Runtime.Settings;
 using Engine.Runtime.Settlements;
+using Engine.Runtime.Taxes;
 
 namespace App.Web.Operations;
 
@@ -22,6 +23,9 @@ public static class OperationList
         [typeof(RequestDevice)] = ProofNeeded.Nothing,
         [typeof(SignIn)] = ProofNeeded.Device,
     };
+
+    // The settings of the cloud, and what the tax authority answered. Nobody may invent these.
+    private static readonly HashSet<Type> OnlyForTheProgram = [typeof(ReceiveSettings), typeof(StartTaxRequest), typeof(RecordTaxResult)];
 
     // Signing out ends only the browser that asks. A copy of a receipt changes nothing of the sale, and settlements are kept in the cloud only.
     private static readonly HashSet<Type> OnlineToo =
@@ -40,8 +44,7 @@ public static class OperationList
     /// <returns>The operations by address.</returns>
     public static IReadOnlyList<Operation> Create(IEnumerable<ICommandHandler> commands, QueryEngine queries, IEngine engine) =>
     [
-        // Only the program itself replaces the settings of a site.
-        .. commands.Where(c => c.CommandType != typeof(ReceiveSettings)).Select(c => Describe(c, engine))
+        .. commands.Where(c => !OnlyForTheProgram.Contains(c.CommandType)).Select(c => Describe(c, engine))
             .Concat(queries.Handlers.Select(q => Describe(q, queries)))
             .OrderBy(o => o.Path, StringComparer.Ordinal),
     ];

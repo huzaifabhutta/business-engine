@@ -6,6 +6,7 @@ using Engine.Runtime.Items;
 using Engine.Runtime.Modules;
 using Engine.Runtime.Security;
 using Engine.Runtime.Settings;
+using Engine.Runtime.Taxes;
 using Engine.Storage.Tests.Documents;
 
 namespace Engine.Storage.Tests.Security;
@@ -31,7 +32,7 @@ public sealed class PermissionTests(PostgresServer server)
     public void Only_starting_a_site_asking_for_a_device_and_settings_from_the_cloud_need_nobody_from_the_site()
     {
         var open = Commands.Where(h => h is not ISiteCommandHandler).Select(h => h.CommandType);
-        Assert.Equal([typeof(SetUpSite), typeof(RequestDevice), typeof(ReceiveSettings)], open);
+        Assert.Equal([typeof(SetUpSite), typeof(RequestDevice), typeof(ReceiveSettings), typeof(StartTaxRequest), typeof(RecordTaxResult)], open);
     }
 
     [Theory]

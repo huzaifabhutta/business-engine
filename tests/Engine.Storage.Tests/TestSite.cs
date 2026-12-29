@@ -44,6 +44,9 @@ internal sealed class TestSite : IAsyncDisposable
     /// <summary>The modules of the program. Set up the site with their names to switch them on.</summary>
     public ModuleHost Modules { get; private set; } = ModuleHost.None;
 
+    /// <summary>Set it before setting up, for a site that sends its invoices to a tax authority.</summary>
+    public TaxSubmission? Submission { get; set; }
+
     public NoticeList Notices { get; } = new();
 
     /// <summary>One person for each role.</summary>
@@ -106,10 +109,10 @@ internal sealed class TestSite : IAsyncDisposable
 
     /// <summary>Sets the site up, as an owner does on the first day.</summary>
     public Task SetUpAsync(params string[] modules) =>
-        SendAsync(new SetUpSite(Sample.Settings(Staff) with { Modules = modules }, OwnerPin, "Counter", DeviceKey, "1"));
+        SendAsync(new SetUpSite(Sample.Settings(Staff) with { Modules = modules, Submission = Submission }, OwnerPin, "Counter", DeviceKey, "1"));
 
     /// <summary>Changes which modules are switched on.</summary>
-    public Task SwitchAsync(params string[] modules) => SendAsync(new ApplySettings(Sample.Settings(Staff) with { Modules = modules }));
+    public Task SwitchAsync(params string[] modules) => SendAsync(new ApplySettings(Sample.Settings(Staff) with { Modules = modules, Submission = Submission }));
 
     public CommandContext Context(Guid? commandId = null) => new(commandId ?? Guid.NewGuid(), Business, Site, Device, User, Time.Now);
 

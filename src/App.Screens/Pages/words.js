@@ -228,6 +228,7 @@ const words = {
   "refused:sale.exists": ["This is already paid.", "یہ ادا ہو چکا ہے۔"],
   "refused:closing.day-closed": ["This day is already closed.", "یہ دن پہلے ہی بند ہو چکا ہے۔"],
   "refused:closing.count-missing": ["Someone else has cash of this day too. Please count again.", "کسی اور کے پاس بھی اس دن کی نقدی ہے۔ دوبارہ گنیں۔"],
+  "refused:return.other-mode": ["This was sold while the program was being tried out. It cannot be returned as a real sale.", "یہ پروگرام آزماتے وقت بیچا گیا تھا۔ اسے اصل سیل کے طور پر واپس نہیں کیا جا سکتا۔"],
   "refused:return.too-much": ["Some of this was already returned.", "اس میں سے کچھ پہلے ہی واپس ہو چکا ہے۔"],
   "refused:settlement.period-too-long": ["Please choose at most 3 months.", "زیادہ سے زیادہ 3 مہینے منتخب کریں۔"],
   "refused:report.dates-invalid": ["The first day is after the last day.", "پہلا دن آخری دن کے بعد ہے۔"],

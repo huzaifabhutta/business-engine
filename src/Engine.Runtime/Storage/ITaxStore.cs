@@ -1,0 +1,44 @@
+using Engine.Contracts.Tax;
+
+namespace Engine.Runtime.Storage;
+
+/// <summary>What has to be sent to the tax authority, and what was sent.</summary>
+public interface ITaxStore
+{
+    /// <summary>Puts a document at the end of the queue.</summary>
+    /// <param name="documentId">The sale or credit note.</param>
+    /// <param name="stationCode">Where it was made. This decides which registration it is sent with.</param>
+    /// <param name="cancel">Stops the work.</param>
+    /// <returns>A task that ends when it is added.</returns>
+    Task AddAsync(Guid documentId, string stationCode, CancellationToken cancel);
+
+    /// <summary>Finds a registration that something was already sent with in the other mode.</summary>
+    /// <param name="registrations">The numbers of the authority.</param>
+    /// <param name="isTestMode">The mode they are meant for now.</param>
+    /// <param name="cancel">Stops the search.</param>
+    /// <returns>The first one, or null if all are fine.</returns>
+    Task<string?> FindUsedInOtherModeAsync(IEnumerable<string> registrations, bool isTestMode, CancellationToken cancel);
+
+    /// <summary>Tells whether something was sent, or was about to be, without an answer being saved.</summary>
+    /// <param name="documentId">The sale or credit note.</param>
+    /// <param name="cancel">Stops the search.</param>
+    /// <returns>True if nobody knows yet whether the authority has it.</returns>
+    Task<bool> IsUnansweredAsync(Guid documentId, CancellationToken cancel);
+
+    /// <summary>Saves a request, before it is sent.</summary>
+    /// <param name="documentId">The sale or credit note.</param>
+    /// <param name="registration">The authority's number of the station.</param>
+    /// <param name="isTestMode">Whether it is only for testing.</param>
+    /// <param name="request">What is sent.</param>
+    /// <param name="cancel">Stops the work.</param>
+    /// <returns>A task that ends when it is saved.</returns>
+    Task StartExchangeAsync(Guid documentId, string registration, bool isTestMode, string request, CancellationToken cancel);
+
+    /// <summary>Completes the open request of a document, if there is one.</summary>
+    /// <param name="documentId">The sale or credit note.</param>
+    /// <param name="status">What the reply means.</param>
+    /// <param name="reply">What came back, or null.</param>
+    /// <param name="cancel">Stops the work.</param>
+    /// <returns>A task that ends when it is saved.</returns>
+    Task EndExchangeAsync(Guid documentId, TaxStatus status, string? reply, CancellationToken cancel);
+}

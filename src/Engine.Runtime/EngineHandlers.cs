@@ -20,6 +20,7 @@ using Engine.Runtime.Settings;
 using Engine.Runtime.Settlements;
 using Engine.Runtime.Stock;
 using Engine.Runtime.Sync;
+using Engine.Runtime.Taxes;
 
 namespace Engine.Runtime;
 
@@ -45,6 +46,7 @@ public static class EngineHandlers
             new PlaceOrderHandler(), new ChangeOrderHandler(), new JoinOrdersHandler(), new SplitOrderHandler(), new ChangeFulfilmentHandler(),
             new CompleteSaleHandler(recorder), new ReturnGoodsHandler(ids, recorder),
             new MoveCashHandler(), new ChangeStockHandler(), new ReceiveCustomerPaymentHandler(), new CloseDayHandler(),
+            new StartTaxRequestHandler(), new RecordTaxResultHandler(time),
             new IssueReceiptHandler(), new QueueJobHandler(), new MarkJobHandler(),
         ];
     }

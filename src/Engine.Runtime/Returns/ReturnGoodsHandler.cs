@@ -3,7 +3,6 @@ using Engine.Contracts.Reports;
 using Engine.Contracts.Returns;
 using Engine.Contracts.Sales;
 using Engine.Contracts.Security;
-using Engine.Contracts.Tax;
 using Engine.Core.Amounts;
 using Engine.Core.Refusals;
 using Engine.Core.Taxes;
@@ -14,6 +13,7 @@ using Engine.Runtime.Sales;
 using Engine.Runtime.Settings;
 using Engine.Runtime.Stock;
 using Engine.Runtime.Storage;
+using Engine.Runtime.Taxes;
 
 namespace Engine.Runtime.Returns;
 
@@ -33,14 +33,16 @@ public sealed class ReturnGoodsHandler(IIdSource ids, DocumentRecorder recorder)
         var draft = command.Return;
         await CheckAsync(draft, transaction, cancel).ConfigureAwait(false);
         var (sale, returned) = await ReturnedLines.CalculateAsync(draft.SaleId, draft.Lines, transaction, cancel).ConfigureAwait(false);
+        if (sale.IsTestMode != (moment.Settings.Mode == OperatingMode.Test))
+            throw new RefusedException("return.other-mode", "A sale made for testing and a real one cannot be mixed.");
+
         var lines = returned.Select(l => l with { LineId = ids.Create(), OriginalLineId = l.LineId }).ToArray();
         var number = await InvoiceNumbers.NextAsync(moment, transaction, cancel).ConfigureAwait(false);
         var note = CreateDocument(draft, sale, lines, number, moment);
 
         await recorder.RecordAsync(note, transaction, cancel).ConfigureAwait(false);
         await ExceptionRecorder.AddAsync(ExceptionKind.Return, note.Total, note.DocumentId, draft.Reason, moment, transaction, cancel).ConfigureAwait(false);
-        await transaction.Documents.SetTaxResultAsync(
-            note.DocumentId, new TaxResult(TaxStatus.NotRequired, null, null, null), cancel).ConfigureAwait(false);
+        await TaxQueue.AddReturnAsync(note, sale.DocumentId, moment, transaction, cancel).ConfigureAwait(false);
 
         var debtor = await transaction.Customers.FindDebtorAsync(sale.DocumentId, cancel).ConfigureAwait(false);
         await PaymentPoster.PostAsync(
