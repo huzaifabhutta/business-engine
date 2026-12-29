@@ -3,6 +3,7 @@
 import * as api from "./api.js";
 import { fromPaisa, rupees, toPaisa } from "./amounts.js";
 import { action, field, h, openSheet, say, show } from "./dom.js";
+import { ownPrinter } from "./printers.js";
 import { dayText } from "./parts.js";
 import { explain, t } from "./words.js";
 
@@ -19,7 +20,11 @@ export function cashPage(site) {
     open(page) {
       let day = null;
       let result = null;
-      const read = async () => { day = await api.ask("ReadOpenDay"); if (!result) render(); };
+      let hasDrawer = false;
+      const read = async () => {
+        [day, hasDrawer] = await Promise.all([api.ask("ReadOpenDay"), ownPrinter().then(p => p?.hasDrawer === true, () => false)]);
+        if (!result) render();
+      };
       read().catch(problem);
       return { update: type => type === null || /^(sale|cash|order|day)\./.test(type) ? read() : null };
 
@@ -36,7 +41,8 @@ export function cashPage(site) {
             h("div", { class: "actions" },
               !own?.hasOpeningFloat && h("button", { type: "button", class: "main", onclick: () => move("OpeningFloat") }, t("cash.OpeningFloat")),
               h("button", { type: "button", onclick: () => move("PaidIn") }, t("cash.PaidIn")),
-              h("button", { type: "button", onclick: () => move("PaidOut") }, t("cash.PaidOut")))),
+              h("button", { type: "button", onclick: () => move("PaidOut") }, t("cash.PaidOut")),
+              hasDrawer && h("button", { type: "button", onclick: openDrawer }, t("cash.open-drawer")))),
           h("section", {}, h("h1", {}, t("cash.close")),
             h("p", { class: "hint" }, t("cash.close-hint")),
             day.openOrders > 0 && h("p", { class: "warning" }, t("cash.open-orders", { count: day.openOrders })),
@@ -59,6 +65,14 @@ export function cashPage(site) {
           await read();
         }, problem) }, h("p", { class: "hint" }, t(`cash.${kind}-hint`)), field(t("cash.amount"), amount),
         kind !== "OpeningFloat" && field(t("devices.reason"), reason), h("button", { class: "main" }, t("save"))));
+      }
+
+      function openDrawer() {
+        const reason = h("input", { required: true, maxlength: 200, autocomplete: "off" });
+        openSheet(t("cash.open-drawer"), close => h("form", { onsubmit: action(async () => {
+          await api.send("OpenDrawer", { reason: reason.value.trim() });
+          close();
+        }, problem) }, h("p", { class: "hint" }, t("cash.open-drawer-hint")), field(t("devices.reason"), reason), h("button", { class: "main" }, t("cash.open-drawer"))));
       }
 
       function countCash(holder, key) {

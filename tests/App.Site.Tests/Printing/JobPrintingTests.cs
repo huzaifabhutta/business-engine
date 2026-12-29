@@ -58,49 +58,6 @@ public sealed class JobPrintingTests
         Assert.Empty(node.Node.Printing!.Problems);
     }
 
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task A_job_that_was_cut_off_comes_again_and_says_Reprint(bool restarted)
-    {
-        await using var printer = new SimulatedPrinter();
-        await using var node = await PrintingNode.OpenAsync();
-        if (restarted) printer.HangsAfter = 5_000;
-        else printer.CutsOffAfter = 5_000;
-        node.Node.Printing!.Save(new PrinterSettings([PrintingNode.Printer("K", printer.Port)], [PrintingNode.Jobs("Kitchen", "K")], []));
-        await node.OrderAsync("Kitchen", "Table 1");
-        await PrintingNode.UntilAsync(() => printer.Received >= 5_000, "Nothing was sent.");
-
-        // Somebody starts the computer again, or puts the cable back.
-        if (restarted) await node.RestartAsync(() => printer.DisposeAsync().AsTask());
-        else await PrintingNode.UntilAsync(() => node.Node.Printing!.Problems.Count == 1, "Nobody noticed.");
-        await printer.DisposeAsync();
-        await using var again = new SimulatedPrinter(printer.Port);
-        await PrintingNode.UntilAsync(() => again.Paper.Pieces.Count == 1, "It did not come out again.");
-        PrintingNode.AssertPicture(await DrawAsync(node, "Table 1", JobState.MayHavePrinted), again.Paper.Pieces[0]);
-        await node.UntilNothingWaitsAsync();
-    }
-
-    [Fact]
-    public async Task A_job_that_never_gets_through_is_given_up_until_somebody_changes_something_and_the_next_one_follows()
-    {
-        var printer = new HalfwayPrinter();
-        await using var node = await PrintingNode.OpenAsync(connect: _ => printer);
-        var settings = new PrinterSettings([PrintingNode.Printer("K", 1)], [PrintingNode.Jobs("Kitchen", "K")], []);
-        node.Node.Printing!.Save(settings);
-        await node.OrderAsync("Kitchen", "Table 1");
-        await PrintingNode.UntilAsync(() => printer.Tries == 3, "It was not tried again.");
-        await Task.Delay(300, Cancel);
-        Assert.Equal(3, printer.Tries);
-
-        await node.OrderAsync("Kitchen", "Table 2");
-        await PrintingNode.UntilAsync(() => printer.Tries == 6, "The next job was forgotten.");
-        printer.Works = true;
-        node.Node.Printing!.Save(settings with { });
-        await node.UntilNothingWaitsAsync();
-        Assert.Equal(8, printer.Tries);
-    }
-
     [Fact]
     public async Task Jobs_from_before_the_printer_was_linked_are_left_alone()
     {
@@ -137,30 +94,12 @@ public sealed class JobPrintingTests
     }
 
     /// <summary>How the paper of a job must look, with the time at which it was ordered.</summary>
-    private static async Task<IReadOnlyList<DotImage>> DrawAsync(TestNode node, string title, JobState state, PaperSize? paper = null)
+    internal static async Task<IReadOnlyList<DotImage>> DrawAsync(TestNode node, string title, JobState state, PaperSize? paper = null)
     {
         var (at, destination) = (await ReadAsync("queued_at"), await ReadAsync("destination"));
         var content = new QueueJob(destination, title, [new JobLine(2, "چکن کڑاہی", "کم مرچ")]);
         return JobPicture.Draw(new JobInfo(Guid.Empty, content, state, DateTimeOffset.Parse(at, CultureInfo.InvariantCulture)), paper ?? PaperSize.Wide, PrintingNode.Zone);
 
         async Task<string> ReadAsync(string column) => (await node.ReadTextAsync($"SELECT {column} FROM jobs WHERE title = '{title}'"))!;
-    }
-
-    /// <summary>Breaks off each time, like one with a loose cable.</summary>
-    private sealed class HalfwayPrinter : IPrinter
-    {
-        private int _tries;
-
-        public int Tries => Volatile.Read(ref _tries);
-
-        public bool Works { get; set; }
-
-        public async Task<PrintResult> PrintAsync(
-            IReadOnlyList<DotImage> pages, bool opensDrawer, Func<CancellationToken, Task> beforeStart, CancellationToken cancel)
-        {
-            await beforeStart(cancel);
-            Interlocked.Increment(ref _tries);
-            return Works ? new PrintResult(PrintOutcome.Printed, null) : new PrintResult(PrintOutcome.MayHavePrinted, PrinterProblem.Interrupted);
-        }
     }
 }

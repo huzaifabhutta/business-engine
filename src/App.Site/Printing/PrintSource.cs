@@ -48,6 +48,14 @@ internal sealed class PrintSource(
         }
     }
 
+    /// <summary>Reads the time on the wall of the site.</summary>
+    public async Task<DateTimeOffset> ReadTimeAsync(CancellationToken cancel)
+    {
+        var transaction = await database.BeginReadAsync(site.BusinessId, site.SiteId, cancel).ConfigureAwait(false);
+        await using (transaction.ConfigureAwait(false))
+            return TimeZoneInfo.ConvertTime(time.GetUtcNow(), (await ReadLookAsync(transaction, null, cancel).ConfigureAwait(false)).Zone);
+    }
+
     /// <summary>Saves how far a job is.</summary>
     /// <returns>False if it was already that far.</returns>
     public Task<bool> SaveAsync(Guid jobId, JobState state, CancellationToken cancel) => engine.ExecuteAsync(

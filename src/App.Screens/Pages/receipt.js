@@ -1,5 +1,5 @@
-// A receipt on the screen, and on paper from the browser. Each time it is given out is counted by the engine, so a second one
-// says that it is a copy.
+// A receipt on the screen, and on paper: from the printer of this device, or else from the browser. Each time it is given out is
+// counted by the engine, so a second one says that it is a copy.
 
 import * as api from "./api.js";
 import { count, fromPaisa, rupees, toPaisa } from "./amounts.js";
@@ -33,10 +33,12 @@ async function waitForTax(readTax, documentId, isOpen) {
   }
 }
 
-// The cloud gives out only copies, so it has a way of its own to take one, and there is no tax number to wait for.
+// The cloud gives out only copies, so it has a way of its own to take one, and there is no tax number to wait for. A device with a printer
+// gets each receipt from there as soon as it is given out.
 export function receiptPage(start, {
   take = documentId => api.send("IssueReceipt", { documentId, medium: "Paper" }),
   readTax = documentId => api.ask("ReadTaxResult", { documentId }),
+  ownPrinter = async () => null,
 } = {}) {
   const homeOf = documentId => afterwards.get(documentId)?.home ?? start;
   return {
@@ -47,12 +49,14 @@ export function receiptPage(start, {
       const place = h("div", {});
       let isOpen = true;
       const issue = async () => {
-        given.set(documentId, { receipt: await take(documentId), isPrinted: false });
+        const comesByItself = Boolean(await ownPrinter().catch(() => null));
+        given.set(documentId, { receipt: await take(documentId), isPrinted: comesByItself, comesByItself });
         show(place, draw(given.get(documentId).receipt));
       };
       const print = action(async () => {
         await first;
         if (!given.has(documentId) || given.get(documentId).isPrinted) await issue();
+        if (given.get(documentId).comesByItself) return;
         given.get(documentId).isPrinted = true;
         window.print();
       }, problem);

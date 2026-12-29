@@ -1,21 +1,23 @@
-// Devices and PINs.
+// Devices, printers and PINs.
 
 import * as api from "./api.js";
 import { action, field, h, openSheet, say, show } from "./dom.js";
+import { printerSettings } from "./printers.js";
 import { shortCode } from "./start.js";
 import { explain, t } from "./words.js";
 
 const problem = error => say(explain(error), "bad");
 
-export function devicesPage(site) {
+export function devicesPage(site, printing) {
   return {
     name: "settings",
     title: "settings",
     roles: ["Manager", "Owner"],
     open(page) {
       const list = h("div", { class: "rows" });
+      const printers = printerSettings(printing);
       show(page,
-        h("section", {}, h("h1", {}, t("devices")), address(), list),
+        h("section", {}, h("h1", {}, t("devices")), address(), list), printers.section,
         api.person().role === "Owner" && h("section", {}, h("h1", {}, t("staff")), h("div", { class: "rows" }, site.staff.map(person))));
       const update = async () => {
         const order = { Waiting: 0, Approved: 1, Blocked: 2 };
@@ -23,8 +25,13 @@ export function devicesPage(site) {
         show(list, devices.map(d => row(d, update)));
       };
       update().catch(problem);
+      printers.update().catch(problem);
       const timer = setInterval(() => update().catch(() => {}), 5000);
-      return { close: () => clearInterval(timer) };
+      return {
+        close: () => clearInterval(timer),
+        // An open list would close when it is drawn again, so not with every order.
+        update: async type => { if (type === null || type.startsWith("device.") || type === "restaurant.save-place") await printers.update(); },
+      };
     },
   };
 }

@@ -36,6 +36,7 @@ A cashier needs a fast, native Windows program that works with a keyboard, touch
 - **A receipt that never reached a printer** can be sent again as the same copy until the program stops. After the first byte, every further one is a new copy, marked Duplicate.
 - **Printer links** belong to the computer, not to the business: a file in the data folder, changed by a manager. Another printer never changes `Engine.*`.
 - **The engine gets two commands**, once: `OpenDrawer`, which puts an opening without a sale among the exceptions, and `RecordJobState`, with which the program notes how far a job came.
+- **Printer settings** are commands of the site program (`SavePrinters`, `PrintTestPage`, `ReadPrinters`). The engine only checks who may send them.
 - **A job that breaks off three times** is given up until somebody changes the printers or starts the program again, so nothing prints all night.
 - **Tax keys**: `ISecretProtection` with Windows protection on Windows. Elsewhere, a key file that only the user can read.
 - **Screen logic** (`App.Desk`, no Windows features): one class for each window, tested here.
@@ -67,8 +68,8 @@ A cashier needs a fast, native Windows program that works with a keyboard, touch
 - [x] T5.3: The drawer opens for cash, and every opening without a sale is recorded
 
 ### T6 Printer settings
-- [ ] T6.1: A manager links destinations and stations to printers, chooses the paper, and prints a test page
-- [ ] T6.2: Staff see which printer needs help
+- [x] T6.1: A manager links destinations and stations to printers, chooses the paper, and prints a test page
+- [x] T6.2: Staff see which printer needs help
 
 ### T7 Secrets and safe connections
 - [ ] T7.1: Tax keys and the cloud key are never on the disk as plain text on Windows

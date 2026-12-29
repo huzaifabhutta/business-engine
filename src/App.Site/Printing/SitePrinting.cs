@@ -16,24 +16,27 @@ internal sealed partial class SitePrinting : IAsyncDisposable
     private readonly Lock _guard = new();
     private readonly Dictionary<string, (PrinterQueue Queue, Task Work)> _queues = new(StringComparer.Ordinal);
     private readonly RecentCommands _seen = new();
+    private readonly TaskCompletionSource<Task<PrintSource>> _source = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly DataFolder _folder;
     private readonly DateTimeOffset _startedAt;
     private readonly Func<string, PrinterQueue> _create;
     private readonly ILogger _log;
     private TaskCompletionSource _changed = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-    /// <summary>Reads the links of this computer and starts.</summary>
+    /// <summary>Reads the links of this computer. Nothing is printed before <see cref="Start"/>.</summary>
     /// <param name="folder">Where the links are.</param>
-    /// <param name="find">Finds what is to be printed, when the site is set up.</param>
     /// <param name="options">How to reach printers, and how long to wait.</param>
     /// <param name="log">Where to write what went wrong.</param>
-    public SitePrinting(DataFolder folder, Func<CancellationToken, Task<PrintSource>> find, SiteNodeOptions options, ILogger<SitePrinting> log)
+    public SitePrinting(DataFolder folder, SiteNodeOptions options, ILogger<SitePrinting> log)
     {
         (_folder, _log, _startedAt) = (folder, log, options.Time.GetUtcNow());
-        var source = Task.Run(() => find(_stop.Token));
-        _create = name => new PrinterQueue(name, () => Settings, options.ConnectPrinter, source, NextSettingsAsync, options.PrintTimes, log);
+        _create = name => new PrinterQueue(name, () => Settings, options.ConnectPrinter, _source.Task.Unwrap(), NextSettingsAsync, options.PrintTimes, log);
         Use(Read());
     }
+
+    /// <summary>Begins to print.</summary>
+    /// <param name="find">Finds what is to be printed, when the site is set up.</param>
+    public void Start(Func<CancellationToken, Task<PrintSource>> find) => _source.SetResult(Task.Run(() => find(_stop.Token)));
 
     /// <summary>The printers of this computer.</summary>
     public PrinterSettings Settings { get; private set; } = PrinterSettings.None;
@@ -65,22 +68,30 @@ internal sealed partial class SitePrinting : IAsyncDisposable
     /// <param name="result">Its result.</param>
     public void Note(CommandContext context, object command, object? result)
     {
-        var print = (command, result) switch
-        {
-            // A receipt from before the start was already printed, or somebody saw that it was not.
-            (IssueReceipt issue, Receipt receipt) when receipt.IssuedAt >= _startedAt => new CounterPrint(
-                issue.Medium == ReceiptMedium.Paper ? receipt : null, !receipt.IsDuplicate && receipt.Payments.Any(p => p.Method == PaymentMethod.Cash), Now),
-            (OpenDrawer, _) => new CounterPrint(null, true, Now),
-            _ => null,
-        };
-        if (print is null || Settings.Stations.FirstOrDefault(s => s.DeviceId == context.DeviceId) is not { } link) return;
+        if (Find(context, command, result) is not var (printer, print)) return;
 
         // A browser that got no answer sends the same command again, and the engine gives the same answer.
         if (!_seen.Add(context.CommandId)) return;
         lock (_guard)
         {
-            if (_queues.TryGetValue(link.Printer, out var found)) found.Queue.Add(print with { OpensDrawer = print.OpensDrawer && link.HasDrawer });
+            if (_queues.TryGetValue(printer, out var found)) found.Queue.Add(print);
         }
+    }
+
+    private (string Printer, CounterPrint Print)? Find(CommandContext context, object command, object? result)
+    {
+        var station = Settings.Stations.FirstOrDefault(s => s.DeviceId == context.DeviceId);
+        return (command, result) switch
+        {
+            (PrintTestPage test, _) => (test.Printer, new CounterPrint(null, OpensDrawer: false, IsTest: true, Now)),
+
+            // A receipt from before the start was already printed, or somebody saw that it was not.
+            (IssueReceipt issue, Receipt receipt) when station is not null && receipt.IssuedAt >= _startedAt => (station.Printer, new CounterPrint(
+                issue.Medium == ReceiptMedium.Paper ? receipt : null,
+                station.HasDrawer && !receipt.IsDuplicate && receipt.Payments.Any(p => p.Method == PaymentMethod.Cash), IsTest: false, Now)),
+            (OpenDrawer, _) when station is { HasDrawer: true } => (station.Printer, new CounterPrint(null, OpensDrawer: true, IsTest: false, Now)),
+            _ => null,
+        };
     }
 
     public async ValueTask DisposeAsync()

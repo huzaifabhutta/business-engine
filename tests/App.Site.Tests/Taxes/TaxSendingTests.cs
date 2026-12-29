@@ -49,47 +49,6 @@ public sealed class TaxSendingTests
     }
 
     [Fact]
-    public async Task A_program_that_stops_while_it_waits_for_an_answer_stops_soon_and_does_not_send_again()
-    {
-        await using var service = await PunjabSimulator.StartAsync();
-        service.Next = PunjabSimulator.Behaviour.Hang;
-        await using var node = await TestNode.OpenAsync(service.Address);
-        var sale = await SellAsync(node);
-        for (var i = 0; service.Received.Length == 0; i++)
-        {
-            Assert.True(i < 500, "Nothing was sent.");
-            await Task.Delay(20, Cancel);
-        }
-
-        var started = Stopwatch.GetTimestamp();
-        await node.RestartAsync();
-        Assert.True(Stopwatch.GetElapsedTime(started) < TimeSpan.FromSeconds(10), $"{Stopwatch.GetElapsedTime(started)}");
-
-        service.Next = PunjabSimulator.Behaviour.Accept;
-        await WaitAsync(node, sale, TaxStatus.Uncertain);
-        await WaitAsync(node, await SellAsync(node), TaxStatus.Issued);
-        Assert.Equal(["LHR-1-000001", "LHR-1-000002"], service.Received.Select(NumberOf));
-    }
-
-    [Theory]
-    [InlineData(PunjabSimulator.Behaviour.Refuse, TaxStatus.Rejected, "Wrong POSID (401)")]
-    [InlineData(PunjabSimulator.Behaviour.Hang, TaxStatus.Uncertain, TaxReasons.NoAnswer)]
-    [InlineData(PunjabSimulator.Behaviour.HangUp, TaxStatus.Uncertain, TaxReasons.NoAnswer)]
-    [InlineData(PunjabSimulator.Behaviour.Babble, TaxStatus.Uncertain, TaxReasons.AnswerUnclear)]
-    public async Task Every_way_to_fail_ends_in_the_right_status_and_no_second_request(PunjabSimulator.Behaviour behaviour, TaxStatus status, string message)
-    {
-        await using var service = await PunjabSimulator.StartAsync();
-        await using var node = await TestNode.OpenAsync(service.Address);
-        node.TaxTimes = node.TaxTimes with { Answer = TimeSpan.FromMilliseconds(300) };
-        await node.RestartAsync();
-        service.Next = behaviour;
-
-        Assert.Equal(new TaxResult(status, null, null, message), await WaitAsync(node, await SellAsync(node), status));
-        await Task.Delay(500, Cancel);
-        Assert.Single(service.Received);
-    }
-
-    [Fact]
     public async Task A_decision_at_the_counter_gives_the_number_or_sends_the_invoice_again()
     {
         await using var service = await PunjabSimulator.StartAsync();
@@ -126,7 +85,7 @@ public sealed class TaxSendingTests
         Assert.Equal("tax.document-unknown", (await node.Counter.RefusalAsync(new ReadTaxResult(Guid.NewGuid()))).Code);
     }
 
-    private static async Task<Guid> SellAsync(TestNode node)
+    internal static async Task<Guid> SellAsync(TestNode node)
     {
         var line = new SaleLine(Guid.NewGuid(), node.Tea.ItemId, null, null, "Tea", 1, node.Tea.Price.Amount, 0, node.Tea.TaxCategory);
         var sale = new SaleDraft(Guid.NewGuid(), null, [line], 0, [new Payment(PaymentMethod.Cash, Money.Round(116m).Amount, null)]);
@@ -134,7 +93,7 @@ public sealed class TaxSendingTests
         return sale.SaleId;
     }
 
-    private static async Task<TaxResult> WaitAsync(TestNode node, Guid sale, TaxStatus status, string? reason = null)
+    internal static async Task<TaxResult> WaitAsync(TestNode node, Guid sale, TaxStatus status, string? reason = null)
     {
         for (var i = 0; ; i++)
         {
@@ -145,7 +104,7 @@ public sealed class TaxSendingTests
         }
     }
 
-    private static string? NumberOf(string invoice)
+    internal static string? NumberOf(string invoice)
     {
         using var json = System.Text.Json.JsonDocument.Parse(invoice);
         return json.RootElement.GetProperty("USIN").GetString();

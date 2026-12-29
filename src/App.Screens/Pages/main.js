@@ -6,6 +6,7 @@ import { cashPage } from "./cash.js";
 import { copyState } from "./copy.js";
 import { clear, h, say, show } from "./dom.js";
 import { healthState } from "./health.js";
+import { ownPrinter, printerState } from "./printers.js";
 import { receiptPage } from "./receipt.js";
 import { reportsPage } from "./reports.js";
 import { restaurant } from "./restaurant/restaurant.js";
@@ -36,12 +37,13 @@ async function work(site) {
   const copy = copyState();
   const tax = taxState();
   const health = healthState();
+  const printers = printerState();
   const role = api.person().role;
-  const business = site.modules.includes("restaurant") ? restaurant(site) : { pages: [], setup: [], home: "settings", refresh: async () => {} };
+  const business = site.modules.includes("restaurant") ? restaurant(site) : { pages: [], setup: [], home: "settings", refresh: async () => {}, printing: () => [] };
   const money = site.isStation || role !== "Operator" ? [billsPage(site)] : [];
   const pages = [
-    ...business.pages, ...money, ...(site.isStation ? [cashPage(site)] : []), reportsPage(site, business.hiddenReports), receiptPage(business.home), taxPage(),
-    ...business.setup, devicesPage(site),
+    ...business.pages, ...money, ...(site.isStation ? [cashPage(site)] : []), reportsPage(site, business.hiddenReports), receiptPage(business.home, { ownPrinter }), taxPage(),
+    ...business.setup, devicesPage(site, business.printing),
   ].filter(p => !p.roles || p.roles.includes(role));
 
   show(app,
@@ -49,7 +51,7 @@ async function work(site) {
       h("strong", { class: "business" }, site.businessName), tabs,
       h("div", { class: "who" }, tax.button, copy.button, h("span", {}, api.person().name), languageButton(begin),
         h("button", { type: "button", class: "quiet", onclick: () => api.signOut().catch(() => {}).then(begin) }, t("sign-out")))),
-    status, health.line, page);
+    status, health.line, printers.line, page);
 
   await business.refresh(null).catch(problem => say(explain(problem), "bad"));
   window.onhashchange = open;
@@ -63,7 +65,7 @@ async function work(site) {
       if (type === null || type === "tax.result") await tax.update();
     } catch { /* The next change, or the next connection, reads everything again. */ }
   }, isConnected => { status.hidden = isConnected; });
-  stopListening = () => { stopChanges(); copy.stop(); tax.stop(); health.stop(); };
+  stopListening = () => { stopChanges(); copy.stop(); tax.stop(); health.stop(); printers.stop(); };
 
   function open() {
     const [name, ...rest] = location.hash.slice(2).split("/");

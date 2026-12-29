@@ -1,4 +1,5 @@
 using App.Site.Logs;
+using App.Site.Printing;
 using Engine.Contracts.Tax;
 using Engine.Runtime;
 using Engine.Runtime.Commands;
@@ -12,10 +13,19 @@ namespace App.Site;
 internal static class SiteEngine
 {
     /// <summary>The engine on a database.</summary>
-    public static CommandEngine Create(SqliteDatabase database, SiteNodeOptions options, ModuleHost modules, LoggedNotices notices) =>
-        new(database, options.Time, modules, CreateHandlers(new SystemIdSource(options.Time), notices, modules, options.Time, options.Connectors));
+    /// <param name="database">The database.</param>
+    /// <param name="options">How the program was started.</param>
+    /// <param name="modules">The modules of the program.</param>
+    /// <param name="notices">Where warnings go.</param>
+    /// <param name="printing">The printers, or null if this program only repairs something.</param>
+    /// <returns>The engine.</returns>
+    public static CommandEngine Create(SqliteDatabase database, SiteNodeOptions options, ModuleHost modules, LoggedNotices notices, SitePrinting? printing = null) =>
+        new(database, options.Time, modules, CreateHandlers(new SystemIdSource(options.Time), notices, modules, options.Time, options.Connectors).Concat(printing is null ? [] : CreatePrinterHandlers(printing)));
 
-    /// <summary>Everything that a site can carry out.</summary>
+    /// <summary>What this program does besides the engine. The engine checks who may do it, and knows nothing about printers.</summary>
+    public static IReadOnlyList<ICommandHandler> CreatePrinterHandlers(SitePrinting printing) => [new SavePrintersHandler(printing), new PrintTestPageHandler(printing)];
+
+    /// <summary>Everything that the engine can carry out at a site.</summary>
     public static IReadOnlyList<ICommandHandler> CreateHandlers(
         IIdSource ids, LoggedNotices notices, ModuleHost modules, TimeProvider time, IReadOnlyList<ITaxConnector> connectors)
     {

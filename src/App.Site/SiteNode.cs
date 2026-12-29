@@ -96,19 +96,17 @@ public sealed partial class SiteNode : IAsyncDisposable
 
             web = CreateWeb(options, folder, errors);
             var notices = new LoggedNotices(web.Services.GetRequiredService<ILogger<LoggedNotices>>());
-            var commands = SiteEngine.Create(database, options, modules, notices);
-            var queries = new QueryEngine(database, options.Time, modules, EngineHandlers.CreateQueries());
+            printing = new SitePrinting(folder, options, web.Services.GetRequiredService<ILogger<SitePrinting>>());
+            var commands = SiteEngine.Create(database, options, modules, notices, printing);
+            var queries = new QueryEngine(database, options.Time, modules, [.. EngineHandlers.CreateQueries(), new ReadPrintersHandler(printing)]);
             var api = new EngineApi(commands, queries, database, modules, options.Time, web.Services.GetRequiredService<ILogger<EngineApi>>(),
-                carriedOut: (context, command, result) => printing?.Note(context, command, result));
-            async Task<PrintSource> FindPrintsAsync(CancellationToken stop)
+                carriedOut: printing.Note);
+            printing.Start(async stop =>
             {
                 (Guid BusinessId, Guid SiteId)? site;
                 while ((site = await database.FindSiteAsync(stop).ConfigureAwait(false)) is null) await Task.Delay(UntilSetUp, stop).ConfigureAwait(false);
                 return new PrintSource(database, api.Engine, modules, new PrintSite(site.Value.BusinessId, site.Value.SiteId, nodeId), ids, options.Time, api.NextChangeAsync);
-            }
-
-            printing = new SitePrinting(
-                folder, FindPrintsAsync, options, web.Services.GetRequiredService<ILogger<SitePrinting>>());
+            });
             api.Map(web, web.Lifetime.ApplicationStopping);
             var listening = web;
             ScreenPages.Map(web, async stop => await database.FindSiteAsync(stop) is { } site
@@ -183,8 +181,10 @@ public sealed partial class SiteNode : IAsyncDisposable
     {
         var modules = new ModuleHost(ShippedModules.All);
         return OperationList.Create(
-            new CommandEngine(null!, TimeProvider.System, modules, SiteEngine.CreateHandlers(new SystemIdSource(TimeProvider.System), new LoggedNotices(null), modules, TimeProvider.System, [])).Handlers,
-            new QueryEngine(null!, TimeProvider.System, modules, EngineHandlers.CreateQueries()), null!);
+            new CommandEngine(
+                null!, TimeProvider.System, modules,
+                SiteEngine.CreateHandlers(new SystemIdSource(TimeProvider.System), new LoggedNotices(null), modules, TimeProvider.System, []).Concat(SiteEngine.CreatePrinterHandlers(null!))).Handlers,
+            new QueryEngine(null!, TimeProvider.System, modules, [.. EngineHandlers.CreateQueries(), new ReadPrintersHandler(null!)]), null!);
     }
 
     private static WebApplication CreateWeb(SiteNodeOptions options, DataFolder folder, ErrorCounter errors)

@@ -29,9 +29,11 @@ internal sealed partial class PrinterQueue(
     private readonly Dictionary<Guid, int> _tries = [];
     private readonly HashSet<Guid> _held = [];
     private PrinterSettings? _settings;
+    private PrinterProblem? _problem;
+    private bool _hasGivenUp;
 
     /// <summary>What somebody has to do something about, or null.</summary>
-    public PrinterProblem? Problem { get; private set; }
+    public PrinterProblem? Problem => _problem ?? (_hasGivenUp ? PrinterProblem.Interrupted : null);
 
     /// <summary>Adds something for a customer.</summary>
     public void Add(CounterPrint print) => _counter.Enqueue(print);
@@ -64,10 +66,22 @@ internal sealed partial class PrinterQueue(
     private void StartAgain(PrinterSettings settings)
     {
         _settings = settings;
+        _problem = null;
+        TryHeldAgain();
+        if (settings.Printers.All(p => p.Name != name)) _counter.Clear();
+    }
+
+    private void TryHeldAgain()
+    {
         _held.Clear();
         _tries.Clear();
-        Problem = null;
-        if (settings.Printers.All(p => p.Name != name)) _counter.Clear();
+        _hasGivenUp = false;
+    }
+
+    private void Hold(Guid jobId)
+    {
+        _held.Add(jobId);
+        _hasGivenUp = true;
     }
 
     private async Task<Step> TryNextAsync(PrintSource prints, LinkedPrinter printer, IReadOnlyList<DestinationLink> links, CancellationToken stop)
@@ -89,13 +103,12 @@ internal sealed partial class PrinterQueue(
     {
         var age = TimeProvider.System.GetElapsedTime(print.AskedAt);
         var opensDrawer = print.OpensDrawer && age < times.Drawer;
-        if (age > times.Receipt || (print.Receipt is null && !opensDrawer)) return Forget();
+        if (age > times.Receipt || (print.Receipt is null && !print.IsTest && !opensDrawer)) return Forget();
 
         IReadOnlyList<DotImage> pages;
         try
         {
-            var paper = FindPaper(printer);
-            pages = print.Receipt is { } receipt ? ReceiptPicture.Draw(receipt, await prints.ReadLookAsync(receipt, paper, stop).ConfigureAwait(false)) : [];
+            pages = await DrawAsync(prints, printer, print, stop).ConfigureAwait(false);
         }
         catch (Exception problem) when (problem is not OperationCanceledException)
         {
@@ -107,13 +120,22 @@ internal sealed partial class PrinterQueue(
         var result = await SendAsync(printer, pages, opensDrawer, _ => Task.CompletedTask, stop).ConfigureAwait(false);
 
         // Once something was sent, only a new copy with the mark Duplicate may follow. The person at the counter sees what came out.
-        return result.Outcome == PrintOutcome.NotStarted ? Step.Wait : Forget();
+        if (result.Outcome == PrintOutcome.NotStarted) return Step.Wait;
+        if (print.IsTest && result.Outcome == PrintOutcome.Printed) TryHeldAgain();
+        return Forget();
 
         Step Forget()
         {
             _counter.TryDequeue(out _);
             return Step.GoOn;
         }
+    }
+
+    private static async Task<IReadOnlyList<DotImage>> DrawAsync(PrintSource prints, LinkedPrinter printer, CounterPrint print, CancellationToken cancel)
+    {
+        var paper = FindPaper(printer);
+        if (print.Receipt is { } receipt) return ReceiptPicture.Draw(receipt, await prints.ReadLookAsync(receipt, paper, cancel).ConfigureAwait(false));
+        return print.IsTest ? TestPicture.Draw(printer.Name, paper, await prints.ReadTimeAsync(cancel).ConfigureAwait(false)) : [];
     }
 
     private async Task<Step> PrintAsync(PrintSource prints, LinkedPrinter printer, JobInfo job, TimeZoneInfo zone, CancellationToken stop)
@@ -126,7 +148,7 @@ internal sealed partial class PrinterQueue(
         catch (Exception problem)
         {
             LogFault(problem, name);
-            _held.Add(job.JobId);
+            Hold(job.JobId);
             return Step.GoOn;
         }
 
@@ -143,7 +165,7 @@ internal sealed partial class PrinterQueue(
                 _tries.Remove(job.JobId);
                 return Step.GoOn;
             default:
-                if ((_tries[job.JobId] = _tries.GetValueOrDefault(job.JobId) + 1) >= MostTries) _held.Add(job.JobId);
+                if ((_tries[job.JobId] = _tries.GetValueOrDefault(job.JobId) + 1) >= MostTries) Hold(job.JobId);
                 return Step.Wait;
         }
     }
@@ -164,8 +186,8 @@ internal sealed partial class PrinterQueue(
                 await beforeStart(cancel).ConfigureAwait(false);
             },
             limit.Token).ConfigureAwait(false);
-        if (result.Problem != Problem && result.Problem is { } problem) LogProblem(name, problem);
-        Problem = result.Problem;
+        if (result.Problem != _problem && result.Problem is { } problem) LogProblem(name, problem);
+        _problem = result.Problem;
         return result;
     }
 
