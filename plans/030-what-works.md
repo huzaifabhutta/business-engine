@@ -49,8 +49,8 @@ The reports show tables, and the owner has to find out what they mean. Nobody co
 - [x] T1.2: Sales after midnight count for the evening before, and come after its other hours
 
 ### T2 How long kitchens need
-- [ ] T2.1: A report shows for each kitchen how many orders it finished and how long it usually needed, by business day
-- [ ] T2.2: One order that was forgotten on the screen does not change that figure much, and minutes are never added up
+- [x] T2.1: A report shows for each kitchen how many orders it finished and how long it usually needed, by business day
+- [x] T2.2: One order that was forgotten on the screen does not change that figure much, and minutes are never added up
 
 ### T3 What is worth saying
 - [ ] T3.1: The engine compares whole weeks, and names sales, items and hours only if the difference is clear

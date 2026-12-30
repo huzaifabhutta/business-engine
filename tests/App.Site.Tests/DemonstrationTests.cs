@@ -29,7 +29,7 @@ public sealed class DemonstrationTests : IDisposable
         var sales = await RunAsync(node, site, "SalesSummary", first, today);
         Assert.Equal(15, sales.Rows.Count);
         Assert.All(sales.Rows, day => Assert.True((decimal)day[2]! > 10_000));
-        foreach (var other in new[] { "Payments", "Tax", "restaurant.sales-by-table", "restaurant.sales-by-waiter", "restaurant.sales-by-dish" })
+        foreach (var other in new[] { "Payments", "Tax", "SalesByHour", "restaurant.sales-by-table", "restaurant.sales-by-waiter", "restaurant.sales-by-dish" })
             Assert.Equal(Sum(sales, "Total"), Sum(await RunAsync(node, site, other, first, today), "Total"));
 
         // Every day was closed, and the cash is right or a little short. Something also went wrong now and then.

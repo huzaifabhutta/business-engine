@@ -38,6 +38,8 @@ public sealed class RestaurantModule : IModule
         registry.AddStructureStep("tickets", TicketStore.Structure);
         registry.AddStructureStep("sent", SentStore.Structure);
         registry.AddStructureStep("paid", PaidOrderStore.Structure);
+        registry.AddStructureStep("ticket-dates", TicketStore.Dates);
+        registry.AddStructureStep("dish-dates", MenuStore.Dates);
         registry.AddSettings(
             "restaurant_areas", "restaurant_tables", "restaurant_menu_groups", "restaurant_dishes", "restaurant_sizes", "restaurant_extras",
             "restaurant_extra_groups", "restaurant_places", "restaurant_place_groups");
@@ -74,6 +76,7 @@ public sealed class RestaurantModule : IModule
         registry.AddReport(SalesByOrderReport.ByTable);
         registry.AddReport(SalesByOrderReport.ByWaiter);
         registry.AddReport(new SalesByDishReport());
+        registry.AddReport(new KitchenTimesReport());
 
         foreach (var (name, english, urdu) in Words)
         {

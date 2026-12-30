@@ -60,6 +60,9 @@ internal static class MenuStore
         --@ open restaurant_extra_groups
         """;
 
+    /// <summary>Added later. Nobody knows since when the dishes from before are on the menu, but it is a while.</summary>
+    public const string Dates = "ALTER TABLE restaurant_dishes ADD COLUMN added_on TEXT NULL;";
+
     public static Task<IReadOnlyList<MenuGroup>> ReadGroupsAsync(IModuleTables tables, CancellationToken cancel) => tables.QueryAsync(
         "SELECT * FROM restaurant_menu_groups WHERE business_id = @business ORDER BY position, name",
         r => new MenuGroup(r.Id("group_id"), r.Text("name"), (int)r.Number("position"), r.Number("is_active") == 1), cancel);
@@ -128,14 +131,14 @@ internal static class MenuStore
         """,
         cancel, ("group", group.GroupId), ("name", group.Name), ("position", (long)group.Position), ("active", group.IsActive ? 1L : 0L));
 
-    public static async Task SaveAsync(Dish dish, IModuleTables tables, CancellationToken cancel)
+    public static async Task SaveAsync(Dish dish, DateOnly today, IModuleTables tables, CancellationToken cancel)
     {
         await tables.ExecuteAsync(
             """
-            INSERT INTO restaurant_dishes (business_id, item_id, group_id, position, is_active) VALUES (@business, @item, @group, @position, @active)
+            INSERT INTO restaurant_dishes (business_id, item_id, group_id, position, is_active, added_on) VALUES (@business, @item, @group, @position, @active, @today)
             ON CONFLICT (business_id, item_id) DO UPDATE SET group_id = excluded.group_id, position = excluded.position, is_active = excluded.is_active
             """,
-            cancel, ("item", dish.ItemId), ("group", dish.GroupId), ("position", (long)dish.Position), ("active", dish.IsActive ? 1L : 0L)).ConfigureAwait(false);
+            cancel, ("item", dish.ItemId), ("group", dish.GroupId), ("position", (long)dish.Position), ("active", dish.IsActive ? 1L : 0L), ("today", today)).ConfigureAwait(false);
         await tables.ExecuteAsync(
             "UPDATE restaurant_sizes SET is_active = 0 WHERE business_id = @business AND item_id = @item", cancel, ("item", dish.ItemId)).ConfigureAwait(false);
         for (var i = 0; i < dish.Sizes.Count; i++)

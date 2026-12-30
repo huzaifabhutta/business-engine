@@ -123,7 +123,7 @@ public sealed partial class CashScreenTests(Browser browser)
         await Assertions.Expect(counter.Page.Locator(".report")).ToContainTextAsync("Rs 4,315.20");
 
         var reports = counter.Page.Locator(".page-reports .groups").First.GetByRole(AriaRole.Button);
-        await Assertions.Expect(reports).ToHaveTextAsync(["Cash of each day", "Sales of each day", "Ways of paying", "Tax", "Discounts, returns, cancellations", "Tables", "Waiters", "Dishes"]);
+        await Assertions.Expect(reports).ToHaveTextAsync(["Cash of each day", "Sales of each day", "Busy and quiet hours", "Ways of paying", "Tax", "Discounts, returns, cancellations", "Tables", "Waiters", "Dishes", "How long the kitchens need"]);
         foreach (var (name, expected) in new[]
         {
             ("Ways of paying", "Rs 4,315.20"), ("Dishes", "Chicken Karahi, Full"), ("Tables", "Eat in"), ("Waiters", "Hamza"), ("Tax", "16%"), ("Cash of each day", "Tablet 1"),

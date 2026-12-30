@@ -20,7 +20,7 @@ internal sealed class SaveDishHandler : IModuleCommandHandler<SaveDish, Guid>
                 throw new CommandRefusedException("restaurant.size-of-other-dish", "This size belongs to another dish.");
         }
 
-        await MenuStore.SaveAsync(dish, context.Tables, cancel).ConfigureAwait(false);
+        await MenuStore.SaveAsync(dish, context.BusinessDate, context.Tables, cancel).ConfigureAwait(false);
         return dish.ItemId;
     }
 

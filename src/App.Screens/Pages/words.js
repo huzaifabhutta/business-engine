@@ -43,6 +43,7 @@ const words = {
   "offline": ["No connection. Trying again…", "رابطہ نہیں ہے۔ دوبارہ کوشش ہو رہی ہے…"],
   "failed": ["Something went wrong. Please try again.", "کچھ غلط ہو گیا۔ دوبارہ کوشش کریں۔"],
 
+  "minutes": ["{count} min", "{count} منٹ"],
   "yes": ["Yes", "ہاں"],
   "no": ["No", "نہیں"],
 

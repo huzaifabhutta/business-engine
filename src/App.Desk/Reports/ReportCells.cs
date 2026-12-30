@@ -18,7 +18,7 @@ internal sealed class ReportCells(DeskWords words, IReadOnlyList<StaffInfo> staf
     {
         var shown = table.Columns.Select((column, i) => (Column: column, Index: i)).Where(c => !Hidden.Contains(c.Column.Name)).ToArray();
         return (
-            [.. shown.Select(c => (words.Find($"column.{c.Column.Name}") ?? c.Column.Name, c.Column.Kind is ColumnKind.Money or ColumnKind.Quantity or ColumnKind.Percent))],
+            [.. shown.Select(c => (words.Find($"column.{c.Column.Name}") ?? c.Column.Name, c.Column.Kind is ColumnKind.Money or ColumnKind.Quantity or ColumnKind.Percent or ColumnKind.Minutes))],
             [.. table.Rows.Select(row => (IReadOnlyList<string>)[.. shown.Select(c => WriteCell(row[c.Index], c.Column))])],
             table.Rows.Count < 2 ? [] : [.. shown.Select((c, i) => WriteTotal(table, c.Column, c.Index) ?? (i == 0 ? words["pay.total"] : string.Empty))]);
     }
@@ -38,6 +38,7 @@ internal sealed class ReportCells(DeskWords words, IReadOnlyList<StaffInfo> staf
             ColumnKind.Money => words.Rupees(Number(text)),
             ColumnKind.Quantity => DeskWords.Count(Number(text)),
             ColumnKind.Percent => $"{DeskWords.Count(Number(text))}%",
+            ColumnKind.Minutes => words["minutes", ("count", DeskWords.Count(Number(text)))],
             ColumnKind.Date => DeskWords.Day(DateOnly.Parse(text, CultureInfo.InvariantCulture)),
             ColumnKind.Person => staff.FirstOrDefault(s => Guid.TryParse(text, out var id) && s.UserId == id)?.Name ?? "–",
             _ => column.Name switch

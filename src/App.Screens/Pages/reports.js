@@ -89,6 +89,7 @@ export function reportsPage(site, hidden = []) {
     if (column.kind === "Money") return rupees(toPaisa(value));
     if (column.kind === "Quantity") return count(value);
     if (column.kind === "Percent") return `${count(value)}%`;
+    if (column.kind === "Minutes") return t("minutes", { count: count(value) });
     if (column.kind === "Date") return h("bdi", {}, dayText(value));
     if (column.kind === "Person") return site.staff.find(s => s.userId === value)?.name ?? "–";
     if (column.name === "PaymentMethod") return t(`method.${value.split(".")[1]}`);
@@ -99,7 +100,7 @@ export function reportsPage(site, hidden = []) {
 }
 
 const isSummed = column => column.kind === "Money" || column.kind === "Quantity";
-const isNumber = column => isSummed(column) || column.kind === "Percent";
+const isNumber = column => isSummed(column) || column.kind === "Percent" || column.kind === "Minutes";
 const sumText = (values, kind) => kind === "Money" ? rupees(sum(values, kind)) : count(sum(values, kind) / 1000);
 
 // Counted in whole paisa or thousandths. A quantity can be below zero after returns.

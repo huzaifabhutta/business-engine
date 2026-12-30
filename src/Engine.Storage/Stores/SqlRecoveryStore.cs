@@ -61,9 +61,14 @@ internal sealed class SqlRecoveryStore(SqlScope scope) : IRecoveryStore
             "SELECT name FROM pragma_table_info(@table) WHERE pk > 0 ORDER BY pk", r => r.GetString(0), cancel, ("table", table)).ConfigureAwait(false);
         var values = columns.ToDictionary(c => c, Read);
 
-        // A closed day never changes. Events tell when something happened, so they keep their day.
-        if (columns.Contains("business_date") && table is not ("events" or "day_closings" or "cash_closings"))
+        // A closed day never changes. Events tell when something happened, so they keep their day. So do the rows of modules that are
+        // no records and may change at any time. Otherwise they would move on each time this is repeated.
+        if (columns.Contains("business_date") && table is not ("events" or "day_closings" or "cash_closings")
+            && (SyncedTables.Engine.Contains(table) || await IsProtectedAsync(table, cancel).ConfigureAwait(false)))
+        {
             values["business_date"] = $"CASE WHEN {Read("business_date")} <= @closed THEN @today ELSE {Read("business_date")} END";
+        }
+
         string[] others = [.. columns.Except(keys)];
         var (condition, conflict) = ("true", "DO NOTHING");
         switch (table)

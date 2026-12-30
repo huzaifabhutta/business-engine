@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using Engine.Contracts.Modules;
+using Engine.Contracts.Reports;
 
 namespace Modules.Restaurant.Kitchen;
 
@@ -30,6 +31,13 @@ internal static class TicketStore
         --@ open restaurant_tickets
         """;
 
+    /// <summary>Added later. Tickets from before have no day, and no report counts them.</summary>
+    public const string Dates =
+        """
+        ALTER TABLE restaurant_tickets ADD COLUMN business_date TEXT NOT NULL DEFAULT '';
+        CREATE INDEX restaurant_tickets_by_date ON restaurant_tickets (business_id, site_id, business_date);
+        """;
+
     private const int MostFinished = 20;
 
     public static async Task<IReadOnlyList<KitchenTicket>> ReadAsync(Guid placeId, IModuleTables tables, CancellationToken cancel)
@@ -47,16 +55,17 @@ internal static class TicketStore
     }
 
     /// <summary>Adds a ticket with the next number of the site. The engine lets only one change of a site through at a time.</summary>
-    public static async Task AddAsync(KitchenTicket ticket, IModuleTables tables, CancellationToken cancel) => await tables.ExecuteAsync(
+    public static async Task AddAsync(KitchenTicket ticket, DateOnly businessDate, IModuleTables tables, CancellationToken cancel) => await tables.ExecuteAsync(
         """
         INSERT INTO restaurant_tickets
-          (business_id, site_id, number, place_id, order_id, kind, channel, table_name, customer, waiter_id, lines_json, sent_at, done_at)
-        SELECT @business, @site, COALESCE(MAX(number), 0) + 1, @place, @order, @kind, @channel, @table, @customer, @waiter, @lines, @at, NULL
+          (business_id, site_id, number, place_id, order_id, kind, channel, table_name, customer, waiter_id, lines_json, sent_at, done_at, business_date)
+        SELECT @business, @site, COALESCE(MAX(number), 0) + 1, @place, @order, @kind, @channel, @table, @customer, @waiter, @lines, @at, NULL, @date
         FROM restaurant_tickets WHERE business_id = @business AND site_id = @site
         """,
         cancel, ("place", ticket.PlaceId), ("order", ticket.OrderId), ("kind", ticket.Kind), ("channel", ticket.Guests.Channel),
         ("table", ticket.Guests.Table), ("customer", ticket.Guests.Customer), ("waiter", ticket.WaiterId?.ToString()),
-        ("lines", JsonSerializer.Serialize(ticket.Lines)), ("at", ticket.SentAt)).ConfigureAwait(false);
+        ("lines", JsonSerializer.Serialize(ticket.Lines)), ("at", ticket.SentAt),
+        ("date", businessDate)).ConfigureAwait(false);
 
     /// <summary>Lets the open tickets of an order follow the guests, to another table or into another order.</summary>
     public static Task MoveAsync(Guid fromOrder, Guid toOrder, IModuleTables tables, CancellationToken cancel) => tables.ExecuteAsync(
@@ -74,6 +83,29 @@ internal static class TicketStore
         await tables.ExecuteAsync(
             "UPDATE restaurant_tickets SET done_at = @at WHERE business_id = @business AND site_id = @site AND number = @number",
             cancel, ("number", number), ("at", at)).ConfigureAwait(false) == 1;
+
+    /// <summary>Reads how long each finished ticket of a period took. Cancellations are no work, so they are left out.</summary>
+    /// <returns>For each place its name and the minutes of its tickets, or null for one that nobody marked as done.</returns>
+    public static async Task<ILookup<(Guid PlaceId, string Name), decimal?>> ReadMinutesAsync(ReportRequest request, IModuleTables tables, CancellationToken cancel)
+    {
+        var all = new List<(Guid PlaceId, string Name, decimal? Minutes)>();
+        foreach (var site in request.SiteIds.Distinct())
+        {
+            all.AddRange(await tables.QueryAsync(
+                """
+                SELECT t.place_id, p.name, t.sent_at, t.done_at FROM restaurant_tickets t
+                JOIN restaurant_places p ON p.business_id = t.business_id AND p.place_id = t.place_id
+                WHERE t.business_id = @business AND t.site_id = @where AND t.kind = 'New' AND t.business_date >= @from AND t.business_date <= @to
+                ORDER BY p.position, p.name, t.number
+                """,
+                r => (r.Id("place_id"), r.Text("name"), r.TextOrNull("done_at") is { } done ? MinutesBetween(ToTime(r.Text("sent_at")), ToTime(done)) : (decimal?)null),
+                cancel, ("where", site), ("from", request.From), ("to", request.To)).ConfigureAwait(false));
+        }
+
+        return all.ToLookup(t => (t.PlaceId, t.Name), t => t.Minutes);
+    }
+
+    private static decimal MinutesBetween(DateTimeOffset sent, DateTimeOffset done) => (done - sent).Ticks / (decimal)TimeSpan.TicksPerMinute;
 
     private static KitchenTicket Read(IModuleRow row) => new(
         row.Number("number"), row.Id("place_id"), row.Id("order_id"), Enum.Parse<TicketKind>(row.Text("kind")),

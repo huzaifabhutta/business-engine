@@ -96,7 +96,7 @@ internal sealed class KitchenSender : IEventReaction
         {
             var waiter = Guid.TryParse(order.Find(OrderAttributes.Waiter), out var id) ? id : (Guid?)null;
             await TicketStore.AddAsync(
-                new KitchenTicket(0, place.PlaceId, order.OrderId, kind, guests, waiter, lines, context.Time, null), context.Tables, cancel).ConfigureAwait(false);
+                new KitchenTicket(0, place.PlaceId, order.OrderId, kind, guests, waiter, lines, context.Time, null), context.BusinessDate, context.Tables, cancel).ConfigureAwait(false);
         }
 
         // In both languages, because the paper does not know who reads it.

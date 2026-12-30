@@ -24,6 +24,9 @@ internal static class MixedWork
     public static readonly string[] Reports =
         ["SalesSummary", "SalesByItem", "SalesByHour", "Payments", "Tax", "DailyClosing", "Exceptions", "Stock", "restaurant.sales-by-dish"];
 
+    /// <summary>Only has something where guests dined.</summary>
+    public const string KitchenTimes = "restaurant.kitchen-times";
+
     /// <summary>Works, and closes the day.</summary>
     public static async Task DoAsync(Till till)
     {
@@ -84,11 +87,11 @@ internal static class MixedWork
     /// <summary>Asks for every report at the site and in the cloud.</summary>
     public static async Task CheckReportsAsync(SyncPair pair, DateOnly from, DateOnly to)
     {
-        foreach (var report in Reports)
+        foreach (var report in Reports.Append(KitchenTimes))
         {
             var ask = new RunReport(report, [pair.Till.Site.Site], from, to);
             var (here, there) = (await pair.Till.Site.AskAsync(ask), await pair.AskCloudAsync(ask));
-            Assert.NotEmpty(here.Rows);
+            if (report != KitchenTimes) Assert.NotEmpty(here.Rows);
             Assert.Equal(here.Rows.Select(r => string.Join('|', r)), there.Rows.Select(r => string.Join('|', r)));
         }
     }

@@ -20,4 +20,7 @@ public enum ColumnKind
 
     /// <summary>The ID of someone who works at the site. The app shows the name.</summary>
     Person,
+
+    /// <summary>A decimal number of minutes. Added up they mean nothing, so no total is shown.</summary>
+    Minutes,
 }
