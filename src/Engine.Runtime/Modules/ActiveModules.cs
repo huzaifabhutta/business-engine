@@ -1,3 +1,5 @@
+using System.Collections.Frozen;
+using System.Globalization;
 using Engine.Contracts.Catalog;
 using Engine.Contracts.Events;
 using Engine.Contracts.Findings;
@@ -26,11 +28,15 @@ public sealed class ActiveModules
     {
         (_host, _modules) = (host, modules);
         Parts = [.. modules.Where(m => m.Key != m.Name).Select(m => m.Key), .. engineParts];
+        SleepingAttributes = modules.Where(m => m.Key == m.Name).SelectMany(m => m.Parts).Except(modules).SelectMany(p => p.Attributes.Keys).ToFrozenSet();
         Labels = modules.Count == 0 ? LabelBook.Standard : new LabelBook(ReceiptLabels.Standard.Concat(modules.SelectMany(m => m.Labels)));
     }
 
     /// <summary>The names of the parts that are switched on, of these modules and of the engine.</summary>
     public IReadOnlyList<string> Parts { get; }
+
+    /// <summary>The attributes of the parts that are switched off.</summary>
+    internal IReadOnlySet<string> SleepingAttributes { get; }
 
     /// <summary>The words of the engine, with the modules' own words on top.</summary>
     public LabelBook Labels { get; }
@@ -70,10 +76,19 @@ public sealed class ActiveModules
     {
         if (key == EngineParts.Credit) return await transaction.Customers.ListDebtorsAsync(MostNamed, cancel).ConfigureAwait(false);
         var open = new List<string>();
-        foreach (var module in _modules.Where(m => (m.Key == key || m.Name == key) && m.OpenWork is not null))
+        foreach (var module in _modules.Where(m => m.Key == key || m.Name == key))
         {
-            open.AddRange(await ModuleRunner.RunAsync(
-                module, async (context, limit) => await module.OpenWork!.FindAsync(context, limit).ConfigureAwait(false), moment, transaction, cancel).ConfigureAwait(false));
+            if (module.OpenWork is { } work)
+            {
+                open.AddRange(await ModuleRunner.RunAsync(
+                    module, async (context, limit) => await work.FindAsync(context, limit).ConfigureAwait(false), moment, transaction, cancel).ConfigureAwait(false));
+            }
+
+            // Customers wait for an answer that nobody would give any more. Nobody named them yet, so the staff know them by the time.
+            if (module.RequestRules.Count == 0) continue;
+            var zone = moment.Settings.ToBusinessDay().TimeZone;
+            open.AddRange((await transaction.Waiting.ReadAsync(cancel).ConfigureAwait(false)).Where(w => w.Answer is null)
+                .Select(w => TimeZoneInfo.ConvertTime(w.Listed.RequestedAt, zone).ToString("HH:mm", CultureInfo.InvariantCulture)));
         }
 
         return [.. open.Take(MostNamed)];
@@ -90,6 +105,9 @@ public sealed class ActiveModules
     internal async Task CheckOrderAsync(
         OrderDraft order, OrderDraft? before, SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel)
     {
+        // An order from before keeps what it has. It would otherwise never be finished.
+        if (order.Attributes?.FirstOrDefault(a => SleepingAttributes.Contains(a.Key) && before?.Attributes?.GetValueOrDefault(a.Key) != a.Value).Key is { } sleeping)
+            throw new RefusedException("module.off", $"The part with '{sleeping}' is switched off.");
         foreach (var (module, check) in _modules.SelectMany(m => m.OrderChecks.Select(c => (m, c))))
         {
             var reason = await ModuleRunner.RunAsync(

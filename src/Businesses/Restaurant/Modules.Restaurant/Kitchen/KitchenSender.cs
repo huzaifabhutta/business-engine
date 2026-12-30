@@ -8,7 +8,7 @@ namespace Modules.Restaurant.Kitchen;
 
 /// <summary>
 /// Tells each place what changed about an order. It compares what is wanted now with what was sent before, and sends only the
-/// difference. So it does not matter how often, or by which way, an order is saved.
+/// difference. So it does not matter how often, or by which way, an order is saved. Without kitchen screens, every place prints.
 /// </summary>
 internal sealed class KitchenSender : IEventReaction
 {
@@ -81,7 +81,7 @@ internal sealed class KitchenSender : IEventReaction
     {
         if (moved.Length == 0) return;
         await TicketStore.SetGuestsAsync(orderId, guests, context.Tables, cancel).ConfigureAwait(false);
-        foreach (var paper in moved.Where(m => places[m.PlaceId].HasPrinter).GroupBy(m => (m.PlaceId, m.GuestsText)).OrderBy(m => places[m.Key.PlaceId].Position))
+        foreach (var paper in moved.Where(m => Prints(places[m.PlaceId], context)).GroupBy(m => (m.PlaceId, m.GuestsText)).OrderBy(m => places[m.Key.PlaceId].Position))
         {
             context.Jobs.Add(new QueueJob(
                 places[paper.Key.PlaceId].Name, $"MOVED · منتقل: {paper.Key.GuestsText} → {guests}",
@@ -92,7 +92,7 @@ internal sealed class KitchenSender : IEventReaction
     private static async Task SendAsync(
         Place place, TicketKind kind, TicketLine[] lines, Guests guests, OrderState order, ModuleContext context, CancellationToken cancel)
     {
-        if (place.HasScreen)
+        if (place.HasScreen && HasScreens(context))
         {
             var waiter = Guid.TryParse(order.Find(OrderAttributes.Waiter), out var id) ? id : (Guid?)null;
             await TicketStore.AddAsync(
@@ -101,8 +101,13 @@ internal sealed class KitchenSender : IEventReaction
 
         // In both languages, because the paper does not know who reads it.
         var title = kind == TicketKind.Cancelled ? $"CANCELLED · منسوخ: {guests}" : $"{guests}";
-        if (place.HasPrinter) context.Jobs.Add(new QueueJob(place.Name, title, [.. lines.Select(l => new JobLine(l.Quantity, l.Name, l.Note))]));
+        if (Prints(place, context)) context.Jobs.Add(new QueueJob(place.Name, title, [.. lines.Select(l => new JobLine(l.Quantity, l.Name, l.Note))]));
     }
+
+    private static bool HasScreens(ModuleContext context) => context.Parts.Contains(RestaurantModule.KitchenDisplay);
+
+    /// <summary>A place that only had a screen would otherwise never hear of an order.</summary>
+    private static bool Prints(Place place, ModuleContext context) => place.HasPrinter || !HasScreens(context);
 
     private static async Task RememberAsync(
         OrderState order, IReadOnlyList<SentDish> sent, List<Change> changes, string guests, IModuleTables tables, CancellationToken cancel)

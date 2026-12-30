@@ -14,4 +14,11 @@ namespace Engine.Contracts.Modules;
 /// <param name="Jobs">Takes jobs for a printer at a named place.</param>
 public sealed record ModuleContext(
     Guid BusinessId, Guid SiteId, Guid UserId, DateTimeOffset Time, DateOnly BusinessDate, IModuleTables Tables, IOpenOrders Orders,
-    IJobCollector Jobs);
+    IJobCollector Jobs)
+{
+    /// <summary>The names of the parts that are switched on, such as "shop.fitting". What a part registered sleeps by itself, so only shared code asks.</summary>
+    public IReadOnlyList<string> Parts { get; init; } = [];
+
+    /// <summary>The attributes that belong to parts that are switched off. Nothing new can have them.</summary>
+    public IReadOnlySet<string> SleepingAttributes { get; init; } = new HashSet<string>();
+}

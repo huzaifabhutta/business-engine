@@ -74,6 +74,11 @@ internal static class TicketStore
         ("lines", JsonSerializer.Serialize(ticket.Lines)), ("at", ticket.SentAt),
         ("date", businessDate)).ConfigureAwait(false);
 
+    /// <summary>Reads the numbers of the tickets of a day that nobody marked as done.</summary>
+    public static Task<IReadOnlyList<long>> ReadUnfinishedAsync(DateOnly businessDate, IModuleTables tables, CancellationToken cancel) => tables.QueryAsync(
+        "SELECT number FROM restaurant_tickets WHERE business_id = @business AND site_id = @site AND done_at IS NULL AND business_date = @date ORDER BY number",
+        r => r.Number("number"), cancel, ("date", businessDate));
+
     /// <summary>Lets the open tickets of an order follow the guests, to another table or into another order.</summary>
     public static Task MoveAsync(Guid fromOrder, Guid toOrder, IModuleTables tables, CancellationToken cancel) => tables.ExecuteAsync(
         "UPDATE restaurant_tickets SET order_id = @to WHERE business_id = @business AND site_id = @site AND order_id = @from AND done_at IS NULL",

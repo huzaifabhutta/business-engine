@@ -23,7 +23,11 @@ internal static class ModuleRunner
         T result;
         var context = new ModuleContext(
             moment.Context.BusinessId, moment.Context.SiteId, moment.Operator.UserId, moment.Time, moment.BusinessDate,
-            new TemporaryTables(transaction.OpenTables(module.Structure), turn), new TemporaryOrders(transaction.Orders, turn), jobs);
+            new TemporaryTables(transaction.OpenTables(module.Structure), turn), new TemporaryOrders(transaction.Orders, turn), jobs)
+        {
+            Parts = moment.Modules.Parts,
+            SleepingAttributes = moment.Modules.SleepingAttributes,
+        };
         try
         {
             // On another thread, so that even a module that never gives way is noticed.

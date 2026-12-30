@@ -3,7 +3,7 @@ using Engine.Contracts.Receipts;
 
 namespace Modules.Restaurant.Reports;
 
-/// <summary>Writes the table on the receipt, or the name of someone who takes the food away.</summary>
+/// <summary>Writes the table on the receipt.</summary>
 internal sealed class TableNote : IReceiptNoteSource
 {
     public async ValueTask<IReadOnlyList<ReceiptNote>> GetNotesAsync(Guid documentId, ModuleContext context, CancellationToken cancel) =>
@@ -11,7 +11,6 @@ internal sealed class TableNote : IReceiptNoteSource
             ?? await InvoicedOrderStore.FindBySaleAsync(documentId, context.Tables, cancel).ConfigureAwait(false)) switch
         {
             { Table: { } table } => [new ReceiptNote("Table", table)],
-            { Customer: { } customer } => [new ReceiptNote("Contact", customer)],
             _ => [],
         };
 }
