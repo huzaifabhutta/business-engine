@@ -10,4 +10,7 @@
     <Compile Include="../App.Site.Tests/Taxes/PunjabSimulator.cs" LinkBase="Shared" />
     <Compile Include="../Engine.Storage.Tests/Sample.cs;../Engine.Storage.Tests/DamagedFile.cs" LinkBase="Shared" />
   </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../Architecture.Tests/Repository.cs" LinkBase="Shared" />
+  </ItemGroup>
 </Project>

@@ -1,4 +1,6 @@
 using System.Text.RegularExpressions;
+using Architecture.Tests;
+using Engine.Contracts.Reports;
 using Engine.Contracts.Tax;
 using Microsoft.Playwright;
 
@@ -27,6 +29,20 @@ public sealed partial class WordTests(Browser browser)
         });
     }
 
+    [Fact]
+    public void Every_finding_that_the_program_can_make_has_a_sentence_and_a_line_with_its_figures()
+    {
+        var root = Repository.Root;
+        var names = Directory.EnumerateFiles(Path.Combine(root, "src"), "*Findings.cs", SearchOption.AllDirectories)
+            .SelectMany(f => FindingName().Matches(File.ReadAllText(f))).Select(m => m.Groups[1].Value)
+            .Concat(Enum.GetNames<ExceptionKind>().Select(k => $"Often.{k}")).Distinct().ToArray();
+        Assert.Contains("SalesFell", names);
+        Assert.Contains("restaurant.often-cancelled", names);
+        Assert.Equal(22, names.Length);
+        Assert.All(names, n => Assert.True(ScreenWords.All.ContainsKey($"finding.{n}") && ScreenWords.All.ContainsKey($"finding.{n}.figures"), $"{n} has no words."));
+        Assert.Equal(names.Order(), ScreenWords.All.Keys.Where(k => k.StartsWith("finding.", StringComparison.Ordinal) && !k.EndsWith(".figures", StringComparison.Ordinal)).Select(k => k["finding.".Length..]).Order());
+    }
+
     [Theory]
     [InlineData(1280, 800)]
     [InlineData(820, 1180)]
@@ -45,7 +61,7 @@ public sealed partial class WordTests(Browser browser)
         await CheckAsync(waiter);
 
         var owner = await node.AddAsync("Ayesha", RestaurantNode.OwnerPin, width, height, "2");
-        foreach (var tab in new[] { "Tables", "Takeaway & phone", "Kitchen", "Bills", "Cash", "Reports", "Menu", "Table plan", "Settings" })
+        foreach (var tab in new[] { "Tables", "Takeaway & phone", "Kitchen", "Bills", "Cash", "Reports", "What works", "Menu", "Table plan", "Settings" })
         {
             await owner.GoToAsync(tab);
             await CheckAsync(owner);
@@ -125,6 +141,9 @@ public sealed partial class WordTests(Browser browser)
 
     [GeneratedRegex(@"\b(items?|operators?|stations?|contacts?|variants?|fulfil\w*|stock tags?|sites?|undefined|null|NaN)\b", RegexOptions.IgnoreCase)]
     private static partial Regex EngineWords();
+
+    [GeneratedRegex(@"""((?:restaurant\.[a-z-]+)|(?:(?:Sales|Item|Time)(?:Rose|Fell))|BusiestTime|QuietDay)""")]
+    private static partial Regex FindingName();
 
     [GeneratedRegex(@"\{[\w-]+\}")]
     private static partial Regex Placeholder();

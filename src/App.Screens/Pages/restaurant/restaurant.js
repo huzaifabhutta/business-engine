@@ -27,5 +27,6 @@ export function restaurant(site) {
 
     // The report by dish says the same without the extras in the name. Nothing on this menu is counted in stock yet.
     hiddenReports: ["SalesByItem", "Stock"],
+    insteadOf: { SalesByItem: "restaurant.sales-by-dish" },
   };
 }

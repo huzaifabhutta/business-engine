@@ -69,9 +69,9 @@ The reports show tables, and the owner has to find out what they mean. Nobody co
 - [x] T5.3: The dish that earns most and those that earn little are named, only to an owner
 
 ### T6 The page
-- [ ] T6.1: A page shows all sentences with their figures, good ones and bad ones apart, in both languages, on a phone and a PC
-- [ ] T6.2: A sentence opens its report for the same days, which shows the same figure
-- [ ] T6.3: An owner types the cost of a dish on the page of the menu
+- [x] T6.1: A page shows all sentences with their figures, good ones and bad ones apart, in both languages, on a phone and a PC
+- [x] T6.2: A sentence opens its report for the same days, which shows the same figure
+- [x] T6.3: An owner types the cost of a dish on the page of the menu
 
 ### T7 The last week on the phone
 - [ ] T7.1: The first page of an owner shows for each branch the total of the last whole week and what matters most, and says if days are missing

@@ -5,6 +5,7 @@ import { billsPage } from "./bills.js";
 import { cashPage } from "./cash.js";
 import { copyState } from "./copy.js";
 import { h, say, show, turnTo, untilReleased } from "./dom.js";
+import { findingsPage } from "./findings.js";
 import { createFrame } from "./frame.js";
 import { guestState } from "./guests.js";
 import { healthState } from "./health.js";
@@ -62,7 +63,7 @@ async function work(site, isWanted) {
   stopListening = stopStates;
   const money = site.isStation || role !== "Operator" ? [billsPage(site)] : [];
   const pages = [
-    ...business.pages, ...money, ...(site.isStation ? [cashPage(site)] : []), reportsPage(site, business.hiddenReports), receiptPage(business.home, { ownPrinter }), taxPage(),
+    ...business.pages, ...money, ...(site.isStation ? [cashPage(site)] : []), reportsPage(site, business.hiddenReports), findingsPage(business.insteadOf), receiptPage(business.home, { ownPrinter }), taxPage(),
     ...business.setup, devicesPage(site, business.printing),
   ].filter(p => !p.roles || p.roles.includes(role));
 

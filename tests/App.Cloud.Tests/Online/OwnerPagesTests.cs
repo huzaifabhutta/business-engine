@@ -35,6 +35,9 @@ public sealed partial class OwnerPagesTests(PostgresServer server, Browser brows
         await phone.PressAsync("Reports of this day");
         await Assertions.Expect(phone.Page.Locator("h1", new() { HasText = "Sales of each day" })).ToBeVisibleAsync();
         await CheckAsync(phone, "owner-2-report");
+        await phone.GoToAsync("What works");
+        await phone.SeesAsync("There are too few sales to compare them with the time before.");
+        await CheckAsync(phone, "owner-2-findings");
 
         await phone.GoToAsync("Bills");
         await phone.Page.Locator(".bill").Last.ClickAsync();
@@ -183,7 +186,7 @@ public sealed partial class OwnerPagesTests(PostgresServer server, Browser brows
         await using var phone = await JoinAsync(cloud, isUrdu: true);
         await Assertions.Expect(phone.Page.Locator("html")).ToHaveAttributeAsync("dir", "rtl");
         await phone.SeesAsync("حتمی");
-        foreach (var (tab, picture) in new[] { ("دن", "day"), ("رپورٹیں", "reports"), ("بل", "bills"), ("مینو", "menu"), ("میزوں کا نقشہ", "plan"), ("عملہ", "staff"), ("رقم", "money"), ("رسائی", "access") })
+        foreach (var (tab, picture) in new[] { ("دن", "day"), ("کیا چل رہا ہے", "findings"), ("رپورٹیں", "reports"), ("بل", "bills"), ("مینو", "menu"), ("میزوں کا نقشہ", "plan"), ("عملہ", "staff"), ("رقم", "money"), ("رسائی", "access") })
         {
             await phone.GoToAsync(tab);
             await CheckAsync(phone, $"owner-urdu-{picture}");

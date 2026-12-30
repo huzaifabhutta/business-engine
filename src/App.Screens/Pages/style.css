@@ -330,6 +330,14 @@ select.report-names { display: none; }
 .result .result-amount { font-size: 1.6rem; }
 .result.exact .result-amount { color: var(--green); }
 .result.off-by .result-amount { color: var(--red); }
+.findings { display: grid; gap: calc(var(--gap) * 1.5); max-width: 60rem; }
+.findings-summary { display: grid; gap: var(--gap); }
+.findings a.row { color: inherit; text-decoration: none; border-inline-start: 6px solid var(--amber); }
+.findings .tone-good a.row { border-inline-start-color: var(--green); }
+.findings .tone-bad a.row { border-inline-start-color: var(--red); }
+.findings a.row:focus-visible { outline-offset: -3px; }
+.findings a.row strong { font-weight: 600; }
+.findings a.row small { margin-top: 2px; font-size: .95rem; }
 .report { overflow-x: auto; background: var(--card); border-radius: var(--radius); }
 .report table { width: 100%; border-collapse: collapse; }
 .report th, .report td { padding: 11px 16px; text-align: start; border-bottom: 1px solid var(--line); white-space: nowrap; }
@@ -420,6 +428,8 @@ textarea { font: inherit; width: 100%; padding: 10px 12px; border: 1px solid var
 .picture .file { position: absolute; inset: 0; opacity: 0; min-height: 0; padding: 0; cursor: pointer; }
 .sizes { display: grid; gap: 8px; }
 .size-row { display: grid; grid-template-columns: 1fr 8rem auto; gap: 8px; }
+.size-row .cost { grid-column: 1 / 3; display: grid; grid-template-columns: 1fr 8rem; align-items: center; gap: 8px; color: var(--soft-ink); }
+.size-row + .size-row { padding-top: 8px; border-top: 1px solid var(--line); }
 
 /* A low screen, such as a laptop with the bars of the browser */
 @media (max-height: 760px) and (min-width: 901px) {
@@ -478,6 +488,7 @@ textarea { font: inherit; width: 100%; padding: 10px 12px; border: 1px solid var
   .ticket-open button.toggle { background: var(--card); color: var(--ink); border-color: var(--line); }
   .tables { grid-template-columns: repeat(2, 1fr); }
   .size-row { grid-template-columns: 1fr 6rem auto; }
+  .size-row .cost { grid-template-columns: 1fr 6rem; }
   .groups.report-names { display: none; }
   select.report-names { display: block; }
   .page-reports .filters input { flex: 1 1 8rem; min-width: 0; padding-inline: 8px; }

@@ -3,6 +3,7 @@
 import * as api from "../api.js";
 import { billsPage } from "../bills.js";
 import { h, show, turnTo } from "../dom.js";
+import { findingsPage } from "../findings.js";
 import { createFrame } from "../frame.js";
 import { receiptPage } from "../receipt.js";
 import { reportsPage } from "../reports.js";
@@ -50,7 +51,7 @@ async function work() {
   const business = site.modules.includes("restaurant") ? restaurant(site) : { setup: [], refresh: async () => {}, hiddenReports: [] };
   const goTo = (siteId, hash) => { api.moveTo(siteId); location.hash = hash; begin(); };
   const pages = [
-    nightPage(sites, goTo), moneyPage(sites), reportsPage(site, business.hiddenReports), billsPage(site, { hasReceipts: !isVisitor, findDay: async () => (await api.ask("ReadNight", { date: null })).date }), ...business.setup, staffPage(site, begin),
+    nightPage(sites, goTo), findingsPage(business.insteadOf), moneyPage(sites), reportsPage(site, business.hiddenReports), billsPage(site, { hasReceipts: !isVisitor, findDay: async () => (await api.ask("ReadNight", { date: null })).date }), ...business.setup, staffPage(site, begin),
     ...(isVisitor ? [] : [accessPage(site)]),
     receiptPage("bills", { take: documentId => api.send("CopyReceipt", { documentId }), readTax: null }),
   ];
