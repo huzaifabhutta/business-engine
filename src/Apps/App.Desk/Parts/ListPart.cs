@@ -20,6 +20,15 @@ public sealed class ListPart(string label, Func<Row, Task>? open = null) : Part(
     /// <summary>How many rows stand beside each other. The window tells, so that Up and Down go where the eye expects.</summary>
     public int Columns { get; set; } = 1;
 
+    /// <summary>The drawings in which the rows stand, one for each group. Empty in other lists.</summary>
+    public IReadOnlyList<PlanPage> Pages { get; private set; } = [];
+
+    /// <summary>The open drawing, which is the one with the chosen row.</summary>
+    public PlanPage? Page => Chosen is { } chosen ? Pages.FirstOrDefault(p => p.Name == chosen.Group) : null;
+
+    /// <summary>What there is to know about all rows together, such as how many are free.</summary>
+    public string? Summary { get; internal set; }
+
     /// <summary>What to say when there is nothing.</summary>
     public string? WhenEmpty { get; init; }
 
@@ -33,8 +42,11 @@ public sealed class ListPart(string label, Func<Row, Task>? open = null) : Part(
     internal Action? Moved { get; set; }
 
     /// <summary>Shows other rows. The same one stays chosen if it is still there.</summary>
-    internal void Fill(IEnumerable<Row> rows)
+    /// <param name="rows">The rows.</param>
+    /// <param name="pages">The drawings in which they stand.</param>
+    internal void Fill(IEnumerable<Row> rows, IReadOnlyList<PlanPage>? pages = null)
     {
+        Pages = pages ?? [];
         var subject = Chosen?.Subject;
         _rows = [.. rows];
         var same = subject is null ? -1 : Find(r => subject.Equals(r.Subject));
@@ -46,6 +58,14 @@ public sealed class ListPart(string label, Func<Row, Task>? open = null) : Part(
     internal void Choose(Func<Row, bool> isRight)
     {
         if (Find(isRight) is >= 0 and var index) Move(index);
+    }
+
+    /// <summary>Opens another drawing.</summary>
+    /// <param name="page">The drawing.</param>
+    public void Show(PlanPage page)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+        if (Chosen?.Group != page.Name) Choose(r => r.Group == page.Name);
     }
 
     /// <summary>What a click on a row does.</summary>
@@ -65,6 +85,10 @@ public sealed class ListPart(string label, Func<Row, Task>? open = null) : Part(
         if (key == OpensWith) return open is null ? null : new DeskStep((this, key), () => open(chosen));
         int? target = key switch
         {
+            DeskKey.Up when Shape == ListShape.Plan => FindBeside(0, -1),
+            DeskKey.Down when Shape == ListShape.Plan => FindBeside(0, 1),
+            DeskKey.Left when Shape == ListShape.Plan => FindBeside(-1, 0),
+            DeskKey.Right when Shape == ListShape.Plan => FindBeside(1, 0),
             DeskKey.Up when Shape != ListShape.Tabs => FindLine(-1),
             DeskKey.Down when Shape != ListShape.Tabs => FindLine(1),
             DeskKey.Left when Shape != ListShape.Rows => _index - 1,
@@ -93,6 +117,34 @@ public sealed class ListPart(string label, Func<Row, Task>? open = null) : Part(
         var before = GroupOf(start - 1);
         var lastLine = before.Start + ((before.End - 1 - before.Start) / Columns * Columns);
         return Math.Min(lastLine + column, before.End - 1);
+    }
+
+    /// <summary>What stands nearest in one direction. What lies far to the side of that way counts double.</summary>
+    private int FindBeside(int across, int down)
+    {
+        var (start, end) = GroupOf(_index);
+        var (fromX, fromY) = MiddleOf(_index, start);
+        var (best, shortest) = (_index, double.MaxValue);
+        for (var i = start; i < end; i++)
+        {
+            var (x, y) = MiddleOf(i, start);
+            var (dx, dy) = (x - fromX, y - fromY);
+            var ahead = (dx * across) + (dy * down);
+            var way = ahead + (2 * Math.Abs((dx * down) + (dy * across)));
+            if (ahead > 0 && way < shortest) (best, shortest) = (i, way);
+        }
+
+        return best;
+    }
+
+    /// <summary>What found no place in the drawing stands below it, in lines.</summary>
+    private (double X, double Y) MiddleOf(int index, int start)
+    {
+        if (_rows[index].Spot is { } spot) return (spot.X + (spot.Width / 2), spot.Y + (spot.Height / 2));
+        var before = 0;
+        for (var i = start; i < index; i++) if (_rows[i].Spot is null) before++;
+        var (width, height) = Page is { } page ? (page.Width, page.Height) : (Columns, 1);
+        return (((before % Columns) + 0.5) * width / Columns, height * (1 + (((before / Columns) + 0.5) / 4)));
     }
 
     private int? FindGroup(int by)

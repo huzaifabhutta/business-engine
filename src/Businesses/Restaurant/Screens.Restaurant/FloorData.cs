@@ -1,5 +1,6 @@
 using System.Collections.Frozen;
 using App.Desk.Connection;
+using App.Desk.Parts;
 using Engine.Contracts.Items;
 using Engine.Contracts.Orders;
 using Engine.Contracts.Security;
@@ -20,6 +21,9 @@ internal sealed class FloorData
     private readonly Newest<IReadOnlyList<Place>> _places;
     private readonly Newest<IReadOnlyList<SoldOutInfo>> _soldOut;
     private readonly Newest<IReadOnlyList<StaffName>> _names;
+    private readonly Newest<IReadOnlyList<KitchenTicket>> _tickets;
+    private IReadOnlyList<Guid> _screens = [];
+    private IReadOnlyList<KitchenTicket> _cooking = [];
     private IReadOnlyList<StaffName> _known = [];
     private IReadOnlyList<SoldOutInfo> _gone = [];
     private readonly Newest<(MenuContent Menu, IReadOnlyList<ItemInfo> Items)> _menu;
@@ -29,7 +33,10 @@ internal sealed class FloorData
         (_site, _time) = (site, time);
         _orders = new(() => client.AskAsync(new ListOpenOrders(), cancel), orders => Orders = orders);
         _tables = new(() => client.AskAsync(new ListTables(), cancel), plan => Plan = plan);
-        _places = new(() => client.AskAsync(new ListPlaces(), cancel), places => IsKitchenTold = places.Any(p => p.IsActive));
+        _places = new(() => client.AskAsync(new ListPlaces(), cancel), UsePlaces);
+        _tickets = new(
+            async () => [.. (await Task.WhenAll(_screens.Select(id => client.AskAsync(new ListKitchenTickets(id), cancel))).ConfigureAwait(true)).SelectMany(t => t)],
+            tickets => _cooking = tickets);
         _soldOut = new(() => client.AskAsync(new ListSoldOut(), cancel), soldOut => _gone = soldOut);
         _names = new(() => client.AskAsync(new ListStaffNames(), cancel), names => _known = names);
         _menu = new(
@@ -62,7 +69,8 @@ internal sealed class FloorData
         if (type is null || type.StartsWith("order.", StringComparison.Ordinal)) work.Add(ReadOrdersAsync());
         if (type is null or "restaurant.save-area" or "restaurant.save-table" or "restaurant.arrange-area") work.Add(_tables.ReadAsync());
         if (type is null or "item.saved" or "restaurant.save-dish" or "restaurant.save-extra" or "restaurant.save-menu-group") work.Add(_menu.ReadAsync());
-        if (type is null or "restaurant.save-place") work.Add(_places.ReadAsync());
+        if (type is null or "restaurant.save-place") work.Add(ReadKitchenAsync());
+        else if (type.StartsWith("order.", StringComparison.Ordinal) || type == "restaurant.finish-kitchen-ticket") work.Add(_tickets.ReadAsync());
         if (type is null or "item.availability") work.Add(_soldOut.ReadAsync());
         if (type is null or "settings.applied") work.Add(_names.ReadAsync());
         await Task.WhenAll(work).ConfigureAwait(true);
@@ -74,6 +82,14 @@ internal sealed class FloorData
 
     public IReadOnlyList<OrderInfo> OrdersOf(Table table) => [.. Orders.Where(o => OrderTables.Of(o.Content).Contains(table.TableId))];
 
+    /// <summary>What a table with these orders needs. Food that waits comes before guests who wait to pay.</summary>
+    public RowTone StateOf(IReadOnlyList<OrderInfo> orders) => Cooking.StateOf(_cooking, [.. orders.Select(o => o.Content.OrderId)], _time.GetUtcNow()) switch
+    {
+        RowTone.Late => RowTone.Late,
+        RowTone.Ready => RowTone.Ready,
+        _ => orders.Any(o => o.Invoice is not null) ? RowTone.Due : orders.Count > 0 ? RowTone.Busy : RowTone.None,
+    };
+
     /// <summary>Whether it cannot be ordered: all of the dish, or only this size.</summary>
     public bool IsSoldOut(Guid itemId, Guid? sizeId) => _gone.Any(g => g.ItemId == itemId && (g.VariantId is null || g.VariantId == sizeId) && !(g.Until <= _time.GetUtcNow()));
 
@@ -84,6 +100,19 @@ internal sealed class FloorData
 
     /// <summary>The table that leads, or null if the order has none.</summary>
     public static Guid? TableIdOf(IReadOnlyDictionary<string, string>? attributes) => OrderTables.Of(attributes) is [var id, ..] ? id : null;
+
+    /// <summary>Only a kitchen with a screen can say how far it is, so the places are read first.</summary>
+    private async Task ReadKitchenAsync()
+    {
+        await _places.ReadAsync().ConfigureAwait(true);
+        await _tickets.ReadAsync().ConfigureAwait(true);
+    }
+
+    private void UsePlaces(IReadOnlyList<Place> places)
+    {
+        IsKitchenTold = places.Any(p => p.IsActive);
+        _screens = [.. places.Where(p => p.IsActive && p.HasScreen).Select(p => p.PlaceId)];
+    }
 
     private void UseMenu(MenuContent menu, IReadOnlyList<ItemInfo> items)
     {

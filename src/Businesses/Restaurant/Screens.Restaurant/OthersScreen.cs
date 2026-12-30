@@ -1,76 +1,21 @@
 using App.Desk.Parts;
-using App.Desk.Words;
-using Engine.Contracts.Orders;
-using Modules.Restaurant.Orders;
 
 namespace Screens.Restaurant;
 
 /// <summary>The orders that have no table.</summary>
-internal sealed class OthersScreen : DeskScreen
+internal sealed class OthersScreen(RestaurantWork work) : DeskScreen
 {
-    private readonly RestaurantWork _work;
-    private readonly DeskWords _words;
-    private readonly ListPart _orders;
+    private readonly OtherOrders _orders = new(work);
 
-    public OthersScreen(RestaurantWork work)
-    {
-        (_work, _words) = (work, work.Desk.Words);
-        _orders = new ListPart(_words["others"], row => work.OpenOrderAsync((OrderChanges)row.Subject!)) { WhenEmpty = _words["no-orders"] };
-        Render();
-    }
+    public override string Title => work.Desk.Words["others"];
 
-    public override string Title => _words["others"];
+    public override IReadOnlyList<Part> Parts => [_orders.List];
 
-    public override IReadOnlyList<Part> Parts => [_orders];
-
-    public override IReadOnlyList<DeskAction> Actions =>
-    [
-        new(_words["new-takeaway"], DeskKey.F5, StartTakeaway) { IsMain = true },
-        new(_words["new-phone"], DeskKey.F6, StartPhone) { IsMain = true },
-    ];
+    public override IReadOnlyList<DeskAction> Actions => _orders.Actions;
 
     internal override Task UpdateAsync(string? type)
     {
-        Render();
-        return Task.CompletedTask;
-    }
-
-    private void Render() => _orders.Fill(
-    [
-        .. _work.Drafts.FindNew(null).Select(d => new Row(_work.TitleOf(d.Channel, d.Attributes)) { Badge = _words["not-sent"], Subject = d }),
-        .. _work.Data.Orders.Where(o => FloorData.TableIdOf(o.Content.Attributes) is null).Select(CreateRow),
-    ]);
-
-    private Row CreateRow(OrderInfo order)
-    {
-        var content = order.Content;
-        var where = content.Fulfilment.Method == FulfilmentMethod.Delivery ? $" · {_words["delivery"]}: {content.Fulfilment.Address}" : string.Empty;
-        return new Row(_work.TitleOf(content.Channel, content.Attributes))
-        {
-            Detail = $"{_words[content.Channel]}{where} · {_work.Minutes(order)}",
-            Value = _words.Rupees(RestaurantWork.AmountOf(order)),
-            Badge = order.Invoice is null ? null : _words["pay.awaiting"],
-            Subject = _work.Drafts.Of(order),
-        };
-    }
-
-    private Task StartTakeaway()
-    {
-        var name = new TextPart(_words["customer-name"]) { Longest = 60 };
-        _work.Desk.Open(new DeskForm(_words["new-takeaway"], name)
-        {
-            Do =
-            [
-                new(_words["continue"], DeskKey.Enter, () => _work.OpenOrderAsync(_work.Drafts.Create(
-                    Channels.Takeaway, name.Trimmed.Length > 0 ? new() { [OrderAttributes.Customer] = name.Trimmed } : []))) { IsMain = true },
-            ],
-        });
-        return Task.CompletedTask;
-    }
-
-    private Task StartPhone()
-    {
-        new PhoneOrderForm(_work).Open();
+        _orders.Render();
         return Task.CompletedTask;
     }
 }

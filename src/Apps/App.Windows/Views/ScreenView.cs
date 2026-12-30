@@ -1,7 +1,6 @@
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Controls.Primitives;
 using System.Windows.Threading;
 using App.Desk.Parts;
 using App.Desk.Payments;
@@ -15,19 +14,21 @@ namespace App.Windows.Views;
 /// </summary>
 internal sealed class ScreenView : Decorator, IDisposable
 {
-    private const double SideWidth = 400;
+    private const double SideWidth = 388;
     private readonly DeskApp _desk;
     private readonly DeskScreen _screen;
     private readonly bool _isDialog;
     private readonly Dictionary<Part, PartView> _views = [];
     private readonly TextBlock _title = Look.Text(string.Empty, Look.Title, isBold: true);
     private readonly Button _back;
+    private readonly DockPanel _top;
     private readonly FactsView _facts = new();
     private readonly ActionsView _actions;
     private readonly PictureView _picture = new();
     private readonly Grid _body = new();
     private readonly List<Panel> _panels = [];
     private readonly List<ScrollViewer> _scrollers = [];
+    private Border? _sheet;
     private Part[] _shown = [];
     private bool? _hadPicture;
     private bool _isWaiting;
@@ -35,14 +36,14 @@ internal sealed class ScreenView : Decorator, IDisposable
     public ScreenView(DeskApp desk, DeskScreen screen, bool isDialog)
     {
         (_desk, _screen, _isDialog) = (desk, screen, isDialog);
-        _actions = new ActionsView(() => _screen.Actions, desk.Click, new UniformGrid());
+        _actions = new ActionsView(() => _screen.Actions, desk.Click);
         _back = Look.Button(isDialog ? "✕  Esc" : desk.IsRightToLeft ? "→  Esc" : "←  Esc", () => desk.Press(DeskKey.Escape));
         _back.Margin = new Thickness(0, 0, Look.Gap, 0);
         DockPanel.SetDock(_back, isDialog ? Dock.Right : Dock.Left);
 
-        var top = new DockPanel { Margin = new Thickness(0, 0, 0, Look.Gap), Children = { _back, _title } };
-        DockPanel.SetDock(top, Dock.Top);
-        Child = new DockPanel { Margin = new Thickness(Look.Gap * 1.5), Children = { top, _body } };
+        _top = new DockPanel { Margin = new Thickness(0, 0, 0, Look.Gap), Children = { _back, _title } };
+        DockPanel.SetDock(_top, Dock.Top);
+        Child = _body;
         screen.PropertyChanged += Wait;
         Draw();
         Loaded += (_, _) => TakeKeyboard();
@@ -95,6 +96,7 @@ internal sealed class ScreenView : Decorator, IDisposable
     {
         TextPart { IsSecret: true } secret => new PinView(_desk, secret),
         TextPart field => new FieldView(_desk, field),
+        ListPart { Shape: ListShape.Plan } plan => new PlanView(_desk, plan),
         ListPart list => new RowsView(_desk, list),
         TablePart table => new TableView(table),
         _ => throw new NotSupportedException($"Nothing draws {part.GetType().Name}."),
@@ -111,13 +113,15 @@ internal sealed class ScreenView : Decorator, IDisposable
     {
         foreach (var scroller in _scrollers) scroller.Content = null;
         foreach (var panel in _panels) panel.Children.Clear();
+        if (_sheet is not null) _sheet.Child = null;
         _scrollers.Clear();
         _panels.Clear();
         _body.Children.Clear();
         _body.ColumnDefinitions.Clear();
         if (_isDialog || (views.Length == 0 && !hasPicture))
         {
-            var all = Follow(new StackPanel { MaxWidth = 640 });
+            var all = Follow(new StackPanel { MaxWidth = 640, Margin = new Thickness(Look.Gap * 1.5) });
+            all.Children.Add(_top);
             all.Children.Add(_facts);
             foreach (var view in views) all.Children.Add(view);
             all.Children.Add(_actions);
@@ -128,14 +132,18 @@ internal sealed class ScreenView : Decorator, IDisposable
         // Tiles and tables need the room. Another list, such as the lines of the order, stands beside them. A table that is still to
         // come keeps its place, so that nothing jumps.
         var large = views.Where(v => v.IsLarge).ToArray();
-        var main = large.FirstOrDefault(v => v is TableView or RowsView { IsTiled: true })
+        var main = large.FirstOrDefault(v => v is TableView or PlanView or RowsView { IsTiled: true })
             ?? (_screen.Parts.OfType<TablePart>().Any() ? null : large.FirstOrDefault());
         var beside = large.Where(v => v != main).ToArray();
         _body.ColumnDefinitions.Add(new ColumnDefinition());
         _body.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(SideWidth) });
 
-        var work = Follow(new DockPanel { Margin = new Thickness(0, 0, Look.Gap * 1.5, 0) });
+        // A drawing has its own names above it, and goes to the edge.
+        var isPlan = main is PlanView;
+        var work = Follow(new DockPanel { Margin = new Thickness(isPlan ? 0 : Look.Gap * 1.5) });
+        if (!isPlan) work.Children.Add(_top);
         var few = Follow(new StackPanel());
+        var side = Follow(new DockPanel { Margin = new Thickness(Look.Gap * 1.5) });
         foreach (var view in views.Where(v => !v.IsLarge)) few.Children.Add(view);
         if (main is null && !hasPicture)
         {
@@ -144,11 +152,10 @@ internal sealed class ScreenView : Decorator, IDisposable
         else
         {
             DockPanel.SetDock(few, Dock.Top);
-            work.Children.Add(few);
-            work.Children.Add(main is null ? _picture : main is TableView ? main : Scroll(main));
+            (isPlan ? side : work).Children.Add(few);
+            work.Children.Add(main is null ? _picture : main is TableView or PlanView ? main : Scroll(main));
         }
 
-        var side = Follow(new DockPanel());
         var end = Follow(new StackPanel());
         end.Children.Add(_facts);
         end.Children.Add(_actions);
@@ -158,11 +165,17 @@ internal sealed class ScreenView : Decorator, IDisposable
         DockPanel.SetDock(end, beside.Length > 0 ? Dock.Bottom : Dock.Top);
         side.Children.Add(end);
         var lists = Follow(new StackPanel());
-        foreach (var view in beside) lists.Children.Add(view);
+        foreach (var view in beside)
+        {
+            if (view is RowsView rows) rows.IsHeaded = true;
+            lists.Children.Add(view);
+        }
+
         side.Children.Add(Scroll(lists));
-        Grid.SetColumn(side, 1);
+        _sheet = new Border { Background = Look.Sheet, Child = side };
+        Grid.SetColumn(_sheet, 1);
         _body.Children.Add(work);
-        _body.Children.Add(side);
+        _body.Children.Add(_sheet);
     }
 
     private T Follow<T>(T panel)

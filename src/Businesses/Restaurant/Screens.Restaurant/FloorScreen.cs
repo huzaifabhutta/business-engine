@@ -6,29 +6,34 @@ using Modules.Restaurant.Tables;
 
 namespace Screens.Restaurant;
 
-/// <summary>Where the guests sit.</summary>
+/// <summary>The rooms as somebody arranged them, with the state of every table, and the orders without a table beside them.</summary>
 internal sealed class FloorScreen : DeskScreen
 {
+    /// <summary>A table must be wider than this for the name and the amount beside its number.</summary>
+    private const double Wide = 150;
     private readonly RestaurantWork _work;
     private readonly DeskWords _words;
     private readonly ListPart _tables;
     private readonly TextPart _number;
+    private readonly OtherOrders _others;
 
     public FloorScreen(RestaurantWork work)
     {
         (_work, _words) = (work, work.Desk.Words);
         var noTables = ApprovalForm.IsManager(work.Person) ? $"{_words["no-tables"]} {_words["no-tables-owner"]}" : _words["no-tables"];
-        _tables = new ListPart(_words["tables"], row => OpenAsync((Table)row.Subject!)) { Shape = ListShape.Tiles, WhenEmpty = noTables };
-        _number = new TextPart(_words["table-number"]) { Longest = 20, List = _tables, Typed = Find };
+        _tables = new ListPart(_words["tables"], row => OpenAsync((Table)row.Subject!)) { Shape = ListShape.Plan, WhenEmpty = noTables };
+        _number = new TextPart(_words["table-number"]) { Longest = 20, List = _tables, Typed = Find, IsQuiet = true };
+        _others = new OtherOrders(work);
         Render();
         if (work.LastTable is { } last) _tables.Choose(r => ((Table)r.Subject!).TableId == last.TableId);
     }
 
     public override string Title => _words["tables"];
 
-    public override IReadOnlyList<Part> Parts => [_tables, _number];
+    public override IReadOnlyList<Part> Parts => [_tables, _number, _others.List];
 
-    public override IReadOnlyList<DeskAction> Actions => _tables.Rows.Count > 1 ? [new(_words["join-tables"], DeskKey.F7, JoinTables)] : [];
+    public override IReadOnlyList<DeskAction> Actions =>
+        [.. _others.Actions, .. _tables.Rows.Count > 1 ? [new DeskAction(_words["join-tables"], DeskKey.F7, JoinTables)] : Array.Empty<DeskAction>()];
 
     internal override Func<Task>? Back => _number.Text.Length == 0 ? null : () =>
     {
@@ -47,38 +52,89 @@ internal sealed class FloorScreen : DeskScreen
     {
         // A table that was taken off the plan is still shown while guests sit there.
         var plan = _work.Data.Plan;
-        _tables.Fill(plan.Areas.SelectMany(area => plan.Tables.Where(t => t.AreaId == area.AreaId && (t.IsActive || _work.Data.OrdersOf(t).Count > 0))
-            .Select(table => CreateRow(area, table))));
+        var pages = new List<PlanPage>();
+        var rows = new List<Row>();
+        foreach (var area in plan.Areas)
+        {
+            Row[] here = [.. plan.Tables.Where(t => t.AreaId == area.AreaId && (t.IsActive || _work.Data.OrdersOf(t).Count > 0)).Select(t => CreateRow(area, t))];
+            if (here.Length == 0) continue;
+            rows.AddRange(here);
+            pages.Add(Draw(area, here));
+        }
+
+        _tables.Summary = Summarise(rows);
+        _tables.Fill(rows, pages);
+        _others.Render();
     }
+
+    private PlanPage Draw(Area area, Row[] rows)
+    {
+        var tables = rows.Where(r => r.Spot is not null).Select(r => ((Table)r.Subject!, r.Tone)).ToArray();
+        var joined = _work.Data.Orders.Where(o => OrderTables.Of(o.Content).Count > 1).Select(o => ((IReadOnlyCollection<Guid>)OrderTables.Of(o.Content), _work.Data.StateOf([o])));
+        var worst = new[] { RowTone.Late, RowTone.Ready, RowTone.Due }.FirstOrDefault(tone => rows.Any(r => r.Tone == tone));
+        return RoomPlan.Draw(area, tables, _work.Data.Plan.Parts.Where(p => p.AreaId == area.AreaId), joined, _words) with { Tone = worst, Sign = SignOf(worst) };
+    }
+
+    private string? SignOf(RowTone tone) => tone switch
+    {
+        RowTone.Late => _words["late"],
+        RowTone.Ready => _words["ready"],
+        RowTone.Due => _words["pay.to-pay"],
+        _ => null,
+    };
+
+    private string Summarise(List<Row> rows)
+    {
+        var (taken, due) = (rows.Count(r => r.IsOn), rows.Count(r => r.Tone == RowTone.Due && !IsBesideLead(r)));
+        string[] counts = [_words["tables-free", ("count", rows.Count - taken)], _words["tables-taken", ("count", taken)], .. due > 0 ? [_words["tables-due", ("count", due)]] : Array.Empty<string>()];
+        return string.Join(" · ", counts);
+    }
+
+    private bool IsBesideLead(Row row) => row.Subject is Table table && _work.Data.OrdersOf(table) is [var first, ..] && OrderTables.Of(first.Content)[0] != table.TableId;
 
     private Row CreateRow(Area area, Table table)
     {
-        var plan = _work.Data.Plan;
         var orders = _work.Data.OrdersOf(table);
-        var row = new Row(table.Name) { Group = area.Name, Subject = table, Badge = _work.Drafts.FindNew(table.TableId).Count > 0 ? _words["not-sent"] : null };
-        if (orders.Count == 0) return row with { Detail = $"{_words["free"]} · {_words["seats", ("count", table.Seats)]}" };
+        var hasNew = _work.Drafts.FindNew(table.TableId).Count > 0;
+
+        // A table that was taken off the plan has no place there any more.
+        var spot = table.IsActive ? RoomPlan.SpotOf(table) : null;
+        var row = new Row(table.Name) { Group = area.Name, Subject = table, Badge = hasNew ? _words["not-sent"] : null, Tone = _work.Data.StateOf(orders) };
+        if (orders.Count == 0) return row with { Detail = $"{_words["free"]} · {_words["seats", ("count", table.Seats)]}", Spot = Write(hasNew ? _words["not-sent"] : null) };
 
         // The other tables only point to the first one, so that nobody counts an amount twice.
         var lead = OrderTables.Of(orders[0].Content)[0];
-        if (lead != table.TableId && plan.Tables.FirstOrDefault(t => t.TableId == lead) is { } first)
-            return row with { IsOn = true, Detail = _words["with-table", ("name", first.Name)] };
+        if (lead != table.TableId && _work.Data.Plan.Tables.FirstOrDefault(t => t.TableId == lead) is { } first)
+        {
+            var with = _words["with-table", ("name", first.Name)];
+            return row with { IsOn = true, Detail = with, Spot = Write(with) };
+        }
+
+        var who = orders.Count > 1 ? _words["order-count", ("count", orders.Count)] : _work.WaiterOf(orders[0]);
+        var isWide = spot?.Width > Wide;
         if (orders.Where(o => o.Invoice is not null).OrderBy(o => o.Invoice!.IssuedAt).ToArray() is [var longest, ..] waiting)
         {
+            var amount = _words.Rupees(waiting.Sum(RestaurantWork.AmountOf));
+            var since = _work.Minutes(longest);
             return row with
             {
                 IsOn = true,
                 Badge = row.Badge ?? _words["pay.to-pay"],
-                Value = _words.Rupees(waiting.Sum(RestaurantWork.AmountOf)),
-                Detail = $"{_words["pay.awaiting"]} · {_work.Minutes(longest)}",
+                Value = amount,
+                Detail = $"{_words["pay.awaiting"]} · {since}",
+                Spot = Write(isWide ? $"{_words["pay.to-pay"]} · {since}" : $"{amount}\n{since}", who, amount),
             };
         }
 
-        var who = orders.Count > 1 ? _words["order-count", ("count", orders.Count)] : _work.WaiterOf(orders[0]);
-        return row with
+        var (total, minutes) = (_words.Rupees(orders.Sum(o => LineTotals.TotalOf(o.Content.Lines))), _work.Minutes(orders[0].PlacedAt));
+        return row with { IsOn = true, Value = total, Detail = $"{who} · {minutes}", Spot = Write(minutes, who, total) };
+
+        // Food that waits matters more than how long the guests have been here.
+        RowSpot? Write(string? below, string? corner = null, string? otherCorner = null) => spot is null ? null : spot with
         {
-            IsOn = true,
-            Value = _words.Rupees(orders.Sum(o => LineTotals.TotalOf(o.Content.Lines))),
-            Detail = $"{who} · {_work.Minutes(orders[0].PlacedAt)}",
+            Below = hasNew ? _words["not-sent"] : row.Tone is RowTone.Late or RowTone.Ready && corner is not null ? SignOf(row.Tone) : below,
+            Corner = spot.Width > Wide ? corner : null,
+            OtherCorner = spot.Width > Wide ? otherCorner : null,
         };
     }
 

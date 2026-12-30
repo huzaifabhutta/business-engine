@@ -16,8 +16,7 @@ internal sealed class MainWindow : Window
     private static readonly TimeSpan MessageTime = TimeSpan.FromSeconds(6);
     private readonly DeskApp _desk;
     private readonly Func<Task> _end;
-    private readonly TextBlock _heading = Look.Text(string.Empty, colour: Look.OnDark, isBold: true);
-    private readonly ActionsView _navigation;
+    private readonly NavigationView _navigation;
     private readonly TextBlock _trouble = Look.Text(string.Empty, colour: Look.OnDark, isBold: true);
     private readonly Border _troubleLine;
     private readonly FactsView _warnings = new() { Margin = new Thickness(Look.Gap, Look.Gap, Look.Gap, 0) };
@@ -43,18 +42,15 @@ internal sealed class MainWindow : Window
         FontWeight = Look.Medium;
         FocusVisualStyle = null;
 
-        _navigation = new ActionsView(() => desk.Navigation, a => desk.Press(a.Key), new WrapPanel()) { IsOnDark = true };
-        _heading.Margin = new Thickness(Look.Gap, 0, Look.Gap, 0);
-        DockPanel.SetDock(_heading, Dock.Right);
-        var top = new Border { Background = Look.Ink, Padding = new Thickness(6), Child = new DockPanel { Children = { _heading, _navigation } } };
+        _navigation = new NavigationView(desk);
         _troubleLine = new Border { Background = Look.Late, Padding = new Thickness(Look.Gap), Child = _trouble };
-        _guests = new ActionsView(() => desk.Guests is { } waiting ? [waiting] : [], a => desk.Press(a.Key), new WrapPanel { HorizontalAlignment = HorizontalAlignment.Center }) { IsOnDark = true };
+        _guests = new ActionsView(() => desk.Guests is { } waiting ? [waiting] : [], a => desk.Press(a.Key)) { HorizontalAlignment = HorizontalAlignment.Center };
         _guestLine = new Border { Background = Look.Wait, Padding = new Thickness(6), Child = _guests, Visibility = Visibility.Collapsed };
         _messageLine = new Border { Padding = new Thickness(Look.Gap * 1.5), Child = _message, Visibility = Visibility.Collapsed };
-        foreach (var line in new UIElement[] { top, _troubleLine, _guestLine, _warnings }) DockPanel.SetDock(line, Dock.Top);
-        DockPanel.SetDock(_messageLine, Dock.Bottom);
+        foreach (var line in new UIElement[] { _troubleLine, _guestLine, _warnings }) DockPanel.SetDock(line, Dock.Top);
+        foreach (var line in new UIElement[] { _navigation, _messageLine }) DockPanel.SetDock(line, Dock.Bottom);
         var middle = new Grid { Children = { _screenPlace, _dialogPlace } };
-        Content = new DockPanel { Children = { top, _troubleLine, _guestLine, _warnings, _messageLine, middle } };
+        Content = new DockPanel { Children = { _troubleLine, _guestLine, _warnings, _navigation, _messageLine, middle } };
 
         _messageTimer.Tick += (_, _) => HideMessage();
         _messageLine.MouseLeftButtonUp += (_, _) => HideMessage();
@@ -137,7 +133,6 @@ internal sealed class MainWindow : Window
             FlowDirection = _isRightToLeft ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
         }
 
-        _heading.Text = Look.Clean(_desk.Heading);
         _navigation.Draw();
         _trouble.Text = _desk.Trouble ?? string.Empty;
         _troubleLine.Visibility = _desk.Trouble is null ? Visibility.Collapsed : Visibility.Visible;

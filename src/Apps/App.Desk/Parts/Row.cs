@@ -30,6 +30,12 @@ public sealed record Row(string Title)
     /// <summary>Whether it is in use or switched on.</summary>
     public bool IsOn { get; init; }
 
+    /// <summary>What somebody should see from far away.</summary>
+    public RowTone Tone { get; init; }
+
+    /// <summary>Where it stands in the drawing of its group. Null in other lists, or if it found no place there.</summary>
+    public RowSpot? Spot { get; init; }
+
     /// <summary>What it stands for, so that it stays chosen when the list is made again.</summary>
     internal object? Subject { get; init; }
 }

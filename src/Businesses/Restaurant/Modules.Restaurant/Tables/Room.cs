@@ -4,9 +4,12 @@ namespace Modules.Restaurant.Tables;
 /// The rules of a drawn room. Every area has the same size in units of its own, and each screen draws them as large as it can. The page
 /// that arranges a room uses the same numbers.
 /// </summary>
-internal static class Room
+public static class Room
 {
+    /// <summary>The width of every room.</summary>
     public const int Width = 960;
+
+    /// <summary>The height of every room.</summary>
     public const int Height = 590;
 
     /// <summary>The space between the drawn edge and the inner side of the walls.</summary>
@@ -26,6 +29,10 @@ internal static class Room
     private static readonly int[] Gaps = [64, 40, 24];
 
     /// <summary>How large a table is drawn.</summary>
+    /// <param name="seats">How many guests fit.</param>
+    /// <param name="shape">Straight or round.</param>
+    /// <param name="isTurned">Whether a straight table stands upright.</param>
+    /// <returns>The size, in the units of the room.</returns>
     public static (int Width, int Height) SizeOf(int seats, TableShape shape, bool isTurned)
     {
         // Nobody has such large tables. They must still fit into the room, or they could never be placed.
@@ -41,7 +48,7 @@ internal static class Room
 
     /// <summary>Finds what stands in the way of something else, or outside the room.</summary>
     /// <returns>The first problem, or null if all is well.</returns>
-    public static RoomProblem? FindProblem(IReadOnlyList<Table> tables, IReadOnlyList<RoomPart> parts)
+    internal static RoomProblem? FindProblem(IReadOnlyList<Table> tables, IReadOnlyList<RoomPart> parts)
     {
         Block[] all = [.. tables.Where(t => t.Place is not null).Select(t => Block.Of(t, t.Place!)), .. parts.Select(Block.Of)];
         for (var i = 0; i < all.Length; i++)
@@ -61,7 +68,7 @@ internal static class Room
     /// </summary>
     /// <param name="tables">The tables of one area, in the order in which they get a place.</param>
     /// <param name="parts">What else stands there.</param>
-    public static IReadOnlyList<Table> PlaceAll(IReadOnlyList<Table> tables, IReadOnlyList<RoomPart> parts)
+    internal static IReadOnlyList<Table> PlaceAll(IReadOnlyList<Table> tables, IReadOnlyList<RoomPart> parts)
     {
         if (tables.All(t => t.Place is not null)) return tables;
         var placed = tables;

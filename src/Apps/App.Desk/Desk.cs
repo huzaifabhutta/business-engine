@@ -129,12 +129,20 @@ public sealed class Desk : Observable, IAsyncDisposable
     /// <returns>Whether it means something. If not, it is ordinary typing.</returns>
     public bool Press(DeskKey key)
     {
+        key = Mirror(key);
         var step = Dialog is { } dialog
             ? dialog.Press(key) ?? (key == DeskKey.Escape ? DeskStep.Now((dialog, key), () => Close(dialog)) : null)
             : _screen.Press(key) ?? FindNavigation(key);
         if (step is not null) Run(step);
         return step is not null;
     }
+
+    /// <summary>
+    /// In Urdu the next row stands on the left, so the arrows change sides. A drawing is never mirrored, because the real place is not either.
+    /// </summary>
+    private DeskKey Mirror(DeskKey key) => !IsRightToLeft || (Dialog ?? _screen).Active is ListPart { Shape: ListShape.Plan }
+        ? key
+        : key switch { DeskKey.Left => DeskKey.Right, DeskKey.Right => DeskKey.Left, _ => key };
 
     /// <summary>Someone clicked a button.</summary>
     /// <param name="action">The button.</param>
@@ -164,7 +172,7 @@ public sealed class Desk : Observable, IAsyncDisposable
     public void Type(string text)
     {
         var top = Dialog ?? _screen;
-        var field = top.Active as TextPart ?? top.Parts.OfType<TextPart>().FirstOrDefault(p => p.IsShown);
+        var field = top.Active as TextPart ?? top.Parts.OfType<TextPart>().FirstOrDefault(p => p.TakesLetters);
         if (field is null) return;
         top.Activate(field);
         field.Type(text);
@@ -253,7 +261,12 @@ public sealed class Desk : Observable, IAsyncDisposable
         ShowGuests(work.Guests.Summary);
         Navigation =
         [
-            .. work.Pages.Select(p => new DeskAction(p.Title, p.Key, () => GoAsync(p.Create()))),
+            .. work.Pages.Select(p => new DeskAction(p.Title, p.Key, () => GoAsync(p.Create()))
+            {
+                IsPage = true,
+                IsOpen = () => p.Owns?.Invoke(_screen) == true,
+                Counted = p.Counted,
+            }),
             .. ControlAction(person.Role is StaffRole.Manager or StaffRole.Owner, null),
             new(Words["desk.more"], DeskKey.F9, () => { _options.OpenPage(new Uri(_options.Address, "/office")); return Task.CompletedTask; }),
             new(Words["sign-out"], DeskKey.F11, SignOutAsync),
@@ -505,6 +518,9 @@ public sealed class Desk : Observable, IAsyncDisposable
             {
                 if (_work is { } open) await open.RefreshAsync(type).ConfigureAwait(true);
                 await _screen.UpdateAsync(type).ConfigureAwait(true);
+
+                // The number beside a page can be another one now.
+                Changed(nameof(Navigation));
                 if (type is null || type.StartsWith("request.", StringComparison.Ordinal) || type.StartsWith("call.", StringComparison.Ordinal)) await ReadGuestsAsync().ConfigureAwait(true);
             }
             catch (Exception problem) when (problem is SiteRefusedException or NoConnectionException or OperationCanceledException)

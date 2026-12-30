@@ -11,4 +11,7 @@ public enum ListShape
 
     /// <summary>Small buttons in one line, such as categories.</summary>
     Tabs,
+
+    /// <summary>Each row where it stands in a drawing. Every group has a drawing of its own, and one of them is open.</summary>
+    Plan,
 }

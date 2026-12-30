@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Media;
 using App.Desk.Parts;
 using DeskApp = App.Desk.Desk;
 
@@ -9,7 +10,8 @@ namespace App.Windows.Views;
 /// <summary>A list, as rows, tiles or tabs.</summary>
 internal sealed class RowsView : PartView
 {
-    private const double TileWidth = 200;
+    /// <summary>How wide a tile is at least.</summary>
+    public const double TileWidth = 200;
     private readonly DeskApp _desk;
     private readonly ListPart _part;
     private readonly StackPanel _all = new();
@@ -30,11 +32,24 @@ internal sealed class RowsView : PartView
 
     public bool IsTiled => _part.Shape == ListShape.Tiles;
 
+    /// <summary>Whether its name is the heading of what stands around it.</summary>
+    public bool IsHeaded
+    {
+        get;
+        set
+        {
+            if (field == value) return;
+            field = value;
+            DrawRows();
+            Draw();
+        }
+    }
+
     protected override void Draw()
     {
         // The same rows stay, so that a finger that is on one does not lose it.
         if (_drawn is null || !_drawn.SequenceEqual(_part.Rows)) DrawRows();
-        for (var i = 0; i < _buttons.Count; i++) DrawChoice(_buttons[i], _part.Rows[i]);
+        for (var i = 0; i < _buttons.Count; i++) DrawChoice(_buttons[i], _part.Rows[i], _part.Shape == ListShape.Rows && i % 2 == 0 ? Look.Under : Look.Sheet);
     }
 
     private void DrawRows()
@@ -42,7 +57,7 @@ internal sealed class RowsView : PartView
         _drawn = _part.Rows;
         _all.Children.Clear();
         _buttons.Clear();
-        _all.Children.Add(Look.Text(_part.Label, Look.Small, isBold: true));
+        _all.Children.Add(Look.Text(_part.Label, IsHeaded ? Look.Title : Look.Small, isBold: true));
         if (_part.Rows.Count == 0 && _part.WhenEmpty is { } empty) _all.Children.Add(Look.Text(empty, colour: Look.SoftInk));
         string? group = null;
         Panel? place = null;
@@ -57,7 +72,7 @@ internal sealed class RowsView : PartView
 
             var button = Look.Button(_part.Shape switch { ListShape.Tiles => DrawTile(row), ListShape.Tabs => DrawTab(row), _ => DrawRow(row) }, () => Click(row));
             if (_part.Shape != ListShape.Tabs) button.HorizontalContentAlignment = HorizontalAlignment.Stretch;
-            if (_part.Shape == ListShape.Rows) button.Margin = new Thickness(0, 0, 0, 2);
+            if (_part.Shape == ListShape.Rows) button.Margin = default;
             if (_part.Shape == ListShape.Tiles) button.MinHeight = 84;
             _buttons.Add(button);
             place.Children.Add(button);
@@ -85,13 +100,13 @@ internal sealed class RowsView : PartView
         foreach (var grid in _all.Children.OfType<UniformGrid>()) grid.Columns = _part.Columns;
     }
 
-    private void DrawChoice(Button button, Row row)
+    private void DrawChoice(Button button, Row row, Brush plain)
     {
         var isChosen = ReferenceEquals(row, _part.Chosen);
 
         // Black is chosen or occupied. The words inside take the colour of the button.
         var isDark = row.IsOn || (isChosen && _part.Shape == ListShape.Tabs);
-        (button.Background, button.Foreground) = isDark ? (Look.Ink, Look.OnDark) : row.Color is { } color ? Look.Groups[color] : (Look.Sheet, Look.Ink);
+        (button.Background, button.Foreground) = isDark ? (Look.Ink, Look.OnDark) : row.Color is { } color ? Look.Groups[color] : (plain, Look.Ink);
         button.BorderBrush = _part.IsActive ? Look.Ready : Look.Edge;
 
         // The same room in both cases, so that nothing jumps.
@@ -103,7 +118,7 @@ internal sealed class RowsView : PartView
         else button.Loaded += (_, _) => button.BringIntoView();
     }
 
-    private static StackPanel DrawTile(Row row)
+    public static StackPanel DrawTile(Row row)
     {
         var tile = new StackPanel();
         tile.Children.Add(Write(WithCount(row), Look.Title));
@@ -112,7 +127,7 @@ internal sealed class RowsView : PartView
         // On a colour, faint words are hard to read.
         if (row.Detail is { } detail) tile.Children.Add(Write(detail, Look.Small, isSoft: row.Color is null));
         if (row.Value is { } value) tile.Children.Add(Write(value, Look.Normal));
-        if (row.Badge is { } badge) tile.Children.Add(DrawBadge(badge));
+        if (row.Badge is { } badge) tile.Children.Add(Look.Badge(badge, row.Tone));
         return tile;
     }
 
@@ -148,7 +163,7 @@ internal sealed class RowsView : PartView
         var words = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
         words.Children.Add(Write(row.Title, Look.Normal));
         if (row.Detail is { } detail) words.Children.Add(Write(detail, Look.Small, isSoft: true));
-        if (row.Badge is { } badge) words.Children.Add(DrawBadge(badge));
+        if (row.Badge is { } badge) words.Children.Add(Look.Badge(badge, row.Tone));
         line.Children.Add(words);
         return line;
     }
@@ -163,13 +178,4 @@ internal sealed class RowsView : PartView
     }
 
     private static string WithCount(Row row) => row.Count is { } count ? $"{count} × {row.Title}" : row.Title;
-
-    private static Border DrawBadge(string words) => new()
-    {
-        Child = Look.Text(words, Look.Tiny, isBold: true),
-        Background = Look.Wait,
-        Padding = new Thickness(6, 1, 6, 1),
-        HorizontalAlignment = HorizontalAlignment.Left,
-        Margin = new Thickness(0, 2, 0, 0),
-    };
 }

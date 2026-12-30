@@ -16,6 +16,24 @@ public sealed class DeskAction(string label, DeskKey key, Func<Task> run, Func<b
     /// <summary>Whether this is what people usually do next.</summary>
     public bool IsMain { get; init; }
 
+    /// <summary>Whether it takes money.</summary>
+    public bool IsPay { get; init; }
+
+    /// <summary>Whether it goes to a page, and does nothing else.</summary>
+    public bool IsPage { get; init; }
+
+    /// <summary>Whether its page is open.</summary>
+    public bool IsCurrent => IsOpen?.Invoke() == true;
+
+    /// <summary>How many wait on its page, or null if there is nothing to count.</summary>
+    public int? Count => Counted?.Invoke();
+
+    /// <summary>Finds out whether its page is open.</summary>
+    internal Func<bool>? IsOpen { get; init; }
+
+    /// <summary>Counts what waits on its page.</summary>
+    internal Func<int>? Counted { get; init; }
+
     /// <summary>Whether it takes something away.</summary>
     public bool IsDanger { get; init; }
 

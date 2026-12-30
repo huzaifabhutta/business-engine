@@ -99,7 +99,7 @@ internal sealed class PaymentPanel
     [
         .. _mode is null
             ? Array.Empty<DeskAction>()
-            : [new(_mode == PaymentMode.Shares ? _words["pay.finish"] : _words["pay.take", ("amount", _words.Rupees(Due))], DeskKey.Enter, PayAsync, CanPay) { IsMain = true }],
+            : [new(_mode == PaymentMode.Shares ? _words["pay.finish"] : _words["pay.take", ("amount", _words.Rupees(Due))], DeskKey.Enter, PayAsync, CanPay) { IsMain = true, IsPay = true }],
         .. _print is null || _mode is null || Due == 0
             ? Array.Empty<DeskAction>()
             : [new(_words["pay.print-invoice"], DeskKey.ControlP, () => _print([.. _advances, .. Payments]), () => _mode == PaymentMode.Cash || CanPay())],

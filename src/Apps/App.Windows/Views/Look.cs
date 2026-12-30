@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using App.Desk.Parts;
 using App.Screens;
 using Engine.Contracts.Catalog;
 
@@ -22,10 +23,13 @@ internal static class Look
     public static readonly FontWeight Bold = FontWeights.Bold;
     public static readonly Brush Ink = Brush("ink");
     public static readonly Brush SoftInk = Brush("soft-ink");
+    public static readonly Brush InkOnFixture = Brush("ink-2");
     public static readonly Brush OnDark = Brush("on-dark");
+    public static readonly Brush SoftOnDark = Brush("soft-on-dark");
     public static readonly Brush Floor = Brush("floor");
     public static readonly Brush Sheet = Brush("sheet");
     public static readonly Brush Under = Brush("under");
+    public static readonly Brush Fixture = Brush("fixture");
     public static readonly Brush Edge = Brush("edge");
     public static readonly Brush Veil = Brush("veil");
     public static readonly Brush Pay = Brush("pay");
@@ -47,7 +51,7 @@ internal static class Look
 
     /// <summary>The fonts are inside the program. Letters that the first one does not have come from the next.</summary>
     public static readonly FontFamily Family = new(new Uri("pack://application:,,,/"), "./Fonts/#Archivo, ./Fonts/#Noto Nastaliq Urdu, Segoe UI");
-    private static readonly ControlTemplate Flat = CreateFlat();
+    private static readonly Dictionary<double, ControlTemplate> Flat = [];
 
     /// <summary>Words to read.</summary>
     public static TextBlock Text(string text, double? size = null, Brush? colour = null, bool isBold = false) => new()
@@ -61,12 +65,13 @@ internal static class Look
     };
 
     /// <summary>A button. The keyboard never goes to it, because keys work on the parts of the screen.</summary>
-    public static Button Button(object content, Action click, Brush? colour = null, Brush? words = null, Brush? edge = null, double edgeWidth = 0)
+    public static Button Button(object content, Action click, Brush? colour = null, Brush? words = null, Brush? edge = null, double edgeWidth = 0, double radius = 0)
     {
+        if (!Flat.TryGetValue(radius, out var template)) Flat[radius] = template = CreateFlat(radius);
         var button = new Button
         {
             Content = content,
-            Template = Flat,
+            Template = template,
             Focusable = false,
             MinHeight = Press,
             Padding = new Thickness(14, 6, 14, 6),
@@ -80,6 +85,30 @@ internal static class Look
         };
         button.Click += (_, _) => click();
         return button;
+    }
+
+    /// <summary>The colours of a state, and of the words on it.</summary>
+    public static (Brush Fill, Brush Words) Tone(RowTone tone) => tone switch
+    {
+        RowTone.Busy => (Ink, OnDark),
+        RowTone.Ready => (Ready, OnDark),
+        RowTone.Late => (Late, OnDark),
+        RowTone.Due => (Wait, Ink),
+        _ => (Sheet, Ink),
+    };
+
+    /// <summary>A few words that stand out. Without a state they wait for somebody.</summary>
+    public static Border Badge(string words, RowTone tone = RowTone.None)
+    {
+        var (fill, colour) = Tone(tone is RowTone.Ready or RowTone.Late ? tone : RowTone.Due);
+        return new Border
+        {
+            Child = Text(words, Tiny, colour, isBold: true),
+            Background = fill,
+            Padding = new Thickness(6, 1, 6, 1),
+            HorizontalAlignment = HorizontalAlignment.Left,
+            VerticalAlignment = VerticalAlignment.Center,
+        };
     }
 
     /// <summary>A white surface.</summary>
@@ -106,7 +135,7 @@ internal static class Look
         return brush;
     }
 
-    private static ControlTemplate CreateFlat()
+    private static ControlTemplate CreateFlat(double radius)
     {
         var content = new FrameworkElementFactory(typeof(ContentPresenter));
         content.SetValue(ContentPresenter.ContentProperty, new TemplateBindingExtension(ContentControl.ContentProperty));
@@ -117,6 +146,7 @@ internal static class Look
         border.SetValue(Border.BorderBrushProperty, new TemplateBindingExtension(Control.BorderBrushProperty));
         border.SetValue(Border.BorderThicknessProperty, new TemplateBindingExtension(Control.BorderThicknessProperty));
         border.SetValue(Border.PaddingProperty, new TemplateBindingExtension(Control.PaddingProperty));
+        border.SetValue(Border.CornerRadiusProperty, new CornerRadius(radius));
         border.AppendChild(content);
         var template = new ControlTemplate(typeof(Button)) { VisualTree = border };
         template.Triggers.Add(Faint(UIElement.IsEnabledProperty, false, 0.45));

@@ -41,7 +41,7 @@ Both can be open at the same time, and they never mix their records.
 | Sana, Nadia | Cashiers |
 | Imran, Adeel, Kiran | Waiters |
 
-The window is for the counter: tables, orders, paying, cash and reports. Each button shows its key, such as **F3** for cash. **Back Office** opens the rest in the browser at <http://127.0.0.1:5090>: the menu, employees, printers, devices, and **Insights**, which shows what improved and what declined.
+The window is for the counter: tables, orders, paying, cash and reports. The tables stand as you arranged them in the browser, and a colour says which one needs somebody: blue for food that is ready, red for food that is late, yellow for guests who wait to pay. Type a number to find a table, or go there with the arrows. Each button shows its key, such as **F3** for cash. **Back Office** opens the rest in the browser at <http://127.0.0.1:5090>: the menu, employees, printers, devices, and **Insights**, which shows what improved and what declined.
 
 ## 4. Your own restaurant
 
@@ -74,6 +74,7 @@ Please try these, in the demonstration or in your own restaurant:
 - [ ] It installs, and both entries of the start menu open.
 - [ ] The text is sharp and nothing is cut off, in English and in Urdu.
 - [ ] An order at a table, one more dish, and paying in cash with change.
+- [ ] The tables stand where they stand in the browser under **Floor plan**. Move one there, and the window shows it a moment later. Walk through the room with the arrows, and change the room with **Page Down**.
 - [ ] **Print invoice** before the money, as guests expect it. The table turns yellow until you open it and note the payment. Pay another way than printed, and a new invoice comes out.
 - [ ] A takeaway order that is paid by card.
 - [ ] Closing the day with counted cash.

@@ -37,7 +37,13 @@ public class TextPart(string label, string text = "") : Part(label)
     public bool IsLeftToRight { get; init; }
 
     /// <summary>Whether it is shown now.</summary>
-    public override bool IsShown => _isShown;
+    public override bool IsShown => _isShown && (!IsQuiet || IsActive || _text.Length > 0);
+
+    /// <summary>Whether it is only shown once somebody types. Letters find it all the same.</summary>
+    public bool IsQuiet { get; init; }
+
+    /// <summary>Whether letters go here although no field is active.</summary>
+    internal bool TakesLetters => _isShown;
 
     /// <summary>Whether what someone types takes the place of what is in it. A window shows the text as selected.</summary>
     public bool IsMarked

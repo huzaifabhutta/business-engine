@@ -43,8 +43,12 @@ internal sealed class RestaurantWork : IDeskPlaces
 
     public IReadOnlyList<DeskPage> Pages =>
     [
-        new(Desk.Words["tables"], DeskKey.F1, () => new FloorScreen(this)),
-        new(Desk.Words["others"], DeskKey.F2, () => new OthersScreen(this)),
+        new(Desk.Words["tables"], DeskKey.F1, () => new FloorScreen(this)) { Owns = s => s is FloorScreen },
+        new(Desk.Words["others"], DeskKey.F2, () => new OthersScreen(this))
+        {
+            Owns = s => s is OthersScreen,
+            Counted = () => Data.Orders.Count(o => FloorData.TableIdOf(o.Content.Attributes) is null),
+        },
     ];
 
     public Task RefreshAsync(string? type) => Data.RefreshAsync(type);
