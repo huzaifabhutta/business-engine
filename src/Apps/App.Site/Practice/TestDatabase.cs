@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Security.Cryptography;
 using Engine.Core.Refusals;
 using Engine.Core.Taxes;
@@ -11,12 +12,11 @@ using Microsoft.Extensions.Logging;
 namespace App.Site.Practice;
 
 /// <summary>
-/// The test database of a live site. It is a second node in the same program, with a folder and an address of its own, so no query can reach
-/// both. It knows neither the cloud nor the tax authority. Whatever goes wrong here, selling goes on.
+/// The test database of a live site. It is open in a program of its own, with a folder and an address of its own, so no query can reach both,
+/// and a crash there stops no sale. It knows neither the cloud nor the tax authority. Whatever goes wrong with it, selling goes on.
 /// </summary>
 internal sealed partial class TestDatabase : IAsyncDisposable
 {
-    private static readonly TimeSpan BetweenTries = TimeSpan.FromSeconds(10);
     private readonly Lock _choice = new();
     private readonly CancellationTokenSource _stop = new();
     private readonly SqliteDatabase _real;
@@ -25,11 +25,12 @@ internal sealed partial class TestDatabase : IAsyncDisposable
     private readonly ILogger _log;
     private Task _work = Task.CompletedTask;
     private TaskCompletionSource _changed = new(TaskCreationOptions.RunContinuationsAsynchronously);
-    private SiteNode? _node;
+    private volatile IReadOnlyList<string> _networks = [];
+    private volatile SandboxServer? _server;
     private volatile bool _isWanted;
+    private volatile bool _prints;
     private volatile Wish? _renewal;
     private volatile bool _hasFailed;
-    private volatile Shown? _shown;
 
     /// <summary>Reads what was chosen before. Nothing is opened before <see cref="Start"/>.</summary>
     /// <param name="real">The database with the real records, which has the present settings.</param>
@@ -37,15 +38,15 @@ internal sealed partial class TestDatabase : IAsyncDisposable
     /// <param name="options">How the program was started.</param>
     /// <param name="log">Where to write what went wrong.</param>
     public TestDatabase(SqliteDatabase real, DataFolder folder, SiteNodeOptions options, ILogger<TestDatabase> log) =>
-        (_real, _folder, _options, _log, _isWanted) = (real, folder, options, log, folder.IsTestOpen);
+        (_real, _folder, _options, _log, _isWanted, _prints) = (real, folder, options, log, folder.IsTestOpen, folder.TestPrints);
 
     /// <summary>How it is now.</summary>
     public TestDatabaseInfo Info
     {
         get
         {
-            var shown = _shown;
-            var state = (_isWanted, shown, _renewal, _hasFailed) switch
+            var server = _server;
+            var state = (_isWanted, server, _renewal, _hasFailed) switch
             {
                 (_, _, { }, false) or (false, { }, _, _) => TestDatabaseState.Changing,
                 (true, null, _, false) => TestDatabaseState.Changing,
@@ -53,12 +54,15 @@ internal sealed partial class TestDatabase : IAsyncDisposable
                 (true, _, _, _) => TestDatabaseState.Open,
                 _ => TestDatabaseState.Closed,
             };
-            return state == TestDatabaseState.Open ? new(state, $"{shown!.Node.Address}".TrimEnd('/')) : new(state, null);
+            return state == TestDatabaseState.Open ? new(state, $"{server!.Address}".TrimEnd('/'), _prints) : new(state, null, false);
         }
     }
 
     /// <summary>Where it listens for this computer, or null if it is not open.</summary>
-    public int? Port => Info.State == TestDatabaseState.Open ? _shown?.Node.Address.Port : null;
+    public int? Port => Info.State == TestDatabaseState.Open ? _server?.Address.Port : null;
+
+    /// <summary>The number of its program, or null if none runs.</summary>
+    internal int? ProcessId => _server?.ProcessId;
 
     /// <summary>Before a site is live, its only database is the one for testing.</summary>
     /// <param name="moment">The site.</param>
@@ -75,23 +79,30 @@ internal sealed partial class TestDatabase : IAsyncDisposable
 
     /// <summary>Changes the choice. A moment later, it is open or closed.</summary>
     /// <param name="isOpen">Whether people may work with it. If it was closed or damaged, it is made again from the present settings.</param>
+    /// <param name="prints">Whether it may use the printers.</param>
     /// <param name="userId">Who wants it.</param>
-    public void Save(bool isOpen, Guid userId)
+    public void Save(bool isOpen, bool prints, Guid userId)
     {
         lock (_choice)
         {
             // It is written down as open once it was made, so that a restart in between never opens an old one.
             if (!isOpen) _folder.IsTestOpen = false;
+            _folder.TestPrints = _prints = isOpen && prints;
             _renewal = !isOpen ? null : _isWanted && !_hasFailed ? _renewal : new Wish(userId);
             (_hasFailed, _isWanted) = (false, isOpen);
         }
 
-        Wake();
+        if (isOpen) TellPrinting(_server);
+        Volatile.Read(ref _changed).TrySetResult();
     }
 
-    /// <summary>Other devices reach both or none.</summary>
-    /// <param name="isOn">Whether others may connect.</param>
-    public void Share(bool isOn) => _shown?.Node.Sharing.Follow(isOn);
+    /// <summary>Other devices reach both at the same addresses, or none.</summary>
+    /// <param name="networks">Where others may connect now.</param>
+    public void Share(IReadOnlyList<string> networks)
+    {
+        _networks = networks;
+        _server?.Share(networks);
+    }
 
     /// <inheritdoc/>
     public async ValueTask DisposeAsync()
@@ -102,10 +113,11 @@ internal sealed partial class TestDatabase : IAsyncDisposable
         _stop.Dispose();
     }
 
-    private void Wake() => Volatile.Read(ref _changed).TrySetResult();
+    private void TellPrinting(SandboxServer? server) => server?.Say(_prints ? SandboxLines.Print : SandboxLines.PrintNothing);
 
     private async Task RunAsync(int port)
     {
+        var pause = _options.SandboxTimes.FirstPause;
         while (!_stop.IsCancellationRequested)
         {
             // Taken before looking, so that no change in between is missed.
@@ -126,8 +138,33 @@ internal sealed partial class TestDatabase : IAsyncDisposable
                 LogProblem(_log, problem);
             }
 
-            await Task.WhenAny(changed.Task, Task.Delay(_hasFailed ? BetweenTries : Timeout.InfiniteTimeSpan, _stop.Token)).ConfigureAwait(false);
+            var started = Stopwatch.GetTimestamp();
+            if (await WatchAsync(changed.Task).ConfigureAwait(false) is { } reason)
+            {
+                _hasFailed = true;
+                LogCrash(_log, reason);
+                await CloseAsync().ConfigureAwait(false);
+            }
+
+            if (!_hasFailed || Stopwatch.GetElapsedTime(started) > _options.SandboxTimes.LongestPause) pause = _options.SandboxTimes.FirstPause;
+            if (!_hasFailed) continue;
+            await Task.WhenAny(changed.Task, Task.Delay(pause, _stop.Token)).ConfigureAwait(false);
+            pause = pause * 2 < _options.SandboxTimes.LongestPause ? pause * 2 : _options.SandboxTimes.LongestPause;
         }
+    }
+
+    /// <summary>Waits until somebody chooses something else.</summary>
+    /// <returns>What happened if its program broke down before that, or null.</returns>
+    private async Task<string?> WatchAsync(Task changed)
+    {
+        if (_hasFailed) return null;
+        using var watching = CancellationTokenSource.CreateLinkedTokenSource(_stop.Token);
+        var broken = _server?.WatchAsync(watching.Token);
+        await Task.WhenAny(changed, broken ?? Task.Delay(Timeout.Infinite, watching.Token)).ConfigureAwait(false);
+        if (broken is { IsCompletedSuccessfully: true } && !changed.IsCompleted) return await broken.ConfigureAwait(false);
+        await watching.CancelAsync().ConfigureAwait(false);
+        if (broken is not null) await ((Task)broken).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        return null;
     }
 
     private async Task FollowAsync(int port)
@@ -146,28 +183,36 @@ internal sealed partial class TestDatabase : IAsyncDisposable
 
         if (!_isWanted)
         {
+            await SendAwayAsync().ConfigureAwait(false);
             await CloseAsync().ConfigureAwait(false);
             return;
         }
 
-        if (_node is not null) return;
-        var node = await SiteNode.StartAsync(_options.ForTests(_folder, port), _stop.Token).ConfigureAwait(false);
-        if (node.Damage is { } damage)
-        {
-            await node.DisposeAsync().ConfigureAwait(false);
-            throw new IOException($"The test database is damaged. Open it again to make it anew. {damage}");
-        }
+        if (_server is not null) return;
+        var networks = _networks;
+        var server = await SandboxServer.StartAsync(_options, port, networks, _stop.Token).ConfigureAwait(false);
+        TellPrinting(server);
+        _server = server;
 
-        _node = node;
-        _shown = new Shown(_node);
-        LogOpened(_log, _node.Address);
+        // Only now, so that a change in between reaches it in any case.
+        if (!ReferenceEquals(networks, _networks)) server.Share(_networks);
+        LogOpened(_log, server.Address);
+    }
+
+    /// <summary>Whoever is still in it goes back to real sales before it closes.</summary>
+    private async Task SendAwayAsync()
+    {
+        if (_server is not { } server) return;
+        server.Say(SandboxLines.Closing);
+        await Task.Delay(_options.SandboxTimes.Notice, _stop.Token).ConfigureAwait(false);
     }
 
     private async Task CloseAsync()
     {
-        if (_node is not { } node) return;
-        (_node, _shown) = (null, null);
-        await node.DisposeAsync().ConfigureAwait(false);
+        if (_server is not { } server) return;
+        if (!await server.StopAsync().ConfigureAwait(false)) LogForce(_log);
+        _server = null;
+        server.Dispose();
         LogClosed(_log);
     }
 
@@ -183,12 +228,9 @@ internal sealed partial class TestDatabase : IAsyncDisposable
         await SettingsCopy.CopyAsync(_real, test, TaxSubmission.ForTestsAlone, userId, now, _stop.Token).ConfigureAwait(false);
         await test.FinishFileAsync(_stop.Token).ConfigureAwait(false);
         folder.Replace(candidate, nodeId, now);
-        if (File.Exists(_folder.Printers)) File.Copy(_folder.Printers, folder.Printers, overwrite: true);
     }
 
     private sealed record Wish(Guid UserId);
-
-    private sealed record Shown(SiteNode Node);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "The test database is open at {Address}")]
     private static partial void LogOpened(ILogger log, Uri address);
@@ -196,6 +238,12 @@ internal sealed partial class TestDatabase : IAsyncDisposable
     [LoggerMessage(Level = LogLevel.Information, Message = "The test database is closed")]
     private static partial void LogClosed(ILogger log);
 
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The test database did not end in time and was stopped by force")]
+    private static partial void LogForce(ILogger log);
+
     [LoggerMessage(Level = LogLevel.Error, Message = "The test database cannot be opened. Selling goes on")]
     private static partial void LogProblem(ILogger log, Exception problem);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "The test database broke down and is opened again soon. Selling goes on. {Reason}")]
+    private static partial void LogCrash(ILogger log, string reason);
 }

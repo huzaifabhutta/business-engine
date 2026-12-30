@@ -78,6 +78,12 @@ public sealed partial class SiteNode : IAsyncDisposable
     /// <summary>The backups of each night, or null if the database is damaged.</summary>
     internal BackupFolder? Backups { get; private init; }
 
+    /// <summary>The test database beside this one, or null if the database is damaged.</summary>
+    internal TestDatabase? Test { get; private init; }
+
+    /// <summary>Tells every screen that it closes soon, so that it goes back to real sales.</summary>
+    internal void SayClosing() => _api?.SayClosing();
+
     /// <summary>Where it listens.</summary>
     public Uri Address => new(_web.Urls.First());
 
@@ -130,7 +136,8 @@ public sealed partial class SiteNode : IAsyncDisposable
             var wish = new BackupWish();
             var live = new LiveStart(database, folder, options, modules);
             var test = new TestDatabase(database, folder, options, web.Services.GetRequiredService<ILogger<TestDatabase>>());
-            var commands = SiteEngine.Create(database, options, modules, notices, printing, sharing, wish, options.Real is null ? live : null, test);
+            sharing.WhenOpened = test.Share;
+            var commands = SiteEngine.Create(database, options, modules, notices, printing, sharing, wish, options.RealFolder is null ? live : null, test);
             var queries = new QueryEngine(database, options.Time, modules, [.. EngineHandlers.CreateQueries(options.Connectors), new ReadPrintersHandler(printing), new ListLocalPrintersHandler(options.Spooler), new ReadSharingHandler(sharing), new ReadTestDatabaseHandler(test), new ReadSupportReportHandler(folder.Database, folder.Logs, options)]);
             var api = new EngineApi(commands, queries, database, modules, options.Time, web.Services.GetRequiredService<ILogger<EngineApi>>(),
                 carriedOut: printing.Note);
@@ -151,6 +158,7 @@ public sealed partial class SiteNode : IAsyncDisposable
                 new StartInfo(site.BusinessId, site.SiteId, shared.Info.Address, options.Cloud?.GetLeftPart(UriPartial.Authority))
                 {
                     IsTest = await database.FindModeAsync(stop).ConfigureAwait(false) == OperatingMode.Test,
+                    IsClosing = api.IsClosing,
                     OtherDatabase = (options.RealPort ?? test.Port) - new Uri(web.Urls.First()).Port,
                 };
             await OpenAsync(pages =>
@@ -163,7 +171,7 @@ public sealed partial class SiteNode : IAsyncDisposable
 
             var sending = options.Cloud is { } cloud && key is not null
                 ? new CloudSending(database, api.Engine, api.NextChangeAsync, cloud, nodeId, key, options.Time, web.Services.GetRequiredService<ILogger<CloudSending>>()) : null;
-            var taxes = options.Real is not null ? null : new TaxSending(
+            var taxes = options.RealFolder is not null ? null : new TaxSending(
                 database, api.Engine, api.NextChangeAsync, options.Connectors, nodeId, ids, options.TaxTimes, web.Services.GetRequiredService<ILogger<TaxSending>>());
             var secrets = new SystemSecretSource();
             backup = new NightlyBackup(
@@ -174,13 +182,13 @@ public sealed partial class SiteNode : IAsyncDisposable
                 options.HealthTimes, options.Time, web.Services.GetRequiredService<ILogger<HealthWatch>>());
 
             // Only the launcher can install one. It has to stop before the backup that it uses.
-            var updates = options.EndsWithInput
+            var updates = options is { EndsWithInput: true, RealFolder: null }
                 ? new UpdateWatch(new UpdateFolder(options.DataFolder), database, backup, options, web.Services.GetRequiredService<ILogger<UpdateWatch>>()) : null;
             var download = options is { EndsWithInput: true, Programs: not null, Cloud: not null } && key is not null
                 ? new UpdateDownload(database, options, nodeId, key, web.Services.GetRequiredService<ILogger<UpdateDownload>>()) : null;
-            if (options.Real is null) test.Start(new Uri(web.Urls.First()).Port);
+            if (options.RealFolder is null) test.Start(new Uri(web.Urls.First()).Port);
             IAsyncDisposable?[] background = [test, updates, download, health, backup, taxes, printing, sending];
-            return new SiteNode(folder, source, web, sharing, api, queries, [.. background.OfType<IAsyncDisposable>()]) { Printing = printing, Backups = backups, UpdateReady = updates?.Ready, LiveReady = live.Ready };
+            return new SiteNode(folder, source, web, sharing, api, queries, [.. background.OfType<IAsyncDisposable>()]) { Printing = printing, Backups = backups, Test = test, UpdateReady = updates?.Ready, LiveReady = live.Ready };
         }
         catch (IOException problem) when (problem.InnerException is AddressInUseException)
         {

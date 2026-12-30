@@ -62,7 +62,7 @@ public sealed class TestDatabaseTests
     }
 
     [Fact]
-    public async Task Each_time_it_opens_it_has_the_present_items_and_printers_and_nothing_that_was_tried_out_before()
+    public async Task Each_time_it_opens_it_has_the_present_items_and_nothing_that_was_tried_out_before()
     {
         await using var service = await PunjabSimulator.StartAsync();
         await using var node = await LiveAsync(service);
@@ -73,12 +73,10 @@ public sealed class TestDatabaseTests
         }
 
         await node.Counter.SendAsync(new SaveItem(node.Tea with { Name = "Green tea" }));
-        await File.WriteAllTextAsync(Path.Combine(node.Folder, "printers.json"), """{"printers":[]}""", TestContext.Current.CancellationToken);
         await node.Counter.SendAsync(new OpenTestDatabase(false));
         using var practice = await OpenAsync(node);
         Assert.Equal("Green tea", Assert.Single(await practice.AskAsync(new ListItems())).Name);
         Assert.Equal("0", await node.ReadTextAsync(Documents, "test/site.db"));
-        Assert.True(File.Exists(Path.Combine(node.Folder, "test", "printers.json")));
 
         // What was there is set aside, not lost: the sale before going live, and the one after it.
         var aside = Directory.GetDirectories(Path.Combine(node.Folder, "test"), "before-*").Select(d => Path.Combine("test", Path.GetFileName(d), "site.db")).ToArray();
@@ -128,10 +126,10 @@ public sealed class TestDatabaseTests
         Assert.Equal("sharing.fixed", (await practice.RefusalAsync(new ShareOverNetwork(true))).Code);
     }
 
-    private static async Task<TestNode> LiveAsync(PunjabSimulator service)
+    internal static async Task<TestNode> LiveAsync(PunjabSimulator service, TimeSpan notice = default)
     {
         var node = await GoingLiveTests.OpenAsync(service);
-        node.Change = options => options with { TestPort = _ => 0 };
+        node.Change = options => options with { TestPort = _ => 0, SandboxTimes = options.SandboxTimes with { Notice = notice } };
         await node.RestartAsync();
         await GoingLiveTests.SellAsync(node);
         await GoingLiveTests.CloseAsync(node);
@@ -140,7 +138,7 @@ public sealed class TestDatabaseTests
         return node;
     }
 
-    private static async Task<Screen> OpenAsync(TestNode node)
+    internal static async Task<Screen> OpenAsync(TestNode node)
     {
         await node.Counter.SendAsync(new OpenTestDatabase(true));
         await WaitAsync(node, TestDatabaseState.Open);
@@ -156,7 +154,7 @@ public sealed class TestDatabaseTests
         return screen;
     }
 
-    private static async Task<TestDatabaseInfo> WaitAsync(TestNode node, TestDatabaseState state)
+    internal static async Task<TestDatabaseInfo> WaitAsync(TestNode node, TestDatabaseState state)
     {
         for (var i = 0; ; i++)
         {
@@ -167,6 +165,6 @@ public sealed class TestDatabaseTests
         }
     }
 
-    private static Task<Engine.Contracts.Sales.CompletedSale> SellAsync(TestNode node, Screen screen) => screen.SendAsync(new Engine.Contracts.Sales.CompleteSale(new(
+    internal static Task<Engine.Contracts.Sales.CompletedSale> SellAsync(TestNode node, Screen screen) => screen.SendAsync(new Engine.Contracts.Sales.CompleteSale(new(
         Guid.NewGuid(), null, [new(Guid.NewGuid(), node.Tea.ItemId, null, null, "Tea", 1, 100, 0, "standard")], 0, [new(PaymentMethod.Cash, 116, null)])));
 }

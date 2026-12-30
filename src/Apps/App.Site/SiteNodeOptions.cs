@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Runtime.InteropServices;
 using App.DemoKit;
 using App.Printing.Printers;
@@ -6,6 +7,7 @@ using App.Shipped;
 using App.Site.Backups;
 using App.Site.Demonstration;
 using App.Site.Health;
+using App.Site.Practice;
 using App.Site.Printing;
 using App.Site.Secrets;
 using App.Site.Updates;
@@ -114,7 +116,7 @@ public sealed record SiteNodeOptions(string DataFolder)
     internal HealthTimes HealthTimes { get; init; } = new();
 
     /// <summary>The folder of the real records, if this is the test database beside them.</summary>
-    internal DataFolder? Real { get; init; }
+    internal string? RealFolder { get; init; }
 
     /// <summary>Where the real one listens, if this is the test database beside it.</summary>
     internal int? RealPort { get; init; }
@@ -122,26 +124,11 @@ public sealed record SiteNodeOptions(string DataFolder)
     /// <summary>Where the test database listens, for the port of the real one.</summary>
     internal Func<int, int> TestPort { get; init; } = port => port + 1;
 
-    /// <summary>The options of the test database beside a real one. It knows neither the cloud nor the tax authority.</summary>
-    /// <param name="real">The folder of the real records.</param>
-    /// <param name="port">Where the real one listens.</param>
-    internal SiteNodeOptions ForTests(DataFolder real, int port)
-    {
-        var address = BindingAddress.Parse(Address);
-        return this with
-        {
-            DataFolder = real.Test,
-            Real = real,
-            RealPort = port,
-            Address = $"{address.Scheme}://{address.Host}:{TestPort(port)}",
-            Cloud = null,
-            Connectors = [],
-            BackupFolder = null,
-            EndsWithInput = false,
-            Programs = null,
-            IsDemonstration = false,
-        };
-    }
+    /// <summary>What to start for the test database, and its first words. It is this program once more.</summary>
+    internal IReadOnlyList<string> SandboxProgram { get; init; } = SandboxServer.OwnProgram;
+
+    /// <summary>How long to wait for the test database.</summary>
+    internal SandboxTimes SandboxTimes { get; init; } = new();
 
     /// <summary>Finds the addresses of this computer in the networks of the building, the most useful one first.</summary>
     internal Func<IReadOnlyList<string>> ReadNetworks { get; init; } = NetworkAddress.ReadShared;
@@ -226,6 +213,7 @@ public sealed record SiteNodeOptions(string DataFolder)
             args = [.. args.Where(a => a != UpdateExchange.Trial)];
         }
 
+        int? realPort = null;
         if (args.Count % 2 != 0) return null;
         for (var i = 0; i < args.Count; i += 2)
         {
@@ -240,11 +228,14 @@ public sealed record SiteNodeOptions(string DataFolder)
                 case "--cloud" when Uri.TryCreate(args[i + 1], UriKind.Absolute, out var cloud) && CloudConnection.IsSafe(cloud):
                     options = options with { Cloud = cloud };
                     break;
+                case SandboxLines.Beside when int.TryParse(args[i + 1], NumberStyles.None, CultureInfo.InvariantCulture, out var port): realPort = port; break;
                 case "--write-api-file": options = options with { DescriptionFile = args[i + 1] }; break;
                 default: return null;
             }
         }
 
+        // The words name the folder of the real one. The records of the test database are in a folder there.
+        if (realPort is not null) return options with { RealFolder = options.DataFolder, RealPort = realPort, DataFolder = Path.Combine(options.DataFolder, App.Site.DataFolder.TestName), Programs = null };
         return options is { IsReplacement: true, Cloud: null } ? null : options;
     }
 }

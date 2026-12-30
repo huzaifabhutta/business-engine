@@ -24,6 +24,7 @@ internal sealed class SavePrintersHandler(SitePrinting printing, bool hasLocalPr
     /// <inheritdoc/>
     protected override async Task<bool> HandleAsync(SavePrinters command, SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel)
     {
+        if (printing.IsSandbox) throw new RefusedException("printer.sandbox", "The sandbox uses the printers of the real system. Change them there.");
         Check(command, hasLocalPrinters);
         var before = printing.Settings.Destinations.ToDictionary(d => d.Destination, d => d.Since, StringComparer.Ordinal);
         await transaction.Audit.AddAsync(moment.Context, "printers.saved", moment.Context.SiteId, command, cancel).ConfigureAwait(false);

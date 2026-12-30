@@ -4315,6 +4315,10 @@
                 "properties": {
                   "isOpen": {
                     "type": "boolean"
+                  },
+                  "prints": {
+                    "type": "boolean",
+                    "default": false
                   }
                 },
                 "required": [
@@ -15206,11 +15210,15 @@
                             "string",
                             "null"
                           ]
+                        },
+                        "prints": {
+                          "type": "boolean"
                         }
                       },
                       "required": [
                         "state",
-                        "address"
+                        "address",
+                        "prints"
                       ],
                       "additionalProperties": false
                     },
@@ -16795,7 +16803,7 @@
     },
     "/v1/changes": {
       "get": {
-        "summary": "What changed after a number. With the header Accept: text/event-stream it stays open and sends each change as it happens.",
+        "summary": "What changed after a number. With the header Accept: text/event-stream it stays open and sends each change as it happens. The event closing means that this sandbox is being turned off.",
         "parameters": [
           {
             "name": "X-Business-Id",

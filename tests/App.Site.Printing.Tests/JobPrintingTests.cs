@@ -53,7 +53,7 @@ public sealed class JobPrintingTests
 
         await using var printer = new SimulatedPrinter(port);
         await PrintingNode.UntilAsync(() => printer.Paper.Pieces.Count == 1, "It did not come out.");
-        PrintingNode.AssertPicture(JobPicture.Draw(waiting, PaperSize.Wide, PrintingNode.Zone), printer.Paper.Pieces[0]);
+        PrintingNode.AssertPicture(JobPicture.Draw(waiting, PaperSize.Wide, PrintingNode.Zone, isTest: true), printer.Paper.Pieces[0]);
         await node.UntilNothingWaitsAsync();
         Assert.Empty(node.Node.Printing!.Problems);
     }
@@ -98,7 +98,7 @@ public sealed class JobPrintingTests
     {
         var (at, destination) = (await ReadAsync("queued_at"), await ReadAsync("destination"));
         var content = new QueueJob(destination, title, [new JobLine(2, "چکن کڑاہی", "کم مرچ")]);
-        return JobPicture.Draw(new JobInfo(Guid.Empty, content, state, DateTimeOffset.Parse(at, CultureInfo.InvariantCulture)), paper ?? PaperSize.Wide, PrintingNode.Zone);
+        return JobPicture.Draw(new JobInfo(Guid.Empty, content, state, DateTimeOffset.Parse(at, CultureInfo.InvariantCulture)), paper ?? PaperSize.Wide, PrintingNode.Zone, isTest: true);
 
         async Task<string> ReadAsync(string column) => (await node.ReadTextAsync($"SELECT {column} FROM jobs WHERE title = '{title}'"))!;
     }

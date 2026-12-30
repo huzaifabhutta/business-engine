@@ -9,8 +9,9 @@ namespace App.Web.Changes;
 
 /// <summary>Sends a screen the number and type of each change as it happens, in the format of server-sent events.</summary>
 /// <param name="signal">Wakes up when something changed.</param>
+/// <param name="isClosing">Whether the program closes soon.</param>
 /// <param name="time">The clock.</param>
-internal sealed class ChangeStream(ChangeSignal signal, TimeProvider time)
+internal sealed class ChangeStream(ChangeSignal signal, Func<bool> isClosing, TimeProvider time)
 {
     /// <summary>After this time without a change, the person is checked again, and the screen sees that the connection still works.</summary>
     private static readonly TimeSpan Quiet = TimeSpan.FromSeconds(15);
@@ -44,6 +45,12 @@ internal sealed class ChangeStream(ChangeSignal signal, TimeProvider time)
             await response.Body.FlushAsync(cancel);
             if (known >= list.Latest) await WaitAsync(response, next, cancel);
             next = signal.NextAsync(siteId);
+            if (isClosing())
+            {
+                await WriteAsync(response, "closing", new { }, null, cancel);
+                return;
+            }
+
             try
             {
                 list = await ask(new ListChanges(known));

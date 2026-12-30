@@ -11,6 +11,12 @@ internal sealed class ChangeSignal
     public Task NextAsync(Guid siteId) =>
         _waiting.GetOrAdd(siteId, _ => new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously)).Task;
 
+    /// <summary>Wakes up everyone, for something that is not about one site.</summary>
+    public void AnnounceAll()
+    {
+        foreach (var siteId in _waiting.Keys) Announce(siteId);
+    }
+
     public void Announce(Guid siteId)
     {
         if (_waiting.TryRemove(siteId, out var waiting)) waiting.SetResult();

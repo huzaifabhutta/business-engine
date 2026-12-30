@@ -5,6 +5,7 @@
   </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="App.Cloud.Tests" />
+    <InternalsVisibleTo Include="App.Site" />
     <InternalsVisibleTo Include="App.Updates.Tests" />
   </ItemGroup>
 </Project>

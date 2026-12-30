@@ -13,10 +13,12 @@ internal sealed class SandboxPart(Desk desk, Func<Task>? goLive, Func<Task> chan
     /// <summary>It is ready after a few seconds, also on a slow computer.</summary>
     private static readonly TimeSpan LongestWait = TimeSpan.FromSeconds(30);
 
+    private const string Printing = "printing";
+
     private TestDatabaseInfo? _info;
 
-    /// <summary>The list with its only row.</summary>
-    public ListPart Part => field ??= new ListPart(desk.Words["environment"], _ => SwitchAsync());
+    /// <summary>The list with the switch of the sandbox, and while it is on, the one for its printing.</summary>
+    public ListPart Part => field ??= new ListPart(desk.Words["environment"], row => row.Subject is Printing ? SwitchPrintingAsync() : SwitchAsync());
 
     /// <summary>Asks how it is now.</summary>
     public async Task<TestDatabaseInfo> ReadAsync() => await desk.Client.AskAsync(new ReadTestDatabase(), desk.Session).ConfigureAwait(true);
@@ -26,7 +28,7 @@ internal sealed class SandboxPart(Desk desk, Func<Task>? goLive, Func<Task> chan
     public void Show(TestDatabaseInfo info)
     {
         _info = info;
-        Part.Fill(MayUse(info) ? [Describe(info)] : []);
+        Part.Fill(!MayUse(info) ? [] : info.State == TestDatabaseState.Open ? [Describe(info), DescribePrinting(info)] : [Describe(info)]);
     }
 
     private bool MayUse(TestDatabaseInfo info) =>
@@ -42,6 +44,20 @@ internal sealed class SandboxPart(Desk desk, Func<Task>? goLive, Func<Task> chan
             Switch = isOn,
             Subject = nameof(SandboxPart),
         };
+    }
+
+    private Row DescribePrinting(TestDatabaseInfo info) => new(desk.Words["environment.printing"])
+    {
+        Detail = desk.Words[info.Prints ? "environment.prints" : "environment.prints-nothing"],
+        Value = desk.Words[info.Prints ? "environment.on" : "environment.off"],
+        Switch = info.Prints,
+        Subject = Printing,
+    };
+
+    private async Task SwitchPrintingAsync()
+    {
+        await desk.Client.SendAsync(new OpenTestDatabase(true, _info?.Prints == false), desk.Session).ConfigureAwait(true);
+        await changed().ConfigureAwait(true);
     }
 
     private async Task SwitchAsync()

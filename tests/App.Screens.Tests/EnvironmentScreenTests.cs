@@ -65,7 +65,7 @@ public sealed class EnvironmentScreenTests(Browser browser)
         await using var service = await PunjabSimulator.StartAsync();
         await using var restaurant = await RestaurantNode.OpenAsync(browser, taxService: service.Address);
         var node = restaurant.Node;
-        node.Change = options => options with { ReadNetworks = () => ["[::1]"], SharingPause = TimeSpan.FromMilliseconds(50) };
+        node.Change = options => options with { ReadNetworks = () => ["[::1]"], SharingPause = TimeSpan.FromMilliseconds(50), SandboxTimes = new() };
         await node.RestartAsync(null, new RestaurantModule());
         await node.Counter.SendAsync(new ShareOverNetwork(true));
         await GoLiveAsync(node);
@@ -77,6 +77,8 @@ public sealed class EnvironmentScreenTests(Browser browser)
         await devtools.SendAsync("Security.setIgnoreCertificateErrors", new() { ["ignore"] = true });
         await tablet.Page.GotoAsync("/");
         await restaurant.ConnectAsync(tablet, "Sana", RestaurantNode.StaffPin);
+
+        await using var counter = await restaurant.AddAsync("Sana", RestaurantNode.StaffPin, 1280, 800);
 
         // Every device that is approved by now comes along.
         await node.Counter.SendAsync(new OpenTestDatabase(true));
@@ -91,6 +93,23 @@ public sealed class EnvironmentScreenTests(Browser browser)
         await Half(tablet, "Live").ClickAsync();
         await Assertions.Expect(tablet.Page.GetByText(Notice)).ToHaveCountAsync(0);
         Assert.StartsWith("https://[::1]:", tablet.Page.Url, StringComparison.Ordinal);
+
+        // Two devices are in it when a manager turns it off: one at work, and one where people sign in.
+        var real = tablet.Page.Url;
+        await Half(tablet, "Sandbox").ClickAsync();
+        await tablet.SignInAsync("Sana", RestaurantNode.StaffPin);
+        await Assertions.Expect(Mark(tablet, 800)).ToBeVisibleAsync();
+        await counter.PressAsync("Sign out");
+        await Half(counter, "Sandbox").ClickAsync();
+        await counter.SeesAsync(Notice);
+        await node.Counter.SendAsync(new OpenTestDatabase(false));
+        foreach (var device in new[] { tablet, counter })
+        {
+            await Assertions.Expect(device.Page.Locator(".sandbox, .environment")).ToHaveCountAsync(0, new() { Timeout = 15_000 });
+            await device.SeesAsync("Select your account");
+        }
+
+        Assert.Equal(new Uri(real).Authority, new Uri(tablet.Page.Url).Authority);
     }
 
     private static ILocator Switch(Tablet device) => device.Page.Locator(".environment");

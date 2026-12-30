@@ -98,10 +98,29 @@ public sealed class EnvironmentTests
     }
 
     [Fact]
-    public async Task Someone_who_works_in_the_sandbox_is_back_at_real_sales_when_it_is_turned_off()
+    public async Task A_manager_lets_the_sandbox_print_with_a_switch_that_is_off_at_first()
     {
         await using var service = await PunjabSimulator.StartAsync();
         await using var node = await OpenLiveAsync(service);
+        await TurnOnAsync(node);
+        await using var app = await SignInAsync(node, "Hamza");
+        await app.PressAsync(DeskKey.F10);
+        await app.SeesAsync("Nothing is printed. Receipts are shown on the screen.");
+        await app.ClickAsync("Environment", "Sandbox printing");
+        await app.SeesAsync("Every printed order says TEST · DO NOT MAKE. The cash drawer stays closed.");
+        Assert.True((await node.Counter.AskAsync(new ReadTestDatabase())).Prints);
+        await app.ClickAsync("Environment", "Sandbox printing");
+        await app.SeesAsync("Nothing is printed. Receipts are shown on the screen.");
+    }
+
+    /// <summary>With a notice, it goes before the sandbox closes. Without one, it finds nobody there any more.</summary>
+    [Theory]
+    [InlineData(0)]
+    [InlineData(20)]
+    public async Task Someone_who_works_in_the_sandbox_is_back_at_real_sales_when_it_is_turned_off(int notice)
+    {
+        await using var service = await PunjabSimulator.StartAsync();
+        await using var node = await OpenLiveAsync(service, notice);
         await using var app = await SignInAsync(node, "Hamza");
         await TurnOnAsync(node);
         await app.PressAsync(DeskKey.F11);
@@ -118,10 +137,10 @@ public sealed class EnvironmentTests
     private static Task<Cashier> SignInAsync(TestNode node, string person) =>
         Cashier.SignInAsync(node, person, change: options => options with { Control = new OwnSite(new SiteNodeOptions(node.Folder) { Address = $"{node.Node.Address}" }, new FakeService()) });
 
-    private static async Task<TestNode> OpenLiveAsync(PunjabSimulator service)
+    private static async Task<TestNode> OpenLiveAsync(PunjabSimulator service, int notice = 0)
     {
         var node = await Cashier.OpenNodeAsync(service.Address);
-        node.Change = options => options with { TestPort = _ => 0 };
+        node.Change = options => options with { TestPort = _ => 0, SandboxTimes = options.SandboxTimes with { Notice = TimeSpan.FromSeconds(notice) } };
         await node.RestartAsync();
         var today = (await node.Counter.AskAsync(new ReadOpenDay())).BusinessDate;
         await node.Counter.SendAsync(new ChangeTaxRates(today, [new("standard", "Cash", 16), new("standard", "Digital", 8)], IsConfirmed: true));

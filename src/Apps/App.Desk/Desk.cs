@@ -578,6 +578,12 @@ public sealed class Desk : Observable, IAsyncDisposable
         try
         {
             var start = await Client.FindSiteAsync(cancel).ConfigureAwait(true);
+            if (start is { IsClosing: true } && !Client.IsAtHome)
+            {
+                Client.MoveTo(_options.Address);
+                start = await Client.FindSiteAsync(cancel).ConfigureAwait(true);
+            }
+
             ShowEnvironment();
             if (start is null)
             {
@@ -654,8 +660,9 @@ public sealed class Desk : Observable, IAsyncDisposable
             if (cancel.IsCancellationRequested) break;
             if (!Client.IsAtHome)
             {
-                // If the sandbox still answers, the same person goes on there. Otherwise this window goes back to real sales.
-                Begin();
+                // If only the connection was interrupted, the same person goes on there. Otherwise this window goes back to real sales.
+                if (Client.Place?.IsClosing == true) LeaveSandbox();
+                else Begin();
                 break;
             }
 

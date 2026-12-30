@@ -60,11 +60,20 @@ export function otherDatabase() {
   return other.href;
 }
 
+/** The sandbox was turned off, so this device goes back to real sales. */
+function goBack() {
+  const real = otherDatabase();
+  if (!real) return;
+  leave();
+  location.replace(real);
+}
+
 export async function findSite() {
   const response = await reach("/screens/start.json", { cache: "no-store" });
   const start = await response.json();
   if (!response.ok) throw new Refused(start);
   place = start && { isTest: start.isTest, otherDatabase: start.otherDatabase };
+  if (start?.isClosing) goBack();
   if (start) connect(start);
   online = start?.onlineAddress ?? null;
   if (start && (identity?.businessId !== start.businessId || identity?.siteId !== start.siteId)) {
@@ -256,6 +265,7 @@ export function listen(changed, connected) {
   function take(part) {
     const event = /^event: (.*)$/m.exec(part)?.[1];
     if (event === "refused") { leave(); whenSignedOut(); }
+    if (event === "closing") goBack();
     // Whatever was missed while there was no connection is read again.
     if (event === "start") { connected(true); changed(null); }
     if (event === "change") changed(JSON.parse(/^data: (.*)$/m.exec(part)[1]).type);

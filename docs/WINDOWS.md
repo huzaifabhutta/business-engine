@@ -45,7 +45,7 @@ The window is for the counter: tables, orders, paying, receipts, cash and report
 
 ## 4. Your own restaurant
 
-Open **Business Engine**. It asks for the name, the address, the tax and your PIN, in four steps. It begins in test mode, and every bill says so. In the browser, it is at <http://127.0.0.1:5080>.
+Open **Business Engine**. It asks for the name, the address, the tax and your PIN, in four steps. It begins as a **sandbox**: the top of every page says that sales there are not real, and so does every bill and every order in the kitchen. In the browser, it is at <http://127.0.0.1:5080>.
 
 Then open **Settings** in the browser and sign in as the owner. **Employees** is where you add people with a role and a PIN. **Business profile** is where you correct what the receipts say and set new tax rates.
 
@@ -61,6 +61,19 @@ Open **Control panel** (F10), then **Tax connection** (F7). A technician, a mana
 4. **Tax rates:** an owner confirms them in the browser under **Business profile**.
 
 When all four are done, an owner presses **Go live** (F8) and enters the POS IDs for real sales. Finish all orders and close the day before that. It cannot be undone, so do not try it out on a computer that is only for testing.
+
+### The sandbox of a live restaurant
+
+Once the restaurant is live, new people can still practise while others sell.
+
+1. A manager or an owner opens **Control panel** (F10) and turns **Sandbox** on. It starts fresh with the present menu, tables, employees and devices, and without any sale. What was in the last one is set aside in the folder `test` of the data folder.
+2. On every device, the page where people sign in now has a switch: **Live | Sandbox**. In the Windows app, **Ctrl T** does the same.
+3. The top bar says **Sandbox** as long as a device is in it.
+4. When the manager turns it off, every device in it goes back to live sales by itself, within a few seconds. A tablet that slept meanwhile needs one press on **Live** on its sign-in page, or its page opened again.
+
+It is a server program of its own, with its own records and address (<http://127.0.0.1:5081>), and Windows serves it last. If it crashes, live sales go on, and it starts again by itself. Nothing in it reaches the tax authority, the online copy or the reports.
+
+It prints nothing at first. **Sandbox printing**, below the switch, lets it use the printers of the branch. Each order then says **TEST · DO NOT MAKE** in both languages. The cash drawer stays closed in any case.
 
 ### The control panel and the icon beside the clock
 
@@ -107,6 +120,7 @@ Please try these, in the demonstration or in your own restaurant:
 - [ ] Closing the day with counted cash: open the drawer under **Cash drawer**, and count each banknote with **+** and **−** or by typing. The expected amount appears only afterwards.
 - [ ] With a touch screen: an order, a payment and the closing without touching the keyboard.
 - [ ] A phone takes an order, and a second one shows it as the kitchen, with sound.
+- [ ] The top bar says **Sandbox** on every page and every device, and a printed order says **TEST · DO NOT MAKE**.
 - [ ] **Insights** makes sense to you, and each sentence opens its report.
 - [ ] The status under **F10**: switch off the Wi-Fi or the printer, and it says what is wrong and what to do.
 - [ ] The icon beside the clock: it turns yellow when the printer is off and red when the server is stopped, and each of its three choices works.

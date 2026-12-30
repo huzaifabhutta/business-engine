@@ -17,10 +17,10 @@ internal sealed class DataFolder : IDisposable
     public const string LogsName = "logs";
 
     private readonly string _path;
-    private readonly FileStream _claim;
+    private readonly FileStream? _claim;
     private readonly SecretFiles _secrets;
 
-    private DataFolder(string path, FileStream claim, SecretFiles secrets) => (_path, _claim, _secrets) = (path, claim, secrets);
+    private DataFolder(string path, FileStream? claim, SecretFiles secrets) => (_path, _claim, _secrets) = (path, claim, secrets);
 
     /// <summary>The name of the folder with the records of the time of testing.</summary>
     public const string TestName = "test";
@@ -57,6 +57,11 @@ internal sealed class DataFolder : IDisposable
             throw new IOException($"The folder {path} belongs to another person of this computer. Sign in to Windows as before, or as someone who manages it.", problem);
         }
     }
+
+    /// <summary>Looks into the folder of a program that runs, without claiming it. The sandbox reads there which certificate tablets trust, and the printers.</summary>
+    /// <param name="path">The folder.</param>
+    /// <param name="protection">Decrypts the secrets of this computer.</param>
+    public static DataFolder LookInto(string path, ISecretProtection? protection) => new(path, null, new SecretFiles(protection, OperatingSystem.IsWindows()));
 
     /// <summary>
     /// The ID of this node, made at the first start. Events are counted for each node, so a new ID for the same database
@@ -163,6 +168,19 @@ internal sealed class DataFolder : IDisposable
             else File.Delete(TestOpenFile);
         }
     }
+
+    /// <summary>Whether a manager let the test database use the printers.</summary>
+    public bool TestPrints
+    {
+        get => File.Exists(TestPrintsFile);
+        set
+        {
+            if (value) SafeFile.Write(TestPrintsFile, "The test database may use the printers. Without this file, it prints nothing.");
+            else File.Delete(TestPrintsFile);
+        }
+    }
+
+    private string TestPrintsFile => Path.Combine(_path, "test-prints");
 
     private string TestOpenFile => Path.Combine(_path, "test-open");
 
@@ -299,5 +317,5 @@ internal sealed class DataFolder : IDisposable
         return key.Reveal().Length >= LongSecret.MinimumLength ? key : throw new IOException($"The file {file} holds no complete key.");
     }
 
-    public void Dispose() => _claim.Dispose();
+    public void Dispose() => _claim?.Dispose();
 }

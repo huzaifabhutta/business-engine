@@ -20,6 +20,17 @@ public sealed class JobPictureTests
         foreach (var text in new[] { "Tandoor", "منسوخ:", "Table 12", "29-12 20:05", "2 ×", "چکن کڑاہی (فل)", "بغیر مرچ", "1.5 ×", "Seekh", "indeed", "Hurry" })
             Assert.Contains(text, all, StringComparison.Ordinal);
         Assert.DoesNotContain(JobPicture.Reprint, all, StringComparison.Ordinal);
+        foreach (var mark in JobPicture.Test) Assert.DoesNotContain(mark, all, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("58mm")]
+    [InlineData("80mm")]
+    public void A_test_says_before_anything_else_and_in_both_languages_that_nobody_should_make_it(string paper)
+    {
+        var all = string.Join(' ', Draw(Example with { State = JobState.Printed }, paper, isTest: true).Select(t => t.Text));
+        Assert.StartsWith(string.Join(' ', JobPicture.Test), all, StringComparison.Ordinal);
+        Assert.Contains("Table 12", all, StringComparison.Ordinal);
     }
 
     [Theory]
@@ -46,9 +57,9 @@ public sealed class JobPictureTests
         float Height(string text) => texts.Where(t => t.Text == text).Select(t => t.Bottom - t.Top).Single();
     }
 
-    private static IReadOnlyList<PlacedText> Draw(JobInfo job, string paper)
+    private static IReadOnlyList<PlacedText> Draw(JobInfo job, string paper, bool isTest = false)
     {
-        JobPicture.Draw(job, PaperSize.All.Single(p => p.Name == paper), SampleReceipts.Lahore, out var texts);
+        JobPicture.Draw(job, PaperSize.All.Single(p => p.Name == paper), SampleReceipts.Lahore, isTest, out var texts);
         return texts;
     }
 }

@@ -14,6 +14,9 @@ internal sealed partial class SiteSharing : IAsyncDisposable
     private readonly CancellationTokenSource _stop = new();
     private readonly Dictionary<SharedAddress, WebApplication[]> _doors = [];
     private readonly DataFolder _folder;
+    private readonly DataFolder _authorityFolder;
+    private volatile IReadOnlyList<string>? _told;
+    private TaskCompletionSource? _followed;
     private readonly SiteNodeOptions _options;
     private readonly ILogger _log;
     private readonly bool _canChange;
@@ -32,8 +35,9 @@ internal sealed partial class SiteSharing : IAsyncDisposable
         (_folder, _options, _log) = (folder, options, log);
 
         // The test database is shared together with the real one.
-        _canChange = options.IsOnlyForThisComputer && options.Real is null;
-        _isOn = !options.IsOnlyForThisComputer || (options.Real ?? folder).IsShared;
+        _canChange = options.IsOnlyForThisComputer && options.RealFolder is null;
+        _isOn = options.RealFolder is null && (!options.IsOnlyForThisComputer || folder.IsShared);
+        _authorityFolder = options.RealFolder is { } real ? DataFolder.LookInto(real, options.Protection) : folder;
     }
 
     /// <summary>How it is now.</summary>
@@ -63,9 +67,22 @@ internal sealed partial class SiteSharing : IAsyncDisposable
         Follow(isOn);
     }
 
-    /// <summary>Opens or closes the addresses without writing it down.</summary>
-    /// <param name="isOn">Whether others may connect.</param>
-    public void Follow(bool isOn)
+    /// <summary>Opens exactly these addresses, because the real one has them open too.</summary>
+    /// <param name="networks">The addresses. There may be none.</param>
+    /// <returns>A task that ends when they are open, or when that did not work at the first try.</returns>
+    public Task FollowAsync(IReadOnlyList<string> networks)
+    {
+        var followed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _told = networks;
+        Volatile.Write(ref _followed, followed);
+        Follow(networks.Count > 0);
+        return followed.Task;
+    }
+
+    /// <summary>Hears which addresses are open, each time after they changed.</summary>
+    public Action<IReadOnlyList<string>>? WhenOpened { get; set; }
+
+    private void Follow(bool isOn)
     {
         _isOn = isOn;
         Volatile.Read(ref _changed).TrySetResult();
@@ -88,17 +105,20 @@ internal sealed partial class SiteSharing : IAsyncDisposable
             // Taken before looking, so that no change in between is missed.
             var changed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             Volatile.Write(ref _changed, changed);
+            var followed = Volatile.Read(ref _followed);
             await FollowAsync(port, create).ConfigureAwait(false);
+            followed?.TrySetResult();
             await Task.WhenAny(changed.Task, Task.Delay(_options.SharingPause, _stop.Token)).ConfigureAwait(false);
         }
     }
 
     private Task FollowAsync(int port, Func<SharedAddress, SiteAuthority, WebApplication[]> create) =>
-        FollowAsync(_isOn ? [.. _options.ReadNetworks().Where(_options.MayShare).Select(n => new SharedAddress(n, port))] : [], create);
+        FollowAsync(_isOn ? [.. (_told ?? _options.ReadNetworks()).Where(_options.MayShare).Select(n => new SharedAddress(n, port))] : [], create);
 
     /// <summary>Opens exactly these addresses. What is already open stays as it is.</summary>
     private async Task FollowAsync(SharedAddress[] wanted, Func<SharedAddress, SiteAuthority, WebApplication[]> create)
     {
+        var before = _doors.Keys.ToHashSet();
         foreach (var address in _doors.Keys.Except(wanted).ToArray())
         {
             _doors.Remove(address, out var doors);
@@ -111,7 +131,7 @@ internal sealed partial class SiteSharing : IAsyncDisposable
             WebApplication[] doors = [];
             try
             {
-                doors = create(address, _authority ??= (_options.Real ?? _folder).ReadAuthority(_options.Time.GetUtcNow()));
+                doors = create(address, _authority ??= _authorityFolder.ReadAuthority(_options.Time.GetUtcNow()));
                 foreach (var door in doors) await door.StartAsync(_stop.Token).ConfigureAwait(false);
                 _doors.Add(address, doors);
                 LogOpened(_log, address.Open, address.Encrypted);
@@ -125,6 +145,7 @@ internal sealed partial class SiteSharing : IAsyncDisposable
         }
 
         _shown = wanted.FirstOrDefault(_doors.ContainsKey) is { } first ? new Shown(first.Open, _authority!.Fingerprint) : null;
+        if (!before.SetEquals(_doors.Keys)) WhenOpened?.Invoke([.. _doors.Keys.Select(d => d.Host)]);
     }
 
     private static async Task CloseAsync(IEnumerable<WebApplication> doors)

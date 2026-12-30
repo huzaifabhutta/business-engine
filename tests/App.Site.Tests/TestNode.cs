@@ -97,7 +97,16 @@ internal sealed class TestNode : IAsyncDisposable
     /// <summary>What is different at the next start.</summary>
     public Func<SiteNodeOptions, SiteNodeOptions> Change { get; set; } = options => options;
 
-    public SiteNodeOptions Options(params IModule[] modules) => Change(new(Folder) { Address = "http://127.0.0.1:0", Modules = modules, Connectors = TaxService is null ? [] : [new PunjabConnector(TaxService)], TaxTimes = TaxTimes, PinRounds = 10 });
+    public SiteNodeOptions Options(params IModule[] modules) => Change(new(Folder)
+    {
+        Address = "http://127.0.0.1:0",
+        Modules = modules,
+        Connectors = TaxService is null ? [] : [new PunjabConnector(TaxService)],
+        TaxTimes = TaxTimes,
+        PinRounds = 10,
+        SandboxProgram = [DotnetProgram.Path, Path.Combine(AppContext.BaseDirectory, "App.Site.dll")],
+        SandboxTimes = new() { Stop = TimeSpan.FromSeconds(2), Notice = TimeSpan.Zero, Look = TimeSpan.FromMilliseconds(500), FirstPause = TimeSpan.FromMilliseconds(100) },
+    });
 
     public SetUpSite SetUp(params string[] modules) =>
         new(CreateSettings() with { Modules = modules }, OwnerPin, "Counter", Counter?.Key ?? new SecretText(new string('k', 40)), "1");

@@ -10,6 +10,9 @@ public sealed record StartInfo(Guid BusinessId, Guid SiteId, string? NetworkAddr
     /// <summary>Whether its sales are only tests.</summary>
     public bool IsTest { get; init; }
 
+    /// <summary>Whether it closes in a moment. Then every screen goes to the other database.</summary>
+    public bool IsClosing { get; init; }
+
     /// <summary>
     /// How far the port of the other database is from this one: from the real one to the test database, or back. It is the same at every
     /// address of the computer. Null if no other one is open.

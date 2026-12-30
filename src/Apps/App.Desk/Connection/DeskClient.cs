@@ -203,6 +203,12 @@ internal sealed class DeskClient(HttpClient http, IDeskStore store, IIdSource id
             await foreach (var item in SseParser.Create(watched).EnumerateAsync(silence.Token).ConfigureAwait(false))
             {
                 if (item.EventType == "refused") throw SignedOut();
+                if (item.EventType == "closing")
+                {
+                    Place = Place is { } place ? place with { IsClosing = true } : null;
+                    return;
+                }
+
                 if (item.EventType == "start") changed(null);
                 if (item.EventType == "change") changed((string?)JsonNode.Parse(item.Data)!["type"]);
             }

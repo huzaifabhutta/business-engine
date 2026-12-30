@@ -18,6 +18,8 @@ internal sealed partial class SitePrinting : IAsyncDisposable
     private readonly RecentCommands _seen = new();
     private readonly TaskCompletionSource<Task<PrintSource>> _source = new(TaskCreationOptions.RunContinuationsAsynchronously);
     private readonly DataFolder _folder;
+    private readonly DataFolder? _real;
+    private readonly TimeProvider _time;
     private readonly DateTimeOffset _startedAt;
     private readonly Func<string, PrinterQueue> _create;
     private readonly ILogger _log;
@@ -29,9 +31,22 @@ internal sealed partial class SitePrinting : IAsyncDisposable
     /// <param name="log">Where to write what went wrong.</param>
     public SitePrinting(DataFolder folder, SiteNodeOptions options, ILogger<SitePrinting> log)
     {
-        (_folder, _log, _startedAt) = (folder, log, options.Time.GetUtcNow());
+        (_folder, _log, _time, _startedAt) = (folder, log, options.Time, options.Time.GetUtcNow());
         _create = name => new PrinterQueue(name, () => Settings, printer => options.ConnectPrinter(printer, options.Spooler), _source.Task.Unwrap(), NextSettingsAsync, options.PrintTimes, log);
-        Use(Read());
+        _real = options.RealFolder is { } real ? DataFolder.LookInto(real, options.Protection) : null;
+        Use(_real is null ? Read(folder) : PrinterSettings.None);
+    }
+
+    /// <summary>Whether this is the sandbox. Its printers are those of the real one, so nobody changes them here.</summary>
+    public bool IsSandbox => _real is not null;
+
+    /// <summary>Lets the sandbox use the printers of the real one, or not. Its orders from before are left alone, and no drawer opens.</summary>
+    /// <param name="isAllowed">Whether it may print.</param>
+    public void Allow(bool isAllowed)
+    {
+        var real = isAllowed && _real is not null ? Read(_real) : PrinterSettings.None;
+        Use(new PrinterSettings(
+            real.Printers, [.. real.Destinations.Select(d => d with { Since = _time.GetUtcNow() })], [.. real.Stations.Select(s => s with { HasDrawer = false })]));
     }
 
     /// <summary>Begins to print.</summary>
@@ -135,16 +150,16 @@ internal sealed partial class SitePrinting : IAsyncDisposable
     }
 
     /// <summary>A shop that cannot print still sells. So a file that nobody can read is no reason not to start.</summary>
-    private PrinterSettings Read()
+    private PrinterSettings Read(DataFolder folder)
     {
         try
         {
-            return File.Exists(_folder.Printers)
-                ? JsonSerializer.Deserialize<PrinterSettings>(File.ReadAllText(_folder.Printers), EngineJson.Options) ?? PrinterSettings.None : PrinterSettings.None;
+            return File.Exists(folder.Printers)
+                ? JsonSerializer.Deserialize<PrinterSettings>(File.ReadAllText(folder.Printers), EngineJson.Options) ?? PrinterSettings.None : PrinterSettings.None;
         }
         catch (Exception problem) when (problem is JsonException or IOException or UnauthorizedAccessException)
         {
-            LogUnreadable(problem, _folder.Printers);
+            LogUnreadable(problem, folder.Printers);
             return PrinterSettings.None;
         }
     }

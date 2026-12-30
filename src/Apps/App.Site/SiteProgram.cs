@@ -1,4 +1,5 @@
 using System.Text.Json;
+using App.Site.Practice;
 using App.Site.Recovery;
 using App.Updates.Programs;
 using App.Web.Description;
@@ -21,6 +22,13 @@ public static class SiteProgram
         try
         {
             if (await DoOneThingAsync(options).ConfigureAwait(false)) return SiteExit.Done;
+            if (options.RealFolder is not null)
+            {
+                // Whatever the program knows, the sandbox reaches neither the cloud nor a tax authority.
+                using var input = new StreamReader(Console.OpenStandardInput());
+                return await SandboxProgram.RunAsync(options with { Cloud = null, Connectors = [] }, input, Console.Out).ConfigureAwait(false);
+            }
+
             var site = await RunningSite.StartAsync(options, Console.WriteLine, CancellationToken.None).ConfigureAwait(false);
             await using (site.ConfigureAwait(false))
             {

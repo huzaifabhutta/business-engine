@@ -33,6 +33,7 @@ public sealed partial class EngineApi : IDisposable
     private readonly ILogger _log;
     private readonly IIdentifier _identifier;
     private readonly bool _isOnline;
+    private volatile bool _isClosing;
     private readonly AnswerPages _pages;
     private readonly PictureSender _pictures;
     private readonly PartitionedRateLimiter<HttpContext> _strangers = PartitionedRateLimiter.Create<HttpContext, string>(http =>
@@ -68,6 +69,16 @@ public sealed partial class EngineApi : IDisposable
 
     /// <summary>Everything that can be reached.</summary>
     public IReadOnlyList<Operation> Operations { get; }
+
+    /// <summary>Whether it closes soon.</summary>
+    public bool IsClosing => _isClosing;
+
+    /// <summary>Tells every open screen that it closes soon.</summary>
+    public void SayClosing()
+    {
+        _isClosing = true;
+        _signal.AnnounceAll();
+    }
 
     /// <summary>Adds the addresses.</summary>
     /// <param name="routes">The web program.</param>
@@ -119,7 +130,7 @@ public sealed partial class EngineApi : IDisposable
                 return new Answer(await AskAsync(context, new ListChanges(after)), null);
 
             using var either = CancellationTokenSource.CreateLinkedTokenSource(http.RequestAborted, stopping);
-            await new ChangeStream(_signal, _time).SendAsync(
+            await new ChangeStream(_signal, () => _isClosing, _time).SendAsync(
                 http.Response, context.SiteId, after,
                 async query => await AskAsync(await _identifier.IdentifyAsync(http, ProofNeeded.Person, Guid.Empty), query), either.Token);
             return null;

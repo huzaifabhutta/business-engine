@@ -568,6 +568,7 @@ const words = {
   "refused:order.split-advance": ["An order with an advance payment cannot be split.", "پیشگی ادائیگی والا آرڈر تقسیم نہیں ہو سکتا۔"],
   "refused:tax.rate-missing": ["No tax rate applies on this day. An owner can set one in the Back Office under Settings.", "اس دن کے لیے ٹیکس کی کوئی شرح مقرر نہیں۔ مالک بیک آفس کی ترتیبات میں مقرر کر سکتا ہے۔"],
   "refused:printer.name-invalid": ["Enter a short name for the printer.", "پرنٹر کا مختصر نام درج کریں۔"],
+  "refused:printer.sandbox": ["The sandbox uses the printers of the live system. Change them there.", "سینڈ باکس فعال سسٹم کے پرنٹرز استعمال کرتا ہے۔ انہیں وہیں تبدیل کریں۔"],
   "refused:printer.name-used": ["Another printer already has this name.", "یہ نام پہلے سے دوسرے پرنٹر کا ہے۔"],
   "refused:printer.address-invalid": ["This is not a printer address. Example: 192.168.1.50", "یہ پرنٹر کا پتہ نہیں۔ مثال: 192.168.1.50"],
   "refused:printer.address-used": ["Another printer already has this address.", "یہ پتہ پہلے سے دوسرے پرنٹر کا ہے۔"],

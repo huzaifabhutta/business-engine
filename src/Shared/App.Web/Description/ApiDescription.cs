@@ -29,7 +29,7 @@ public static class ApiDescription
         paths["/v1/pages/{next}"] = Get(
             "The next part of a long list.", new JsonObject(), [Parameter("next", "path", isRequired: true)]);
         paths["/v1/changes"] = Get(
-            "What changed after a number. With the header Accept: text/event-stream it stays open and sends each change as it happens.",
+            "What changed after a number. With the header Accept: text/event-stream it stays open and sends each change as it happens. The event closing means that this sandbox is being turned off.",
             Schema(typeof(ChangeList)), [Parameter("after", "query", isRequired: false)]);
         paths["/v1/site"] = Get("What a device needs before anyone is signed in.", Schema(typeof(SiteInfo)), [Parameter("language", "query", isRequired: false)], ProofNeeded.DeviceAlone);
         return new JsonObject

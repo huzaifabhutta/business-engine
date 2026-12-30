@@ -2,6 +2,7 @@ using App.Printing;
 using Engine.Contracts.Commands;
 using Engine.Contracts.Jobs;
 using Engine.Contracts.Receipts;
+using Engine.Core.Taxes;
 using Engine.Runtime;
 using Engine.Runtime.Jobs;
 using Engine.Runtime.Modules;
@@ -24,8 +25,8 @@ internal sealed class PrintSource(
     /// <summary>Ends when something new may have to be printed. Take it before reading, so that nothing in between is missed.</summary>
     public Task NextChangeAsync() => nextChange(site.SiteId);
 
-    /// <summary>Finds the oldest job for some destinations, with the time zone of the site.</summary>
-    public async Task<(JobInfo Job, TimeZoneInfo Zone)?> FindJobAsync(IReadOnlyList<DestinationLink> links, IReadOnlySet<Guid> held, CancellationToken cancel)
+    /// <summary>Finds the oldest job for some destinations, with the time zone of the site, and whether it is only a test.</summary>
+    public async Task<(JobInfo Job, TimeZoneInfo Zone, bool IsTest)?> FindJobAsync(IReadOnlyList<DestinationLink> links, IReadOnlySet<Guid> held, CancellationToken cancel)
     {
         if (links.Count == 0) return null;
         var transaction = await database.BeginReadAsync(site.BusinessId, site.SiteId, cancel).ConfigureAwait(false);
@@ -33,7 +34,9 @@ internal sealed class PrintSource(
         {
             var waiting = await transaction.Jobs.ReadWaitingAsync(links.Min(l => l.Since), cancel).ConfigureAwait(false);
             var next = waiting.FirstOrDefault(j => !held.Contains(j.JobId) && links.Any(l => l.Destination == j.Content.Destination && l.Since <= j.QueuedAt));
-            return next is null ? null : (new JobInfo(next.JobId, next.Content, next.State, next.QueuedAt), (await ReadLookAsync(transaction, null, cancel).ConfigureAwait(false)).Zone);
+            if (next is null) return null;
+            var isTest = (await transaction.Settings.FindLatestAsync(cancel).ConfigureAwait(false))?.Mode == OperatingMode.Test;
+            return (new JobInfo(next.JobId, next.Content, next.State, next.QueuedAt), (await ReadLookAsync(transaction, null, cancel).ConfigureAwait(false)).Zone, isTest);
         }
     }
 

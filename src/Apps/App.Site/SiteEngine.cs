@@ -34,7 +34,7 @@ internal static class SiteEngine
             .. CreateHandlers(new SystemIdSource(options.Time), notices, modules, options.Time, options.Connectors, options.PinRounds, live)
                 .Select(h => h is SetUpSiteHandler setUp ? new OnlySiteHandler(setUp, database) : h),
             .. printing is null ? [] : CreatePrinterHandlers(printing, options.Spooler is not null),
-            .. sharing is null ? Array.Empty<ICommandHandler>() : [new ShareOverNetworkHandler(sharing, test)],
+            .. sharing is null ? Array.Empty<ICommandHandler>() : [new ShareOverNetworkHandler(sharing)],
             .. wish is null ? Array.Empty<ICommandHandler>() : [new MakeBackupHandler(wish)],
             .. test is null ? Array.Empty<ICommandHandler>() : [new OpenTestDatabaseHandler(test)],
         ]);

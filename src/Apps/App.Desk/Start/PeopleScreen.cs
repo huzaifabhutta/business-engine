@@ -46,7 +46,12 @@ internal sealed class PeopleScreen : DeskScreen
             await Task.Delay(_desk.Times.Look, cancel).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ContinueOnCapturedContext);
             try
             {
-                await _desk.Client.FindSiteAsync(cancel).ConfigureAwait(true);
+                if (await _desk.Client.FindSiteAsync(cancel).ConfigureAwait(true) is { IsClosing: true } && _isOpen && !_desk.Client.IsAtHome)
+                {
+                    _desk.LeaveSandbox();
+                    return;
+                }
+
                 var site = await _desk.Client.ReadSiteAsync(_desk.Words.Language, cancel).ConfigureAwait(true);
                 if (!_isOpen) return;
                 _desk.ShowEnvironment();

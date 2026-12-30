@@ -89,8 +89,8 @@ internal sealed partial class PrinterQueue(
         try
         {
             if (_counter.TryPeek(out var next)) return await PrintAsync(prints, printer, next, stop).ConfigureAwait(false);
-            return await prints.FindJobAsync(links, _held, stop).ConfigureAwait(false) is var (job, zone)
-                ? await PrintAsync(prints, printer, job, zone, stop).ConfigureAwait(false) : Step.Nothing;
+            return await prints.FindJobAsync(links, _held, stop).ConfigureAwait(false) is var (job, zone, isTest)
+                ? await PrintAsync(prints, printer, job, page => JobPicture.Draw(job, page, zone, isTest), stop).ConfigureAwait(false) : Step.Nothing;
         }
         catch (Exception problem) when (problem is not OperationCanceledException)
         {
@@ -138,12 +138,12 @@ internal sealed partial class PrinterQueue(
         return print.IsTest ? TestPicture.Draw(printer.Name, paper, await prints.ReadTimeAsync(cancel).ConfigureAwait(false)) : [];
     }
 
-    private async Task<Step> PrintAsync(PrintSource prints, LinkedPrinter printer, JobInfo job, TimeZoneInfo zone, CancellationToken stop)
+    private async Task<Step> PrintAsync(PrintSource prints, LinkedPrinter printer, JobInfo job, Func<PaperSize, IReadOnlyList<DotImage>> draw, CancellationToken stop)
     {
         IReadOnlyList<DotImage> pages;
         try
         {
-            pages = JobPicture.Draw(job, FindPaper(printer), zone);
+            pages = draw(FindPaper(printer));
         }
         catch (Exception problem)
         {
