@@ -7,6 +7,8 @@
     <ArtifactsPath>$(MSBuildThisFileDirectory)artifacts</ArtifactsPath>
     <InvariantGlobalization>false</InvariantGlobalization>
     <Deterministic>true</Deterministic>
+    <!-- Otherwise, every file for customers names the private address of this project and a folder of the computer that built it. -->
+    <EnableSourceLink>false</EnableSourceLink>
 
     <!-- The version of all programs. The people who use them see it, and updates go by it. -->
     <Version>0.9.0</Version>

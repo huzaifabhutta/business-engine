@@ -9,6 +9,7 @@ import check_windows_app
 
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPT = ROOT / "tools/setup/setup.nsi"
+SOURCE = b"/business-engine/"  # Its private address contains this. Libraries of others name their own.
 WANTED = {
     "the service": r'sc\.exe" create .*--service',
     "few rights for the service": r'obj= "NT AUTHORITY\\LocalService"',
@@ -76,6 +77,7 @@ def main(file, stage, log, version, kind):
     problems += [] if b"requireAdministrator" in data else ["Setup.exe does not ask for the rights that it needs."]
     problems += [] if version.encode("utf-16-le") in data else ["Setup.exe does not name its version."]
     problems += [f"{p.name} names a folder of this computer." for p in stage.rglob("*") if p.suffix in (".dll", ".exe", ".pdb") and str(ROOT).encode() in p.read_bytes()]
+    problems += [f"{p.name} names the address of the source." for p in stage.rglob("*") if p.suffix in (".dll", ".exe", ".pdb") and SOURCE in p.read_bytes()]
     print("\n".join(problems) if problems else f"ok: {file.name}, {len(data) // 1_000_000} MB")
     return 1 if problems else 0
 
