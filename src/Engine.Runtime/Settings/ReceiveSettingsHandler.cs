@@ -18,6 +18,7 @@ public sealed class ReceiveSettingsHandler(TimeProvider time, ModuleHost modules
         ReceiveSettings command, CommandContext context, IEngineTransaction transaction, CancellationToken cancel)
     {
         var download = command.Download;
+        var old = await transaction.Settings.FindLatestAsync(cancel).ConfigureAwait(false);
         var before = await transaction.Settings.ReplaceAsync(download, cancel).ConfigureAwait(false);
 
         // Every command reads these. If they did not work here, nobody could sell any more.
@@ -25,6 +26,7 @@ public sealed class ReceiveSettingsHandler(TimeProvider time, ModuleHost modules
             ?? throw new RefusedException("settings.missing", "The cloud has no settings for this site.");
         settings.Check();
         _ = modules.For(settings);
+        if (old is not null) await SettingsChange.EndSessionsAsync(old, settings, transaction, cancel).ConfigureAwait(false);
 
         await transaction.Audit.AddAsync(context, "settings.received", null, new { before, download.Version, download.IsComplete }, cancel).ConfigureAwait(false);
         if (download.Version == before) return false;

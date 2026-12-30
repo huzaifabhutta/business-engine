@@ -12,14 +12,18 @@ internal static class SettingsChange
         SiteSettings settings, string action, Guid? subject, SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel)
     {
         settings.Check();
-        // Whoever left can do nothing more, and whoever has another role signs in again to see its pages.
-        foreach (var changed in moment.Settings.Staff.Where(s => settings.Staff.All(now => now.UserId != s.UserId || now.Role != s.Role)))
-            await transaction.Staff.EndSessionsAsync(changed.UserId, null, cancel).ConfigureAwait(false);
-
+        await EndSessionsAsync(moment.Settings, settings, transaction, cancel).ConfigureAwait(false);
         var version = await transaction.Settings.AddAsync(settings with { FormerStaff = FindFormer(moment.Settings, settings.Staff) }, cancel).ConfigureAwait(false);
         await transaction.Events.AddAsync("settings.applied", moment, new { version }, cancel).ConfigureAwait(false);
         await transaction.Audit.AddAsync(moment.Context, action, subject, new { version }, cancel).ConfigureAwait(false);
         return version;
+    }
+
+    /// <summary>Whoever left can do nothing more, and whoever has another role signs in again to see its pages.</summary>
+    public static async Task EndSessionsAsync(SiteSettings before, SiteSettings now, IEngineTransaction transaction, CancellationToken cancel)
+    {
+        foreach (var changed in before.Staff.Where(b => now.Staff.All(n => n.UserId != b.UserId || n.Role != b.Role)))
+            await transaction.Staff.EndSessionsAsync(changed.UserId, null, cancel).ConfigureAwait(false);
     }
 
     private static StaffName[] FindFormer(SiteSettings before, IReadOnlyList<StaffMember> staff) =>

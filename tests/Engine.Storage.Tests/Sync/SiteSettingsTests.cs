@@ -7,6 +7,7 @@ using Engine.Contracts.Security;
 using Engine.Contracts.Settings;
 using Engine.Core.Amounts;
 using Engine.Runtime.Items;
+using Engine.Runtime.Security;
 using Engine.Runtime.Settings;
 using Engine.Storage.Sync;
 using Engine.Storage.Tests.Orders;
@@ -86,6 +87,28 @@ public sealed class SiteSettingsTests(PostgresServer server)
         await MixedWork.DoAsync(till);
         await pair.SendAllAsync();
         await MixedWork.CheckReportsAsync(pair, new DateOnly(2026, 12, 28), new DateOnly(2026, 12, 28));
+    }
+
+    [Fact]
+    public async Task Someone_who_is_removed_online_is_signed_out_at_the_site_and_their_name_stays_known()
+    {
+        await using var pair = await OpenManagedAsync();
+        var site = pair.Till.Site;
+        var sana = site.Staff[StaffRole.Operator];
+        await site.SendAsync(new SetPin(sana, new SecretText("73164208")));
+        site.Role = StaffRole.Operator;
+        var code = (await site.SendAsync(new SignIn(new SecretText("73164208")))).Code!;
+        site.Role = StaffRole.Owner;
+        var authenticator = new Authenticator(site.Database, site.Time);
+        Assert.Equal(sana, await FindUserAsync());
+
+        await pair.SendToCloudAsync(new RemoveStaffMember(sana));
+        await pair.DownloadAsync();
+
+        Assert.Equal("staff.signed-out", (await Assert.ThrowsAsync<CommandRefusedException>(FindUserAsync)).Code);
+        Assert.Contains(new StaffName(sana, "Sana"), await site.AskAsync(new ListStaffNames()));
+
+        Task<Guid> FindUserAsync() => authenticator.FindUserAsync(site.Business, site.Site, site.Device, site.DeviceKey, code, Cancel);
     }
 
     [Fact]
