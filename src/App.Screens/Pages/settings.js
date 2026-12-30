@@ -1,4 +1,4 @@
-// Devices, printers and PINs.
+// Devices and printers.
 
 import * as api from "./api.js";
 import { action, field, h, openSheet, say, show } from "./dom.js";
@@ -8,7 +8,7 @@ import { explain, t } from "./words.js";
 
 const problem = error => say(explain(error), "bad");
 
-export function devicesPage(site, printing) {
+export function devicesPage(printing) {
   return {
     name: "settings",
     title: "settings",
@@ -18,8 +18,7 @@ export function devicesPage(site, printing) {
       const sharing = h("div", { class: "sharing" });
       const printers = printerSettings(printing);
       show(page,
-        h("section", {}, h("h1", {}, t("devices")), sharing, list), printers.section,
-        api.person().role === "Owner" && h("section", {}, h("h1", {}, t("staff")), h("div", { class: "rows" }, site.staff.map(person))));
+        h("section", {}, h("h1", {}, t("devices")), sharing, list), printers.section);
       const update = async () => {
         const order = { Waiting: 0, Approved: 1, Blocked: 2 };
         const devices = (await api.ask("ListDevices")).sort((a, b) => order[a.state] - order[b.state] || a.name.localeCompare(b.name));
@@ -86,16 +85,4 @@ function block(device, update) {
     close();
     await update();
   }, problem) }, field(t("devices.reason"), reason), h("button", { class: "danger" }, t("devices.block"))));
-}
-
-function person(user) {
-  return h("div", { class: "row" }, h("div", {}, h("strong", {}, user.name), h("small", {}, t(`role.${user.role}`))),
-    h("button", { type: "button", onclick: () => {
-      const pin = h("input", { required: true, inputmode: "numeric", pattern: "[0-9]{4,8}", maxlength: 8, autocomplete: "off", dir: "ltr" });
-      openSheet(user.name, close => h("form", { onsubmit: action(async () => {
-        await api.send("SetPin", { userId: user.userId, pin: pin.value });
-        close();
-        say(t("saved"));
-      }, problem) }, field(t("staff.new-pin"), pin, t("staff.pin-hint")), h("button", { class: "main" }, t("save"))));
-    } }, t("staff.new-pin")));
 }

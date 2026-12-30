@@ -5,19 +5,22 @@ import { billsPage } from "./bills.js";
 import { cashPage } from "./cash.js";
 import { copyState } from "./copy.js";
 import { h, say, show, turnTo, untilReleased } from "./dom.js";
+import { employeesPage } from "./employees.js";
 import { findingsPage } from "./findings.js";
 import { createFrame } from "./frame.js";
 import { guestState } from "./guests.js";
 import { healthState } from "./health.js";
 import { readNames } from "./names.js";
 import { ownPrinter, printerState } from "./printers.js";
+import { profilePage } from "./profile.js";
 import { receiptPage } from "./receipt.js";
 import { reportsPage } from "./reports.js";
 import { restaurant } from "./restaurant/restaurant.js";
 import { devicesPage } from "./settings.js";
+import { behindSettings } from "./setup.js";
 import { languageButton, start } from "./start.js";
 import { taxPage, taxState } from "./tax.js";
-import { explain, speak, t } from "./words.js";
+import { currentLanguage, explain, speak, t } from "./words.js";
 
 const app = document.getElementById("app");
 let stopListening = () => {};
@@ -50,6 +53,7 @@ async function work(site, isWanted) {
   await untilReleased();
   if (!isWanted()) return;
   isAtTheDoor = false;
+  const readSite = async () => { Object.assign(site, await api.readSite(currentLanguage())); };
   const status = h("p", { class: "offline", hidden: true }, t("offline"));
   let page = h("main", { class: "page" });
   let opened = null;
@@ -63,10 +67,11 @@ async function work(site, isWanted) {
   const stopStates = () => { copy.stop(); tax.stop(); health.stop(); printers.stop(); guests.stop(); };
   stopListening = stopStates;
   const money = site.isStation || role !== "Operator" ? [billsPage(site)] : [];
+  const mayOpen = page => !page.roles || page.roles.includes(role);
   const pages = [
     ...business.pages, ...money, ...(site.isStation ? [cashPage(site)] : []), reportsPage(business.hiddenReports), findingsPage(business.insteadOf), receiptPage(business.home, { ownPrinter }), taxPage(),
-    ...business.setup, devicesPage(site, business.printing),
-  ].filter(p => !p.roles || p.roles.includes(role));
+    ...business.setup, ...behindSettings([profilePage(begin), employeesPage(site, { isOnSite: true, whenChanged: readSite }), devicesPage(business.printing)].filter(mayOpen)),
+  ].filter(mayOpen);
 
   const frame = createFrame({
     place: h("strong", { class: "business" }, site.businessName), person: api.person().name, tools: [tax.button, copy.button, languageButton(begin)],
@@ -82,7 +87,7 @@ async function work(site, isWanted) {
     // New settings from the internet can be about anything.
     const type = changed === "settings.received" ? null : changed;
     try {
-      if (type === null || type === "settings.applied") await readNames();
+      if (type === null || type === "settings.applied") await Promise.all([readNames(), readSite()]);
       await business.refresh(type);
       await current?.update?.(type);
       if (type === null || type === "tax.result") await tax.update();

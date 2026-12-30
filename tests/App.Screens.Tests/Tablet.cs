@@ -48,6 +48,14 @@ public sealed class Tablet : IAsyncDisposable
         await Assertions.Expect(link).ToHaveAttributeAsync("aria-current", "page");
     }
 
+    /// <summary>Opens a page behind the settings.</summary>
+    public async Task OpenSetupAsync(string tab)
+    {
+        await GoToAsync("Settings");
+        await Page.Locator(".tabs a", new() { HasText = tab }).ClickAsync();
+        await Assertions.Expect(Page.Locator(".tabs a", new() { HasText = tab })).ToHaveAttributeAsync("aria-current", "page");
+    }
+
     /// <summary>Chooses a size or an extra.</summary>
     public Task ChooseAsync(string words) => Page.Locator("dialog .segments label", new() { HasText = words }).First.ClickAsync();
 

@@ -47,6 +47,8 @@ The window is for the counter: tables, orders, paying, cash and reports. Each bu
 
 Open **Business Engine**. It asks for the name, the address, the tax and your PIN, in four steps. It begins in test mode, and every bill says so. In the browser, it is at <http://127.0.0.1:5080>.
 
+Then open **Settings** in the browser and sign in as the owner. **Employees** is where you add people with a role and a PIN. **Business profile** is where you correct what the receipts say and set new tax rates.
+
 ## 5. A phone, tablet or kitchen screen
 
 They need no installation, only the same Wi-Fi.

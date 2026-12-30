@@ -1,4 +1,5 @@
 using App.Desk.Parts;
+using Engine.Contracts.Security;
 
 namespace App.Desk.Tests;
 
@@ -99,5 +100,21 @@ public sealed class SignInTests
         await cashier.SeesAsync("⚠ Till: no paper Put in a new roll.");
         printer.PaperLeft = int.MaxValue;
         await cashier.DoesNotSeeAsync("⚠");
+    }
+
+    [Fact]
+    public async Task Someone_who_was_just_added_finds_their_name_and_someone_who_was_removed_is_gone()
+    {
+        await using var node = await Cashier.OpenRestaurantAsync();
+        await using var cashier = await Cashier.SignInAsync(node, "Sana");
+        await node.Counter.SendAsync(new RemoveStaffMember(node.Staff[StaffRole.Operator]));
+        await cashier.SeesAsync("Who are you?");
+        await cashier.DoesNotSeeAsync("Sana");
+
+        var danish = Guid.NewGuid();
+        await node.Counter.SendAsync(new SaveStaffMember(danish, "Danish", StaffRole.Operator));
+        await node.Counter.SendAsync(new SetPin(danish, new SecretText("5512")));
+        await cashier.SeesAsync("Danish");
+        await cashier.SignInAsync("Danish", "5512");
     }
 }

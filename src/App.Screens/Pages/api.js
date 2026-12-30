@@ -166,7 +166,7 @@ async function call(path, body, commandId, as = session) {
   });
   const answer = await response.json();
   if (response.ok) return answer;
-  if (answer.code === "staff.signed-out" && as === session && session?.code) {
+  if ((answer.code === "staff.signed-out" || answer.code === "staff.unknown") && as === session && session?.code) {
     leave();
     whenSignedOut();
   }

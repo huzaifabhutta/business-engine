@@ -115,10 +115,6 @@ addWords({
   "money.bring-in": ["Bring in {count} lines", "{count} سطریں شامل کریں"],
   "money.imported": ["{count} new", "{count} نئی"],
 
-  "staff.new": ["New person", "نیا فرد"],
-  "staff.role": ["Works as", "کام"],
-  "staff.remove": ["Remove from the staff", "عملے سے ہٹائیں"],
-  "staff.remove-sure": ["This person can then no longer sign in there. Their old bills stay.", "پھر یہ فرد وہاں داخل نہیں ہو سکے گا۔ پرانے بل باقی رہیں گے۔"],
   "staff.saved": ["Saved. It arrives there within a minute if the internet works.", "محفوظ ہو گیا۔ انٹرنیٹ چل رہا ہو تو ایک منٹ میں وہاں پہنچ جائے گا۔"],
   "staff.pin-at-site": ["New people also need a PIN. An owner sets it there, under Settings.", "نئے افراد کو پن بھی چاہیے۔ مالک اسے وہاں ترتیبات میں لگاتا ہے۔"],
 
@@ -157,9 +153,6 @@ addWords({
   "refused:settings.own-role": ["You cannot take away your own role as an owner.", "آپ اپنا مالک کا کردار ختم نہیں کر سکتے۔"],
   "refused:settings.owner-missing": ["There must be at least one owner.", "کم از کم ایک مالک ضروری ہے۔"],
   "refused:settings.managed-at-site": ["This business still changes its settings there, not online.", "یہ کاروبار اپنی ترتیبات ابھی وہیں بدلتا ہے، آن لائن نہیں۔"],
-  "refused:staff.name-invalid": ["The name needs 1 to 40 characters.", "نام میں 1 سے 40 حروف ہوں۔"],
-  "refused:staff.name-used": ["Someone already has this name.", "یہ نام پہلے سے کسی کا ہے۔"],
-  "refused:staff.unknown-person": ["This person does not work there any more.", "یہ فرد اب وہاں کام نہیں کرتا۔"],
   "refused:staff.signed-out": ["Please sign in again.", "دوبارہ داخل ہوں۔"],
   "refused:report.site-unknown": ["This {site} is not part of the business.", "یہ {site} اس کاروبار کی نہیں۔"],
   "refused:receipt.document-unknown": ["This bill is not here yet.", "یہ بل ابھی یہاں نہیں ہے۔"],

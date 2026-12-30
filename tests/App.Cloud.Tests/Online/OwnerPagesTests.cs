@@ -74,16 +74,16 @@ public sealed partial class OwnerPagesTests(PostgresServer server, Browser brows
         await phone.SeesAsync("Hall");
         await CheckAsync(phone, "owner-6-plan");
 
-        await phone.GoToAsync("Staff");
-        await phone.PressAsync("New person");
+        await phone.GoToAsync("Employees");
+        await phone.PressAsync("Add employee");
         await phone.FillAsync("Name", "Zara");
         await phone.ChooseAsync("Manager");
         await phone.PressExactlyAsync("Save");
         await Assertions.Expect(phone.Page.Locator(".row", new() { HasText = "Zara" })).ToContainTextAsync("Manager");
         await CheckAsync(phone, "owner-7-staff");
-        await phone.PressAsync("Sana");
-        await phone.PressAsync("Remove from the staff");
-        await phone.PressAsync("Remove from the staff");
+        await phone.PressAsync("Edit: Sana");
+        await phone.PressAsync("Remove employee");
+        await phone.PressAsync("Remove employee");
         await Assertions.Expect(phone.Page.Locator(".row", new() { HasText = "Sana" })).ToHaveCountAsync(0);
 
         await cloud.Pair.DownloadAsync();
@@ -113,8 +113,8 @@ public sealed partial class OwnerPagesTests(PostgresServer server, Browser brows
         await support.PressAsync("Sign in");
         await support.SeesAsync("You are looking as support.");
         await Assertions.Expect(support.Page.GetByRole(AriaRole.Link, new() { Name = "Access" })).ToHaveCountAsync(0);
-        await support.GoToAsync("Staff");
-        await support.PressAsync("New person");
+        await support.GoToAsync("Employees");
+        await support.PressAsync("Add employee");
         await support.FillAsync("Name", "Stranger");
         await support.PressExactlyAsync("Save");
         await support.SeesAsync("Support can look, but not change anything.");
@@ -237,7 +237,7 @@ public sealed partial class OwnerPagesTests(PostgresServer server, Browser brows
         await using var phone = await JoinAsync(cloud, isUrdu: true);
         await Assertions.Expect(phone.Page.Locator("html")).ToHaveAttributeAsync("dir", "rtl");
         await phone.SeesAsync("حتمی");
-        foreach (var (tab, picture) in new[] { ("دن", "day"), ("کیا چل رہا ہے", "findings"), ("رپورٹیں", "reports"), ("بل", "bills"), ("مینو", "menu"), ("میزوں کا نقشہ", "plan"), ("عملہ", "staff"), ("رقم", "money"), ("رسائی", "access") })
+        foreach (var (tab, picture) in new[] { ("دن", "day"), ("کیا چل رہا ہے", "findings"), ("رپورٹیں", "reports"), ("بل", "bills"), ("مینو", "menu"), ("میزوں کا نقشہ", "plan"), ("ملازمین", "staff"), ("رقم", "money"), ("رسائی", "access") })
         {
             await phone.GoToAsync(tab);
             await CheckAsync(phone, $"owner-urdu-{picture}");

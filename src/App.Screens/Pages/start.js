@@ -65,7 +65,23 @@ export async function start(app, whenReady) {
       later(5000));
   }
 
+  // Someone who was added a moment ago finds their name here, and someone who was removed is gone.
+  async function lookForOthers(site) {
+    const mine = timer;
+    try {
+      const now = await api.readSite(currentLanguage());
+      if (timer !== mine) return;
+      if (JSON.stringify(now.staff) !== JSON.stringify(site.staff)) return chooseName(now);
+    } catch {
+      if (timer === mine) await next();
+      return;
+    }
+    timer = setTimeout(() => lookForOthers(site), 3000);
+  }
+
   function chooseName(site) {
+    clearTimeout(timer);
+    timer = setTimeout(() => lookForOthers(site), 3000);
     frame(h("p", { class: "place" }, `${site.businessName}, ${site.siteName}`), h("h1", {}, t("sign-in.who")),
       h("div", { class: "people" }, site.staff.map(user => h("button", { type: "button", onclick: () => enterPin(site, user) },
         avatar(user.name), h("strong", {}, user.name), h("small", {}, t(`role.${user.role}`))))));
@@ -73,6 +89,8 @@ export async function start(app, whenReady) {
   }
 
   function enterPin(site, user) {
+    clearTimeout(timer);
+    timer = 0;
     const pin = h("input", { type: "password", inputmode: "none", autocomplete: "off", maxlength: 8, "aria-label": t("sign-in.pin"), class: "pin" });
     const result = h("p", { class: "pin-result", role: "alert" });
     const go = action(async () => {

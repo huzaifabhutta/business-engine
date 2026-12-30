@@ -6,6 +6,72 @@ namespace App.Screens.Tests;
 [Trait("Speed", "Slow")]
 public sealed class EmployeeScreenTests(Browser browser)
 {
+    [Theory]
+    [InlineData(390, 844, "en")]
+    [InlineData(820, 1180, "ur")]
+    [InlineData(1280, 800, "en")]
+    public async Task A_new_employee_signs_in_at_once_on_a_tablet_that_waits_and_is_signed_out_when_removed(int width, int height, string language)
+    {
+        await using var node = await RestaurantNode.OpenAsync(browser);
+        var tablet = await node.AddAsync("Sana", RestaurantNode.StaffPin);
+        await tablet.PressAsync("Sign out");
+        await tablet.SeesAsync("Who are you?");
+        var owner = await node.AddAsync("Ayesha", RestaurantNode.OwnerPin, width, height);
+        await owner.OpenSetupAsync("Employees");
+        await owner.PressAsync("Add employee");
+        await owner.FillAsync("Name", "sana");
+        await owner.Page.Locator("dialog").GetByLabel("PIN").FillAsync("5512");
+        await owner.PressExactlyAsync("Save");
+        await owner.SeesAsync("Another employee already has this name.");
+        await owner.FillAsync("Name", "Danish");
+        await owner.ChooseAsync("Manager");
+        await owner.PictureAsync($"employees-add-{width}");
+        await owner.PressExactlyAsync("Save");
+        var row = owner.Page.Locator(".employee", new() { HasText = "Danish" });
+        await Assertions.Expect(row).ToContainTextAsync("Manager");
+        if (language == "ur") await owner.PressAsync("اردو");
+        await Assertions.Expect(row).ToBeVisibleAsync();
+        await owner.PictureAsync($"employees-list-{width}");
+        Assert.True(await owner.Page.EvaluateAsync<bool>("document.documentElement.scrollWidth <= innerWidth"));
+        if (language == "ur") await owner.PressAsync("English");
+
+        // The tablet was not touched meanwhile.
+        await tablet.SignInAsync("Danish", "5512");
+        await tablet.GoToAsync("Settings");
+        await Assertions.Expect(tablet.Page.Locator(".tabs a")).ToHaveCountAsync(0);
+
+        // Another role shows other pages, so it begins with signing in again.
+        await owner.PressAsync("Edit: Danish");
+        await owner.ChooseAsync("Cashier");
+        await owner.PressExactlyAsync("Save");
+        await Assertions.Expect(row).ToContainTextAsync("Cashier");
+        await tablet.SeesAsync("Who are you?");
+        await owner.PressAsync("New PIN: Danish");
+        await owner.Page.Locator("dialog").GetByLabel("New PIN").FillAsync("9034");
+        await owner.PressExactlyAsync("Save");
+        await owner.SeesAsync("Saved");
+        await tablet.SignInAsync("Danish", "9034");
+        await Assertions.Expect(tablet.Page.Locator("header nav a", new() { HasText = "Settings" })).ToHaveCountAsync(0);
+
+        await owner.PressAsync("Edit: Danish");
+        await owner.PressExactlyAsync("Remove employee");
+        await owner.PressExactlyAsync("Remove employee");
+        await Assertions.Expect(row).ToHaveCountAsync(0);
+        await tablet.SeesAsync("Who are you?");
+        await Assertions.Expect(tablet.Page.GetByRole(AriaRole.Button, new() { Name = "Danish" })).ToHaveCountAsync(0);
+    }
+
+    [Fact]
+    public async Task An_owner_cannot_remove_themselves_or_give_away_their_own_role()
+    {
+        await using var node = await RestaurantNode.OpenAsync(browser);
+        var owner = await node.AddAsync("Ayesha", RestaurantNode.OwnerPin);
+        await owner.OpenSetupAsync("Employees");
+        await owner.PressAsync("Edit: Ayesha");
+        await Assertions.Expect(owner.Page.GetByRole(AriaRole.Radio, new() { Name = "Manager" })).ToBeDisabledAsync();
+        await Assertions.Expect(owner.Page.GetByRole(AriaRole.Button, new() { Name = "Remove employee" })).ToHaveCountAsync(0);
+    }
+
     [Fact]
     public async Task Tables_bills_and_reports_still_name_someone_who_was_removed()
     {

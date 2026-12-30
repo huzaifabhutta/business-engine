@@ -471,6 +471,11 @@ public sealed record SignOut : ICommand<bool>;
 
 public sealed record SetPin(Guid UserId, SecretText Pin) : ICommand<bool>;
 
+/// <summary>Everyone who works at the site or did before, so that old bills keep their names.</summary>
+public sealed record ListStaffNames : IQuery<IReadOnlyList<StaffName>>;
+
+public sealed record StaffName(Guid UserId, string Name);
+
 public sealed record RequestDevice(string Name, SecretText Key) : ICommand<DeviceState>;
 
 /// <summary>Without a station code, a device cannot take payments.</summary>
@@ -877,6 +882,8 @@ public interface IFindingSource
 - **Before signing in**, an approved device can read the names of the staff and the words for its screens, and nothing else.
 - **Live updates** carry only the number and type of each event. A screen then asks for the content, so permissions are always checked.
 - **Devices:** each asks once and is approved by a manager. A blocked one is refused at once.
+- **Leaving:** whoever is removed from the staff, or gets another role, is signed out at once. Their name stays known for old bills and reports.
+- **Business profile and tax rates** are changed by an owner, and each change is a new version of the settings. A new rate counts from a day on, today at the earliest. Bills keep the profile and the rate they were made with. The code of a site never changes, because it is part of its invoice numbers.
 - **PIN:** 4 to 8 digits. 5 wrong ones lock the person and the device for 5 minutes. A sign-in ends after 16 hours.
 - Every business's data is separated in the cloud by business ID, enforced by the database as well as the code.
 - Tax and bank credentials are encrypted and never sent to screens or logs.

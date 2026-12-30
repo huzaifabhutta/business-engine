@@ -3,6 +3,7 @@
 import * as api from "../api.js";
 import { billsPage } from "../bills.js";
 import { h, show, turnTo } from "../dom.js";
+import { employeesPage } from "../employees.js";
 import { findingsPage } from "../findings.js";
 import { createFrame } from "../frame.js";
 import { readNames } from "../names.js";
@@ -15,7 +16,6 @@ import { accessPage } from "./access.js";
 import { enter } from "./door.js";
 import { moneyPage } from "./money.js";
 import { nightPage } from "./night.js";
-import { staffPage } from "./staff.js";
 import "./words.js";
 
 const app = document.getElementById("app");
@@ -52,7 +52,7 @@ async function work() {
   const business = site.modules.includes("restaurant") ? restaurant(site) : { setup: [], refresh: async () => {}, hiddenReports: [] };
   const goTo = (siteId, hash) => { api.moveTo(siteId); location.hash = hash; begin(); };
   const pages = [
-    nightPage(sites, goTo, business.insteadOf), findingsPage(business.insteadOf), moneyPage(sites), reportsPage(business.hiddenReports), billsPage(site, { hasReceipts: !isVisitor, findDay: async () => (await api.ask("ReadNight", { date: null })).date }), ...business.setup, staffPage(site, begin),
+    nightPage(sites, goTo, business.insteadOf), findingsPage(business.insteadOf), moneyPage(sites), reportsPage(business.hiddenReports), billsPage(site, { hasReceipts: !isVisitor, findDay: async () => (await api.ask("ReadNight", { date: null })).date }), ...business.setup, employeesPage(site, { isOnSite: false, whenChanged: begin }),
     ...(isVisitor ? [] : [accessPage(site)]),
     receiptPage("bills", { take: documentId => api.send("CopyReceipt", { documentId }), readTax: null }),
   ];

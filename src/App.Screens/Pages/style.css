@@ -175,6 +175,16 @@ header :focus-visible { outline-color: var(--amber); outline-offset: -3px; }
 .row:last-child { border-bottom: 0; }
 .row > :first-child { flex: 1; }
 .row small { display: block; }
+.row.employee { flex-wrap: wrap; }
+.row.employee .person { display: flex; align-items: center; gap: var(--gap); flex: 1 1 8rem; min-width: 0; }
+.setup { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap); align-content: start; }
+.tabs { display: flex; gap: 4px; overflow-x: auto; border-bottom: 1px solid var(--line); }
+.tabs a { flex: none; display: grid; align-content: center; min-height: 48px; padding: 0 16px; color: var(--soft-ink); font-weight: 600; text-decoration: none; border-bottom: 3px solid transparent; }
+.tabs a[aria-current] { color: var(--green); border-bottom-color: var(--green); }
+.profile { background: var(--card); border-radius: var(--radius); gap: var(--gap); padding: 16px; max-width: 44rem; justify-items: stretch; }
+.profile > button { justify-self: start; }
+.rate.past { color: var(--soft-ink); }
+.rate > strong { font-size: 1.15rem; }
 .row.waiting { background: var(--amber-soft); }
 .row .code { margin-inline-start: 10px; font-weight: 700; letter-spacing: .08em; direction: ltr; display: inline-block; }
 .prices { display: flex; flex-wrap: wrap; justify-content: end; gap: 4px 18px; color: var(--soft-ink); }
