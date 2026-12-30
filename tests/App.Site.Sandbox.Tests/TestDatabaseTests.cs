@@ -47,6 +47,23 @@ public sealed class TestDatabaseTests
     }
 
     [Fact]
+    public async Task A_business_that_went_live_without_the_tax_authority_has_a_sandbox_too()
+    {
+        await using var node = await TestNode.OpenAsync();
+        await LiveSite.ConfirmRatesAsync(node);
+        await LiveSite.GoLiveAsync(node, new GoLive(new Dictionary<string, string>(), IsConnected: false));
+        await node.Counter.SignInAsync(node.Staff[StaffRole.Owner], TestNode.OwnerPin);
+        using var practice = await OpenAsync(node);
+
+        await SellAsync(node, practice);
+
+        Assert.True((await practice.AskAsync(new ReadTaxConnection())).IsTest);
+        Assert.False((await node.Counter.AskAsync(new ReadTaxConnection())).IsTest);
+        Assert.Equal("0", await node.ReadTextAsync("SELECT CAST(COUNT(*) AS TEXT) FROM documents"));
+        Assert.Equal("1", await node.ReadTextAsync("SELECT CAST(COUNT(*) AS TEXT) FROM documents WHERE is_test_mode = 1", "test/site.db"));
+    }
+
+    [Fact]
     public async Task It_stays_open_after_a_restart_until_someone_closes_it_and_selling_goes_on()
     {
         await using var service = await PunjabSimulator.StartAsync();
