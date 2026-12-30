@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using App.Desk.Parts;
 using Modules.Restaurant.Kitchen;
 using Modules.Restaurant.Menu;
@@ -35,6 +36,23 @@ public sealed class FloorTests
         Assert.Equal(new PlanLabel("Kitchen", 886, 500, false), Assert.Single(shapes, s => s.Kind == PlanShapeKind.Fixture).Label);
         Assert.Equal("M14 480H26V542H14Z", Assert.Single(shapes, s => s.Kind == PlanShapeKind.Gap).Path);
         Assert.Equal(tables.Sum(t => t.Seats), shapes.Count(s => s.Kind == PlanShapeKind.Seat));
+    }
+
+    [Fact]
+    public async Task A_table_that_was_moved_stands_in_its_new_place_in_the_window_within_a_second()
+    {
+        await using var node = await Cashier.OpenRestaurantAsync();
+        await using var cashier = await Cashier.SignInAsync(node, "Sana");
+        var plan = await node.Counter.AskAsync(new ListTables());
+        var tables = plan.Tables.Where(t => t.AreaId == plan.Areas[0].AreaId).ToArray();
+        for (var step = 1; step <= 5; step++)
+        {
+            Table[] moved = [.. tables.Select(t => t.Name == "1" ? t with { Place = new TablePlace(600 + (10 * step), 440, TableShape.Round, false) } : t)];
+            var started = Stopwatch.GetTimestamp();
+            await node.Counter.SendAsync(new ArrangeArea(plan.Areas[0].AreaId, moved, [], []));
+            while ((await SpotAsync(cashier, "1"))?.X != 600 + (10 * step) && Stopwatch.GetElapsedTime(started) < TimeSpan.FromSeconds(3)) await Task.Delay(10, TestContext.Current.CancellationToken);
+            Assert.InRange(Stopwatch.GetElapsedTime(started), TimeSpan.Zero, TimeSpan.FromSeconds(1));
+        }
     }
 
     [Fact]

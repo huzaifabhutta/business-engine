@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Microsoft.Playwright;
 using Modules.Restaurant.Kitchen;
 using Modules.Restaurant.Tables;
@@ -110,6 +111,26 @@ public sealed class TablesScreenTests(Browser browser)
         await Assertions.Expect(waiter.TableCard("Window").Locator(".sign")).ToHaveTextAsync("Ready");
         await waiter.PictureAsync("room-of-the-waiter");
         await Readable.CheckBothAsync(waiter, "Tables");
+    }
+
+    [Fact]
+    public async Task A_table_that_was_moved_stands_in_its_new_place_on_the_tablet_within_a_second()
+    {
+        await using var node = await RestaurantNode.OpenAsync(browser);
+        var plan = await node.Node.Counter.AskAsync(new ListTables());
+        var hall = plan.Tables.Where(t => t.AreaId == plan.Areas[0].AreaId).ToArray();
+        var waiter = await node.AddAsync("Sana", RestaurantNode.StaffPin, 1024, 768);
+        await Assertions.Expect(waiter.TableCard("1")).ToBeVisibleAsync();
+        var room = (await waiter.Page.Locator(".room").BoundingBoxAsync())!;
+        for (var step = 1; step <= 5; step++)
+        {
+            Table[] moved = [.. hall.Select(t => t.Name == "1" ? t with { Place = new TablePlace(500 + (40 * step), 440, TableShape.Round, false) } : t)];
+            var started = Stopwatch.GetTimestamp();
+            await node.Node.Counter.SendAsync(new ArrangeArea(plan.Areas[0].AreaId, moved, [], []));
+            while (Math.Abs((((await waiter.TableCard("1").BoundingBoxAsync())!.X - room.X) / room.Width) - ((500 + (40 * step)) / 960f)) > 0.01 && Stopwatch.GetElapsedTime(started) < TimeSpan.FromSeconds(3))
+                await Task.Delay(10, TestContext.Current.CancellationToken);
+            Assert.InRange(Stopwatch.GetElapsedTime(started), TimeSpan.Zero, TimeSpan.FromSeconds(1));
+        }
     }
 
     [Fact]
