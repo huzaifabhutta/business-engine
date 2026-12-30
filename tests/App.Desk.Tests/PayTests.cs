@@ -19,12 +19,17 @@ public sealed class PayTests
         await cashier.SeesAsync("- Card or digital · including Rs 144 tax · Rs 1,944\n");
         await cashier.PressAsync(DeskKey.Enter);
         Assert.Empty(await SalesAsync(node));
+        await cashier.SeesAsync("Cash received Exact amount");
         await cashier.TypeAsync("2,000");
+        await cashier.SeesAsync("To pay Rs 2,088");
+        await cashier.SeesAsync("Cash received Rs 2,000");
         await cashier.SeesAsync("Change due –");
         await cashier.PressInVainAsync(DeskKey.Enter);
         await cashier.GoToAsync("Banknotes");
-        Assert.Equal(["Rs 2,088", "Rs 2,100", "Rs 2,500", "Rs 3,000", "Rs 5,000"], await cashier.RowsAsync("Banknotes"));
-        await cashier.PressAsync(DeskKey.Right, DeskKey.Right, DeskKey.Space);
+        Assert.Equal(["Rs 5,000", "Rs 1,000", "Rs 500", "Rs 100", "Exact amount · Rs 2,088"], await cashier.RowsAsync("Banknotes"));
+
+        // One more note for the 88 that are missing.
+        await cashier.PressAsync(DeskKey.Down, DeskKey.Down, DeskKey.Space);
         await cashier.SeesAsync("Change due Rs 412");
         await cashier.PressAsync(DeskKey.Enter);
         await cashier.SeesAsync("== Receipt LHR-2-000001 ==");
@@ -32,6 +37,46 @@ public sealed class PayTests
         await cashier.PressAsync(DeskKey.Enter);
         await cashier.SeesAsync("4 · Free");
         Assert.Equal([new(PaymentMethod.Cash, 2_088, null)], Assert.Single(await SalesAsync(node)).Payments);
+    }
+
+    [Fact]
+    public async Task Notes_add_up_as_the_guest_puts_them_down_and_the_exact_amount_takes_their_place()
+    {
+        await using var node = await Cashier.OpenRestaurantAsync();
+        await using var cashier = await OpenBillAsync(node, "karahi chicken");
+        await cashier.ClickAsync("Pay", "Cash");
+        await cashier.ClickAsync("Banknotes", "Rs 1,000");
+        await cashier.SeesAsync("Cash received Rs 1,000");
+        await cashier.PressInVainAsync(DeskKey.Enter);
+        await cashier.ClickAsync("Banknotes", "Rs 1,000");
+        await cashier.ClickAsync("Banknotes", "Rs 100");
+        await cashier.SeesAsync("Cash received Rs 2,100");
+        await cashier.SeesAsync("Change due Rs 12");
+        await cashier.ClickAsync("Banknotes", "Exact amount");
+        await cashier.SeesAsync("Cash received Rs 2,088");
+        await cashier.SeesAsync("Change due Rs 0");
+
+        // Whoever types afterwards begins again.
+        await cashier.GoToAsync("Cash received");
+        await cashier.TypeAsync("5000");
+        await cashier.SeesAsync("Change due Rs 2,912");
+    }
+
+    [Fact]
+    public async Task The_bill_stays_beside_the_payment_and_the_other_way_is_one_press_away()
+    {
+        await using var node = await Cashier.OpenRestaurantAsync();
+        await using var cashier = await OpenBillAsync(node, "karahi chicken", "naan", "naan");
+        Assert.Equal(2, (await cashier.RowsAsync("Order")).Length);
+        await cashier.ClickAsync("Pay", "Cash");
+        Assert.Equal<bool[]>([false, true], await FaintAsync(cashier));
+        await cashier.ClickAsync("Pay", "Card or digital");
+        Assert.Equal<bool[]>([true, false], await FaintAsync(cashier));
+        await cashier.SeesAsync("Reference");
+        await cashier.DoesNotSeeAsync("Banknotes");
+
+        static Task<bool[]> FaintAsync(Cashier cashier) =>
+            cashier.LookAsync(d => d.Screen.Parts.OfType<ListPart>().Single(p => p.Label == "Pay").Rows.Select(r => r.IsFaint).ToArray());
     }
 
     [Fact]

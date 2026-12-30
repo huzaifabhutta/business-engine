@@ -41,7 +41,7 @@ internal sealed class OrderScreen : DeskScreen
         _search = new TextPart(_words["find-dish"]) { Longest = 60, List = _dishes, Typed = () => RenderDishes() };
         _groups = new ListPart(_words["groups"]) { Shape = ListShape.Rail, Moved = OpenGroup };
         _lines = new ListPart(_words["desk.order"], _ => EditAsync()) { WhenEmpty = _words["order-empty"], IsChosenFirst = true, Moved = () => Refresh() };
-        _totals = new ListPart(_words["pay"], row => PayAsync((PaymentMode)row.Subject!)) { Shape = ListShape.Totals, Key = DeskKey.F6 };
+        _totals = new ListPart(_words["pay"], row => PayAsync((PaymentMode)row.Subject!)) { Shape = ListShape.Totals };
         order.IsOpen = true;
         RenderMenu();
         if (work.LastGroup is { } last) _groups.Choose(r => r.Subject is Guid id && id == last);
@@ -231,6 +231,7 @@ internal sealed class OrderScreen : DeskScreen
         Row Total(PaymentMode mode, string key, PaymentMethod method) => new(_words[key])
         {
             Subject = mode,
+            Key = DeskKey.F6,
             Value = _bill is null ? "–" : _words.Rupees(_bill.DueFor(method)),
             Detail = _bill is null ? null : _words["pay.tax", ("amount", _words.Rupees(_bill.For(method).Tax))],
             IsFaint = _order.IsNew || _order.HasChanges,

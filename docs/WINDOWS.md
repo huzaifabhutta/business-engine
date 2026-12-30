@@ -76,6 +76,7 @@ Please try these, in the demonstration or in your own restaurant:
 - [ ] An order at a table, one more dish, and paying in cash with change.
 - [ ] The tables stand where they stand in the browser under **Floor plan**. Move one there, and the window shows it a moment later. Walk through the room with the arrows, and change the room with **Page Down**.
 - [ ] Press **Half** or **Full** on a dish to add it at once, or its name to add a note or an extra. Below the order you see what it costs in cash and by card, and a press on one of them goes to that payment.
+- [ ] Take cash with the digits on the screen, and with the banknotes: each press adds one note, and **Exact amount** needs no change.
 - [ ] **Print invoice** before the money, as guests expect it. The table turns yellow until you open it and note the payment. Pay another way than printed, and a new invoice comes out.
 - [ ] A takeaway order that is paid by card.
 - [ ] Closing the day with counted cash.

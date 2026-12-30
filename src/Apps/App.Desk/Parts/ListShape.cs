@@ -15,6 +15,9 @@ public enum ListShape
     /// <summary>Tall buttons below each other at the edge, such as groups of items.</summary>
     Rail,
 
+    /// <summary>Banknotes below each other, in their own colours.</summary>
+    Notes,
+
     /// <summary>Two amounts beside each other that take money when somebody presses them.</summary>
     Totals,
 

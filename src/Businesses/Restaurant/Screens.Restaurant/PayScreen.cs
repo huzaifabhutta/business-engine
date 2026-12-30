@@ -17,6 +17,7 @@ internal sealed class PayScreen : DeskScreen
     // One sale for as long as this screen is open. If an answer got lost, paying again finds the finished sale. For an invoice that is
     // already printed, it is the one that takes its place if the guest pays another way.
     private readonly Guid _saleId;
+    private readonly ListPart _lines;
     private OrderInfo _order;
     private PaymentPanel? _panel;
     private PaymentMode? _mode;
@@ -30,6 +31,8 @@ internal sealed class PayScreen : DeskScreen
     {
         (_work, _words, _order, _mode) = (work, work.Desk.Words, order, mode);
         _saleId = work.Desk.Client.CreateId();
+        _lines = new ListPart(_words["desk.order"]);
+        RenderLines();
     }
 
     public override string Title => $"{_words["pay"]}: {_work.TitleOf(_order.Content.Channel, _order.Content.Attributes)}";
@@ -39,13 +42,12 @@ internal sealed class PayScreen : DeskScreen
         .. Invoice is { } invoice
             ? [new($"{_words["pay.awaiting"]} · {_work.Minutes(_order)}", invoice.InvoiceNumber, FactKind.Warning)]
             : Array.Empty<Fact>(),
-        .. _order.Content.Lines.Select(l => new Fact($"{DeskWords.Count(l.Quantity)} × {l.Name}", _words.Rupees(LineTotals.TotalOf(l)))),
         new(_words["total"], _words.Rupees(Subtotal)),
         .. Discount is { } discount ? [new(discount.NameIn(_words), _words.Rupees(DiscountAmount, "\u2212"))] : Array.Empty<Fact>(),
         .. _panel?.Facts ?? [],
     ];
 
-    public override IReadOnlyList<Part> Parts => _panel?.Parts ?? [];
+    public override IReadOnlyList<Part> Parts => _panel is null ? [] : [.. _panel.Parts, _lines];
 
     public override IReadOnlyList<DeskAction> Actions =>
     [
@@ -85,6 +87,14 @@ internal sealed class PayScreen : DeskScreen
     private decimal DiscountAmount => Discount?.AmountOf(Subtotal) ?? 0;
 
     private PriceSale Sale => new(_order.Content.Lines, DiscountAmount) { SubjectId = _order.Content.OrderId };
+
+    private void RenderLines() => _lines.Fill(_order.Content.Lines.Select(l => new Row(l.Name)
+    {
+        Subject = l.LineId,
+        Count = DeskWords.Count(l.Quantity),
+        Detail = OrderDrafts.NoteOf(l) is { Length: > 0 } note ? note : null,
+        Value = _words.Rupees(LineTotals.TotalOf(l)),
+    }));
 
     private Task ChangeDiscountAsync()
     {
@@ -245,6 +255,7 @@ internal sealed class PayScreen : DeskScreen
         if (now.Version == _order.Version && now.Invoice?.SaleId == Invoice?.SaleId) return;
         _work.Desk.Say(_words["pay.order-changed"], isBad: true);
         (_order, _panel) = (now, null);
+        RenderLines();
         Refresh();
         await ReadPriceAsync().ConfigureAwait(true);
     }

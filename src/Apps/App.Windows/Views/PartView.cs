@@ -18,6 +18,9 @@ internal abstract class PartView : Decorator, IDisposable
     /// <summary>Whether it takes all the room that is left, and is scrolled by itself.</summary>
     public virtual bool IsLarge => false;
 
+    /// <summary>Whether keys work on it now.</summary>
+    protected bool IsUsed => _part.IsActive;
+
     /// <summary>Takes the keyboard, if letters go into it directly.</summary>
     /// <returns>Whether it did.</returns>
     public virtual bool TakeKeyboard() => false;

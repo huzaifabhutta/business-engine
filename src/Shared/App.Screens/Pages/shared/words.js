@@ -252,6 +252,8 @@ const words = {
   "pay.not-here": ["Payments are taken at the counter.", "ادائیگی کاؤنٹر پر لی جاتی ہے۔"],
   "pay.received": ["Cash received", "موصول نقدی"],
   "pay.received-hint": ["Leave empty for the exact amount.", "رقم پوری ہو تو خالی چھوڑیں۔"],
+  "pay.exact": ["Exact amount", "پوری رقم"],
+  "pay.choose": ["Select a payment method", "ادائیگی کا طریقہ منتخب کریں"],
   "pay.change": ["Change due", "واجب الادا بقایا"],
   "pay.take": ["Charge {amount}", "{amount} وصول کریں"],
   "pay.reference": ["Reference", "حوالہ نمبر"],

@@ -38,9 +38,6 @@ public sealed class ListPart(string label, Func<Row, Task>? open = null) : Part(
     /// <summary>The key that opens a row. A list to switch things on and off uses another one than Enter.</summary>
     public DeskKey OpensWith { get; init; } = DeskKey.Enter;
 
-    /// <summary>The key that also leads to what the rows do, if there is one.</summary>
-    public DeskKey? Key { get; init; }
-
     /// <summary>Whether a first click only chooses a row, and one on the chosen row opens it.</summary>
     public bool IsChosenFirst { get; init; }
 
@@ -115,8 +112,8 @@ public sealed class ListPart(string label, Func<Row, Task>? open = null) : Part(
             DeskKey.Right when Shape == ListShape.Plan => FindBeside(1, 0),
             DeskKey.Up when Shape is not (ListShape.Tabs or ListShape.Totals) => FindLine(-1),
             DeskKey.Down when Shape is not (ListShape.Tabs or ListShape.Totals) => FindLine(1),
-            DeskKey.Left when Shape is not (ListShape.Rows or ListShape.Rail) => _index - 1,
-            DeskKey.Right when Shape is not (ListShape.Rows or ListShape.Rail) => _index + 1,
+            DeskKey.Left when Shape is not (ListShape.Rows or ListShape.Rail or ListShape.Notes) => _index - 1,
+            DeskKey.Right when Shape is not (ListShape.Rows or ListShape.Rail or ListShape.Notes) => _index + 1,
             DeskKey.PageUp => FindGroup(-1),
             DeskKey.PageDown => FindGroup(1),
             _ => null,

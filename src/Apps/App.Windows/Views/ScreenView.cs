@@ -15,6 +15,9 @@ namespace App.Windows.Views;
 internal sealed class ScreenView : Decorator, IDisposable
 {
     private const double SideWidth = 388;
+    private const double RailWidth = 148;
+    private const double PadShare = 2.4;
+    private const int LongTitle = 12;
     private readonly DeskApp _desk;
     private readonly DeskScreen _screen;
     private readonly bool _isDialog;
@@ -22,12 +25,12 @@ internal sealed class ScreenView : Decorator, IDisposable
     private readonly TextBlock _title = Look.Text(string.Empty, Look.Title, isBold: true);
     private readonly Button _back;
     private readonly DockPanel _top;
-    private const double RailWidth = 148;
-    private const int LongTitle = 12;
+    private readonly FiguresView _figures = new();
     private readonly FactsView _facts = new();
     private readonly FactsView _hints = new();
     private readonly ActionStrip _strip;
     private readonly ActionsView _actions;
+    private readonly ActionsView _mainActions;
     private readonly PictureView _picture = new();
     private readonly Grid _body = new();
     private readonly List<Panel> _panels = [];
@@ -35,12 +38,15 @@ internal sealed class ScreenView : Decorator, IDisposable
     private Border? _sheet;
     private Part[] _shown = [];
     private bool? _hadPicture;
+    private bool _isBill;
+    private bool _hasRail;
     private bool _isWaiting;
 
     public ScreenView(DeskApp desk, DeskScreen screen, bool isDialog)
     {
         (_desk, _screen, _isDialog) = (desk, screen, isDialog);
-        _actions = new ActionsView(() => _screen.Actions, desk.Click);
+        _actions = new ActionsView(() => HasMainBelow ? [.. _screen.Actions.Where(a => !a.IsMain)] : _screen.Actions, desk.Click);
+        _mainActions = new ActionsView(() => [.. _screen.Actions.Where(a => a.IsMain)], desk.Click);
         _strip = new ActionStrip(() => _screen.Actions, desk.Click);
         _back = Look.Button(isDialog ? "✕  Esc" : desk.IsRightToLeft ? "→  Esc" : "←  Esc", () => desk.Press(DeskKey.Escape));
         _back.Margin = new Thickness(0, 0, Look.Gap, 0);
@@ -73,18 +79,25 @@ internal sealed class ScreenView : Decorator, IDisposable
         });
     }
 
+    /// <summary>What ends the payment stands below the digits. While the order still grows, it stands below the order.</summary>
+    private bool HasMainBelow => _isBill && !_hasRail;
+
     private void Draw()
     {
         _title.Text = Look.Clean(_screen.Title);
         _back.Visibility = _isDialog || (_screen.HasBack && _screen.Actions.All(a => a.Key != DeskKey.Escape)) ? Visibility.Visible : Visibility.Collapsed;
-        var hasRail = _screen.Parts.Any(p => p is ListPart { Shape: ListShape.Rail });
-        _hints.Draw(hasRail ? [.. _screen.Facts.Where(f => f.Kind == FactKind.Hint)] : []);
-        _facts.Draw(hasRail ? [.. _screen.Facts.Where(f => f.Kind != FactKind.Hint)] : _screen.Facts);
+        _isBill = _screen.Parts.Any(p => p is ListPart { Shape: ListShape.Totals });
+        _hasRail = _screen.Parts.Any(p => p is ListPart { Shape: ListShape.Rail });
+        var facts = _screen.Facts;
+        _figures.Draw([.. facts.Where(f => f.Kind == FactKind.Figure)]);
+        _hints.Draw([.. facts.Where(f => _isBill && f.Kind == FactKind.Hint)]);
+        _facts.Draw([.. facts.Where(f => f.Kind != FactKind.Figure && !(_isBill && f.Kind == FactKind.Hint))]);
         _actions.Draw();
+        _mainActions.Draw();
         _strip.Draw();
 
         // The number of a table is read from far away. A long name would push the lines away.
-        _title.FontSize = hasRail && _screen.Title.Length <= LongTitle ? Look.Huge : Look.Title;
+        _title.FontSize = _isBill && _screen.Title.Length <= LongTitle ? Look.Huge : Look.Title;
         var pages = (_screen as IPictureScreen)?.Picture ?? [];
         _picture.Draw(pages);
 
@@ -106,6 +119,7 @@ internal sealed class ScreenView : Decorator, IDisposable
     private PartView Create(Part part) => part switch
     {
         TextPart { IsSecret: true } secret => new PinView(_desk, secret),
+        TextPart { HasPad: true } amount => new PadView(_desk, amount),
         TextPart field => new FieldView(_desk, field),
         ListPart { Shape: ListShape.Plan } plan => new PlanView(_desk, plan),
         ListPart list => new RowsView(_desk, list),
@@ -144,74 +158,104 @@ internal sealed class ScreenView : Decorator, IDisposable
         // come keeps its place, so that nothing jumps.
         var large = views.Where(v => v.IsLarge).ToArray();
         var main = large.FirstOrDefault(v => v is TableView or PlanView or RowsView { IsTiled: true })
-            ?? (_screen.Parts.OfType<TablePart>().Any() ? null : large.FirstOrDefault());
-        var beside = large.Where(v => v != main).ToArray();
+            ?? (_isBill || _screen.Parts.OfType<TablePart>().Any() ? null : large.FirstOrDefault());
         _body.ColumnDefinitions.Add(new ColumnDefinition());
         _body.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(SideWidth) });
+        _sheet = new Border { Background = Look.Sheet, Child = ArrangeSide(views, [.. large.Where(v => v != main)], main, hasPicture) };
+        Grid.SetColumn(_sheet, 1);
+        _body.Children.Add(ArrangeWork(views, main, hasPicture));
+        _body.Children.Add(_sheet);
+    }
 
+    /// <summary>What people work with, in the large column.</summary>
+    private DockPanel ArrangeWork(PartView[] views, PartView? main, bool hasPicture)
+    {
         // A drawing has its own names above it, and goes to the edge.
         var isPlan = main is PlanView;
-        var rail = views.OfType<RowsView>().FirstOrDefault(v => v.IsRail);
-        var totals = views.OfType<RowsView>().FirstOrDefault(v => v.IsTotals);
-        var work = Follow(new DockPanel { Margin = new Thickness(isPlan ? 0 : rail is null ? Look.Gap * 1.5 : Look.Gap) });
-        if (!isPlan && rail is null) work.Children.Add(_top);
-        var few = Follow(new StackPanel());
-        var side = Follow(new DockPanel { Margin = new Thickness(Look.Gap * 1.5) });
-        foreach (var view in views.Where(v => !v.IsLarge && v != rail && v != totals)) few.Children.Add(view);
-        if (main is null && !hasPicture)
+        var work = Follow(new DockPanel { Margin = new Thickness(isPlan ? 0 : _isBill ? Look.Gap : Look.Gap * 1.5) });
+        if (!isPlan && !_isBill) work.Children.Add(_top);
+        DockPanel.SetDock(_figures, Dock.Top);
+        work.Children.Add(_figures);
+        if (HasMainBelow)
         {
-            work.Children.Add(Scroll(few));
-        }
-        else
-        {
-            DockPanel.SetDock(few, Dock.Top);
-            (isPlan ? side : work).Children.Add(few);
-            work.Children.Add(main is null ? _picture : main is TableView or PlanView ? main : Scroll(main));
+            DockPanel.SetDock(_mainActions, Dock.Bottom);
+            work.Children.Add(_mainActions);
         }
 
-        if (rail is not null)
+        var pad = views.OfType<PadView>().FirstOrDefault();
+        var few = isPlan ? null : ArrangeFew(views);
+        if (few is not null && (main is not null || hasPicture || pad is not null))
         {
-            // What the order is called stands above its lines, and the groups of items stand at the edge.
+            DockPanel.SetDock(few, Dock.Top);
+            work.Children.Add(few);
+        }
+
+        if (pad is not null) work.Children.Add(ArrangePad(pad, views.OfType<RowsView>().FirstOrDefault(v => v.IsNotes)));
+        else if (main is not null) work.Children.Add(main is TableView or PlanView ? main : Scroll(main));
+        else if (hasPicture) work.Children.Add(_picture);
+        else if (few is not null) work.Children.Add(Scroll(few));
+        if (views.OfType<RowsView>().FirstOrDefault(v => v.IsRail) is not { } rail) return work;
+
+        // The groups of items stand at the edge.
+        var edge = Scroll(rail);
+        var both = Follow(new DockPanel());
+        edge.Width = RailWidth;
+        DockPanel.SetDock(edge, Dock.Left);
+        both.Children.Add(edge);
+        both.Children.Add(work);
+        return both;
+    }
+
+    /// <summary>What belongs to it, such as the order with its total and its buttons.</summary>
+    private DockPanel ArrangeSide(PartView[] views, PartView[] lists, PartView? main, bool hasPicture)
+    {
+        var side = Follow(new DockPanel { Margin = new Thickness(Look.Gap * 1.5) });
+        if (_isBill)
+        {
+            // What the order is called stands above its lines.
             var head = Follow(new StackPanel { Margin = new Thickness(0, 0, 0, Look.Gap), Children = { _top, _hints } });
             DockPanel.SetDock(head, Dock.Top);
             side.Children.Add(head);
         }
 
         var end = Follow(new StackPanel());
+        if (main is PlanView) end.Children.Add(ArrangeFew(views));
         end.Children.Add(_facts);
         end.Children.Add(_actions);
-        if (totals is not null) end.Children.Add(totals);
+        if (views.OfType<RowsView>().FirstOrDefault(v => v.IsTotals) is { } totals) end.Children.Add(totals);
 
         // Lists need the room more than a code that a tablet reads.
         if (hasPicture && main is not null) end.Children.Add(_picture);
-        DockPanel.SetDock(end, beside.Length > 0 ? Dock.Bottom : Dock.Top);
+        DockPanel.SetDock(end, lists.Length > 0 ? Dock.Bottom : Dock.Top);
         side.Children.Add(end);
-        var lists = Follow(new StackPanel());
-        foreach (var view in beside)
+        var all = Follow(new StackPanel());
+        foreach (var view in lists)
         {
-            if (view is RowsView rows) (rows.IsHeaded, rows.Below) = (rail is null, _screen.Actions.Any(a => a.IsForRow) ? _strip : null);
-            lists.Children.Add(view);
+            if (view is RowsView rows) (rows.IsHeaded, rows.Below) = (!_isBill, _screen.Actions.Any(a => a.IsForRow) ? _strip : null);
+            all.Children.Add(view);
         }
 
-        side.Children.Add(Scroll(lists));
-        _sheet = new Border { Background = Look.Sheet, Child = side };
-        Grid.SetColumn(_sheet, 1);
-        if (rail is null)
-        {
-            _body.Children.Add(work);
-        }
-        else
-        {
-            var edge = Scroll(rail);
-            var both = Follow(new DockPanel());
-            edge.Width = RailWidth;
-            DockPanel.SetDock(edge, Dock.Left);
-            both.Children.Add(edge);
-            both.Children.Add(work);
-            _body.Children.Add(both);
-        }
+        side.Children.Add(Scroll(all));
+        return side;
+    }
 
-        _body.Children.Add(_sheet);
+    /// <summary>What needs no room of its own, such as fields and tabs.</summary>
+    private StackPanel ArrangeFew(PartView[] views)
+    {
+        var few = Follow(new StackPanel());
+        foreach (var view in views.Where(v => !v.IsLarge && v is not (PadView or RowsView { IsRail: true } or RowsView { IsNotes: true } or RowsView { IsTotals: true }))) few.Children.Add(view);
+        return few;
+    }
+
+    /// <summary>The digits, and the banknotes beside them.</summary>
+    private Grid ArrangePad(PadView pad, RowsView? notes)
+    {
+        var both = Follow(new Grid { ColumnDefinitions = { new ColumnDefinition { Width = new GridLength(PadShare, GridUnitType.Star) }, new ColumnDefinition() } });
+        both.Children.Add(pad);
+        if (notes is null) return both;
+        Grid.SetColumn(notes, 1);
+        both.Children.Add(notes);
+        return both;
     }
 
     private T Follow<T>(T panel)

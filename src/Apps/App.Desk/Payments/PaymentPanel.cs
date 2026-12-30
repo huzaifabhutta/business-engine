@@ -12,9 +12,8 @@ namespace App.Desk.Payments;
 internal sealed class PaymentPanel
 {
     private const int MostShares = 20;
-    private const int MostNotes = 5;
     private static readonly PaymentMethod[] Digital = [PaymentMethod.Card, PaymentMethod.Raast, PaymentMethod.Wallet];
-    private static readonly decimal[] Notes = [100, 500, 1_000, 5_000];
+    private static readonly decimal[] Notes = [5_000, 1_000, 500, 100];
     private readonly DeskWords _words;
     private readonly BillTotals _totals;
     private readonly IReadOnlyList<Payment> _advances;
@@ -48,16 +47,16 @@ internal sealed class PaymentPanel
     {
         (_print, _invoice) = (print, invoice);
         (_words, _totals, _advances, _canTake, _finish, _changed) = (words, new BillTotals(price, advances), advances, canTake, finish, changed);
-        _modes = new ListPart(words["pay"], row => ChooseAsync((PaymentMode)row.Subject!)) { Shape = ListShape.Tabs };
+        _modes = new ListPart(words["pay"], row => ChooseAsync((PaymentMode)row.Subject!)) { Shape = ListShape.Totals };
         RenderModes();
 
-        _received = new TextPart(words["pay.received"]) { Hint = words["pay.received-hint"], IsLeftToRight = true, Longest = 15, Typed = () => changed(null) };
-        _notes = new ListPart(words["desk.notes"], row => { _received.Text = Amounts.Write((decimal)row.Subject!); return Task.CompletedTask; })
-        {
-            Shape = ListShape.Tabs,
-            OpensWith = DeskKey.Space,
-        };
-        _notes.Fill(LikelyNotes(_totals.DueFor(PaymentMethod.Cash)).Select(n => new Row(words.Rupees(n)) { Subject = n }));
+        _received = new TextPart(words["pay.received"]) { Hint = words["pay.received-hint"], IsLeftToRight = true, HasPad = true, Longest = 15, Typed = () => changed(null) };
+        _notes = new ListPart(words["desk.notes"], TakeNote) { Shape = ListShape.Notes, OpensWith = DeskKey.Space };
+        _notes.Fill(
+        [
+            .. Notes.Select(n => new Row(words.Rupees(n)) { Subject = n, Worth = n }),
+            new Row(words["pay.exact"]) { Subject = "exact", Value = words.Rupees(_totals.DueFor(PaymentMethod.Cash)) },
+        ]);
 
         _methods = new ListPart(words["column.PaymentMethod"]) { Shape = ListShape.Tabs };
         _methods.Fill(Digital.Select(m => new Row(words[$"method.{m}"]) { Subject = m }));
@@ -82,15 +81,21 @@ internal sealed class PaymentPanel
         {
             if (!_canTake)
             {
-                return [.. _modes.Rows.Take(2).Select(m => new Fact(m.Title, $"{m.Value} ({m.Detail})")), new(string.Empty, _words["pay.not-here"], FactKind.Hint)];
+                return [.. _modes.Rows.Select(m => new Fact(m.Title, $"{m.Value} ({m.Detail})")), new(string.Empty, _words["pay.not-here"], FactKind.Hint)];
             }
 
             return _mode switch
             {
-                PaymentMode.Cash => [.. Replacement, new(_words["pay.change"], Change is >= 0 and var change ? _words.Rupees(change) : "–", FactKind.Large)],
-                PaymentMode.Digital => [.. Replacement, new(_words["pay.total"], _words.Rupees(Due), FactKind.Large)],
-                null => [],
-                _ => [.. Replacement, new(_words["pay.total"], _words.Rupees(Due), FactKind.Large), new(string.Empty, _words["pay.mixed-hint"], FactKind.Hint)],
+                PaymentMode.Cash =>
+                [
+                    .. Replacement,
+                    new(_words["pay.to-pay"], _words.Rupees(Due), FactKind.Figure),
+                    new(_received.Label, _received.Trimmed.Length == 0 ? _words["pay.exact"] : Amounts.Read(_received.Text) is { } received ? _words.Rupees(received) : "–", FactKind.Figure),
+                    new(_words["pay.change"], Change is >= 0 and var change ? _words.Rupees(change) : "–", FactKind.Figure),
+                ],
+                PaymentMode.Digital => [.. Replacement, new(_words["pay.total"], _words.Rupees(Due), FactKind.Figure)],
+                null => [new(string.Empty, _words["pay.choose"], FactKind.Figure)],
+                _ => [.. Replacement, new(_words["pay.total"], _words.Rupees(Due), FactKind.Figure), new(string.Empty, _words["pay.mixed-hint"], FactKind.Hint)],
             };
         }
     }
@@ -102,9 +107,9 @@ internal sealed class PaymentPanel
             : [new(_mode == PaymentMode.Shares ? _words["pay.finish"] : _words["pay.take", ("amount", _words.Rupees(Due))], DeskKey.Enter, PayAsync, CanPay) { IsMain = true, IsPay = true }],
         .. _print is null || _mode is null || Due == 0
             ? Array.Empty<DeskAction>()
-            : [new(_words["pay.print-invoice"], DeskKey.ControlP, () => _print([.. _advances, .. Payments]), () => _mode == PaymentMode.Cash || CanPay())],
-        new(_words["pay.cash"], DeskKey.F5, () => ChooseAsync(PaymentMode.Cash)),
-        new(_words["pay.digital"], DeskKey.F6, () => ChooseAsync(PaymentMode.Digital)),
+            : [new(_words["pay.print-invoice"], DeskKey.ControlP, () => _print([.. _advances, .. Payments]), () => _mode == PaymentMode.Cash || CanPay()) { IsMain = true }],
+        new(_words["pay.cash"], DeskKey.F5, () => ChooseAsync(PaymentMode.Cash)) { IsKeyOnly = true },
+        new(_words["pay.digital"], DeskKey.F6, () => ChooseAsync(PaymentMode.Digital)) { IsKeyOnly = true },
         new(_words["pay.shares"], DeskKey.F7, () => ChooseAsync(PaymentMode.Shares)),
     ];
 
@@ -136,14 +141,15 @@ internal sealed class PaymentPanel
     {
         _modes.Fill(
         [
-            Mode(PaymentMode.Cash, "pay.cash", PaymentMethod.Cash), Mode(PaymentMode.Digital, "pay.digital", PaymentMethod.Card),
-            new Row(_words["pay.shares"]) { Subject = PaymentMode.Shares, IsOn = _mode == PaymentMode.Shares },
+            Mode(PaymentMode.Cash, DeskKey.F5, "pay.cash", PaymentMethod.Cash),
+            Mode(PaymentMode.Digital, DeskKey.F6, "pay.digital", PaymentMethod.Card),
         ]);
 
-        Row Mode(PaymentMode mode, string key, PaymentMethod method) => new(_words[key])
+        Row Mode(PaymentMode mode, DeskKey key, string name, PaymentMethod method) => new(_words[name])
         {
             Subject = mode,
-            IsOn = _mode == mode,
+            Key = key,
+            IsFaint = _mode is not null && _mode != mode,
             Value = _words.Rupees(_totals.DueFor(method)),
             Detail = _words["pay.tax", ("amount", _words.Rupees(_totals.For(method).Tax))],
         };
@@ -165,6 +171,13 @@ internal sealed class PaymentPanel
     };
 
     private Task PayAsync() => _finish([.. _advances, .. Payments], _mode == PaymentMode.Cash ? Change!.Value : 0);
+
+    /// <summary>Each note comes on top of those before, as the customer puts them down.</summary>
+    private Task TakeNote(Row row)
+    {
+        _received.Text = Amounts.Write(row.Worth is { } note ? (Amounts.Read(_received.Text) ?? 0) + note : Due);
+        return Task.CompletedTask;
+    }
 
     /// <summary>Most customers pay the way they said when the invoice was printed.</summary>
     private void Plan(Payment[] planned)
@@ -195,7 +208,4 @@ internal sealed class PaymentPanel
         for (var i = 0; i < open.Length; i++) open[i].Fill(equal[i]);
         _changed(null);
     }
-
-    /// <summary>The exact amount, and what people are likely to hand over.</summary>
-    private static IEnumerable<decimal> LikelyNotes(decimal due) => Notes.Select(n => decimal.Ceiling(due / n) * n).Prepend(due).Distinct().Take(MostNotes);
 }

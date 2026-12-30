@@ -42,7 +42,13 @@ public sealed record Row(string Title)
     /// <summary>How many of it somebody took already.</summary>
     public string? Taken { get; init; }
 
-    /// <summary>Whether something else has to be done first. A press says what.</summary>
+    /// <summary>What it is worth, if it is a banknote.</summary>
+    public decimal? Worth { get; init; }
+
+    /// <summary>The key that also does what a press on it does, if there is one.</summary>
+    public DeskKey? Key { get; init; }
+
+    /// <summary>Whether it stands back, because something else was chosen or has to be done first.</summary>
     public bool IsFaint { get; init; }
 
     /// <summary>What it stands for, so that it stays chosen when the list is made again.</summary>

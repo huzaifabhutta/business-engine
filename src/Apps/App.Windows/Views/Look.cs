@@ -50,6 +50,18 @@ internal static class Look
         [GroupColor.Pink] = (Brush("group-pink"), OnDark),
     };
 
+    /// <summary>The colours of the banknotes. Those of coins have none.</summary>
+    public static readonly IReadOnlyDictionary<decimal, Brush> Notes = new Dictionary<decimal, Brush>
+    {
+        [5_000] = Brush("note-5000"),
+        [1_000] = Brush("note-1000"),
+        [500] = Brush("note-500"),
+        [100] = Brush("note-100"),
+        [50] = Brush("note-50"),
+        [20] = Brush("note-20"),
+        [10] = Brush("note-10"),
+    };
+
     /// <summary>The fonts are inside the program. Letters that the first one does not have come from the next.</summary>
     public static readonly FontFamily Family = new(new Uri("pack://application:,,,/"), "./Fonts/#Archivo, ./Fonts/#Noto Nastaliq Urdu, Segoe UI");
     private static readonly Dictionary<double, ControlTemplate> Flat = [];

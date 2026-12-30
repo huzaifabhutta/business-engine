@@ -12,6 +12,9 @@ public enum FactKind
     /// <summary>Something that needs care.</summary>
     Warning,
 
+    /// <summary>A large amount above what people work with, such as what is to be paid.</summary>
+    Figure,
+
     /// <summary>The largest words on the screen, such as the change to give back.</summary>
     Large,
 }

@@ -38,6 +38,13 @@
   --group-green: #38713a;
   --group-teal: #0a6a80;
   --group-pink: #b1356f;
+  --note-5000: #8a6a12;
+  --note-1000: #1f4489;
+  --note-500: #2f6b3c;
+  --note-100: #a8322c;
+  --note-50: #6b4583;
+  --note-20: #a3541a;
+  --note-10: #3d6b55;
 
   /* A receipt looks as it does on paper. */
   --paper: #ffffff;

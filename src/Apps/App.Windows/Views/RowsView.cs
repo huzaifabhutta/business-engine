@@ -20,16 +20,16 @@ internal sealed class RowsView : PartView
     private readonly DeskApp _desk;
     private readonly ListPart _part;
     private readonly StackPanel _all = new();
-    private readonly UniformGrid _rail = new() { Columns = 1 };
+    private readonly UniformGrid _column = new() { Columns = 1 };
     private readonly List<Button> _buttons = [];
     private IReadOnlyList<Row>? _drawn;
 
     public RowsView(DeskApp desk, ListPart part) : base(part)
     {
         (_desk, _part) = (desk, part);
-        if (IsRail)
+        if (IsRail || IsNotes)
         {
-            Child = _rail;
+            Child = _column;
         }
         else
         {
@@ -47,6 +47,8 @@ internal sealed class RowsView : PartView
     public bool IsTiled => _part.Shape == ListShape.Tiles;
 
     public bool IsRail => _part.Shape == ListShape.Rail;
+
+    public bool IsNotes => _part.Shape == ListShape.Notes;
 
     public bool IsTotals => _part.Shape == ListShape.Totals;
 
@@ -89,9 +91,9 @@ internal sealed class RowsView : PartView
         Detach();
         _drawn = _part.Rows;
         _all.Children.Clear();
-        _rail.Children.Clear();
+        _column.Children.Clear();
         _buttons.Clear();
-        if (!IsRail && !IsTotals) _all.Children.Add(Look.Text(_part.Label, IsHeaded ? Look.Title : Look.Small, isBold: true));
+        if (!IsRail && !IsNotes && !IsTotals) _all.Children.Add(Look.Text(_part.Label, IsHeaded ? Look.Title : Look.Small, isBold: true));
         if (_part.Rows.Count == 0 && _part.WhenEmpty is { } empty) _all.Children.Add(Look.Text(empty, colour: Look.SoftInk));
         string? group = null;
         Panel? place = null;
@@ -102,7 +104,7 @@ internal sealed class RowsView : PartView
                 group = row.Group;
                 if (group is not null) _all.Children.Add(Look.Text(group, Look.Small, Look.SoftInk, isBold: true));
                 place = CreatePlace();
-                if (!IsRail) _all.Children.Add(place);
+                if (place != _column) _all.Children.Add(place);
             }
 
             var button = Look.Button(DrawContent(row), () => Click(row));
@@ -117,7 +119,8 @@ internal sealed class RowsView : PartView
         ListShape.Tiles => DrawTile(row, choice => _desk.Click(_part, row, choice)),
         ListShape.Tabs => DrawTab(row),
         ListShape.Rail => DrawNames(row, Look.Normal),
-        ListShape.Totals => DrawTotal(row, _part.Key),
+        ListShape.Totals => DrawTotal(row),
+        ListShape.Notes => DrawNote(row),
         _ => DrawRow(row),
     };
 
@@ -152,7 +155,7 @@ internal sealed class RowsView : PartView
         ListShape.Tiles => new UniformGrid { Columns = _part.Columns },
         ListShape.Totals => new UniformGrid { Columns = 2 },
         ListShape.Tabs => new WrapPanel(),
-        ListShape.Rail => _rail,
+        ListShape.Rail or ListShape.Notes => _column,
         _ => new StackPanel(),
     };
 
@@ -190,6 +193,7 @@ internal sealed class RowsView : PartView
         // Black is chosen or occupied, and in a rail the chosen part has the colour of what it opens. The words take the colour of the button.
         var isDark = row.IsOn || (isChosen && _part.Shape == ListShape.Tabs);
         (button.Background, button.Foreground) = IsTotals ? row.IsFaint ? (Look.Floor, Look.InkOnFixture) : (Look.Pay, Look.OnDark)
+            : IsNotes ? (row.Worth is { } worth ? Look.Notes.GetValueOrDefault(worth, Look.Ink) : Look.Ink, Look.OnDark)
             : IsRail && isChosen ? (Look.Sheet, Look.Ink)
             : isDark ? (Look.Ink, Look.OnDark)
             : row.Color is { } color ? Look.Groups[color] : (plain, Look.Ink);
@@ -271,13 +275,22 @@ internal sealed class RowsView : PartView
     }
 
     /// <summary>An amount that takes money when it is pressed.</summary>
-    private static StackPanel DrawTotal(Row row, DeskKey? key)
+    private static StackPanel DrawTotal(Row row)
     {
         var total = new StackPanel();
-        total.Children.Add(Write(key is { } pressed ? $"{row.Title}   {Keys.NameOf(pressed)}" : row.Title, Look.Small));
+        total.Children.Add(Write(row.Key is { } key ? $"{row.Title}   {Keys.NameOf(key)}" : row.Title, Look.Small));
         if (row.Value is { } value) total.Children.Add(Write(value, Look.Title));
         if (row.Detail is { } detail) total.Children.Add(Write(detail, Look.Tiny, isSoft: true));
         return total;
+    }
+
+    /// <summary>A banknote comes on top of those before.</summary>
+    private static StackPanel DrawNote(Row row)
+    {
+        var note = new StackPanel();
+        note.Children.Add(Write(row.Worth is null ? row.Title : $"+ {row.Title}", Look.Title));
+        if (row.Value is { } value) note.Children.Add(Write(value, Look.Small));
+        return note;
     }
 
     private static DockPanel DrawRow(Row row)

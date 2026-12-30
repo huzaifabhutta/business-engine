@@ -33,6 +33,9 @@ public class TextPart(string label, string text = "") : Part(label)
     /// <summary>Whether nobody may see what is typed.</summary>
     public bool IsSecret { get; init; }
 
+    /// <summary>Whether a window shows large digits to press, and what was typed stands above them as a figure.</summary>
+    public bool HasPad { get; init; }
+
     /// <summary>Whether it always reads from left to right, such as an amount.</summary>
     public bool IsLeftToRight { get; init; }
 
