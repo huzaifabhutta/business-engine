@@ -5,6 +5,7 @@ using Engine.Contracts.Security;
 using Engine.Runtime.Online;
 using Engine.Runtime.Security;
 using Engine.Storage.Tests;
+using Engine.Storage.Tests.Findings;
 using Engine.Storage.Tests.Sync;
 using Microsoft.Playwright;
 using Modules.SelfOrdering;
@@ -176,6 +177,56 @@ public sealed partial class OwnerPagesTests(PostgresServer server, Browser brows
     }
 
     [Fact]
+    public async Task The_first_page_says_how_the_last_week_went_at_each_site()
+    {
+        await using var cloud = await OnlineCloud.StartAsync(server, prepare: async till =>
+        {
+            var weeks = new SoldWeeks(till);
+            await weeks.SellAsync(SoldWeeks.Last.AddDays(-13), SoldWeeks.Last.AddDays(-7), till.Large, 15, 13);
+            await weeks.SellAsync(SoldWeeks.Last.AddDays(-6), SoldWeeks.Last, till.Large, 30, 13);
+        });
+        await cloud.AddSiteAsync(cloud.Pair.Sender.BusinessId, "Second branch");
+        await using var phone = await JoinAsync(cloud);
+
+        // Nothing has ever arrived from the second one, and its card says so.
+        var week = phone.Page.Locator(".last-week");
+        await Assertions.Expect(week).ToHaveCountAsync(1);
+        await Assertions.Expect(week).ToContainTextAsync(Period("21-12-2026", "27-12-2026"));
+        await Assertions.Expect(week.Locator(".week-total")).ToHaveTextAsync("Rs 12,180");
+        await Assertions.Expect(week.Locator(".tone-good a")).ToContainTextAsync("You sold more than before.");
+        await Assertions.Expect(week.Locator(".warning")).ToHaveCountAsync(0);
+        await CheckAsync(phone, "owner-12-last-week");
+
+        // The sentence opens the report of its own site, also while another one is chosen.
+        await phone.Page.Locator("header select").SelectOptionAsync("Second branch");
+        await week.Locator(".findings a").First.ClickAsync();
+        await Assertions.Expect(phone.Page.Locator(".report")).ToContainTextAsync("Rs 1,740");
+        Assert.EndsWith("#/reports/SalesSummary/2026-12-21/2026-12-27", phone.Page.Url, StringComparison.Ordinal);
+        await phone.GoToAsync("Day");
+        await phone.PressAsync("More about this week");
+        await Assertions.Expect(phone.Page.Locator(".findings-summary")).ToContainTextAsync(Period("21-12-2026", "27-12-2026"));
+
+        // Another day is about that day alone.
+        await phone.GoToAsync("Day");
+        await Assertions.Expect(week).ToHaveCountAsync(1);
+        await phone.PressAsync("The day before");
+        await Assertions.Expect(phone.Page.Locator(".night")).ToHaveCountAsync(3);
+        await Assertions.Expect(week).ToHaveCountAsync(0);
+    }
+
+    [Fact]
+    public async Task The_last_week_says_if_not_all_its_days_have_arrived()
+    {
+        await using var cloud = await OnlineCloud.StartAsync(server, prepare: MixedWork.DineAsync);
+        cloud.Time.Now += TimeSpan.FromDays(7);
+        await using var phone = await JoinAsync(cloud);
+        var week = phone.Page.Locator(".last-week");
+        await Assertions.Expect(week).ToContainTextAsync(Period("28-12-2026", "03-01-2027"));
+        await Assertions.Expect(week.Locator(".warning")).ToHaveTextAsync("Not all sales of these days have arrived here yet.");
+        await CheckAsync(phone, "owner-13-week-missing");
+    }
+
+    [Fact]
     public async Task Every_page_can_be_read_in_urdu_from_right_to_left()
     {
         await using var cloud = await OnlineCloud.StartAsync(server, prepare: async till =>
@@ -242,6 +293,9 @@ public sealed partial class OwnerPagesTests(PostgresServer server, Browser brows
         cloud.Time.Now += TimeSpan.FromSeconds(30);
         return SecondStep.Show(new SecretText(_secret), cloud.Time.Now);
     }
+
+    // Marks around a date keep it readable in Urdu.
+    private static string Period(string from, string to) => $"From \u2068{from}\u2069 to \u2068{to}\u2069";
 
     private static async Task CheckAsync(Tablet phone, string picture)
     {

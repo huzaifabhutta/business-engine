@@ -91,6 +91,25 @@ public sealed class NightReportTests(PostgresServer server)
     }
 
     [Fact]
+    public async Task The_last_whole_week_ends_on_the_last_sunday_that_is_over()
+    {
+        await using var cloud = await OnlineCloud.StartAsync(server);
+        using var owner = await cloud.JoinAsync();
+
+        // It is Monday the 28th. The day of a restaurant ends at five in the morning.
+        foreach (var (local, sunday) in new[]
+        {
+            (new DateTime(2026, 12, 28, 15, 1, 0), "2026-12-27"), (new DateTime(2027, 1, 3, 23, 0, 0), "2026-12-27"),
+            (new DateTime(2027, 1, 4, 4, 59, 0), "2026-12-27"), (new DateTime(2027, 1, 4, 5, 0, 0), "2027-01-03"),
+        })
+        {
+            cloud.Time.Now = new DateTimeOffset(local, TimeSpan.FromHours(5));
+            var night = await owner.AskAsync("ReadNight", new { date = Today });
+            Assert.Equal(sunday, night.GetProperty("sites")[0].GetProperty("lastSunday").GetString());
+        }
+    }
+
+    [Fact]
     public async Task Findings_end_with_the_last_day_that_arrived_and_say_if_a_chosen_day_did_not()
     {
         await using var cloud = await OnlineCloud.StartAsync(server);

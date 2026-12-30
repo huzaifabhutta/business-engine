@@ -17,10 +17,11 @@ namespace Engine.Runtime.Online;
 /// <param name="Counted">The cash that was counted, or null before the closing.</param>
 /// <param name="Difference">Below zero when cash is missing, or null before the closing.</param>
 /// <param name="Exceptions">What an owner should notice.</param>
+/// <param name="LastSunday">The end of the last whole week that is over there, whatever day the figures are about.</param>
 public sealed record SiteNight(
     Guid SiteId, string Name, NightState State, DateTimeOffset? LastHeardAt, int Bills, decimal Sales, decimal Returns, decimal Discount,
     decimal Tax, decimal Total, IReadOnlyList<NightPayment> Payments, decimal PaidOut, decimal? Expected, decimal? Counted, decimal? Difference,
-    IReadOnlyList<NightNotice> Exceptions)
+    IReadOnlyList<NightNotice> Exceptions, DateOnly LastSunday)
 {
     /// <summary>Only then the figures cannot change any more.</summary>
     public bool IsComplete => State == NightState.Complete;

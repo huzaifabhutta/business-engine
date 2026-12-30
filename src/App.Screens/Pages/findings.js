@@ -15,7 +15,7 @@ export function findingsPage(instead = {}) {
     name: "findings",
     title: "findings",
     roles: ["Manager", "Owner"],
-    open(page, [chosen]) {
+    open(page, [chosen, to = null]) {
       const weeks = chosen === "1" ? 1 : 4;
       const place = h("div", { class: "findings" });
       show(page, h("div", { class: "groups" }, [4, 1].map(length =>
@@ -26,7 +26,7 @@ export function findingsPage(instead = {}) {
       return { update: type => type === null ? read() : null };
 
       async function read() {
-        const list = await api.ask("ReadFindings", { siteId: api.device().siteId, weeks, to: null });
+        const list = await api.ask("ReadFindings", { siteId: api.device().siteId, weeks, to });
         const known = list.findings.filter(isSayable);
         show(place, summary(list, weeks), tones.map(tone => section(tone, known.filter(f => f.tone === tone), list, instead)),
           known.length === 0 && h("p", { class: "empty" }, t("findings.nothing")));
@@ -65,7 +65,7 @@ export function sentence(finding, { from, to, bills }, instead = {}) {
 }
 
 // A name can be written in the other direction than the sentence around it.
-const isolate = text => `\u2068${text}\u2069`;
+export const isolate = text => `\u2068${text}\u2069`;
 
 function subjectOf({ subject }) {
   if (subject === null) return "";

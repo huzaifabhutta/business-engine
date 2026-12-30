@@ -9,7 +9,7 @@
   <ItemGroup>
     <Compile Include="../App.Screens.Tests/Browser.cs;../App.Screens.Tests/Readable.cs;../App.Screens.Tests/Tablet.cs;../App.Site.Tests/Screen.cs;../App.Site.Tests/ChangeListener.cs;../App.Site.Tests/RevealingConverter.cs" LinkBase="Shared" />
     <Compile Include="../Engine.Storage.Tests/DatabaseKind.cs;../Engine.Storage.Tests/PostgresServer.cs;../Engine.Storage.Tests/RawDatabase.cs;../Engine.Storage.Tests/DamagedFile.cs;../Engine.Storage.Tests/Sample.cs;../Engine.Storage.Tests/TestSite.cs;../Engine.Storage.Tests/Taxes/FakeAuthority.cs" LinkBase="Shared" />
-    <Compile Include="../Engine.Storage.Tests/Sales/Till.cs;../Engine.Storage.Tests/Modules/Restaurant/Diner.cs;../Engine.Storage.Tests/Sync/SyncPair.cs;../Engine.Storage.Tests/Sync/MixedWork.cs;../Engine.Storage.Tests/Hard/History.cs;../Engine.Storage.Tests/Documents/NoticeList.cs" LinkBase="Shared" />
+    <Compile Include="../Engine.Storage.Tests/Sales/Till.cs;../Engine.Storage.Tests/Modules/Restaurant/Diner.cs;../Engine.Storage.Tests/Sync/SyncPair.cs;../Engine.Storage.Tests/Sync/MixedWork.cs;../Engine.Storage.Tests/Hard/History.cs;../Engine.Storage.Tests/Findings/SoldWeeks.cs;../Engine.Storage.Tests/Documents/NoticeList.cs" LinkBase="Shared" />
   </ItemGroup>
   <ItemGroup>
     <None Include="Samples/*.json" CopyToOutputDirectory="PreserveNewest" />

@@ -51,8 +51,11 @@ public sealed class ReadNightHandler : QueryHandler<ReadNight, NightReport>
             reader.Sales.Count(s => s.Kind == DocumentKind.Sale), sales.Sum("Sales"), sales.Sum("Returns"), sales.Sum("Discount"), sales.Sum("Tax"), sales.Sum("Total"),
             payments.Select(r => new NightPayment(r.Text("PaymentMethod").Split('.')[^1], r.Amount("Total"))),
             cash.Sum("PaidOut"), cash.Count > 0 ? cash.Sum("Expected") : null, isCounted ? cash.Sum("Counted") : null, isCounted ? cash.Sum("Difference") : null,
-            exceptions.Select(r => new NightNotice(r.Text("Operator"), r.Text("Exception"), (int)r.Amount("Count"), r.Amount("Amount"))));
+            exceptions.Select(r => new NightNotice(r.Text("Operator"), r.Text("Exception"), (int)r.Amount("Count"), r.Amount("Amount"))),
+            FindLastSunday(site.Settings.ToBusinessDay().DateOf(moment.Time)));
     }
+
+    private static DateOnly FindLastSunday(DateOnly today) => today.AddDays(today.DayOfWeek == DayOfWeek.Sunday ? -7 : -(int)today.DayOfWeek);
 
     /// <summary>Reads the sales of the day once for all reports.</summary>
     private sealed class OneDayReader(LimitedReportReader records, IReadOnlyList<SaleRecord> sales) : IReportReader

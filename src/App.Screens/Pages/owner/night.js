@@ -3,13 +3,14 @@
 import * as api from "../api.js";
 import { rupees, toPaisa } from "../amounts.js";
 import { h, say, show } from "../dom.js";
-import { addDays, dateAndTime } from "../parts.js";
+import { isolate, isSayable, sentence } from "../findings.js";
+import { addDays, dateAndTime, dayText } from "../parts.js";
 import { explain, t } from "../words.js";
 
 const problem = error => say(explain(error), "bad");
 const sumOf = (sites, name) => sites.reduce((sum, site) => sum + toPaisa(site[name]), 0);
 
-export function nightPage(sites, goTo) {
+export function nightPage(sites, goTo, instead) {
   return {
     name: "night",
     title: "night",
@@ -26,11 +27,16 @@ export function nightPage(sites, goTo) {
         const night = await api.ask("ReadNight", { date: day });
         date.value = night.date;
         const missing = new Map(night.sites.map(site => [site.siteId, h("div", { class: "missing-money" })]));
-        show(place, night.sites.length > 1 && together(night.sites), night.sites.map(site => card(site, night.date, missing.get(site.siteId))));
+        const weeks = new Map(day === null ? night.sites.filter(hasWeek).map(site => [site, h("section", { class: "last-week" })]) : []);
+        show(place, night.sites.length > 1 && together(night.sites), night.sites.map(site => card(site, night.date, missing.get(site.siteId), weeks.get(site))));
 
-        // Comparing a month of payments takes longer than the figures of one day, so it comes afterwards.
-        const late = await api.ask("ReadMissingMoney", { date: night.date });
-        for (const [siteId, box] of missing) show(box, late.filter(m => m.siteId === siteId).map(m => lateMoney(m, night.date)));
+        // Comparing a month of payments, or two weeks of sales, takes longer than the figures of one day, so it comes afterwards.
+        await Promise.all([
+          api.ask("ReadMissingMoney", { date: night.date }).then(late => {
+            for (const [siteId, box] of missing) show(box, late.filter(m => m.siteId === siteId).map(m => lateMoney(m, night.date)));
+          }),
+          ...[...weeks].map(async ([site, box]) => show(box, lastWeek(site, await api.ask("ReadFindings", { siteId: site.siteId, weeks: 1, to: site.lastSunday })))),
+        ]);
       }
     },
   };
@@ -48,7 +54,32 @@ export function nightPage(sites, goTo) {
       t("night.missing", { method: t(`method.${method}`), count: payments }), " ", h("b", {}, rupees(toPaisa(amount))));
   }
 
-  function card(site, date, missing) {
+  // Nothing can be said about a site that never sent anything, and its card says so already.
+  function hasWeek(site) {
+    return site.lastHeardAt !== null && sites.some(s => s.siteId === site.siteId);
+  }
+
+  function lastWeek(site, list) {
+    const known = list.findings.filter(isSayable);
+    const first = tone => known.find(f => f.tone === tone);
+    const most = [first("Bad"), first("Good")].filter(Boolean);
+    const lines = (most.length > 0 ? most : [first("Notice")].filter(Boolean)).map(finding => {
+      const link = sentence(finding, list, instead);
+
+      // It can be about another site than the one that is chosen above.
+      link.onclick = event => { event.preventDefault(); goTo(site.siteId, link.getAttribute("href")); };
+      return h("div", { class: `tone-${finding.tone.toLowerCase()}` }, link);
+    });
+    return [
+      h("h3", {}, t("night.last-week")), h("small", {}, t("findings.period", { from: isolate(dayText(list.from)), to: isolate(dayText(list.to)) })),
+      h("strong", { class: "week-total" }, rupees(toPaisa(list.total))),
+      !list.isComplete && h("p", { class: "warning" }, t("findings.not-complete")),
+      lines.length > 0 && h("div", { class: "findings" }, lines),
+      h("button", { type: "button", onclick: () => goTo(site.siteId, `#/findings/1/${list.to}`) }, t("night.last-week-more")),
+    ];
+  }
+
+  function card(site, date, missing, week) {
     const line = (name, value, kind) => [h("dt", {}, name), h("dd", { class: kind }, value)];
     const unlessZero = (name, value) => toPaisa(value) !== 0 && line(t(name), rupees(toPaisa(value)));
     const difference = site.difference === null ? null : toPaisa(site.difference);
@@ -68,7 +99,8 @@ export function nightPage(sites, goTo) {
       site.exceptions.length > 0 && [h("h3", {}, t("night.notice")), h("ul", { class: "plain" }, site.exceptions.map(e =>
         h("li", {}, h("span", {}, h("bdi", {}, e.person), " · ", t(`exception.${e.kind}`), e.count > 1 && [" ", h("bdi", { dir: "ltr" }, `× ${e.count}`)]),
           toPaisa(e.amount) !== 0 && h("b", {}, rupees(toPaisa(e.amount))))))],
-      sites.some(s => s.siteId === site.siteId) && h("button", { type: "button", onclick: () => goTo(site.siteId, `#/reports/SalesSummary/${date}/${date}`) }, t("night.reports")));
+      sites.some(s => s.siteId === site.siteId) && h("button", { type: "button", onclick: () => goTo(site.siteId, `#/reports/SalesSummary/${date}/${date}`) }, t("night.reports")),
+      week);
   }
 }
 

@@ -74,7 +74,7 @@ The reports show tables, and the owner has to find out what they mean. Nobody co
 - [x] T6.3: An owner types the cost of a dish on the page of the menu
 
 ### T7 The last week on the phone
-- [ ] T7.1: The first page of an owner shows for each branch the total of the last whole week and what matters most, and says if days are missing
+- [x] T7.1: The first page of an owner shows for each branch the total of the last whole week and what matters most, and says if days are missing
 
 ### T8 Eight weeks to try out
 - [ ] T8.1: The demonstration has enough weeks and invented changes to show each kind of sentence

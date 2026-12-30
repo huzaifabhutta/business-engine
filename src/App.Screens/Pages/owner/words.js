@@ -32,6 +32,8 @@ addWords({
   "night.counted": ["Cash counted", "گنی گئی نقدی"],
   "night.missing": ["{method}: money of {count} bills from the last 30 days has not arrived:", "{method}: پچھلے 30 دن کے {count} بلوں کی رقم نہیں پہنچی:"],
   "night.notice": ["Please notice", "توجہ دیں"],
+  "night.last-week": ["Last week", "پچھلا ہفتہ"],
+  "night.last-week-more": ["More about this week", "اس ہفتے کے بارے میں مزید"],
   "night.reports": ["Reports of this day", "اس دن کی رپورٹیں"],
   "night:Complete": ["Final", "حتمی"],
   "night:DayOpen": ["Day still open", "دن ابھی کھلا ہے"],
