@@ -28,6 +28,8 @@ internal sealed class FloorScreen : DeskScreen
 
     public override IReadOnlyList<Part> Parts => [_tables, _number];
 
+    public override IReadOnlyList<DeskAction> Actions => _tables.Rows.Count > 1 ? [new(_words["join-tables"], DeskKey.F7, JoinTables)] : [];
+
     internal override Func<Task>? Back => _number.Text.Length == 0 ? null : () =>
     {
         _number.Text = string.Empty;
@@ -51,9 +53,15 @@ internal sealed class FloorScreen : DeskScreen
 
     private Row CreateRow(Area area, Table table)
     {
+        var plan = _work.Data.Plan;
         var orders = _work.Data.OrdersOf(table);
         var row = new Row(table.Name) { Group = area.Name, Subject = table, Badge = _work.Drafts.FindNew(table.TableId).Count > 0 ? _words["not-sent"] : null };
         if (orders.Count == 0) return row with { Detail = $"{_words["free"]} · {_words["seats", ("count", table.Seats)]}" };
+
+        // The other tables only point to the first one, so that nobody counts an amount twice.
+        var lead = OrderTables.Of(orders[0].Content)[0];
+        if (lead != table.TableId && plan.Tables.FirstOrDefault(t => t.TableId == lead) is { } first)
+            return row with { IsOn = true, Detail = _words["with-table", ("name", first.Name)] };
         var who = orders.Count > 1 ? _words["order-count", ("count", orders.Count)] : _work.WaiterOf(orders[0]);
         return row with
         {
@@ -61,6 +69,25 @@ internal sealed class FloorScreen : DeskScreen
             Value = _words.Rupees(orders.Sum(o => LineTotals.TotalOf(o.Content.Lines))),
             Detail = $"{who} · {_work.Minutes(orders[0].PlacedAt)}",
         };
+    }
+
+    /// <summary>New guests who need several tables.</summary>
+    private Task JoinTables()
+    {
+        new TablesForm(_work, null, TryAsync).Open();
+        return Task.CompletedTask;
+
+        async Task TryAsync(Func<Task> run)
+        {
+            try
+            {
+                await run().ConfigureAwait(true);
+            }
+            catch (OrderGoneException)
+            {
+                _work.Desk.Say(_words["order-gone"], isBad: true);
+            }
+        }
     }
 
     /// <summary>The first table that begins with it. They are sorted by name, so "1" comes before "10".</summary>

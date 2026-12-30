@@ -7,7 +7,7 @@ import { action, field, h, openSheet, say, show } from "../../shared/dom.js";
 import { nameOf } from "../../shared/names.js";
 import { stepper } from "../../shared/parts.js";
 import { explain, t } from "../../shared/words.js";
-import { data, extrasOf, findOrder, isShown, isSoldOut, ordersOfTable, readOrders, totalOf } from "./data.js";
+import { data, extrasOf, findOrder, isShown, isSoldOut, readOrders, totalOf } from "./data.js";
 import { addLine, attributesOf, changeLine, createLine, dropDraft, findDraft, Gone, hasChanges, keepDrafts, linesOf, removeLine, save, titleData } from "./draft.js";
 
 let lastGroup = null;
@@ -127,14 +127,14 @@ export const orderPage = {
 
     function renderTicket() {
       const lines = linesOf(draft);
-      const { table, customer } = titleData(draft);
+      const { place, customer } = titleData(draft);
       home = listOf(draft);
       const waiter = nameOf(attributesOf(draft).waiter);
       const content = findOrder(draft.orderId)?.content ?? draft;
       show(ticket,
         h("div", { class: "basket-head" },
           h("button", { type: "button", class: "quiet round", "aria-label": t("back"), onclick: () => goBack() }, "←"),
-          h("div", {}, h("h1", {}, table ? t("table", { name: table.name }) : customer ?? t(content.channel)),
+          h("div", {}, h("h1", {}, place ?? customer ?? t(content.channel)),
             h("small", {}, [waiter && t("served-by", { name: waiter }), content.fulfilment.address].filter(part => part).join(" · ")))),
         h("ul", { class: "lines" }, lines.map(line => h("li", { class: line.isNew || draft.edited[line.lineId] ? "new" : null },
           h("button", { type: "button", onclick: () => openLine(line) },
@@ -207,42 +207,7 @@ export const orderPage = {
 
     function moveOrJoin() {
       if (hasChanges(draft)) return say(t("save-first"), "bad");
-      const free = data.tables.filter(table => table.isActive && ordersOfTable(table.tableId).length === 0);
-      const others = data.orders.filter(o => o.content.orderId !== draft.orderId);
-      const titleOf = o => {
-        const table = data.tables.find(one => one.tableId === o.content.attributes?.table);
-        return table ? t("table", { name: table.name }) : o.content.attributes?.customer ?? t(o.content.channel);
-      };
-      openSheet(t("move"), close => [
-        h("p", { class: "hint" }, t("move-explain")),
-        free.length > 0 && h("fieldset", {}, h("legend", {}, t("move-to")), h("div", { class: "table-choices" }, free.map(table =>
-          h("button", { type: "button", onclick: action(async () => {
-            draft.attributes.table = table.tableId;
-            try { await save(draft); } catch (error) { delete draft.attributes.table; throw error; }
-            close();
-            say(t("moved", { name: t("table", { name: table.name }) }));
-            renderTicket();
-          }, problem) }, table.name)))),
-        others.length > 0 && h("fieldset", {}, h("legend", {}, t("join-with")), h("div", { class: "choices" }, others.map(o =>
-          h("button", { type: "button", onclick: () => { close(); confirmJoin(o, titleOf(o)); } },
-            h("strong", {}, titleOf(o)), h("span", {}, rupees(totalOf(o.content.lines))))))),
-      ], { wide: true });
-    }
-
-    function confirmJoin(other, name) {
-      const text = o => o.content.lines.map(l => h("li", {}, `${count(l.quantity)} × ${l.name}`));
-      openSheet(t("join-with"), close => h("form", { onsubmit: action(async () => {
-        draft.isLeaving = true;
-        const from = findOrder(draft.orderId);
-        const into = findOrder(other.content.orderId) ?? other;
-        if (!from) throw new Gone();
-        await api.send("JoinOrders", { intoOrderId: into.content.orderId, intoVersion: into.version, fromOrderId: from.content.orderId, fromVersion: from.version });
-        close();
-        await readOrders();
-        dropDraft(draft);
-        say(t("joined", { name }));
-        location.hash = `#/order/${into.content.orderId}`;
-      }, problem) }, h("p", {}, t("join-sure", { name })), h("ul", { class: "plain" }, text(findOrder(draft.orderId))), h("button", { class: "main" }, t("join"))));
+      location.hash = `#/join/${draft.orderId}`;
     }
 
     function cancelOrder() {

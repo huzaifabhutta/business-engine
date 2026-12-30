@@ -7,7 +7,7 @@ import { openSoldOut, soldOutWords } from "../../Pages/sold-out.js";
 import { type Area, type Table, t } from "../connection";
 import { Room } from "../room/Room";
 import { TableCard, TableInRoom } from "./tables";
-import { areas, type Cooking, describe, partsOf, shownTables, type TableState } from "./state";
+import { areas, type Cooking, describe, linksIn, partsOf, shownTables, type TableState } from "./state";
 import { useFloor } from "./useFloor";
 
 type Shown = { table: Table; state: TableState };
@@ -54,7 +54,10 @@ export function FloorPage() {
       {isOnlyMine ? mine.length > 0 ? <Cards tables={mine} /> : <p className="empty">{t("no-tables-of-mine")}</p>
         : isLarge ? area && <Drawn area={area} tables={inArea(area)} />
           : used.map(a => <section key={a.areaId}><h1>{a.name}</h1><Cards tables={inOrder(inArea(a))} /></section>)}
-      {data.dishes.length > 0 && <div className="actions"><button type="button" onClick={openSoldOut}>{soldOutWords()}</button></div>}
+      <div className="actions">
+        {all.length > 1 && <button type="button" onClick={() => { location.hash = "#/join"; }}>{t("join-tables")}</button>}
+        {data.dishes.length > 0 && <button type="button" onClick={openSoldOut}>{soldOutWords()}</button>}
+      </div>
     </>
   );
 }
@@ -65,7 +68,7 @@ function Drawn({ area, tables }: { area: Area; tables: Shown[] }) {
   return (
     <>
       <div className="floor-room">
-        <Room tables={placed.map(o => o.table)} parts={partsOf(area)}>
+        <Room tables={placed.map(o => o.table)} parts={partsOf(area)} links={linksIn(placed.map(o => o.table))}>
           {placed.map(o => <TableInRoom key={o.table.tableId} {...o} open={() => openTable(o.table)} />)}
         </Room>
       </div>

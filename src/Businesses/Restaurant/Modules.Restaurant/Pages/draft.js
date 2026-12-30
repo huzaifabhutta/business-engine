@@ -3,11 +3,11 @@
 
 import * as api from "../../shared/api.js";
 import { addQuantities } from "../../shared/amounts.js";
-import { data, extrasOf, findOrder, readOrders } from "./data.js";
+import { extrasOf, findOrder, placeName, readOrders, tablesOf } from "./data.js";
 
 const drafts = new Map((api.recall("drafts") ?? []).map(d => [d.orderId, d]));
 
-export const draftsOfTable = tableId => [...drafts.values()].filter(d => hasChanges(d) && d.isNew && d.attributes.table === tableId);
+export const draftsOfTable = tableId => [...drafts.values()].filter(d => hasChanges(d) && d.isNew && tablesOf(d.attributes).includes(tableId));
 export const newDrafts = () => [...drafts.values()].filter(d => hasChanges(d) && d.isNew && !d.attributes.table);
 
 export function createDraft(channel, attributes = {}, fulfilment = {}) {
@@ -153,4 +153,4 @@ function contentOf(draft, saved) {
   };
 }
 
-export const titleData = draft => ({ table: data.tables.find(t => t.tableId === attributesOf(draft).table), customer: attributesOf(draft).customer });
+export const titleData = draft => ({ place: placeName(attributesOf(draft)), customer: attributesOf(draft).customer });

@@ -23,7 +23,7 @@ export function PageHost({ page, args, isRedrawn }: PageHostProps) {
 
   const name = `page page-${page.name}`;
   if (found?.open) return <PlainPage name={name} open={found.open} args={args} isRedrawn={isRedrawn} />;
-  const content = found?.content?.() ?? null;
+  const content = found?.content?.(args) ?? null;
   return <main className={name}>{page.around ? page.around(content) : content}</main>;
 }
 

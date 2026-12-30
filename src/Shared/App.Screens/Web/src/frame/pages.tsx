@@ -25,7 +25,7 @@ export interface Page {
   tabOf?: (args: string[]) => string;
 
   /** With React. */
-  content?: () => ReactNode;
+  content?: (args: string[]) => ReactNode;
 
   /** Without React. */
   open?: (place: HTMLElement, args: string[]) => OpenPage | null | undefined;

@@ -43,8 +43,10 @@ public sealed class OrderScreenTests(Browser browser)
         await tablet.PressAsync("Save order");
         await Assertions.Expect(tablet.Page.Locator(".lines .new")).ToHaveCountAsync(0);
         await tablet.PressAsync("Move or merge");
+        await tablet.PressTableAsync("7");
+        await tablet.PressTableAsync("4");
         await tablet.PictureAsync($"{device}-4-move");
-        await tablet.Page.Locator(".table-choices").GetByText("7", new() { Exact = true }).ClickAsync();
+        await tablet.PressExactlyAsync("Use table 7");
         await tablet.SeesAsync("Table 7");
         await tablet.PressExactlyAsync("Back");
         await tablet.TableSaysAsync("7", "Rs 2,220.50");
@@ -56,8 +58,10 @@ public sealed class OrderScreenTests(Browser browser)
         await tablet.PressAsync("Save order");
         await tablet.SeesAsync("Order saved");
         await tablet.PressAsync("Move or merge");
-        await tablet.PressAsync("Table 7");
-        await tablet.PressExactlyAsync("Merge");
+        await tablet.PressTableAsync("7");
+        await tablet.SeesAsync("Table 7 has an open order");
+        await tablet.PressTableAsync("2");
+        await tablet.PressExactlyAsync("Use table 7");
         await Assertions.Expect(tablet.Lines).ToHaveCountAsync(4);
         await tablet.SeesAsync("Table 7");
         await tablet.PictureAsync($"{device}-5-joined");
@@ -67,9 +71,9 @@ public sealed class OrderScreenTests(Browser browser)
 
         var open = Assert.Single(await node.Node.Counter.AskAsync(new ListOpenOrders()));
         Assert.Equal(
-            ["Chicken Karahi, Full, Boneless 1 2050.5", "Naan 2 40", "Roghni Naan 1 90", "Mint Margarita 1 280"],
+            ["Mint Margarita 1 280", "Chicken Karahi, Full, Boneless 1 2050.5", "Naan 2 40", "Roghni Naan 1 90"],
             open.Content.Lines.Select(l => FormattableString.Invariant($"{l.Name} {l.Quantity:0.###} {l.UnitPrice:0.##}")));
-        Assert.Equal("Less spicy", open.Content.Lines[0].Attributes!["note"]);
+        Assert.Equal("Less spicy", open.Content.Lines[1].Attributes!["note"]);
     }
 
     [Fact]

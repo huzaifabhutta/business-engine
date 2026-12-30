@@ -91,6 +91,20 @@ public sealed class StraightThroughTests(PostgresServer server) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task The_codes_of_all_tables_that_stand_together_lead_to_the_same_bill()
+    {
+        var order = _diner.Order(_diner.One, Naan(1));
+        order = order with { Attributes = new Dictionary<string, string>(order.Attributes!) { [OrderAttributes.Table] = OrderTables.Write([_diner.One.TableId, _diner.Two.TableId]) } };
+        await _diner.Till.SendAsync(new PlaceOrder(order));
+        await AcceptAsync(await AskAsync(Ali, _diner.Two, Naan(2)));
+        await AcceptAsync(await AskAsync(Zara, _diner.One, Naan(3)));
+        Assert.True(await AnswerOfAsync(await AskAsync(Ali, _diner.Two, Naan(4))));
+        await ConfirmAsync();
+        var bill = Assert.Single(await OpenAsync());
+        Assert.Equal((order.OrderId, "1+2+3+4"), (bill.Content.OrderId, Quantities(bill)));
+    }
+
+    [Fact]
     public async Task After_the_bill_is_paid_the_same_phone_waits_again()
     {
         await AcceptAsync(await AskAsync(Ali, _diner.One, Naan(1)));

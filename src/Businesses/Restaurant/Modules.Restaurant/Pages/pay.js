@@ -7,15 +7,10 @@ import { stepper } from "../../shared/parts.js";
 import { paymentPanel } from "../../shared/pay.js";
 import { showReceipt } from "../../shared/receipt.js";
 import { explain, t } from "../../shared/words.js";
-import { data, findOrder, readOrders } from "./data.js";
+import { data, findOrder, readOrders, titleOf } from "./data.js";
 
 // The order that a guest's own bill was taken from, so that the next guest can pay.
 const restOf = new Map();
-
-const titleOf = order => {
-  const table = data.tables.find(one => one.tableId === order.content.attributes?.table);
-  return table ? t("table", { name: table.name }) : order.content.attributes?.customer ?? t(order.content.channel);
-};
 
 export const payPage = {
   name: "pay",

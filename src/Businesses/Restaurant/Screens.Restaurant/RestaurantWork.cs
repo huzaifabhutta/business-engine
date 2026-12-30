@@ -63,8 +63,9 @@ internal sealed class RestaurantWork : IDeskPlaces
     public string TitleOf(string channel, IReadOnlyDictionary<string, string>? attributes) =>
         PlaceOf(attributes) ?? attributes?.GetValueOrDefault(OrderAttributes.Customer) ?? Desk.Words[channel];
 
-    /// <summary>The table that an order belongs to, or null if it has none.</summary>
-    public string? PlaceOf(IReadOnlyDictionary<string, string>? attributes) => Data.TableOf(attributes) is { } table ? Desk.Words["table", ("name", table.Name)] : null;
+    /// <summary>The table or tables that an order belongs to, or null if it has none.</summary>
+    public string? PlaceOf(IReadOnlyDictionary<string, string>? attributes) =>
+        OrderTables.NamesOf(OrderTables.Of(attributes), Data.Plan) is { } names ? Desk.Words["table", ("name", names)] : null;
 
     /// <summary>Who took the order. Nobody of the staff did if guests sent it from their own phone.</summary>
     public string WaiterOf(OrderInfo order) => Data.NameOf(order.Content.Attributes) ?? Desk.Words["by-guest"];

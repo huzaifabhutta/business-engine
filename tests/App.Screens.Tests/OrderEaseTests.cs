@@ -98,6 +98,7 @@ public sealed class OrderEaseTests(Browser browser)
     internal static async Task ShowOrderAsync(Tablet waiter, string words = "View order")
     {
         var toggle = waiter.Page.Locator(".toggle", new() { HasText = words });
+        await Assertions.Expect(waiter.Page.Locator(".toggle")).ToBeAttachedAsync();
         if (await toggle.IsVisibleAsync()) await toggle.ClickAsync();
     }
 }

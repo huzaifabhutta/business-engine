@@ -5,6 +5,7 @@ using Engine.Contracts.Orders;
 using Engine.Contracts.Security;
 using Modules.Restaurant.Kitchen;
 using Modules.Restaurant.Menu;
+using Modules.Restaurant.Orders;
 using Modules.Restaurant.Tables;
 
 namespace Screens.Restaurant;
@@ -12,7 +13,6 @@ namespace Screens.Restaurant;
 /// <summary>What the restaurant screens show. It is read again when the site says that something changed.</summary>
 internal sealed class FloorData
 {
-    private const string TableKey = "table";
     private readonly SiteInfo _site;
     private readonly TimeProvider _time;
     private readonly Newest<IReadOnlyList<OrderInfo>> _orders;
@@ -72,21 +72,18 @@ internal sealed class FloorData
 
     public OrderInfo? FindOrder(Guid orderId) => Orders.FirstOrDefault(o => o.Content.OrderId == orderId);
 
-    public IReadOnlyList<OrderInfo> OrdersOf(Table table) => [.. Orders.Where(o => TableIdOf(o.Content.Attributes) == table.TableId)];
+    public IReadOnlyList<OrderInfo> OrdersOf(Table table) => [.. Orders.Where(o => OrderTables.Of(o.Content).Contains(table.TableId))];
 
     /// <summary>Whether it cannot be ordered: all of the dish, or only this size.</summary>
     public bool IsSoldOut(Guid itemId, Guid? sizeId) => _gone.Any(g => g.ItemId == itemId && (g.VariantId is null || g.VariantId == sizeId) && !(g.Until <= _time.GetUtcNow()));
-
-    public Table? TableOf(IReadOnlyDictionary<string, string>? attributes) =>
-        TableIdOf(attributes) is { } id ? Plan.Tables.FirstOrDefault(t => t.TableId == id) : null;
 
     public string? NameOf(IReadOnlyDictionary<string, string>? attributes) =>
         attributes?.GetValueOrDefault("waiter") is { } waiter && Guid.TryParse(waiter, out var id) ? _known.FirstOrDefault(s => s.UserId == id)?.Name : null;
 
     public int MinutesSince(DateTimeOffset time) => Math.Max(0, (int)(_time.GetUtcNow() - time).TotalMinutes);
 
-    public static Guid? TableIdOf(IReadOnlyDictionary<string, string>? attributes) =>
-        attributes?.GetValueOrDefault(TableKey) is { } table && Guid.TryParse(table, out var id) ? id : null;
+    /// <summary>The table that leads, or null if the order has none.</summary>
+    public static Guid? TableIdOf(IReadOnlyDictionary<string, string>? attributes) => OrderTables.Of(attributes) is [var id, ..] ? id : null;
 
     private void UseMenu(MenuContent menu, IReadOnlyList<ItemInfo> items)
     {

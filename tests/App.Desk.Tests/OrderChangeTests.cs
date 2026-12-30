@@ -52,30 +52,69 @@ public sealed class OrderChangeTests
     }
 
     [Fact]
-    public async Task Guests_move_to_a_free_table_and_two_orders_become_one()
+    public async Task Guests_move_to_a_free_table_and_two_orders_become_one_at_both_tables()
     {
         await using var node = await Cashier.OpenRestaurantAsync();
         await using var cashier = await Cashier.SignInAsync(node, "Sana");
         await SaveOrderAsync(cashier, "4", "roghni");
         await SaveOrderAsync(cashier, "5", "margarita");
         await cashier.PressAsync(DeskKey.F7);
+        await cashier.SeesAsync("== Tables of this order ==");
+        await cashier.PressInVainAsync(DeskKey.Enter);
+        await cashier.PressAsync(DeskKey.Space);
         await cashier.ChooseAsync("9");
+        await cashier.PressAsync(DeskKey.Space);
+        await cashier.SeesAsync("Use table 9");
         await cashier.PressAsync(DeskKey.Enter);
-        await cashier.SeesAsync("* Moved to Table 9");
+        await cashier.SeesAsync("* Order assigned to Table 9");
         await cashier.SeesAsync("== Table 9 ==");
-        await cashier.PressAsync(DeskKey.F7, DeskKey.PageDown);
-        await cashier.SeesAsync("* Merge with another order · Table 4 · Rs 90");
+
+        // The table is in another room, so it takes the place of this one. Then the guests want both.
+        await cashier.PressAsync(DeskKey.F7);
+        await cashier.ChooseAsync("5");
+        await cashier.PressAsync(DeskKey.Space);
+        await cashier.ChooseAsync("4");
+        await cashier.PressAsync(DeskKey.Space);
+        await cashier.SeesAsync("Table 4 has an open order of Rs 90.");
+        await cashier.SeesAsync("Use 2 tables");
         await cashier.PressAsync(DeskKey.Enter);
-        await cashier.SeesAsync("All items move to Table 4 as one order.");
-        await cashier.SeesAsync("1 × Mint Margarita");
-        await cashier.PressAsync(DeskKey.Enter);
-        await cashier.SeesAsync("* Merged with Table 4");
-        await cashier.SeesAsync("== Table 4 ==");
+        await cashier.SeesAsync("== Table 4 + 5 ==");
         Assert.Equal(2, (await cashier.RowsAsync("Order")).Length);
         var order = Assert.Single(await node.Counter.AskAsync(new ListOpenOrders()));
-        Assert.Equal(["Roghni Naan", "Mint Margarita"], order.Content.Lines.Select(l => l.Name));
+        Assert.Equal(["Mint Margarita", "Roghni Naan"], order.Content.Lines.Select(l => l.Name));
         await cashier.PressAsync(DeskKey.Escape);
         await cashier.SeesAsync("9 · Free");
+        await cashier.SeesAsync("5 · with 4");
+    }
+
+    [Fact]
+    public async Task New_guests_get_two_tables_and_a_takeaway_order_goes_to_them()
+    {
+        await using var node = await Cashier.OpenRestaurantAsync();
+        await using var cashier = await Cashier.SignInAsync(node, "Sana");
+        await cashier.PressAsync(DeskKey.F1, DeskKey.F7);
+        await cashier.SeesAsync("== Join tables ==");
+        await cashier.ChooseAsync("6");
+        await cashier.PressAsync(DeskKey.Space);
+        await cashier.PressInVainAsync(DeskKey.Enter);
+        await cashier.ChooseAsync("7");
+        await cashier.PressAsync(DeskKey.Space, DeskKey.Enter);
+        await cashier.SeesAsync("== Table 6 + 7 ==");
+        await cashier.AddAsync("roghni");
+        await cashier.PressAsync(DeskKey.F5);
+        await cashier.SeesAsync("* Order saved");
+
+        await cashier.PressAsync(DeskKey.F2, DeskKey.F5);
+        await cashier.TypeAsync("Ahmed");
+        await cashier.PressAsync(DeskKey.Enter);
+        await cashier.AddAsync("margarita");
+        await cashier.PressAsync(DeskKey.F5);
+        await cashier.SeesAsync("* Order saved");
+        await cashier.PressAsync(DeskKey.F7);
+        await cashier.ChooseAsync("7");
+        await cashier.PressAsync(DeskKey.Space, DeskKey.Enter);
+        await cashier.SeesAsync("== Table 6 + 7 ==");
+        Assert.Equal(2, Assert.Single(await node.Counter.AskAsync(new ListOpenOrders())).Content.Lines.Count);
     }
 
     [Fact]

@@ -157,7 +157,9 @@ internal sealed class Cashier : IAsyncDisposable
             {
                 var list = Top.Active as ListPart ?? (Top.Active as TextPart)?.List ?? throw new InvalidOperationException($"No list is active.\n{Draw()}");
                 var rows = list.Rows.ToList();
-                return (list.Chosen, rows.IndexOf(list.Chosen!), rows.FindIndex(r => $"{r.Title} {r.Detail}".Contains(words, StringComparison.Ordinal)));
+                return (list.Chosen, rows.IndexOf(list.Chosen!), rows.FindIndex(r => r.Title == words) is >= 0 and var exact
+                    ? exact
+                    : rows.FindIndex(r => $"{r.Title} {r.Detail}".Contains(words, StringComparison.Ordinal)));
             });
             Assert.True(target >= 0, $"'{words}' is not in the active list.\n{await ReadAsync()}");
             if (index == target) return;

@@ -9,14 +9,16 @@ import { payPage } from "./pay.js";
 import { visitors } from "./visitors.js";
 
 // It is made with React. What it needs is read once the page is opened.
-const floorPage = { name: "tables", title: "tables", load: () => import("../../react/restaurant/floor.js").then(file => file.floorPage) };
+const floor = () => import("../../react/restaurant/floor.js");
+const floorPage = { name: "tables", title: "tables", load: () => floor().then(file => file.floorPage) };
+const joinPage = { name: "join", tabOf: () => "tables", load: () => floor().then(file => file.joinPage) };
 
 export function workplace(site) {
   data.site = site;
   return {
     refresh,
     home: "tables",
-    pages: [floorPage, othersPage, orderPage, payPage],
+    pages: [floorPage, joinPage, othersPage, orderPage, payPage],
     ...visitors,
   };
 }

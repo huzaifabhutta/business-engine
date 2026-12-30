@@ -132,7 +132,9 @@ public sealed class KeptOrderTests
         // A move that never arrived is not a change that waits to be saved.
         line.After = null;
         line.Before = path => path.EndsWith("ChangeOrder", StringComparison.Ordinal) ? Task.FromException(new HttpRequestException("No network.")) : Task.CompletedTask;
-        await cashier.PressAsync(DeskKey.F7, DeskKey.Enter);
+        await cashier.PressAsync(DeskKey.F7);
+        await cashier.ChooseAsync("6");
+        await cashier.PressAsync(DeskKey.Space, DeskKey.Enter);
         await cashier.SeesAsync("! No connection. Nothing was lost.");
         await cashier.PressAsync(DeskKey.Escape);
         await cashier.SeesAsync("== Table 5 ==");

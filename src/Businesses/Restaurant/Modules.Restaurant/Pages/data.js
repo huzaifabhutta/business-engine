@@ -1,6 +1,7 @@
 // What the restaurant screens show. It is read again when the engine says that something changed.
 
 import * as api from "../../shared/api.js";
+import { t } from "../../shared/words.js";
 import { lineTotal } from "../../shared/amounts.js";
 
 export const data = { site: null, orders: [], areas: [], tables: [], parts: [], groups: [], dishes: [], extras: [], places: [], soldOut: [], items: new Map() };
@@ -58,7 +59,19 @@ const readMenu = newestOnly(() => Promise.all([api.ask("restaurant.ReadMenu"), a
 
 export const findOrder = id => data.orders.find(o => o.content.orderId === id);
 export const placeOf = groupId => data.places.find(p => p.groupIds.includes(groupId));
-export const ordersOfTable = id => data.orders.filter(o => o.content.attributes?.table === id);
+// Guests can sit at several tables that stand together. The first one leads.
+export const tablesOf = attributes => attributes?.table ? attributes.table.split(",") : [];
+
+export const ordersOfTable = id => data.orders.filter(o => tablesOf(o.content.attributes).includes(id));
+
+// "Table 4 + 5", or null without a table.
+export function placeName(attributes) {
+  const names = tablesOf(attributes).map(id => data.tables.find(table => table.tableId === id)?.name).filter(name => name);
+  return names.length ? t("table", { name: names.join(" + ") }) : null;
+}
+
+/** What everybody calls an order. */
+export const titleOf = order => placeName(order.content.attributes) ?? order.content.attributes?.customer ?? t(order.content.channel);
 export const totalOf = lines => lines.reduce((sum, line) => sum + lineTotal(line), 0);
 export const minutesSince = time => Math.max(0, Math.floor((Date.now() - new Date(time)) / 60000));
 

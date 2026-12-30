@@ -25,7 +25,11 @@ internal sealed class SpotRequestRule : IRequestRule
         request.Channel == spot.Channel && (request.Attributes?.Count ?? 0) == spot.Attributes.Count && HasAll(request.Attributes, spot.Attributes);
 
     /// <summary>The staff may have added something, such as who serves there.</summary>
-    private static bool IsSamePlace(OrderDraft request, OrderDraft order) => request.Channel == order.Channel && HasAll(order.Attributes, request.Attributes);
+    private static bool IsSamePlace(OrderDraft request, OrderDraft order) => request.Channel == order.Channel
+        && (request.Attributes ?? new Dictionary<string, string>()).All(w => IsOneOf(w.Value, order.Attributes?.GetValueOrDefault(w.Key)));
+
+    /// <summary>One order can be for several places at once. Then its attribute has all of them, with a comma between.</summary>
+    private static bool IsOneOf(string wanted, string? given) => given == wanted || given?.Split(',').Contains(wanted) == true;
 
     private static bool HasAll(IReadOnlyDictionary<string, string>? attributes, IReadOnlyDictionary<string, string>? wanted) =>
         wanted is null || wanted.All(w => attributes?.GetValueOrDefault(w.Key) == w.Value);

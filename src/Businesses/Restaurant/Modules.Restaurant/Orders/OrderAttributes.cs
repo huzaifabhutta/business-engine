@@ -3,7 +3,7 @@ namespace Modules.Restaurant.Orders;
 /// <summary>What this module writes on an order.</summary>
 public static class OrderAttributes
 {
-    /// <summary>The ID of the table. To move the guests, change it.</summary>
+    /// <summary>The ID of the table, or of several with a comma between them, as <see cref="OrderTables"/> reads them. To move the guests, change it.</summary>
     public const string Table = "table";
 
     /// <summary>The ID of the person who opened the order.</summary>

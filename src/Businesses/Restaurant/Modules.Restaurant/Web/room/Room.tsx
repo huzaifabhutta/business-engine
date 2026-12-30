@@ -1,10 +1,14 @@
 import type { CSSProperties, ReactNode, Ref } from "react";
 import { type Table, t, type RoomPart } from "../connection";
+import type { Link } from "../join/links";
 import { type Block, blockOf, chairsOf, Height, wallOf, Width } from "./geometry";
 
 interface RoomProps {
   tables: Table[];
   parts: RoomPart[];
+
+  /** Bars between tables that stand together, each with the state of their order. */
+  links?: (Link & { tone: string })[];
 
   /** Shows the points that things move along. */
   isEdited?: boolean;
@@ -15,7 +19,7 @@ interface RoomProps {
 }
 
 /** One room from above. It is never mirrored, because the real one is not either. */
-export function Room({ tables, parts, isEdited, room, children }: RoomProps) {
+export function Room({ tables, parts, links = [], isEdited, room, children }: RoomProps) {
   return (
     <div ref={room} className="room" dir="ltr">
       <svg viewBox={`0 0 ${Width} ${Height}`} aria-hidden="true">
@@ -27,6 +31,7 @@ export function Room({ tables, parts, isEdited, room, children }: RoomProps) {
         )}
         <rect x="20" y="14" width={Width - 40} height={Height - 28} className="room-walls" />
         {parts.map(part => <Part key={part.partId} part={part} />)}
+        {links.map(({ tone, ...ends }, i) => <line key={i} {...ends} className={`room-link ${tone}`} />)}
         <g className="room-chairs">
           {tables.flatMap(table => chairsOf(table).map(({ turn, ...chair }, i) => <rect key={`${table.tableId}-${i}`} {...chair} rx="5" transform={turn} />))}
         </g>

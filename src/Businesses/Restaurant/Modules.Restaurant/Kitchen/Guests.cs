@@ -6,7 +6,7 @@ namespace Modules.Restaurant.Kitchen;
 
 /// <summary>Who the food is for.</summary>
 /// <param name="Channel">One of <see cref="Channels"/>.</param>
-/// <param name="Table">The name of the table, if they sit at one.</param>
+/// <param name="Table">The name of the table, or of all their tables, if they sit at one.</param>
 /// <param name="Customer">What to call, if they gave a name.</param>
 public sealed record Guests(string Channel, string? Table, string? Customer)
 {
@@ -18,8 +18,7 @@ public sealed record Guests(string Channel, string? Table, string? Customer)
     internal static async Task<Guests> FindAsync(OrderState order, IModuleTables tables, CancellationToken cancel)
     {
         var plan = await TableStore.ReadAsync(tables, cancel).ConfigureAwait(false);
-        var table = Guid.TryParse(order.Find(OrderAttributes.Table), out var id) ? plan.Tables.FirstOrDefault(t => t.TableId == id) : null;
-        return new Guests(order.Channel, table?.Name, order.Find(OrderAttributes.Customer));
+        return new Guests(order.Channel, OrderTables.NamesOf(OrderTables.Of(order.Attributes), plan), order.Find(OrderAttributes.Customer));
     }
 
     /// <summary>For paper, where nobody can choose a language.</summary>
