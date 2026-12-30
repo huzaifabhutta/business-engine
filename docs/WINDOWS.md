@@ -62,6 +62,8 @@ Open **Control panel** (F10), then **Tax connection** (F7). A technician, a mana
 
 When all four are done, an owner presses **Go live** (F8) and enters the POS IDs for real sales. Finish all orders and close the day before that. It cannot be undone, so do not try it out on a computer that is only for testing.
 
+A restaurant that does not have to send its invoices to PRA goes live with **Go live without PRA** (F6) on the same page. Only the tax rates must be confirmed for it. Its receipts have no number from PRA and say that they are not a tax invoice. Ask your tax adviser first whether that is allowed for the business. It can connect to PRA later on the same page.
+
 ### The sandbox of a live restaurant
 
 Once the restaurant is live, new people can still practise while others sell.
@@ -121,6 +123,7 @@ Please try these, in the demonstration or in your own restaurant:
 - [ ] With a touch screen: an order, a payment and the closing without touching the keyboard.
 - [ ] A phone takes an order, and a second one shows it as the kitchen, with sound.
 - [ ] The top bar says **Sandbox** on every page and every device, and a printed order says **TEST · DO NOT MAKE**.
+- [ ] In a restaurant that is only for trying things out, go live without PRA, turn the sandbox on, and change between **Live** and **Sandbox** on the window and on a phone. Going live cannot be undone, so do not do this with real records.
 - [ ] **Insights** makes sense to you, and each sentence opens its report.
 - [ ] The status under **F10**: switch off the Wi-Fi or the printer, and it says what is wrong and what to do.
 - [ ] The icon beside the clock: it turns yellow when the printer is off and red when the server is stopped, and each of its three choices works.

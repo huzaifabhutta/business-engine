@@ -23,7 +23,7 @@ public sealed class RestartingLiveTests
                 var ended = site.WaitForStopAsync();
                 using var counter = await InterruptedLiveTests.SignInAsync(node, site.Node);
                 await File.WriteAllTextAsync(blocked, "This is no folder.", Cancel);
-                await counter.SendAsync(GoingLiveTests.Command);
+                await counter.SendAsync(LiveSite.Command);
                 await Assert.ThrowsAnyAsync<IOException>(() => ended.WaitAsync(TimeSpan.FromSeconds(10), Cancel));
                 Assert.True(site.HasFailed);
             }
@@ -48,7 +48,7 @@ public sealed class RestartingLiveTests
             {
                 (ended, var before) = (site.WaitForStopAsync(), site.Node);
                 using var counter = await InterruptedLiveTests.SignInAsync(node, site.Node);
-                await counter.SendAsync(GoingLiveTests.Command);
+                await counter.SendAsync(LiveSite.Command);
                 for (var i = 0; ReferenceEquals(before, site.Node) && i < 500; i++) await Task.Delay(20, Cancel);
                 Assert.NotSame(before, site.Node);
                 Assert.False(ended.IsCompleted, "The service of Windows would end, although the site is live now.");

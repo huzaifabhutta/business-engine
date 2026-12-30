@@ -25,8 +25,8 @@ public sealed class GoLiveHandler(IReadOnlyList<ITaxConnector> connectors, ILive
         if (start is null) throw new RefusedException("tax.live-elsewhere", "A site goes live at its own computer.");
         if (moment.Settings.Mode == OperatingMode.Live) throw new RefusedException("tax.live-already", "This site already makes real invoices.");
         var known = await TaxConnectionReader.ReadAsync(connectors, moment, transaction, cancel).ConfigureAwait(false);
-        if (moment.Settings.Submission is not { } submission || known.Stations.Count == 0 || known.Categories.Any(c => c.Classification is null)
-            || known.Stations.Any(s => string.IsNullOrWhiteSpace(command.Registrations.GetValueOrDefault(s.Code))))
+        if (command.IsConnected && (moment.Settings.Submission is null || known.Stations.Count == 0 || known.Categories.Any(c => c.Classification is null)
+            || known.Stations.Any(s => string.IsNullOrWhiteSpace(command.Registrations.GetValueOrDefault(s.Code)))))
         {
             throw new RefusedException("tax.connection-incomplete", "Every station needs its number for real sales, and every kind of tax needs its code.");
         }
@@ -34,9 +34,12 @@ public sealed class GoLiveHandler(IReadOnlyList<ITaxConnector> connectors, ILive
         if (!known.AreRatesConfirmed) throw new RefusedException("tax.rate-unconfirmed", "Real sales need tax rates that somebody has confirmed.");
         await CheckNothingIsOpenAsync(moment, transaction, cancel).ConfigureAwait(false);
         var tested = await transaction.Tax.ReadTestedAsync(cancel).ConfigureAwait(false);
-        var real = await TaxConnectionChange.CheckAsync(
-            new TaxSubmission(OperatingMode.Live, command.Registrations, submission.Classifications) { Tested = tested }, connectors, moment, transaction, cancel).ConfigureAwait(false);
-        await transaction.Audit.AddAsync(moment.Context, "tax.went-live", null, new { real.Registrations, real.Classifications }, cancel).ConfigureAwait(false);
+        var codes = moment.Settings.Submission?.Classifications ?? new Dictionary<string, string>();
+        var real = command.IsConnected
+            ? await TaxConnectionChange.CheckAsync(
+                new TaxSubmission(OperatingMode.Live, command.Registrations, codes) { Tested = tested }, connectors, moment, transaction, cancel).ConfigureAwait(false)
+            : new TaxSubmission(OperatingMode.Live, new Dictionary<string, string>(), codes) { Tested = tested, IsWithoutAuthority = true };
+        await transaction.Audit.AddAsync(moment.Context, "tax.went-live", null, new { command.IsConnected, real.Registrations, real.Classifications }, cancel).ConfigureAwait(false);
         await start.PrepareAsync(real, moment, cancel).ConfigureAwait(false);
         return true;
     }

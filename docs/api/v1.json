@@ -335,6 +335,9 @@
                               "type": "string"
                             }
                           },
+                          "isWithoutAuthority": {
+                            "type": "boolean"
+                          },
                           "isEmpty": {
                             "type": "boolean"
                           }
@@ -2957,6 +2960,10 @@
                     "additionalProperties": {
                       "type": "string"
                     }
+                  },
+                  "isConnected": {
+                    "type": "boolean",
+                    "default": true
                   }
                 },
                 "required": [
@@ -6930,6 +6937,9 @@
                             "items": {
                               "type": "string"
                             }
+                          },
+                          "isWithoutAuthority": {
+                            "type": "boolean"
                           },
                           "isEmpty": {
                             "type": "boolean"
@@ -14948,6 +14958,9 @@
                             "additionalProperties": false
                           }
                         },
+                        "isConnected": {
+                          "type": "boolean"
+                        },
                         "areRatesConfirmed": {
                           "type": "boolean"
                         }
@@ -14959,6 +14972,7 @@
                         "taxRegistration",
                         "stations",
                         "categories",
+                        "isConnected",
                         "areRatesConfirmed"
                       ],
                       "additionalProperties": false

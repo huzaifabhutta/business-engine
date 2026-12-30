@@ -18,7 +18,7 @@ internal static class TaxConnectionReader
     /// <returns>What was entered, and for what something is needed.</returns>
     public static async Task<TaxConnection> ReadAsync(IReadOnlyList<ITaxConnector> connectors, SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel)
     {
-        var (settings, submission) = (moment.Settings, moment.Settings.Submission);
+        var (settings, submission) = (moment.Settings, moment.Settings.Submission ?? moment.Settings.Prepared);
         var devices = await transaction.Devices.ReadAsync(cancel).ConfigureAwait(false);
         var items = await transaction.Items.ReadActiveAsync(cancel).ConfigureAwait(false);
         TaxStation[] stations =
@@ -33,7 +33,7 @@ internal static class TaxConnectionReader
         ];
         return new TaxConnection(
             settings.Authority.Code, connectors.Any(c => c.Authority == settings.Authority.Code), settings.Mode == OperatingMode.Test, settings.TaxRegistration,
-            stations, categories, categories.All(c => IsConfirmed(settings, c.Category, moment.BusinessDate)));
+            stations, categories, settings.Submission is not null, categories.All(c => IsConfirmed(settings, c.Category, moment.BusinessDate)));
     }
 
     /// <summary>Whether a real sale would find a confirmed rate, however it is paid.</summary>

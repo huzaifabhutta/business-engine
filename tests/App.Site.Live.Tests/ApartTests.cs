@@ -34,9 +34,9 @@ public sealed class ApartTests
     public async Task A_number_that_was_used_for_testing_is_refused_for_real_sales_also_long_after_going_live()
     {
         await using var service = await PunjabSimulator.StartAsync();
-        await using var node = await GoingLiveTests.OpenAsync(service);
-        await SiteWork.WaitAsync(node, (await GoingLiveTests.SellAsync(node)).SaleId, TaxStatus.Issued);
-        await GoingLiveTests.CloseAsync(node);
+        await using var node = await LiveSite.OpenAsync(service);
+        await SiteWork.WaitAsync(node, (await LiveSite.SellAsync(node)).SaleId, TaxStatus.Issued);
+        await LiveSite.CloseAsync(node);
         await GoLiveAsync(node);
 
         SaveTaxConnection With(string number) => new(new Dictionary<string, string> { ["1"] = number }, Sample.Submission.Classifications);
@@ -49,21 +49,21 @@ public sealed class ApartTests
     public async Task Every_report_of_a_live_site_begins_empty_and_then_has_only_real_sales()
     {
         await using var service = await PunjabSimulator.StartAsync();
-        await using var node = await GoingLiveTests.OpenAsync(service);
-        await GoingLiveTests.SellAsync(node);
-        await GoingLiveTests.SellAsync(node);
-        await GoingLiveTests.CloseAsync(node, 232);
+        await using var node = await LiveSite.OpenAsync(service);
+        await LiveSite.SellAsync(node);
+        await LiveSite.SellAsync(node);
+        await LiveSite.CloseAsync(node, 232);
         var today = (await node.Counter.AskAsync(new ReadOpenDay())).BusinessDate;
         Assert.Contains((await ReadAllAsync(node, today)).Values, r => r.Contains("\"232", StringComparison.Ordinal) || r.Contains("232", StringComparison.Ordinal));
 
-        await using var unused = await GoingLiveTests.OpenAsync(service);
+        await using var unused = await LiveSite.OpenAsync(service);
         var never = await ReadAllAsync(unused, today);
         await GoLiveAsync(node);
         Assert.NotEmpty(never);
         Assert.Equal(never, await ReadAllAsync(node, today));
 
-        await GoingLiveTests.SellAsync(node);
-        await GoingLiveTests.SellAsync(unused);
+        await LiveSite.SellAsync(node);
+        await LiveSite.SellAsync(unused);
         Assert.Equal((await ReadAllAsync(unused, today))["SalesSummary"], (await ReadAllAsync(node, today))["SalesSummary"]);
     }
 
@@ -73,13 +73,13 @@ public sealed class ApartTests
     public async Task A_backup_of_test_sales_never_takes_the_place_of_real_records(bool isTestFolderThere)
     {
         await using var service = await PunjabSimulator.StartAsync();
-        await using var node = await GoingLiveTests.OpenAsync(service);
-        await GoingLiveTests.SellAsync(node);
-        await GoingLiveTests.CloseAsync(node);
+        await using var node = await LiveSite.OpenAsync(service);
+        await LiveSite.SellAsync(node);
+        await LiveSite.CloseAsync(node);
         var tested = Path.Combine(node.Folder, "kept.backup");
         File.Copy(await SiteWork.BackUpAsync(node), tested);
         await GoLiveAsync(node);
-        await GoingLiveTests.SellAsync(node);
+        await LiveSite.SellAsync(node);
         var real = await SiteWork.BackUpAsync(node);
 
         await node.RestartAsync(async () =>
@@ -97,7 +97,7 @@ public sealed class ApartTests
 
     private static async Task GoLiveAsync(TestNode node)
     {
-        await GoingLiveTests.GoLiveAsync(node);
+        await LiveSite.GoLiveAsync(node);
         await node.Counter.SignInAsync(node.Staff[StaffRole.Owner], TestNode.OwnerPin);
     }
 

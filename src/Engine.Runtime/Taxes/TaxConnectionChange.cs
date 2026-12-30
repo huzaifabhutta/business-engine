@@ -47,7 +47,7 @@ internal static class TaxConnectionChange
             throw new RefusedException("tax.classification-invalid", $"'{unknown}' is no code of {connector.Authority}.");
         if (submission.Registrations.Values.Distinct(StringComparer.Ordinal).Count() != submission.Registrations.Count)
             throw new RefusedException("tax.registration-repeated", "Two stations have the same number of the tax authority.");
-        if (submission.Tested.Count == 0) submission = submission with { Tested = moment.Settings.Submission?.Tested ?? [] };
+        if (submission.Tested.Count == 0) submission = submission with { Tested = (moment.Settings.Submission ?? moment.Settings.Prepared)?.Tested ?? [] };
         var used = await transaction.Tax.FindUsedInOtherModeAsync(submission.Registrations.Values, submission.Mode == OperatingMode.Test, cancel).ConfigureAwait(false);
         if (submission.Mode == OperatingMode.Live) used ??= submission.Registrations.Values.FirstOrDefault(submission.Tested.Contains);
         if (used is not null)

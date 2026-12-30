@@ -53,7 +53,7 @@ public sealed class InterruptedLiveTests
         Assert.True(File.Exists(Path.Combine(node.Folder, "test", "backups", "practised")));
         Assert.False(File.Exists(Path.Combine(node.Folder, "going-live")));
         Assert.False(File.Exists(Path.Combine(node.Folder, "site.db.real")));
-        await GoingLiveTests.SellAsync(node);
+        await LiveSite.SellAsync(node);
         Assert.Equal("1", await node.ReadTextAsync("SELECT CAST(COUNT(*) AS TEXT) FROM documents WHERE is_test_mode = 0"));
     }
 
@@ -66,15 +66,15 @@ public sealed class InterruptedLiveTests
 
         Assert.True((await node.Counter.AskAsync(new ReadTaxConnection())).IsTest);
         Assert.Equal("1", await node.ReadTextAsync("SELECT CAST(COUNT(*) AS TEXT) FROM documents"));
-        await GoingLiveTests.GoLiveAsync(node);
+        await LiveSite.GoLiveAsync(node);
         Assert.Equal("0", await node.ReadTextAsync("SELECT CAST(COUNT(*) AS TEXT) FROM documents"));
     }
 
     internal static async Task<TestNode> OpenAsync(PunjabSimulator service)
     {
-        var node = await GoingLiveTests.OpenAsync(service);
-        await GoingLiveTests.SellAsync(node);
-        await GoingLiveTests.CloseAsync(node);
+        var node = await LiveSite.OpenAsync(service);
+        await LiveSite.SellAsync(node);
+        await LiveSite.CloseAsync(node);
         Directory.CreateDirectory(Path.Combine(node.Folder, "backups"));
         await File.WriteAllTextAsync(Path.Combine(node.Folder, "backups", "practised"), string.Empty, Cancel);
         return node;
@@ -85,7 +85,7 @@ public sealed class InterruptedLiveTests
     {
         await using var site = await SiteNode.StartAsync(node.Options(), Cancel);
         using var counter = await SignInAsync(node, site);
-        await counter.SendAsync(GoingLiveTests.Command);
+        await counter.SendAsync(LiveSite.Command);
         Assert.True(site.LiveReady.IsCompleted);
     }
 

@@ -55,6 +55,18 @@ internal sealed class TaxForms(Desk desk, StaffInfo person, Func<Task> saved)
             helper => desk.Client.SendAsync(new GoLive(Read(fields)), desk.Session, helper));
     }
 
+    /// <summary>Ends the time of testing for a business that sends no invoices.</summary>
+    /// <param name="known">What was entered so far.</param>
+    public Task GoLiveAloneAsync(TaxConnection known) => OpenAsync(
+        desk.Words["tax-link.go-live-alone", ("name", known.Authority)],
+        [
+            new(string.Empty, desk.Words["tax-link.final-alone", ("name", known.Authority)], FactKind.Warning),
+            new(string.Empty, desk.Words["tax-link.alone-allowed", ("name", known.Authority)]),
+            new(string.Empty, desk.Words["tax-link.copied"]),
+        ],
+        [], StaffRole.Owner, new(desk.Words["tax-link.go-live"], true), () => true,
+        helper => desk.Client.SendAsync(new GoLive(new Dictionary<string, string>(), IsConnected: false), desk.Session, helper));
+
     private Dictionary<string, TextPart> NumberFields(TaxConnection known, bool isEmpty) => known.Stations.ToDictionary(s => s.Code, s => new TextPart(
         desk.Words["tax-link.number-of", ("name", s.Name), ("code", s.Code)], isEmpty ? string.Empty : s.Registration ?? string.Empty)
     { IsLeftToRight = true, Longest = 20 });

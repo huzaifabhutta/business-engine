@@ -1,3 +1,4 @@
+using App.Site.Live.Tests;
 using App.Site.Practice;
 using App.Site.Sharing;
 using App.Site.Tests;
@@ -9,7 +10,7 @@ using Engine.Contracts.Tax;
 using Engine.Runtime.Items;
 using Engine.Storage.Tests;
 
-namespace App.Site.Live.Tests;
+namespace App.Site.Sandbox.Tests;
 
 /// <summary>New people practise in the test database of a live site, while the others sell.</summary>
 public sealed class TestDatabaseTests
@@ -29,7 +30,7 @@ public sealed class TestDatabaseTests
     {
         await using var service = await PunjabSimulator.StartAsync();
         await using var node = await LiveAsync(service);
-        await SiteWork.WaitAsync(node, (await GoingLiveTests.SellAsync(node)).SaleId, TaxStatus.Issued);
+        await SiteWork.WaitAsync(node, (await LiveSite.SellAsync(node)).SaleId, TaxStatus.Issued);
         var received = service.Received.Length;
         using var practice = await OpenAsync(node);
 
@@ -39,8 +40,8 @@ public sealed class TestDatabaseTests
 
         // Its receipt waits for nothing, and it can neither go live nor get a number.
         Assert.False((await practice.AskAsync(new ReadTaxBacklog())).IsConnected);
-        Assert.Equal("tax.live-elsewhere", (await practice.RefusalAsync(GoingLiveTests.Command)).Code);
-        Assert.Equal("tax.connector-missing", (await practice.RefusalAsync(new SaveTaxConnection(GoingLiveTests.Command.Registrations, Sample.Submission.Classifications))).Code);
+        Assert.Equal("tax.live-elsewhere", (await practice.RefusalAsync(LiveSite.Command)).Code);
+        Assert.Equal("tax.connector-missing", (await practice.RefusalAsync(new SaveTaxConnection(LiveSite.Command.Registrations, Sample.Submission.Classifications))).Code);
         await Task.Delay(TimeSpan.FromSeconds(1), TestContext.Current.CancellationToken);
         Assert.Equal(received, service.Received.Length);
     }
@@ -56,7 +57,7 @@ public sealed class TestDatabaseTests
         await WaitAsync(node, TestDatabaseState.Closed);
         using var http = new HttpClient();
         await Assert.ThrowsAsync<HttpRequestException>(() => http.GetAsync(new Uri(open.Address!), TestContext.Current.CancellationToken));
-        await GoingLiveTests.SellAsync(node);
+        await LiveSite.SellAsync(node);
         await node.RestartAsync();
         Assert.Equal(TestDatabaseState.Closed, (await node.Counter.AskAsync(new ReadTestDatabase())).State);
     }
@@ -110,7 +111,7 @@ public sealed class TestDatabaseTests
         using (await OpenAsync(node))
             await node.RestartAsync(() => File.WriteAllTextAsync(Path.Combine(node.Folder, "test", "site.db"), new string('x', 9_000), TestContext.Current.CancellationToken));
         await WaitAsync(node, TestDatabaseState.Failed);
-        await GoingLiveTests.SellAsync(node);
+        await LiveSite.SellAsync(node);
         await node.Counter.SendAsync(new OpenTestDatabase(true));
         await WaitAsync(node, TestDatabaseState.Open);
     }
@@ -128,12 +129,12 @@ public sealed class TestDatabaseTests
 
     internal static async Task<TestNode> LiveAsync(PunjabSimulator service, TimeSpan notice = default)
     {
-        var node = await GoingLiveTests.OpenAsync(service);
+        var node = await LiveSite.OpenAsync(service);
         node.Change = options => options with { TestPort = _ => 0, SandboxTimes = options.SandboxTimes with { Notice = notice } };
         await node.RestartAsync();
-        await GoingLiveTests.SellAsync(node);
-        await GoingLiveTests.CloseAsync(node);
-        await GoingLiveTests.GoLiveAsync(node);
+        await LiveSite.SellAsync(node);
+        await LiveSite.CloseAsync(node);
+        await LiveSite.GoLiveAsync(node);
         await node.Counter.SignInAsync(node.Staff[StaffRole.Owner], TestNode.OwnerPin);
         return node;
     }

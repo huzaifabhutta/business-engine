@@ -16,8 +16,14 @@ public sealed record TaxSubmission(
     /// <summary>For a test database whose invoices go nowhere. Its receipts say that they are a test, and need no number.</summary>
     public static TaxSubmission ForTestsAlone { get; } = new(OperatingMode.Test, new Dictionary<string, string>(), new Dictionary<string, string>());
 
-    /// <summary>Whether nothing was entered for testing, so that no invoice waits for a number.</summary>
-    public bool IsEmpty => Mode == OperatingMode.Test && Registrations.Count == 0 && Classifications.Count == 0;
+    /// <summary>
+    /// Whether an owner decided to sell without sending invoices. It is written down, because a site that lost its numbers must never be taken
+    /// for one that needs none.
+    /// </summary>
+    public bool IsWithoutAuthority { get; init; }
+
+    /// <summary>Whether no invoice waits for a number: nothing was entered for testing, or real sales are made without an authority.</summary>
+    public bool IsEmpty => IsWithoutAuthority || (Mode == OperatingMode.Test && Registrations.Count == 0 && Classifications.Count == 0);
 
     /// <summary>Compares every number and code.</summary>
     /// <param name="other">Another connection, or null.</param>

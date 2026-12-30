@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using App.Printing.Tests.Printers;
+using App.Site.Live.Tests;
 using App.Site.Practice;
 using App.Site.Printing;
 using App.Site.Tests;
@@ -7,7 +8,7 @@ using App.Site.Tests.Taxes;
 using Engine.Contracts.Jobs;
 using Engine.Contracts.Receipts;
 
-namespace App.Site.Live.Tests;
+namespace App.Site.Sandbox.Tests;
 
 /// <summary>The sandbox is a program of its own. Whatever happens to it, real sales go on.</summary>
 public sealed class SandboxProgramTests
@@ -25,7 +26,7 @@ public sealed class SandboxProgramTests
         Assert.NotEqual(Environment.ProcessId, first);
         using (var crashed = Process.GetProcessById(first)) crashed.Kill();
 
-        await GoingLiveTests.SellAsync(node);
+        await LiveSite.SellAsync(node);
         await WaitForAnotherAsync(node, first);
         Assert.Equal("1", await node.ReadTextAsync("SELECT CAST(COUNT(*) AS TEXT) FROM documents", "test/site.db"));
     }
@@ -40,7 +41,7 @@ public sealed class SandboxProgramTests
         {
             var first = node.Node.Test!.ProcessId!.Value;
             using (var stop = Process.Start("kill", ["-STOP", $"{first}"])) await stop.WaitForExitAsync(Cancel);
-            await GoingLiveTests.SellAsync(node);
+            await LiveSite.SellAsync(node);
             await WaitForAnotherAsync(node, first);
         }
     }

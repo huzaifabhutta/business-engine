@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using Engine.Contracts.Security;
 using Engine.Core.Closing;
@@ -44,6 +45,10 @@ public sealed partial record SiteSettings
 
     /// <summary>How invoices are sent to the authority, or null if this site does not send them.</summary>
     public TaxSubmission? Submission { get; init; }
+
+    /// <summary>What was entered so far, while this site sells without sending its invoices. They are sent once it is complete.</summary>
+    [JsonIgnore]
+    public TaxSubmission? Prepared { get; init; }
 
     /// <summary>The modules that are switched on. The words of later ones win.</summary>
     public IReadOnlyList<string> Modules { get; init; } = [];

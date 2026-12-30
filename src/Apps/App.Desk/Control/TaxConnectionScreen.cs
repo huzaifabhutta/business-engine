@@ -35,28 +35,42 @@ internal sealed class TaxConnectionScreen : DeskScreen
         get
         {
             if (_known is not { } known) return [new(string.Empty, _desk.Words["desk.state.Changing"])];
-            if (!known.IsSupported) return [new(string.Empty, _desk.Words["part.Tax.no-program", ("name", Name)], FactKind.Warning)];
-            var state = !known.IsTest ? "live" : IsReady ? "ready" : "test";
+            if (!known.IsSupported)
+            {
+                return
+                [
+                    new(string.Empty, _desk.Words["part.Tax.no-program", ("name", Name)], FactKind.Warning),
+                    .. known.IsTest && !known.AreRatesConfirmed ? [new(string.Empty, _desk.Words["tax-link.Rates.do"])] : Array.Empty<Fact>(),
+                    .. known is { IsTest: false, IsConnected: false } ? [new(string.Empty, _desk.Words["tax-link.alone-hint", ("name", Name)])] : Array.Empty<Fact>(),
+                ];
+            }
+
+            var state = !known.IsTest ? known.IsConnected ? "live" : "alone" : IsReady ? "ready" : "test";
             var facts = new List<Fact>
             {
-                new(string.Empty, _desk.Words[$"tax-link.{state}"], FactKind.Large), new(string.Empty, _desk.Words[$"tax-link.{state}-hint", ("name", Name)]),
+                new(string.Empty, _desk.Words[$"tax-link.{state}", ("name", Name)], FactKind.Large), new(string.Empty, _desk.Words[$"tax-link.{state}-hint", ("name", Name)]),
             };
-            if (_answers == false) facts.Add(new(string.Empty, _desk.Words["tax-link.not-found", ("name", Name)], FactKind.Warning));
+            if (_answers == false && state != "alone") facts.Add(new(string.Empty, _desk.Words["tax-link.not-found", ("name", Name)], FactKind.Warning));
             return facts;
         }
     }
 
     public override IReadOnlyList<Part> Parts => _known is { IsSupported: true } ? [_steps] : [];
 
-    public override IReadOnlyList<DeskAction> Actions => _known is not { IsSupported: true } known ? [Leave] :
+    public override IReadOnlyList<DeskAction> Actions => _known is not { IsSupported: true } known ? [.. Alone, Leave] :
     [
         new(_desk.Words["tax-link.check"], DeskKey.F5, CheckAsync) { IsMain = !IsReady },
         .. known.IsTest ? [new(_desk.Words["tax-link.go-live"], DeskKey.F8, () => Forms.GoLiveAsync(known), () => IsReady) { IsMain = IsReady }]
             : Array.Empty<DeskAction>(),
+        .. Alone,
         Leave,
     ];
 
     internal override Func<Task>? Back => _back;
+
+    /// <summary>A business that sends no invoices goes live too. Real sales need confirmed rates in any case.</summary>
+    private IEnumerable<DeskAction> Alone => _known is { IsTest: true } known
+        ? [new(_desk.Words["tax-link.go-live-alone", ("name", Name)], DeskKey.F6, () => Forms.GoLiveAloneAsync(known), () => known.AreRatesConfirmed)] : [];
 
     private DeskAction Leave => new(_desk.Words["back"], DeskKey.Escape, _back);
 

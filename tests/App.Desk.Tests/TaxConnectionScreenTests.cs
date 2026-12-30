@@ -103,6 +103,36 @@ public sealed class TaxConnectionScreenTests : IDisposable
         await technician.SeesAsync("== Control panel ==");
     }
 
+    [Theory]
+    [InlineData(false, "SAMPLE")]
+    [InlineData(true, "PRA")]
+    public async Task An_owner_goes_live_without_the_authority_and_every_page_says_so(bool isSupported, string name)
+    {
+        await using var service = await PunjabSimulator.StartAsync();
+        await using var node = await OpenNodeAsync(isSupported ? service.Address : null);
+        await using var technician = await SignInAsync(node, "Usman");
+        await technician.PressAsync(DeskKey.F7);
+        await technician.SeesAsync("An owner confirms them in the Back Office under Business profile.");
+        await technician.PressInVainAsync(DeskKey.F6);
+        await ConfirmRatesAsync(node);
+        await technician.PressAsync(DeskKey.Escape);
+        await technician.PressAsync(DeskKey.F7);
+        await technician.SeesAsync($"F6 Go live without {name}");
+        await technician.PressAsync(DeskKey.F6);
+        await technician.SeesAsync($"nothing is sent to {name}. This cannot be undone.");
+        await technician.SeesAsync("Ask the tax adviser.");
+        await technician.GoToAsync("PIN");
+        await technician.TypeAsync(Cashier.OwnerPin);
+        await technician.PressAsync(DeskKey.Enter);
+        await technician.SeesAsync("The branch is live. Sign in again.");
+        await technician.SignInAsync("Usman", Cashier.StaffPin);
+        await technician.SeesAsync($"Not connected to {name}.");
+        await technician.PressAsync(DeskKey.F7);
+        await technician.SeesAsync($"Receipts have no number from {name} and say that they are not a tax invoice.");
+        await technician.PressInVainAsync(DeskKey.F6);
+        Assert.Empty(service.Received);
+    }
+
     [Fact]
     public async Task Nothing_is_asked_for_an_authority_that_this_version_does_not_know()
     {
