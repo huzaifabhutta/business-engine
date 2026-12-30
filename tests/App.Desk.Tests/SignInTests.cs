@@ -95,7 +95,7 @@ public sealed class SignInTests
         await node.Counter.SendAsync(new App.Site.Printing.SavePrinters([new("Till", $"127.0.0.1:{printer.Port}", "80mm")], [], []));
         await using var cashier = await Cashier.SignInAsync(node, "Sana");
         await cashier.PressAsync(DeskKey.F9);
-        Assert.Equal([node.Node.Address], cashier.Pages);
+        Assert.Equal([new Uri(node.Node.Address, "/office")], cashier.Pages);
         await node.Counter.SendAsync(new App.Site.Printing.PrintTestPage("Till"));
         await cashier.SeesAsync("⚠ Till: out of paper Insert a new roll.");
         printer.PaperLeft = int.MaxValue;

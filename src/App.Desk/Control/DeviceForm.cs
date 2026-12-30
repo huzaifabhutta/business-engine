@@ -20,9 +20,14 @@ internal sealed class DeviceForm(Desk desk)
     {
         var station = new TextPart(desk.Words["devices.station"]) { Hint = desk.Words["devices.station-hint"], Longest = 10, IsLeftToRight = true };
         var form = new DeskForm($"{device.Name}, {ShortCode(device.DeviceId)}", station);
-        form.Do = [new(desk.Words["devices.approve"], DeskKey.Enter, () => DoAsync(form, () => desk.Client.SendAsync(
-            new ApproveDevice(device.DeviceId, station.Trimmed.Length > 0 ? station.Trimmed.ToUpperInvariant() : null), desk.Session))) { IsMain = true }];
+        form.Do =
+        [
+            new(desk.Words["devices.approve"], DeskKey.Enter, () => ApproveAsync(station.Trimmed.Length > 0 ? station.Trimmed.ToUpperInvariant() : null, DeviceUse.Staff)) { IsMain = true },
+            new(desk.Words["devices.approve-display"], DeskKey.F8, () => ApproveAsync(null, DeviceUse.Display)),
+        ];
         desk.Open(form);
+
+        Task ApproveAsync(string? code, DeviceUse use) => DoAsync(form, () => desk.Client.SendAsync(new ApproveDevice(device.DeviceId, code, use), desk.Session));
     }
 
     private void Block(DeviceInfo device)

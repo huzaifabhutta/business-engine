@@ -3,6 +3,10 @@
 import { svg } from "./dom.js";
 
 const drawings = {
+  pos: "M4 4h16v7H4zM4 11l-1 9h18l-1-9M8 15h8",
+  display: "M3 5h18v11H3zM9 20h6M12 16v4",
+  office: "M4 20V10M10 20V4M16 20v-8M21 20H3",
+  applications: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z",
   tables: "M4 9h16M6 9v10M18 9v10M9 5h6v4H9z",
   others: "M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2",
   kitchen: "M5 10h14v7a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3zM2.5 12.5H5M19 12.5h2.5M9 7c0-1.5 1.2-1.5 1.2-3M13.8 7c0-1.5 1.2-1.5 1.2-3",

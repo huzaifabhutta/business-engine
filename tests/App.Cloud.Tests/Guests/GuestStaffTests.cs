@@ -97,8 +97,8 @@ public sealed class GuestStaffTests(PostgresServer server, Browser browser) : IA
 
         var one = cards.Filter(new() { HasText = "Table 1" }).Locator("svg");
         var link = (await one.GetAttributeAsync("aria-label"))!;
-        Assert.Equal($"{_place.Site.Cloud.Address}o#{_place.One}", link);
-        var expected = (await _place.Site.AskAsync(new DrawCodes($"{_place.Site.Cloud.Address}o", _place.Diner.One.TableId)))[0].Rows;
+        Assert.Equal($"{_place.Site.Cloud.Address}order#{_place.One}", link);
+        var expected = (await _place.Site.AskAsync(new DrawCodes($"{_place.Site.Cloud.Address}order", _place.Diner.One.TableId)))[0].Rows;
         Assert.Equal(expected, await one.EvaluateAsync<string[]>(
             """
             svg => {
@@ -110,6 +110,12 @@ public sealed class GuestStaffTests(PostgresServer server, Browser browser) : IA
         await using var phone = await browser.OpenAsync(_place.Site.Cloud.Address, 360, 640);
         await phone.Page.GotoAsync(link);
         await phone.SeesAsync("Table 1");
+
+        // Codes that were printed before the address changed still open the menu.
+        await phone.Page.GotoAsync("about:blank");
+        await phone.Page.GotoAsync(link.Replace("/order#", "/o#", StringComparison.Ordinal));
+        await phone.SeesAsync("Table 1");
+        Assert.Equal(link, phone.Page.Url);
 
         await owner.PressExactlyAsync("Back");
         await owner.Page.Locator(".row", new() { HasText = "Table 1" }).GetByRole(AriaRole.Button, new() { Name = "Replace code" }).ClickAsync();

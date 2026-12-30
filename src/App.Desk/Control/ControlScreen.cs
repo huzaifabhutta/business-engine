@@ -170,6 +170,7 @@ internal sealed class ControlScreen : DeskScreen, IPictureScreen
         Detail = string.Join(" · ", new[]
         {
             device.DeviceId == _desk.Client.Identity.DeviceId ? _desk.Words["devices.this"] : _desk.Words[$"devices.{device.State}"],
+            device.Use == DeviceUse.Display ? _desk.Words["devices.use-Display"] : null,
             device.StationCode is { } station ? $"{_desk.Words["devices.station"]}: {station}" : null,
         }.OfType<string>()),
         Badge = device.State == DeviceState.Waiting ? _desk.Words["devices.approve"] : null,

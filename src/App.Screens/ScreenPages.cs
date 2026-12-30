@@ -18,7 +18,13 @@ public static class ScreenPages
     private const string Folder = "Pages/";
 
     /// <summary>Where the page for guests is. The code follows after a #, so it is short, and never part of a visited address.</summary>
-    public const string GuestAddress = "/o";
+    public const string GuestAddress = "/order";
+
+    /// <summary>What older codes on the tables say.</summary>
+    public const string OldGuestAddress = "/o";
+
+    /// <summary>Where owners find their pages.</summary>
+    public const string OfficeAddress = "/office";
 
     /// <summary>Android and Windows show the end of it as the name of the file.</summary>
     public const string CertificateAddress = "/main-computer.crt";
@@ -38,9 +44,11 @@ public static class ScreenPages
     /// <summary>Adds the pages for the devices of a site.</summary>
     /// <param name="routes">The web program.</param>
     /// <param name="findSite">Finds the site of this computer, or null if it is not set up. A new device needs its IDs before it can ask for anything.</param>
-    public static void Map(IEndpointRouteBuilder routes, Func<CancellationToken, Task<StartInfo?>> findSite)
+    /// <param name="applications">Which applications there are. The files of any other one are not sent.</param>
+    public static void Map(IEndpointRouteBuilder routes, Func<CancellationToken, Task<StartInfo?>> findSite, IReadOnlyList<ScreenApplication> applications)
     {
-        MapFiles(routes, "apps/pos/index.html");
+        MapSite(routes, applications);
+        MapBusinesses(routes);
         routes.MapGet("/screens/start.json", async (HttpContext http) =>
         {
             http.Response.Headers.CacheControl = "no-store";
@@ -74,7 +82,7 @@ public static class ScreenPages
     /// <param name="damage">What to show.</param>
     public static void MapDamaged(IEndpointRouteBuilder routes, DamageInfo damage)
     {
-        MapFiles(routes, "apps/pos/index.html");
+        MapSite(routes, ScreenApplication.OfSite);
         routes.Map("/{**path}", async (HttpContext http) =>
         {
             http.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
@@ -87,16 +95,43 @@ public static class ScreenPages
 
     /// <summary>Adds the pages for owners, who can be anywhere.</summary>
     /// <param name="routes">The web program.</param>
-    public static void MapForOwners(IEndpointRouteBuilder routes) => MapFiles(routes, "apps/owner/index.html");
+    public static void MapForOwners(IEndpointRouteBuilder routes)
+    {
+        foreach (var file in Files.Where(f => !IsStart(f))) MapFile(routes, file, $"/screens/{file}");
+        MapFile(routes, "apps/owner/index.html", OfficeAddress);
+        MapBusinesses(routes);
+
+        // The browser keeps what follows the #, so a link to a page still leads there.
+        routes.MapGet("/", () => Results.Redirect(OfficeAddress));
+    }
 
     /// <summary>Adds the page behind the codes that guests scan. Its files are among those that every program with pages has.</summary>
     /// <param name="routes">The web program.</param>
-    public static void MapForGuests(IEndpointRouteBuilder routes) => MapFile(routes, "apps/guest/index.html", GuestAddress);
-
-    private static void MapFiles(IEndpointRouteBuilder routes, string start)
+    public static void MapForGuests(IEndpointRouteBuilder routes)
     {
-        foreach (var file in Files) MapFile(routes, file, file == start ? "/" : $"/screens/{file}");
+        MapFile(routes, "apps/guest/index.html", GuestAddress);
+        routes.MapGet(OldGuestAddress, () => Results.Redirect(GuestAddress));
     }
+
+    private static void MapSite(IEndpointRouteBuilder routes, IReadOnlyList<ScreenApplication> applications)
+    {
+        MapFile(routes, "apps/entrance/index.html", "/");
+        foreach (var application in applications)
+            foreach (var address in BusinessPages.AddressesOf(application)) MapFile(routes, $"apps/{application.Name}/index.html", address);
+
+        var missing = ScreenApplication.OfSite.Except(applications).Select(a => $"apps/{a.Name}/").ToArray();
+        foreach (var file in Files.Where(f => !IsStart(f) && !missing.Any(m => f.StartsWith(m, StringComparison.Ordinal)))) MapFile(routes, file, $"/screens/{file}");
+    }
+
+    /// <summary>Tells the applications which kinds of business have pages for them.</summary>
+    private static void MapBusinesses(IEndpointRouteBuilder routes) => routes.MapGet("/screens/businesses.json", (HttpContext http) =>
+    {
+        http.Response.Headers.CacheControl = "no-store";
+        return http.Response.WriteAsJsonAsync(BusinessPages.All, http.RequestAborted);
+    });
+
+    /// <summary>The first page of an application has an address of its own.</summary>
+    private static bool IsStart(string file) => file.EndsWith("/index.html", StringComparison.Ordinal);
 
     private static void MapFile(IEndpointRouteBuilder routes, string file, string address, string policy = Policy)
     {

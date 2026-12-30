@@ -45,7 +45,8 @@ public sealed class OnlineApiTests(PostgresServer server)
         string[] open = ["/v1/health", "/v1/openapi.json", "/v1/queries/ReadInvitation", "/v1/commands/Join", "/v1/commands/SignInWithPassword", "/v1/commands/VisitAsSupport", "/v1/pictures/{key}"];
 
         // The pages are the same for everyone, and have nothing of a business in them.
-        var pages = ScreenPages.Files.Select(f => f == "apps/owner/index.html" ? "/" : $"/screens/{f}").Append(ScreenPages.GuestAddress).ToHashSet();
+        var pages = ScreenPages.Files.Where(f => !f.EndsWith("/index.html", StringComparison.Ordinal)).Select(f => $"/screens/{f}")
+            .Concat(["/", "/screens/businesses.json", ScreenPages.OfficeAddress, ScreenPages.GuestAddress, ScreenPages.OldGuestAddress]).ToHashSet();
         var addresses = cloud.Node.Addresses.Where(a => !pages.Contains(a.RoutePattern.RawText!)).ToArray();
         Assert.Equal(pages.Count, cloud.Node.Addresses.Count - addresses.Length);
 

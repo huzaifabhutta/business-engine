@@ -1,0 +1,72 @@
+// Which applications there are, where they are, and which page belongs to which.
+
+import * as api from "./api.js";
+
+const isLeading = role => role === "Manager" || role === "Owner";
+
+const applications = [
+  { name: "pos", isFor: site => site.isStation },
+  { name: "staff", isFor: site => !site.isStation },
+  { name: "display", isFor: () => true },
+  { name: "office", isFor: (site, role) => isLeading(role) },
+];
+
+// Every other page belongs to whoever sells, so to the Point of Sale or to the application of the staff.
+const pages = { reports: "office", findings: "office", profile: "office", staff: "office", settings: "office", tax: "office" };
+
+let running = { name: null, pages: new Set(), site: null, business: null };
+let businesses = null;
+
+/** What the kinds of business have for the applications, by the name of their module. */
+async function findBusiness(site) {
+  businesses ??= fetch("/screens/businesses.json", { cache: "no-store" }).then(answer => answer.json()).catch(() => { businesses = null; throw new api.NoConnection(); });
+  const all = await businesses;
+  const name = site.modules.find(module => module in all);
+  return name ? { name, ...all[name] } : { name: null, applications: {}, pages: {} };
+}
+
+// What a kind of business can add. Whatever it leaves out is empty.
+const nothing = { pages: [], setup: [], home: null, refresh: async () => {}, printing: () => [], placeOf: () => null };
+
+/** Loads what the active business adds to this application. */
+export async function openBusiness(name, site) {
+  const business = await findBusiness(site);
+  running = { name, pages: new Set(), site, business };
+  if (!(name in business.applications)) return nothing;
+  const file = await import(`/screens/businesses/${business.name}/${name}.js`).catch(() => { throw new api.NoConnection(); });
+  return { ...nothing, ...file.open(site) };
+}
+
+/** The pages that this application has itself. */
+export const setPages = names => { running.pages = new Set(names); };
+
+/** A business can have its own name for an application, which is also its address. */
+const nameOf = (application, business) => business.applications[application] ?? application;
+
+export const mayUse = (name, site) => site.isDisplay ? name === "display" : applications.find(a => a.name === name).isFor(site, api.person()?.role);
+
+/** The applications for this person on this device. One without a page of the business is left out. */
+export const usable = () => applications
+  .filter(({ name }) => mayUse(name, running.site) && (name !== "display" || name in running.business.applications))
+  .map(({ name }) => ({ name, isOpen: name === running.name, title: `app.${nameOf(name, running.business)}`, address: `/${nameOf(name, running.business)}` }));
+
+const forWork = site => site.isDisplay ? "display" : site.isStation ? "pos" : "staff";
+
+/** Where someone begins who only knows the address of the main computer. An old address names a page, and leads to it. */
+export async function findStart(site) {
+  const business = await findBusiness(site);
+  const [page] = location.hash.slice(2).split("/");
+  const last = api.recall("application");
+  const wanted = page ? { ...pages, ...business.pages }[page] ?? forWork(site)
+    : last ?? (api.person()?.role === "Owner" && !site.isStation ? "office" : forWork(site));
+  const known = applications.some(a => a.name === wanted) && mayUse(wanted, site) ? wanted : forWork(site);
+  return `/${nameOf(known, business)}${location.hash}`;
+}
+
+/** Opens a page, also if it belongs to another application. */
+export function goTo(page, ...args) {
+  const hash = `#/${[page, ...args].map(encodeURIComponent).join("/")}`;
+  if (running.pages.has(page)) { location.hash = hash; return; }
+  const name = { ...pages, ...running.business.pages }[page] ?? forWork(running.site);
+  location.href = `/${nameOf(name, running.business)}${hash}`;
+}

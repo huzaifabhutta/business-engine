@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using App.Printing.Printers;
+using App.Screens;
 using App.Site.Backups;
 using App.Site.Health;
 using App.Site.Printing;
@@ -54,6 +55,9 @@ public sealed record SiteNodeOptions(string DataFolder)
 
     /// <summary>The modules that are shipped with the program.</summary>
     public IReadOnlyList<IModule> Modules { get; init; } = ShippedModules.All;
+
+    /// <summary>Which applications the browser of a device can open here.</summary>
+    public IReadOnlyList<ScreenApplication> Applications { get; init; } = ScreenApplication.OfSite;
 
     /// <summary>Where a copy of all records is sent, or null for nowhere.</summary>
     public Uri? Cloud { get; init; }

@@ -76,7 +76,7 @@ async function findOut(whenReady: SignInProps["whenReady"], whenDamaged: SignInP
     const site = await readSite();
     takeWordsOf(site);
     document.title = site.businessName;
-    if (!person()?.code) return { at: "people", site };
+    if (!site.isDisplay && !person()?.code) return { at: "people", site };
     whenReady(site);
     return null;
   } catch (problem) {

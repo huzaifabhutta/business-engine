@@ -18,7 +18,7 @@ public sealed class StartTests
             await cashier.PressInVainAsync(DeskKey.Enter);
             await cashier.TypeAsync(" Counter PC ");
             await cashier.PressAsync(DeskKey.Enter);
-            await cashier.SeesAsync("A manager approves this device under Settings");
+            await cashier.SeesAsync("A manager approves this device in the Back Office under Settings");
             var device = (await node.Counter.AskAsync(new ListDevices())).Single(d => d.State == DeviceState.Waiting);
             Assert.Equal("Counter PC", device.Name);
             await cashier.SeesAsync($"{device.DeviceId}"[^4..].ToUpperInvariant());

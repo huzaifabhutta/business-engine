@@ -56,7 +56,16 @@ They need no installation, only the same Wi-Fi.
 1. In Windows, make the Wi-Fi a **private** network: *Settings > Network & internet > Wi-Fi > properties of your network > Private network*.
 2. In the app, sign in as the owner and press **F10** (control panel) > **Allow Wi-Fi devices**.
 3. Scan the picture with the phone, or type the address below it into its browser. The phone leads you through trusting this computer. That is needed once.
-4. In your own restaurant, allow the new device under **Settings** in the browser. The demonstration lets every device in by itself.
+4. In your own restaurant, allow the new device under **Settings** in the browser. For a screen in the kitchen, choose **Used as: Display**. Nobody needs to sign in there. The demonstration lets every device in by itself.
+
+Each device opens the right application by itself. **Apps** changes to another one, and each has its own address, which can be saved:
+
+| Address | For |
+|---|---|
+| `/pos` | the counter: orders, payments, cash drawer |
+| `/waiter` | waiters: tables, takeaway and phone orders |
+| `/kitchen` | the kitchen and the bar |
+| `/office` | reports, menu, floor plan, employees, settings |
 
 ## 6. What to test
 

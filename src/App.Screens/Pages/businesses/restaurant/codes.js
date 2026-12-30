@@ -100,7 +100,7 @@ async function openPrint(page, only) {
     if (!spot || !isSame(spot, table)) await api.send("selfordering.SaveSpot", { spot: spotOf(table) });
   }
 
-  const codes = await api.ask("selfordering.DrawCodes", { address: `${api.onlineAddress()}/o`, spotId: only });
+  const codes = await api.ask("selfordering.DrawCodes", { address: `${api.onlineAddress()}/order`, spotId: only });
   const inUse = new Set(wanted.map(table => table.tableId));
   show(page,
     h("div", { class: "actions no-print" },

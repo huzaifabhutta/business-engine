@@ -2,6 +2,7 @@
 
 import * as api from "./api.js";
 import { fromPaisa, rupees, toPaisa } from "./amounts.js";
+import { goTo } from "./applications.js";
 import { action, field, h, openSheet, say, show } from "./dom.js";
 import { ownPrinter } from "./printers.js";
 import { dayText } from "./parts.js";
@@ -115,7 +116,7 @@ export function cashPage(site) {
               h("small", {}, t("cash.counted", { amount: rupees(toPaisa(holder.counted)) })));
           })),
           h("div", { class: "actions" },
-            isManager && h("button", { type: "button", class: "main", onclick: () => { location.hash = `#/reports/SalesSummary/${result.businessDate}/${result.businessDate}`; } }, t("cash.to-reports")),
+            isManager && h("button", { type: "button", class: "main", onclick: () => goTo("reports", "SalesSummary", result.businessDate, result.businessDate) }, t("cash.to-reports")),
             h("button", { type: "button", onclick: () => { result = null; read().catch(problem); } }, t("cash.next-day")))));
       }
     },

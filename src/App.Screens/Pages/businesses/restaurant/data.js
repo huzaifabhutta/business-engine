@@ -16,6 +16,16 @@ export async function refresh(type) {
   await Promise.all(work);
 }
 
+// Only what a kitchen needs. A display there may not read anything else.
+export async function refreshKitchen(type) {
+  const everything = type === null;
+  const work = [];
+  if (everything || type === "item.saved" || /^restaurant\.save-(dish|extra|menu-group)$/.test(type)) work.push(readMenu());
+  if (everything || type === "restaurant.save-place") work.push(readPlaces());
+  if (everything || type === "item.availability") work.push(readSoldOut());
+  await Promise.all(work);
+}
+
 // Answers can overtake each other. One that was asked for earlier must not replace a newer one.
 export function newestOnly(ask, use) {
   let [asked, used] = [0, 0];

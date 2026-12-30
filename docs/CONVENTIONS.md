@@ -51,6 +51,9 @@ Easy to expand does not mean built for everything. More code is more to break.
 - Both kinds share one session and one word list. A React page imports `api.js`, `words.js` and `dom.js` from `Pages/shared`, and never copies them. It asks through `ask` and `send` in `shared/engine.ts`, whose types come from `docs/api/v1.json`.
 - Shared parts are in `Web/src/shared`: `Form`, `Field`, `Choice`, `Sheet`, `useAnswer` and `useChanges`. No package for design, state, forms or addresses. Each new package needs a reason, a fixed version and a licence that `tools/check_packages.py` knows.
 - A field keeps what was typed itself (`defaultValue`), so that nothing that arrives meanwhile can change it.
+- `Pages/shared` is for every business and application, `Pages/businesses/<module>` for one kind of business, and `Pages/apps/<name>` for one application. An application or a business imports only its own files and the shared ones, and shared files import neither. A test refuses anything else.
+- `businesses/<module>/business.json` says for which applications a kind of business has pages, and what each is called there. That name is also an address, such as `/waiter` for the application `staff`.
+- A link to a page that may be in another application goes through `goTo` in `shared/applications.js`.
 - Every colour, size and font is in `Pages/shared/look.css`, and nowhere else. The Windows app reads the same file through `ScreenLook`. A test finds any other colour.
 - A colour says something: black is chosen or occupied, green takes money or finishes, blue is ready, amber waits, red is late or wrong. A word always says the same.
 - Surfaces are flat: no frames, no rounded corners, no shadows. On a white surface, buttons are grey.

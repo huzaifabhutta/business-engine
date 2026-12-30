@@ -109,7 +109,7 @@ public sealed class TablesScreenTests(Browser browser)
 
         // The clock of the tablet goes on, and not that of the kitchen.
         await waiter.Page.EvaluateAsync("() => { const now = Date.now; Date.now = () => now() + 31 * 60000; }");
-        await waiter.GoToAsync("Kitchen");
+        await waiter.GoToAsync("Takeaway and phone");
         await waiter.GoToAsync("Tables");
         await Assertions.Expect(table).ToHaveCSSAsync("background-color", Css("late"));
         await Assertions.Expect(table.Locator(".sign")).ToHaveTextAsync("Late");

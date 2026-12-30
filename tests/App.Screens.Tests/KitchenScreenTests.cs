@@ -185,7 +185,7 @@ public sealed class KitchenScreenTests(Browser browser)
         await Assertions.Expect(Tickets(kitchen)).ToHaveCountAsync(3);
         Assert.Equal(4, await TonesAsync());
 
-        // Finished, brought back, another place and another page: nothing of that is a new order.
+        // Finished, brought back and another place: nothing of that is a new order.
         await kitchen.Page.Locator(".job .main").First.ClickAsync();
         await Assertions.Expect(Tickets(kitchen)).ToHaveCountAsync(2);
         await kitchen.PressExactlyAsync("Recall");
@@ -194,10 +194,13 @@ public sealed class KitchenScreenTests(Browser browser)
         await kitchen.SeesAsync("No open tickets.");
         await kitchen.PressExactlyAsync("Main kitchen");
         await Assertions.Expect(Tickets(kitchen)).ToHaveCountAsync(3);
+        Assert.Equal(4, await TonesAsync());
+
+        // Another application counts from nothing, and coming back is no new order either.
         await kitchen.GoToAsync("Tables");
         await kitchen.GoToAsync("Kitchen");
         await Assertions.Expect(Tickets(kitchen)).ToHaveCountAsync(3);
-        Assert.Equal(4, await TonesAsync());
+        Assert.Equal(0, await TonesAsync());
 
         // The device remembers it, but a browser is silent until somebody touches the page.
         await kitchen.Page.ReloadAsync();

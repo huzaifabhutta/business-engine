@@ -1,3 +1,4 @@
+using App.Site;
 using App.Site.Tests;
 using Engine.Contracts.Devices;
 using Engine.Contracts.Security;
@@ -19,9 +20,9 @@ internal sealed class RestaurantNode : IAsyncDisposable
 
     public TestNode Node { get; }
 
-    public static async Task<RestaurantNode> OpenAsync(Browser browser, bool isFilled = true, Uri? taxService = null)
+    public static async Task<RestaurantNode> OpenAsync(Browser browser, bool isFilled = true, Uri? taxService = null, Func<SiteNodeOptions, SiteNodeOptions>? change = null)
     {
-        var restaurant = new RestaurantNode(browser, await TestNode.OpenAsync(taxService, new RestaurantModule()));
+        var restaurant = new RestaurantNode(browser, await TestNode.OpenAsync(taxService, change, new RestaurantModule()));
         await restaurant.Node.Counter.SendAsync(new SetPin(restaurant.Node.Staff[StaffRole.Operator], new SecretText(StaffPin)));
         await restaurant.Node.Counter.SendAsync(new SetPin(restaurant.Node.Staff[StaffRole.Manager], new SecretText(StaffPin)));
         if (isFilled) await SmallRestaurant.FillAsync(restaurant.Node.Counter);
@@ -55,6 +56,17 @@ internal sealed class RestaurantNode : IAsyncDisposable
             await Node.Counter.SendAsync(new ApproveDevice(device.DeviceId, station));
         await tablet.SeesAsync("Select your account");
         await tablet.SignInAsync(person, pin);
+    }
+
+    /// <summary>Approves a browser that shows the first page as a display, where nobody signs in.</summary>
+    public async Task ConnectDisplayAsync(Tablet tablet)
+    {
+        await tablet.FillAsync("Device name", "Display");
+        await tablet.PressAsync("Request approval");
+        await tablet.SeesAsync("Waiting for approval");
+        var device = (await Node.Counter.AskAsync(new ListDevices())).Single(d => d.State == DeviceState.Waiting);
+        await Node.Counter.SendAsync(new ApproveDevice(device.DeviceId, null, DeviceUse.Display));
+        await tablet.Page.WaitForURLAsync("**/kitchen");
     }
 
     /// <summary>A kitchen for food and a bar for drinks, both with a screen.</summary>

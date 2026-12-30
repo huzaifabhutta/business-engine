@@ -96,6 +96,7 @@ public sealed class OwnerScreenTests(Browser browser)
     {
         await using var node = await RestaurantNode.OpenAsync(browser, isFilled: false);
         var owner = await node.AddAsync("Ayesha", RestaurantNode.OwnerPin);
+        await owner.GoToAsync("Tables");
         await owner.SeesAsync("No tables yet.");
         await owner.GoToAsync("Floor plan");
         await owner.PressAsync("Add area");

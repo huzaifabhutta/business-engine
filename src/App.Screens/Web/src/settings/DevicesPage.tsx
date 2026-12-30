@@ -72,7 +72,7 @@ function DeviceRow({ device, onApprove, onBlock }: { device: Device; onApprove: 
     <div className={`row ${device.state.toLowerCase()}`}>
       <div>
         <strong>{device.name}</strong><span className="code">{shortCode(device.deviceId)}</span>
-        <small>{isThis ? t("devices.this") : t(`devices.${device.state}`)}{device.stationCode && ` · ${t("devices.station")}: ${device.stationCode}`}</small>
+        <small>{isThis ? t("devices.this") : t(`devices.${device.state}`)}{device.use === "Display" && ` · ${t("devices.use-Display")}`}{device.stationCode && ` · ${t("devices.station")}: ${device.stationCode}`}</small>
       </div>
       {device.state === "Waiting" && <button type="button" className="main" onClick={onApprove}>{t("devices.approve")}</button>}
       {device.state !== "Blocked" && !isThis && <button type="button" onClick={onBlock}>{t("devices.block")}</button>}
@@ -87,14 +87,20 @@ interface DeviceSheetProps {
 }
 
 function ApproveSheet({ device, onClose, whenChanged }: DeviceSheetProps) {
+  const [use, setUse] = useState<Device["use"]>("Staff");
   return (
     <Sheet title={`${device.name}, ${shortCode(device.deviceId)}`} onClose={onClose}>
       <Form onSend={async values => {
-        await send("ApproveDevice", { deviceId: device.deviceId, stationCode: values.text("station").toUpperCase() || null });
+        await send("ApproveDevice", { deviceId: device.deviceId, stationCode: (use === "Staff" && values.text("station").toUpperCase()) || null, use });
         onClose();
         await whenChanged();
       }}>
-        <Field label={t("devices.station")} hint={t("devices.station-hint")}><input name="station" maxLength={10} autoComplete="off" dir="ltr" /></Field>
+        <Field label={t("devices.use")} hint={t("devices.use-hint")}>
+          <select value={use} onChange={event => setUse(event.target.value as Device["use"])}>
+            <option value="Staff">{t("devices.use-Staff")}</option><option value="Display">{t("devices.use-Display")}</option>
+          </select>
+        </Field>
+        {use === "Staff" && <Field label={t("devices.station")} hint={t("devices.station-hint")}><input name="station" maxLength={10} autoComplete="off" dir="ltr" /></Field>}
         <SendButton>{t("devices.approve")}</SendButton>
       </Form>
     </Sheet>

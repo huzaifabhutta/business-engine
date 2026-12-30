@@ -1,6 +1,7 @@
 // The frame around the pages of an owner, who can be anywhere. The same pages as at the site, but without a counter.
 
 import * as api from "../../shared/api.js";
+import { openBusiness } from "../../shared/applications.js";
 import { billsPage } from "../../shared/bills.js";
 import { h, openedLater, say, show, turnTo } from "../../shared/dom.js";
 import { findingsPage } from "../../shared/findings.js";
@@ -9,7 +10,6 @@ import { languageButton } from "../../shared/language.js";
 import { readNames } from "../../shared/names.js";
 import { receiptPage } from "../../shared/receipt.js";
 import { reportsPage } from "../../shared/reports.js";
-import { restaurant } from "../../businesses/restaurant/restaurant.js";
 import { currentLanguage, explain, speak, t } from "../../shared/words.js";
 import { accessPage } from "./access.js";
 import { enter } from "./door.js";
@@ -53,7 +53,7 @@ async function work() {
   speak(currentLanguage(), site.labels);
   document.title = site.businessName;
   const isVisitor = api.person().isVisitor;
-  const business = site.modules.includes("restaurant") ? restaurant(site) : { setup: [], refresh: async () => {}, hiddenReports: [] };
+  const business = await openBusiness("office", site);
   const goTo = (siteId, hash) => { api.moveTo(siteId); location.hash = hash; begin(); };
   const pages = [
     nightPage(sites, goTo, business.insteadOf), findingsPage(business.insteadOf), moneyPage(sites), reportsPage(business.hiddenReports), billsPage(site, { hasReceipts: !isVisitor, findDay: async () => (await api.ask("ReadNight", { date: null })).date }), ...business.setup, employeesLater(site),

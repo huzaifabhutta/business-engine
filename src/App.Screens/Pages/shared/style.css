@@ -76,8 +76,10 @@ header .who { display: grid; justify-items: stretch; }
 header .person { display: grid; gap: 4px; padding: 8px 12px 4px; font-size: var(--text-small); min-width: 0; }
 header .person strong { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 header button.quiet { min-height: 44px; min-width: 44px; padding: 4px 12px; color: var(--on-dark); font-size: var(--text-small); text-decoration: none; }
-header .leave { display: flex; align-items: center; gap: 6px; }
-header .leave .icon { width: 18px; height: 18px; }
+header .leave, header .applications { display: flex; align-items: center; gap: 6px; }
+header nav[hidden] { display: none; }
+header nav[hidden] + .who { margin-top: auto; }
+header :is(.leave, .applications) .icon { width: 18px; height: 18px; }
 .avatar { display: grid; place-items: center; flex: none; width: 32px; height: 32px; background: var(--ink-2); color: var(--on-dark); font-weight: 800; line-height: 1; }
 .other-pages { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 2px; }
 .other-pages a { display: grid; align-content: space-between; gap: 8px; min-height: 88px; padding: 12px; background: var(--block); color: inherit; font-weight: 700; text-decoration: none; }
@@ -457,7 +459,7 @@ select.report-names { display: none; }
 @media (max-width: 640px) {
   header .business { display: none; }
   header .person { margin-inline-end: auto; min-width: 0; }
-  header .leave span { display: none; }
+  header :is(.leave, .applications) span { display: none; }
   header nav > .other { display: none; }
   header nav > .more { display: grid; }
   :lang(ur) header nav > * { font-size: min(.68rem, 2.75vw); }

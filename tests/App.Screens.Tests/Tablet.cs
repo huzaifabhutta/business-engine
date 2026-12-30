@@ -6,6 +6,14 @@ namespace App.Screens.Tests;
 /// <summary>A browser, used the way a person uses it: by what is written on the screen.</summary>
 public sealed class Tablet : IAsyncDisposable
 {
+    /// <summary>Which application has which pages. The first name that fits is taken, because the counter and the tablets have the same ones.</summary>
+    private static readonly (string Name, string[] Pages)[] Applications =
+    [
+        ("Back Office|بیک آفس", ["Reports", "Insights", "Menu", "Floor plan", "Settings", "رپورٹیں", "مینو", "ترتیبات"]),
+        ("Kitchen display|کچن ڈسپلے", ["Kitchen", "کچن"]),
+        ("Point of Sale|Waiter|پوائنٹ آف سیل|ویٹر", ["Tables", "Takeaway and phone", "Orders", "Cash drawer", "میزیں", "آرڈر", "کیش دراز"]),
+    ];
+
     private readonly List<string> _problems = [];
 
     internal Tablet(IPage page)
@@ -34,8 +42,13 @@ public sealed class Tablet : IAsyncDisposable
     {
         var name = new Regex($"^{Regex.Escape(tab)}$");
         var link = Page.Locator("header nav a", new() { HasTextRegex = name });
+        if (Applications.FirstOrDefault(a => a.Pages.Contains(tab)).Name is { } application) await OpenApplicationAsync(application, link);
         await link.WaitForAsync(new() { State = WaitForSelectorState.Attached });
-        if (await link.IsVisibleAsync())
+        if (await Page.Locator("header nav").IsHiddenAsync())
+        {
+            // An application with one page has nothing to choose. That page is open.
+        }
+        else if (await link.IsVisibleAsync())
         {
             await link.ClickAsync();
         }
@@ -46,6 +59,16 @@ public sealed class Tablet : IAsyncDisposable
         }
 
         await Assertions.Expect(link).ToHaveAttributeAsync("aria-current", "page");
+    }
+
+    /// <summary>Changes to another application, unless the page is in the open one already.</summary>
+    private async Task OpenApplicationAsync(string application, ILocator link)
+    {
+        await Assertions.Expect(Page.Locator("header .who")).ToBeAttachedAsync();
+        if (await link.CountAsync() > 0) return;
+        await Page.Locator("header .applications").ClickAsync();
+        await Page.Locator("dialog a", new() { HasTextRegex = new Regex(application) }).First.ClickAsync();
+        await Page.WaitForLoadStateAsync();
     }
 
     /// <summary>Opens a page behind the settings.</summary>
@@ -73,7 +96,7 @@ public sealed class Tablet : IAsyncDisposable
         await PressAsync(name);
         foreach (var digit in pin) await PressExactlyAsync($"{digit}");
         await PressExactlyAsync("✓");
-        await Assertions.Expect(Page.Locator("header nav")).ToBeVisibleAsync();
+        await Assertions.Expect(Page.Locator(".frame .page")).ToBeVisibleAsync();
     }
 
     /// <summary>Keeps a picture for a person to look at.</summary>

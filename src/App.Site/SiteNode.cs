@@ -137,7 +137,7 @@ public sealed partial class SiteNode : IAsyncDisposable
             await OpenAsync(pages =>
             {
                 api.Map(pages, pages.Lifetime.ApplicationStopping);
-                ScreenPages.Map(pages, async stop => await database.FindSiteAsync(stop) is { } site ? new StartInfo(site.BusinessId, site.SiteId, shared.Info.Address, options.Cloud?.GetLeftPart(UriPartial.Authority)) : null);
+                ScreenPages.Map(pages, async stop => await database.FindSiteAsync(stop) is { } site ? new StartInfo(site.BusinessId, site.SiteId, shared.Info.Address, options.Cloud?.GetLeftPart(UriPartial.Authority)) : null, options.Applications);
             }).ConfigureAwait(false);
             if (options.IsTrial) return new SiteNode(folder, source, web, sharing, api, queries, [printing]) { Printing = printing };
 

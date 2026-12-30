@@ -15,7 +15,7 @@ export function createFrame({ place, person, tools, leave, alerts, page }) {
       h("div", { class: "who" },
         person && h("span", { class: "person" }, avatar(person), h("strong", {}, h("bdi", {}, person))),
         tools,
-        h("button", { type: "button", class: "quiet leave", "aria-label": t("sign-out"), onclick: leave }, icon("leave"), h("span", {}, t("sign-out"))))),
+        leave && h("button", { type: "button", class: "quiet leave", "aria-label": t("sign-out"), onclick: leave }, icon("leave"), h("span", {}, t("sign-out"))))),
     h("div", { class: "work" }, alerts, page));
 
   return {
@@ -27,6 +27,8 @@ export function createFrame({ place, person, tools, leave, alerts, page }) {
       const first = shown.length > MostOnPhone ? shown.slice(0, MostOnPhone - 1) : shown;
       const others = shown.filter(p => !first.includes(p));
       const link = (p, attributes) => h("a", { href: `#/${p.name}`, "aria-current": p.name === current ? "page" : null, ...attributes }, icon(p.name), h("span", {}, t(p.title)));
+      // Where there is only one page, there is nothing to choose.
+      nav.hidden = shown.length < 2;
       show(nav,
         first.map(p => link(p)), others.map(p => link(p, { class: "other" })),
         others.length > 0 && h("button", { type: "button", class: others.some(p => p.name === current) ? "more current" : "more", onclick: () =>

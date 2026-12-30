@@ -13,9 +13,10 @@ public sealed partial class PageFileTests
     {
         await using var node = await App.Site.Tests.TestNode.StartAsync();
         using var http = new HttpClient { BaseAddress = node.Node.Address };
-        foreach (var file in ScreenPages.Files)
+        string[] starts = ["/", .. ScreenApplication.OfSite.SelectMany(BusinessPages.AddressesOf)];
+        Assert.Equal(["/", "/pos", "/staff", "/waiter", "/display", "/kitchen", "/office"], starts);
+        foreach (var path in ScreenPages.Files.Where(f => !f.EndsWith("/index.html", StringComparison.Ordinal)).Select(f => $"/screens/{f}").Concat(starts))
         {
-            var path = file == "apps/pos/index.html" ? "/" : $"/screens/{file}";
             using var answer = await http.GetAsync(path, TestContext.Current.CancellationToken);
             Assert.Equal(HttpStatusCode.OK, answer.StatusCode);
             Assert.Contains("default-src 'self'", answer.Headers.GetValues("Content-Security-Policy").Single(), StringComparison.Ordinal);
@@ -60,8 +61,28 @@ public sealed partial class PageFileTests
         static void Check(string file, string text) => Assert.False(Unsafe().IsMatch(text), $"{file}: {Unsafe().Match(text).Value}");
     }
 
+    [Fact]
+    public void Shared_pages_know_no_application_and_no_business_and_these_do_not_know_each_other()
+    {
+        foreach (var file in ScreenPages.Files.Where(f => f.EndsWith(".js", StringComparison.Ordinal)))
+        {
+            var part = file.Split('/')[0] is "apps" or "businesses" ? string.Join('/', file.Split('/')[..2]) + '/' : null;
+            foreach (Match found in AnyImport().Matches(System.Text.Encoding.UTF8.GetString(ScreenPages.Read(file))))
+            {
+                var used = Resolve(file, found.Groups[1].Value);
+                Assert.True(
+                    used.StartsWith("shared/", StringComparison.Ordinal) || used.StartsWith("react/", StringComparison.Ordinal) || (part is not null && used.StartsWith(part, StringComparison.Ordinal)),
+                    $"{file} may not use {used}.");
+            }
+        }
+    }
+
     [Theory]
+    [InlineData("apps/entrance/index.html")]
     [InlineData("apps/pos/index.html")]
+    [InlineData("apps/staff/index.html")]
+    [InlineData("apps/display/index.html")]
+    [InlineData("apps/office/index.html")]
     [InlineData("apps/owner/index.html")]
     public async Task Scripts_of_a_first_page_stay_small_enough_for_weak_wifi(string start)
     {
@@ -70,6 +91,9 @@ public sealed partial class PageFileTests
         http.DefaultRequestHeaders.AcceptEncoding.ParseAdd("gzip, deflate, br");
         var all = new HashSet<string>(StringComparer.Ordinal);
         Follow(start);
+
+        // The business adds its own file for this application.
+        if ($"businesses/restaurant/{start.Split('/')[1]}.js" is var own && ScreenPages.Files.Contains(own)) Follow(own);
         var size = 0L;
         foreach (var file in all.Where(f => f.EndsWith(".js", StringComparison.Ordinal)))
         {
@@ -78,7 +102,7 @@ public sealed partial class PageFileTests
             size += answer.Content.Headers.ContentLength!.Value;
         }
 
-        Assert.Equal(start == "apps/pos/index.html", all.Contains("react/library.js"));
+        Assert.Equal(start != "apps/owner/index.html", all.Contains("react/library.js"));
         Assert.InRange(size, 50_000, 150_000);
 
         // Only what has to be there before anything is shown. What a page loads when it is opened is not in it.
@@ -86,9 +110,11 @@ public sealed partial class PageFileTests
         {
             if (!all.Add(file)) return;
             foreach (Match found in Import().Matches(System.Text.Encoding.UTF8.GetString(ScreenPages.Read(file))))
-                Follow(new Uri(new Uri($"http://site/screens/{file}"), found.Groups[1].Value).AbsolutePath["/screens/".Length..]);
+                Follow(Resolve(file, found.Groups[1].Value));
         }
     }
+
+    private static string Resolve(string file, string used) => new Uri(new Uri($"http://site/screens/{file}"), used).AbsolutePath["/screens/".Length..];
 
     [Theory]
     [InlineData("br", "br")]
@@ -128,6 +154,9 @@ public sealed partial class PageFileTests
 
     [GeneratedRegex(@"[iI]nnerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\(|new Function|https?://(?!www\.w3\.org/2000/svg)")]
     private static partial Regex Unsafe();
+
+    [GeneratedRegex("(?:from|import)\\s*\\(?\\s*\"([./][^\"]+)\"")]
+    private static partial Regex AnyImport();
 
     // As a person writes it, and as a tool makes it. The address of a script in a page counts too.
     [GeneratedRegex(@"(?:from|import(?!\()|src=)\s*""([^""]+\.js)""")]

@@ -1,6 +1,8 @@
 import { addWords } from "../../shared/words.js";
 
 addWords({
+  "app.waiter": ["Waiter", "ویٹر"],
+  "app.kitchen": ["Kitchen display", "کچن ڈسپلے"],
   "tables": ["Tables", "میزیں"],
   "others": ["Takeaway and phone", "ٹیک اوے، فون"],
   "menu": ["Menu", "مینو"],
@@ -21,7 +23,7 @@ addWords({
   "order-count": ["{count} orders", "{count} آرڈر"],
   "new-bill": ["New order for this table", "اس میز کا نیا آرڈر"],
   "no-tables": ["No tables yet.", "ابھی کوئی میز نہیں۔"],
-  "no-tables-owner": ["Add areas and tables under Floor plan.", "فلور پلان میں ایریا اور میزیں شامل کریں۔"],
+  "no-tables-owner": ["Add areas and tables in the Back Office under Floor plan.", "بیک آفس کے فلور پلان میں ایریا اور میزیں شامل کریں۔"],
   "no-orders": ["No open orders.", "کوئی کھلا آرڈر نہیں۔"],
 
   "takeaway": ["Takeaway", "ٹیک اوے"],
@@ -42,7 +44,7 @@ addWords({
   "all": ["All", "سب"],
   "nothing-found": ["No results.", "کوئی نتیجہ نہیں۔"],
   "empty-menu": ["The menu is empty.", "مینو خالی ہے۔"],
-  "empty-menu-owner": ["Add the first {item} under Menu.", "مینو میں پہلا {item} شامل کریں۔"],
+  "empty-menu-owner": ["Add the first {item} in the Back Office under Menu.", "بیک آفس کے مینو میں پہلا {item} شامل کریں۔"],
   "from": ["from {price}", "{price} سے"],
   "size": ["Size", "سائز"],
   "extras": ["Modifiers", "اضافی انتخاب"],
@@ -138,7 +140,7 @@ addWords({
   "cost-hint": ["Approximate cost of all ingredients. Visible to owners only. Leave empty if unknown.", "تمام اجزا کی تخمینی لاگت۔ صرف مالکان دیکھ سکتے ہیں۔ معلوم نہ ہو تو خالی چھوڑیں۔"],
 
   "kitchen": ["Kitchen", "کچن"],
-  "no-places": ["No kitchen station has a screen. A manager can add one under Floor plan.", "کسی کچن اسٹیشن پر اسکرین نہیں۔ مینیجر اسے فلور پلان میں شامل کر سکتا ہے۔"],
+  "no-places": ["No kitchen station has a screen. A manager can add one in the Back Office under Floor plan.", "کسی کچن اسٹیشن پر اسکرین نہیں۔ مینیجر اسے بیک آفس کے فلور پلان میں شامل کر سکتا ہے۔"],
   "kitchen-empty": ["No open tickets.", "کوئی ٹکٹ باقی نہیں۔"],
   "waiting": ["Waiting", "انتظار میں"],
   "late": ["Late", "تاخیر"],

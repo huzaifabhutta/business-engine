@@ -251,7 +251,7 @@ public sealed class Desk : Observable, IAsyncDisposable
         [
             .. work.Pages.Select(p => new DeskAction(p.Title, p.Key, () => GoAsync(p.Create()))),
             .. ControlAction(person.Role is StaffRole.Manager or StaffRole.Owner, null),
-            new(Words["desk.more"], DeskKey.F9, () => { _options.OpenPage(_options.Address); return Task.CompletedTask; }),
+            new(Words["desk.more"], DeskKey.F9, () => { _options.OpenPage(new Uri(_options.Address, "/office")); return Task.CompletedTask; }),
             new(Words["sign-out"], DeskKey.F11, SignOutAsync),
             new(Words["language"], DeskKey.F12, SwitchLanguageAsync),
         ];

@@ -53,9 +53,10 @@ internal sealed class TestNode : IAsyncDisposable
 
     public static Task<TestNode> StartAsync(params IModule[] modules) => StartAsync(null, modules);
 
-    private static async Task<TestNode> StartAsync(Uri? taxService, IModule[] modules)
+    private static async Task<TestNode> StartAsync(Uri? taxService, IModule[] modules, Func<SiteNodeOptions, SiteNodeOptions>? change = null)
     {
         var node = new TestNode { TaxService = taxService };
+        if (change is not null) node.Change = change;
         await File.WriteAllBytesAsync(Path.Combine(node.Folder, "site.db"), await Prepared.GetOrAdd(string.Join(',', modules.Select(m => m.Name)), _ => new(() => PrepareAsync(modules))).Value);
         await File.WriteAllTextAsync(Path.Combine(node.Folder, "node-id"), $"{Guid.NewGuid()}");
         node.Node = await SiteNode.StartAsync(node.Options(modules), TestContext.Current.CancellationToken);
@@ -77,9 +78,12 @@ internal sealed class TestNode : IAsyncDisposable
     public static Task<TestNode> OpenAsync(params IModule[] modules) => OpenAsync(null, modules);
 
     /// <summary>The same, and its invoices go to a simulated tax authority.</summary>
-    public static async Task<TestNode> OpenAsync(Uri? taxService, params IModule[] modules)
+    public static Task<TestNode> OpenAsync(Uri? taxService, params IModule[] modules) => OpenAsync(taxService, null, modules);
+
+    /// <summary>The same, with something else different from the start.</summary>
+    public static async Task<TestNode> OpenAsync(Uri? taxService, Func<SiteNodeOptions, SiteNodeOptions>? change, params IModule[] modules)
     {
-        var node = await StartAsync(taxService, modules);
+        var node = await StartAsync(taxService, modules, change);
         node.Counter = node.AddScreen();
         node.Counter.User = node.Staff[StaffRole.Owner];
         await node.Counter.SendAsync(node.SetUp([.. modules.Select(m => m.Name)]));

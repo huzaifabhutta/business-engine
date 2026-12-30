@@ -150,7 +150,7 @@ public sealed partial class CashScreenTests(Browser browser)
     {
         await using var node = await RestaurantNode.OpenAsync(browser);
         var waiter = await node.AddAsync("Sana", RestaurantNode.StaffPin);
-        await Assertions.Expect(waiter.Page.Locator("header nav a")).ToHaveTextAsync(["Tables", "Takeaway and phone", "Kitchen"]);
+        await Assertions.Expect(waiter.Page.Locator("header nav a")).ToHaveTextAsync(["Tables", "Takeaway and phone"]);
         await waiter.Page.GotoAsync("/#/reports");
         await waiter.SeesAsync("Hall");
     }

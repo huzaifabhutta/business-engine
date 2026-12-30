@@ -57,6 +57,17 @@ public sealed class ControlTests : IDisposable
         await manager.SeesAsync("Approved · Counter code for payments: W1");
         await tablet.SignInAsync(node.Staff[StaffRole.Manager], new SecretText(Cashier.StaffPin));
 
+        // A screen in the kitchen, where nobody signs in.
+        using var display = await Screen.ConnectAsync(node.Node.AddressForOthers!, node.Business, node.Site);
+        await display.SendAsync(new RequestDevice("Kitchen wall", display.Key));
+        await manager.SeesAsync("Kitchen wall");
+        await manager.ChooseAsync("Kitchen wall");
+        await manager.PressAsync(DeskKey.Enter);
+        await manager.SeesAsync("Approve as display");
+        await manager.PressAsync(DeskKey.F8);
+        await manager.SeesAsync("Approved · Display");
+        Assert.Contains(await node.Counter.AskAsync(new ListDevices()), d => d is { Name: "Kitchen wall", Use: DeviceUse.Display, StationCode: null });
+
         // It was lost. Nothing happens without a reason.
         await manager.ChooseAsync("Waiter 1");
         await manager.PressAsync(DeskKey.Enter);
