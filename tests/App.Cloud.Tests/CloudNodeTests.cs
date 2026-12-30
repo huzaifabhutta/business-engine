@@ -29,6 +29,7 @@ public sealed class CloudNodeTests(PostgresServer server)
         await using var pair = await SyncPair.OpenAsync(server);
         await using var cloud = await CloudNode.StartAsync(SyncSenderTests.Options(pair) with { Time = TimeProvider.System }, Cancel);
         var key = await CloudNode.AllowAsync(SyncSenderTests.Options(pair), pair.Sender.BusinessId, pair.Sender.SiteId, Cancel);
+        await pair.Till.Site.BecomeLiveAsync(Sample.Submission with { Mode = Engine.Core.Taxes.OperatingMode.Live, Registrations = new Dictionary<string, string> { ["1"] = "700001" } });
 
         var folder = pair.Till.Site.Raw.Folder;
         await File.WriteAllTextAsync(Path.Combine(folder, "node-id"), $"{Guid.NewGuid()}", Cancel);

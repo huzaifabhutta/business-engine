@@ -89,6 +89,10 @@ internal sealed class SqlTaxStore(SqlScope scope) : ITaxStore
         "SELECT document_id FROM tax_exchanges WHERE business_id = @business AND site_id = @site AND status IS NULL",
         r => r.GetGuid(0), cancel, ("business", scope.BusinessId), ("site", scope.SiteId)).ConfigureAwait(false);
 
+    public async Task<IReadOnlyList<string>> ReadTestedAsync(CancellationToken cancel) => await scope.Session.QueryAsync(
+        "SELECT DISTINCT registration FROM tax_exchanges WHERE business_id = @business AND site_id = @site AND is_test_mode = 1 ORDER BY registration",
+        r => r.GetString(0), cancel, ("business", scope.BusinessId), ("site", scope.SiteId)).ConfigureAwait(false);
+
     public async Task<string?> FindUsedInOtherModeAsync(IEnumerable<string> registrations, bool isTestMode, CancellationToken cancel)
     {
         foreach (var registration in registrations)

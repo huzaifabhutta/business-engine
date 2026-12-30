@@ -27,6 +27,7 @@ internal sealed class HandoverSite(SyncPair pair, CloudNode cloud, SiteNode site
     public static async Task<HandoverSite> StartAsync(PostgresServer server, Func<Till, Task>? prepare = null, params IModule[] others)
     {
         var pair = await SyncPair.OpenAsync(server, others);
+        await pair.Till.Site.BecomeLiveAsync(Sample.Submission with { Mode = Engine.Core.Taxes.OperatingMode.Live, Registrations = new Dictionary<string, string> { ["1"] = "700001" } });
         if (prepare is not null) await prepare(pair.Till);
         var options = SyncSenderTests.Options(pair) with { Time = TimeProvider.System };
         await pair.SendAllAsync();

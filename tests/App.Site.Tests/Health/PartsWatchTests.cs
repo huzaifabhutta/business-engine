@@ -57,6 +57,11 @@ public sealed class PartsWatchTests
         await File.WriteAllTextAsync(Path.Combine(node.Folder, "cloud-key"), new string('c', 40), TestContext.Current.CancellationToken);
         node.Change = options => options with { Cloud = new Uri("https://127.0.0.1:1") };
         await node.RestartAsync();
+        Assert.Equal(["testing", "tonight"], (await ReadAsync(node)).Skip(4).Select(p => p.Code));
+
+        // An owner goes live. The log of the database may still be open, so the program is stopped meanwhile.
+        await node.RestartAsync(() => node.DamageAsync("INSERT INTO site_settings (business_id, site_id, version, settings_json, applied_at) "
+            + "SELECT business_id, site_id, version + 1, REPLACE(settings_json, '\"Test\"', '\"Live\"'), applied_at FROM site_settings"));
         Assert.Equal(["beginning", "tonight"], (await ReadAsync(node)).Skip(4).Select(p => p.Code));
 
         node.Change = options => options with { Cloud = new Uri("https://127.0.0.1:1"), Time = new LaterClock() };

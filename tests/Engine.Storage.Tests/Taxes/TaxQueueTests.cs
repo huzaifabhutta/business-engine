@@ -76,7 +76,7 @@ public sealed class TaxQueueTests(PostgresServer server)
     {
         await using var till = await Till.OpenAsync(DatabaseKind.Sqlite, server);
         var sale = await TaxedTill.SellAsync(till);
-        await till.SendAsync(new ApplySettings(TaxedTill.Live(till, null)));
+        await till.Site.BecomeLiveAsync(null);
 
         ReturnLine[] lines = [new(sale.Lines[1].LineId, 1, false)];
         Assert.Equal("return.other-mode", await till.RefusalAsync(new ReturnGoods(new ReturnDraft(Guid.NewGuid(), sale.SaleId, lines, [Till.Pay(PaymentMethod.Cash, 55.10m)], "Burnt"))));
@@ -93,11 +93,13 @@ public sealed class TaxQueueTests(PostgresServer server)
 
         var live = Sample.Submission with { Mode = OperatingMode.Live };
         Assert.Equal("settings.tax-registration-used", await till.RefusalAsync(new ApplySettings(TaxedTill.Live(till, live))));
-        await till.SendAsync(new ApplySettings(TaxedTill.Live(till, live with { Registrations = new Dictionary<string, string> { ["1"] = "700001" } })));
+        var others = live with { Registrations = new Dictionary<string, string> { ["1"] = "700001" } };
+        Assert.Equal("settings.mode-fixed", await till.RefusalAsync(new ApplySettings(TaxedTill.Live(till, others))));
+        await till.Site.BecomeLiveAsync(others);
 
         var test = Sample.Settings(till.Site.Staff) with { Submission = Sample.Submission with { Registrations = new Dictionary<string, string> { ["1"] = "700001" } } };
         Assert.Equal("settings.tax-registration-used", await till.RefusalAsync(new ApplySettings(test)));
-        await till.SendAsync(new ApplySettings(test with { Submission = Sample.Submission }));
+        Assert.StartsWith("settings.", await till.RefusalAsync(new ApplySettings(test with { Submission = Sample.Submission })), StringComparison.Ordinal);
     }
 
     [Theory]

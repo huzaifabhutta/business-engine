@@ -33,8 +33,9 @@ public sealed class GoLiveHandler(IReadOnlyList<ITaxConnector> connectors, ILive
 
         if (!known.AreRatesConfirmed) throw new RefusedException("tax.rate-unconfirmed", "Real sales need tax rates that somebody has confirmed.");
         await CheckNothingIsOpenAsync(moment, transaction, cancel).ConfigureAwait(false);
+        var tested = await transaction.Tax.ReadTestedAsync(cancel).ConfigureAwait(false);
         var real = await TaxConnectionChange.CheckAsync(
-            new TaxSubmission(OperatingMode.Live, command.Registrations, submission.Classifications), connectors, moment, transaction, cancel).ConfigureAwait(false);
+            new TaxSubmission(OperatingMode.Live, command.Registrations, submission.Classifications) { Tested = tested }, connectors, moment, transaction, cancel).ConfigureAwait(false);
         await transaction.Audit.AddAsync(moment.Context, "tax.went-live", null, new { real.Registrations, real.Classifications }, cancel).ConfigureAwait(false);
         await start.PrepareAsync(real, moment, cancel).ConfigureAwait(false);
         return true;

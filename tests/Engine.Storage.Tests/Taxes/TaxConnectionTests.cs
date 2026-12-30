@@ -162,13 +162,7 @@ public sealed class TaxConnectionTests(PostgresServer server)
         Assert.Equal("settings.tax-connection-separate", await till.RefusalAsync(new ApplySettings(TaxedTill.Live(till, null))));
     }
 
-    /// <summary>Stands for the real database that the program of a site makes.</summary>
-    private static async Task BecomeLiveAsync(Till till)
-    {
-        await using var transaction = await till.Site.Database.BeginAsync(till.Site.Business, till.Site.Site, CancellationToken.None);
-        await transaction.Tax.AddConnectionAsync(new TaxSubmission(OperatingMode.Live, RealNumbers, Codes), till.Site.User, CancellationToken.None);
-        await transaction.CommitAsync();
-    }
+    private static Task BecomeLiveAsync(Till till) => till.Site.BecomeLiveAsync(new TaxSubmission(OperatingMode.Live, RealNumbers, Codes));
 
     /// <summary>A site that tries things out and could go live.</summary>
     private async Task<Till> ReadyAsync(DatabaseKind kind)

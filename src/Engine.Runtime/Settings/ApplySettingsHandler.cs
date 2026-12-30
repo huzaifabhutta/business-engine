@@ -38,6 +38,10 @@ public sealed class ApplySettingsHandler(ModuleHost modules) : CommandHandler<Ap
             throw new RefusedException("settings.tax-connection-separate", "The connection to the tax authority is entered at the site itself.");
         }
 
+        // Test sales and real ones never stand in the same database.
+        if (command.Settings.Mode != moment.Settings.Mode)
+            throw new RefusedException("settings.mode-fixed", "A site cannot change between testing and real sales. An owner goes live at the main computer.");
+
         // Someone else may have no PIN yet. Then nobody could sign in as an owner any more.
         if (!command.Settings.IsOwner(moment.Operator.UserId))
             throw new RefusedException("settings.own-role", "You cannot take away your own role as an owner.");

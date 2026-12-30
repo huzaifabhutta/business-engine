@@ -328,6 +328,12 @@
                             "additionalProperties": {
                               "type": "string"
                             }
+                          },
+                          "tested": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
                           }
                         },
                         "required": [
@@ -6799,6 +6805,12 @@
                           "classifications": {
                             "type": "object",
                             "additionalProperties": {
+                              "type": "string"
+                            }
+                          },
+                          "tested": {
+                            "type": "array",
+                            "items": {
                               "type": "string"
                             }
                           }

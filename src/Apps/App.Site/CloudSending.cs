@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using Engine.Contracts.Commands;
 using Engine.Contracts.Security;
+using Engine.Core.Taxes;
 using Engine.Runtime.Requests;
 using Engine.Runtime.Settings;
 using Engine.Storage;
@@ -37,6 +38,13 @@ internal sealed partial class CloudSending : IAsyncDisposable
             while ((site = await database.FindSiteAsync(_stop.Token).ConfigureAwait(false)) is null)
                 await Task.Delay(SyncSender.Pause, time, _stop.Token).ConfigureAwait(false);
 
+            // Nobody outside should take a test sale for a real one. When an owner goes live, the program begins again with the real database.
+            if (await database.FindModeAsync(_stop.Token).ConfigureAwait(false) == OperatingMode.Test)
+            {
+                LogTesting(log);
+                return;
+            }
+
             var (businessId, siteId) = site.Value;
             using var connection = new CloudConnection(cloud, new SyncIdentity(businessId, siteId, nodeId, key));
             var sender = new SyncSender(
@@ -65,6 +73,9 @@ internal sealed partial class CloudSending : IAsyncDisposable
             // The program stops before the site was set up.
         }
     }
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Nothing is sent to the cloud before this site goes live.")]
+    private static partial void LogTesting(ILogger log);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "The settings of the cloud are used now, version {Version}")]
     private static partial void LogSettings(ILogger log, long version);

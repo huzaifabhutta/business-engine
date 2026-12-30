@@ -21,6 +21,7 @@ public sealed class SiteReplacementTests(PostgresServer server) : ReplacementWor
     public async Task A_new_computer_gets_every_record_over_a_breaking_connection_and_sells_on(bool isManagedInCloud)
     {
         await using var pair = await SyncPair.OpenAsync(Server);
+        await pair.Till.Site.BecomeLiveAsync(Sample.Submission with { Mode = Engine.Core.Taxes.OperatingMode.Live, Registrations = new Dictionary<string, string> { ["1"] = "700001" } });
         await MixedWork.DineAsync(pair.Till);
         await MixedWork.InvoiceAsync(pair.Till);
         await MixedWork.DoAsync(pair.Till);
@@ -69,6 +70,7 @@ public sealed class SiteReplacementTests(PostgresServer server) : ReplacementWor
     public async Task What_the_old_computer_had_not_sent_reaches_the_new_one_and_the_cloud_once(bool fromBackup)
     {
         await using var pair = await SyncPair.OpenAsync(Server);
+        await pair.Till.Site.BecomeLiveAsync(Sample.Submission with { Mode = Engine.Core.Taxes.OperatingMode.Live, Registrations = new Dictionary<string, string> { ["1"] = "700001" } });
         await MixedWork.DineAsync(pair.Till);
         await pair.SendAllAsync();
         await SyncSenderTests.SellAsync(pair);

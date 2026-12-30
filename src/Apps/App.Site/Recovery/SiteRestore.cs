@@ -1,8 +1,10 @@
 using Engine.Contracts.Commands;
+using Engine.Core.Taxes;
 using Engine.Runtime.Modules;
 using Engine.Runtime.Recovery;
 using Engine.Storage;
 using Engine.Storage.Backups;
+using Microsoft.Data.Sqlite;
 
 namespace App.Site.Recovery;
 
@@ -35,6 +37,8 @@ internal static class SiteRestore
             var database = new SqliteDatabase(candidate.Source, nodeId, options.Time, ids);
             await database.PrepareAsync(modules.Structures, cancel).ConfigureAwait(false);
             var site = await database.FindSiteAsync(cancel).ConfigureAwait(false) ?? throw new BackupException("backup.no-site", "There is no site in this backup.");
+            if (await database.FindModeAsync(cancel).ConfigureAwait(false) == OperatingMode.Test && await IsLiveAsync(folder, options, cancel).ConfigureAwait(false))
+                throw new BackupException("backup.of-testing", "This backup is from before this site went live. It holds only test sales, and cannot replace the real records.");
             var until = await database.FindLastEntryTimeAsync(cancel).ConfigureAwait(false);
 
             var engine = SiteEngine.Create(database, options, modules, new Logs.LoggedNotices(null));
@@ -48,6 +52,22 @@ internal static class SiteRestore
         {
             // Such as a backup of a newer program.
             throw new BackupException("backup.not-usable", $"This backup cannot be used here: {problem.Message}");
+        }
+    }
+
+    /// <summary>Whether real sales are here now. A damaged database cannot tell, but then the folder of the test records does.</summary>
+    private static async Task<bool> IsLiveAsync(DataFolder folder, SiteNodeOptions options, CancellationToken cancel)
+    {
+        if (folder.WentLive) return true;
+        if (!File.Exists(folder.Database)) return false;
+        using var current = new OpenedFile(folder.Database);
+        try
+        {
+            return await new SqliteDatabase(current.Source, Guid.Empty, options.Time, new SystemIdSource(options.Time)).FindModeAsync(cancel).ConfigureAwait(false) == OperatingMode.Live;
+        }
+        catch (SqliteException)
+        {
+            return false;
         }
     }
 

@@ -4,8 +4,6 @@ using Engine.Contracts.Returns;
 using Engine.Contracts.Sales;
 using Engine.Contracts.Security;
 using Engine.Contracts.Settings;
-using Engine.Core.Taxes;
-using Engine.Runtime.Settings;
 using Engine.Storage.Tests.Sales;
 
 namespace Engine.Storage.Tests.Settings;
@@ -115,7 +113,7 @@ public sealed class SiteProfileTests(PostgresServer server)
         Assert.Equal("tax.category-unknown", await site.RefusalAsync(new ChangeTaxRates(Today, [cash with { PaymentKind = null }], true)));
         Assert.Equal("tax.rules-conflict", await site.RefusalAsync(new ChangeTaxRates(Today, [cash, cash with { Percent = 6 }], true)));
 
-        await site.SendAsync(new ApplySettings(Live(site)));
+        await site.BecomeLiveAsync(null);
         Assert.Equal("tax.rate-unconfirmed", await site.RefusalAsync(new ChangeTaxRates(Today, [cash], false)));
         Assert.Equal(2, (await site.AskAsync(new ReadSiteProfile())).TaxRates.Count);
         Assert.Equal(0, await site.Raw.ReadAsync<int>("SELECT COUNT(*) FROM audit_entries WHERE action IN ('settings.profile-saved', 'settings.tax-rates-changed')"));
@@ -132,11 +130,5 @@ public sealed class SiteProfileTests(PostgresServer server)
         Assert.Equal("permission.missing", (await Assert.ThrowsAsync<CommandRefusedException>(() => site.AskAsync(new ReadSiteProfile()))).Code);
         Assert.Equal("permission.missing", await site.RefusalAsync(Corrected));
         Assert.Equal("permission.missing", await site.RefusalAsync(new ChangeTaxRates(Today, [new NewTaxRate("standard", "Cash", 5)], true)));
-    }
-
-    private static SiteSettings Live(TestSite site)
-    {
-        var settings = Sample.Settings(site.Staff);
-        return settings with { Mode = OperatingMode.Live, TaxRules = [.. settings.TaxRules.Select(r => r with { Confirmation = new TaxConfirmation("Ayesha", Today) })] };
     }
 }

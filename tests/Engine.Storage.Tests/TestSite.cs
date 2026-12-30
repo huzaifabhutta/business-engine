@@ -6,6 +6,7 @@ using Engine.Contracts.Queries;
 using Engine.Contracts.Security;
 using Engine.Contracts.Tax;
 using Engine.Core.Health;
+using Engine.Core.Taxes;
 using Engine.Runtime;
 using Engine.Runtime.Commands;
 using Engine.Runtime.Modules;
@@ -143,6 +144,24 @@ internal sealed class TestSite : IAsyncDisposable
     /// <summary>Sets the site up, as an owner does on the first day.</summary>
     public Task SetUpAsync(params string[] modules) =>
         SendAsync(new SetUpSite(Sample.Settings(Staff) with { Modules = modules, Submission = Submission }, OwnerPin, "Counter", DeviceKey, "1"));
+
+    /// <summary>Takes the place of the real database that the program of a site makes when an owner goes live.</summary>
+    /// <param name="submission">The connection to the tax authority, or null if there is none.</param>
+    public async Task BecomeLiveAsync(TaxSubmission? submission)
+    {
+        await using var transaction = await Database.BeginAsync(Business, Site, CancellationToken.None);
+        var settings = (await transaction.Settings.FindLatestAsync(CancellationToken.None))!;
+        var confirmed = new TaxConfirmation("Ayesha", new DateOnly(2026, 12, 1));
+        await transaction.Settings.AddAsync(
+            settings with { Mode = OperatingMode.Live, TaxRules = [.. settings.TaxRules.Select(r => r with { Confirmation = confirmed })], Submission = submission }, CancellationToken.None);
+        if (submission is not null || await transaction.Tax.HasConnectionAsync(CancellationToken.None))
+        {
+            await transaction.Tax.AddConnectionAsync(
+                submission ?? new TaxSubmission(OperatingMode.Live, new Dictionary<string, string>(), new Dictionary<string, string>()), User, CancellationToken.None);
+        }
+
+        await transaction.CommitAsync();
+    }
 
     /// <summary>Changes which modules are switched on.</summary>
     public Task SwitchAsync(params string[] modules) => SendAsync(new ApplySettings(Sample.Settings(Staff) with { Modules = modules, Submission = Submission }));

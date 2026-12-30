@@ -128,6 +128,8 @@
   "part.OnlineCopy.never.do": ["Check the internet connection. If it works, contact support.", "انٹرنیٹ کنکشن چیک کریں۔ وہ ٹھیک ہو تو سپورٹ سے رابطہ کریں۔"],
   "part.OnlineCopy.replaced": ["Another computer sends the records of this branch.", "اس برانچ کا ریکارڈ دوسرا کمپیوٹر بھیجتا ہے۔"],
   "part.OnlineCopy.replaced.do": ["Do not sell here. Contact support.", "یہاں فروخت نہ کریں۔ سپورٹ سے رابطہ کریں۔"],
+  "part.OnlineCopy.testing": ["Starts when the branch goes live.", "برانچ کے فعال ہونے پر شروع ہو گی۔"],
+  "part.OnlineCopy.testing.do": ["Test sales are never sent online.", "آزمائشی فروخت کبھی آن لائن نہیں بھیجی جاتی۔"],
   "part.OnlineCopy.off": ["Not used.", "استعمال میں نہیں۔"],
   "part.OnlineCopy.off.do": ["All records are only on this computer and in its backups.", "تمام ریکارڈ صرف اس کمپیوٹر اور اس کے بیک اپ میں ہے۔"],
   "part.OnlineCopy.not-set-up": ["Not set up yet.", "ابھی سیٹ اپ نہیں ہوا۔"],

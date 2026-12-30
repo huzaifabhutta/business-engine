@@ -108,6 +108,7 @@ internal sealed class PartsWatch(
     {
         if (options.Cloud is null) return new(SitePart.OnlineCopy, PartLevel.Off, "off");
         if (known is null) return new(SitePart.OnlineCopy, PartLevel.Off, "not-set-up");
+        if (known.Settings.Mode == OperatingMode.Test) return new(SitePart.OnlineCopy, PartLevel.Off, "testing");
         var (last, problem) = (known.Copy.LastSuccessAt, known.Copy.Problem);
         if (problem == SiteCondition.ReplacedCode) return new(SitePart.OnlineCopy, PartLevel.Problem, "replaced");
         if (now - (last ?? known.Condition.WorkingSince) <= LongestWithoutCopy)

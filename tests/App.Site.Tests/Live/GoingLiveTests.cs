@@ -105,9 +105,9 @@ public sealed class GoingLiveTests
     internal static Task<CompletedSale> SellAsync(TestNode node) => node.Counter.SendAsync(new CompleteSale(new SaleDraft(
         Guid.NewGuid(), null, [new SaleLine(Guid.NewGuid(), node.Tea.ItemId, null, null, "Tea", 1, 100, 0, "standard")], 0, [new Payment(PaymentMethod.Cash, 116, null)])));
 
-    internal static async Task CloseAsync(TestNode node)
+    internal static async Task CloseAsync(TestNode node, decimal cash = 116)
     {
         var open = await node.Counter.AskAsync(new ReadOpenDay());
-        await node.Counter.SendAsync(new CloseDay(open.BusinessDate, [.. open.Holders.Select(h => new CashCount(h.HolderId, 116))]));
+        await node.Counter.SendAsync(new CloseDay(open.BusinessDate, [.. open.Holders.Select(h => new CashCount(h.HolderId, cash))]));
     }
 }

@@ -143,6 +143,9 @@ internal sealed class DataFolder : IDisposable
         SafeFile.Write(LiveMarker, $"{nodeId}");
     }
 
+    /// <summary>Whether this site went live here, so that its test records are in a folder of their own.</summary>
+    public bool WentLive => Directory.Exists(TestFolder);
+
     private string TestFolder => Path.Combine(_path, TestName);
 
     private string RealFile => Path.Combine(_path, "site.db.real");

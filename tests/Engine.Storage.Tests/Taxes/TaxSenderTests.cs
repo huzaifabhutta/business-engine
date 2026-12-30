@@ -230,7 +230,7 @@ public sealed class TaxSenderTests(PostgresServer server)
         await using var till = await TaxedTill.OpenAsync(DatabaseKind.Sqlite, server);
         var test = await TaxedTill.SellAsync(till);
         var live = Sample.Submission with { Mode = Core.Taxes.OperatingMode.Live, Registrations = new Dictionary<string, string> { ["1"] = "700001" } };
-        await till.SendAsync(new ApplySettings(TaxedTill.Live(till, live)));
+        await till.Site.BecomeLiveAsync(live);
         var real = await TaxedTill.SellAsync(till);
 
         await using (var sender = new RunningSender(till, _authority))
@@ -241,13 +241,8 @@ public sealed class TaxSenderTests(PostgresServer server)
 
         Assert.Equal(("LHR-1-000002", "700001", false), (Assert.Single(_authority.Received).InvoiceNumber, _authority.Received[0].Registration, _authority.Received[0].IsTestMode));
 
-        // The other way round, a real invoice waits until the site sells again.
-        var waiting = await TaxedTill.SellAsync(till);
-        await till.SendAsync(new ApplySettings(Sample.Settings(till.Site.Staff) with { Submission = Sample.Submission }));
-        await using var testing = new RunningSender(till, _authority);
-        var second = await TaxedTill.SellAsync(till);
-        await testing.WaitAsync(second.SaleId, TaxStatus.Issued);
-        Assert.Equal(TaxStatus.Pending, (await TaxedTill.ResultAsync(till, waiting.SaleId)).Status);
+        // There is no way back, so a real invoice never waits behind tests.
+        Assert.Equal("settings.tax-connection-separate", await till.RefusalAsync(new ApplySettings(Sample.Settings(till.Site.Staff) with { Submission = Sample.Submission })));
     }
 
     [Fact]

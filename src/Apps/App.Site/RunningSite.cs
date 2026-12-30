@@ -7,6 +7,8 @@ namespace App.Site;
 /// <summary>A site at work with everything that belongs to it. The program without a window and the Windows app start it in the same way.</summary>
 internal sealed class RunningSite : IAsyncDisposable
 {
+    private const int Tries = 10;
+    private static readonly TimeSpan BetweenTries = TimeSpan.FromMilliseconds(500);
     private readonly CancellationTokenSource _stop = new();
     private Task _welcome = Task.CompletedTask;
 
@@ -72,7 +74,7 @@ internal sealed class RunningSite : IAsyncDisposable
             var before = _renewed;
             try
             {
-                Node = await SiteNode.StartAsync(options, CancellationToken.None).ConfigureAwait(false);
+                Node = await StartAgainAsync(options).ConfigureAwait(false);
                 _renewed = new(TaskCreationOptions.RunContinuationsAsynchronously);
                 before.SetResult();
                 _report($"This site is live now. Ready at {Node.Address}");
@@ -81,6 +83,22 @@ internal sealed class RunningSite : IAsyncDisposable
             {
                 before.SetException(problem);
                 return;
+            }
+        }
+    }
+
+    /// <summary>Another program, such as one that looks for viruses, may still have one of the files open for a moment.</summary>
+    private static async Task<SiteNode> StartAgainAsync(SiteNodeOptions options)
+    {
+        for (var tries = 1; ; tries++)
+        {
+            try
+            {
+                return await SiteNode.StartAsync(options, CancellationToken.None).ConfigureAwait(false);
+            }
+            catch (IOException) when (tries < Tries)
+            {
+                await Task.Delay(BetweenTries).ConfigureAwait(false);
             }
         }
     }

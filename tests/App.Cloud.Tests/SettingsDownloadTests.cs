@@ -106,6 +106,7 @@ public sealed class SettingsDownloadTests(PostgresServer server)
         await using var pair = await SyncPair.OpenAsync(server);
         var options = SyncSenderTests.Options(pair) with { Time = TimeProvider.System };
         await using var cloud = await CloudNode.StartAsync(options, Cancel);
+        await pair.Till.Site.BecomeLiveAsync(Sample.Submission with { Mode = Engine.Core.Taxes.OperatingMode.Live, Registrations = new Dictionary<string, string> { ["1"] = "700001" } });
         await pair.SendAllAsync();
         await CloudNode.ManageAsync(options, pair.Sender.BusinessId, Cancel);
         await pair.SendToCloudAsync(new SaveItem(pair.Till.Large with { Price = new Money(1_900) }));

@@ -53,6 +53,11 @@ public interface ITaxStore
     /// <returns>Their IDs.</returns>
     Task<IReadOnlyList<Guid>> ReadUnansweredAsync(CancellationToken cancel);
 
+    /// <summary>Lists the registrations that something was sent with for testing.</summary>
+    /// <param name="cancel">Stops reading.</param>
+    /// <returns>The numbers of the authority, each one once.</returns>
+    Task<IReadOnlyList<string>> ReadTestedAsync(CancellationToken cancel);
+
     /// <summary>Finds a registration that something was already sent with in the other mode.</summary>
     /// <param name="registrations">The numbers of the authority.</param>
     /// <param name="isTestMode">The mode they are meant for now.</param>
