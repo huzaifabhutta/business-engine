@@ -99,6 +99,7 @@ Only for changing the program. In PowerShell:
 ```powershell
 winget install Git.Git
 winget install Microsoft.DotNet.SDK.10
+winget install OpenJS.NodeJS.LTS
 # Close PowerShell and open it again, then:
 git clone https://github.com/huzaifabhutta/business-engine.git
 cd business-engine

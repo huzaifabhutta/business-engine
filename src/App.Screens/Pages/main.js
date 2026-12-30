@@ -5,18 +5,16 @@ import { billsPage } from "./bills.js";
 import { cashPage } from "./cash.js";
 import { copyState } from "./copy.js";
 import { h, say, show, turnTo, untilReleased } from "./dom.js";
-import { employeesPage } from "./employees.js";
 import { findingsPage } from "./findings.js";
 import { createFrame } from "./frame.js";
 import { guestState } from "./guests.js";
 import { healthState } from "./health.js";
 import { readNames } from "./names.js";
 import { ownPrinter, printerState } from "./printers.js";
-import { profilePage } from "./profile.js";
+import { devicesPage, employeesPage, profilePage } from "./react/pages.js";
 import { receiptPage } from "./receipt.js";
 import { reportsPage } from "./reports.js";
 import { restaurant } from "./restaurant/restaurant.js";
-import { devicesPage } from "./settings.js";
 import { behindSettings } from "./setup.js";
 import { languageButton, start } from "./start.js";
 import { taxPage, taxState } from "./tax.js";
@@ -42,6 +40,7 @@ function begin() {
   stopListening();
   stopListening = () => {};
   window.onhashchange = null;
+  current?.release?.();
   current = null;
 
   // Someone can sign out or change the language while the pages still load. What was begun before must not go on then.

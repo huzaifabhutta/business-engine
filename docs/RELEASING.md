@@ -20,7 +20,7 @@ dotnet run --project src/App.Release -- --new-key ~/keys/update-private.pem ~/ke
 2. Run `./check.sh --full`.
 3. Run `tools/build_update.sh ~/keys/update-private.pem`. It makes two packages in `artifacts/updates`, one for ordinary computers and one for ARM. Beside each is a small text with its signature.
 
-4. Run `tools/build_setup.sh ~/keys/update-public.pem`. It makes `Setup.exe` for both kinds in `artifacts/setup`, for new customers, and checks what is inside. Never give a customer one that was built with `test`: it would refuse every update.
+4. Run `tools/build_setup.sh ~/keys/update-public.pem`. It makes `Setup.exe` for both kinds in `artifacts/setup`, for new customers, and checks what is inside. It refuses while a package of the React pages has a known serious weakness, so it needs the internet. Never give a customer one that was built with `test`: it would refuse every update.
 
 ## The signature for Windows
 

@@ -168,6 +168,8 @@ const words = {
   "staff.role": ["Role", "عہدہ"],
   "staff.remove": ["Remove employee", "ملازم ہٹائیں"],
   "staff.remove-sure": ["This employee can no longer sign in. Invoices and reports keep the name.", "یہ ملازم مزید سائن ان نہیں کر سکے گا۔ انوائسز اور رپورٹوں میں نام برقرار رہے گا۔"],
+  "staff.pin-at-site": ["New employees also need a PIN. An owner sets it at the branch under Settings.", "نئے ملازمین کو پن بھی درکار ہے۔ مالک اسے برانچ میں ترتیبات سے مقرر کرتا ہے۔"],
+  "staff.saved": ["Saved. The branch receives the change within one minute when it is online.", "محفوظ ہو گیا۔ آن لائن ہونے پر تبدیلی ایک منٹ میں برانچ تک پہنچ جاتی ہے۔"],
   "role.Operator.explain": ["Orders and payments", "آرڈر اور ادائیگیاں"],
   "role.Manager.explain": ["Also refunds, discounts and reports", "ریفنڈ، رعایت اور رپورٹیں بھی"],
   "role.Owner.explain": ["Also menu, employees and settings", "مینو، ملازمین اور ترتیبات بھی"],

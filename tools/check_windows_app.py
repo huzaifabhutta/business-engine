@@ -24,7 +24,9 @@ def find_problems(folder, kind):
     problems = [f"{name} is missing." for name in NATIVE + MANAGED if not (folder / name).is_file()]
     problems += [f"{name} is not for {kind}." for name in NATIVE if (folder / name).is_file() and machine_of(folder / name) != MACHINES[kind]]
     strangers = sorted(p.name for p in folder.rglob("*") if p.suffix in (".dylib", ".so"))
-    return problems + [f"{name} is not for Windows." for name in strangers]
+    problems += [f"{name} is not for Windows." for name in strangers]
+    tools = sorted({p.name for p in folder.rglob("*") if p.name in ("node.exe", "npm.cmd", "node_modules")})
+    return problems + [f"{name} is only for building and does not belong to the program." for name in tools]
 
 
 if __name__ == "__main__":

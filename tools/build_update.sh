@@ -9,6 +9,7 @@ target=${2:-artifacts/updates}
 export DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1
 dotnet=$(command -v dotnet || echo "$HOME/.dotnet/dotnet")
 version=$(sed -n 's/.*<Version>\(.*\)<\/Version>.*/\1/p' Directory.Build.props)
+python3 tools/check_packages.py --release
 tools/build_windows_app.sh
 for kind in x64 arm64; do
   "$dotnet" run --project src/App.Release -- --pack "artifacts/windows-$kind/publish/App.Windows/release_win-$kind" "$version" "$kind" "$key" "$target"

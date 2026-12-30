@@ -2,8 +2,7 @@
 
 import * as api from "../api.js";
 import { billsPage } from "../bills.js";
-import { h, show, turnTo } from "../dom.js";
-import { employeesPage } from "../employees.js";
+import { h, openedLater, say, show, turnTo } from "../dom.js";
 import { findingsPage } from "../findings.js";
 import { createFrame } from "../frame.js";
 import { readNames } from "../names.js";
@@ -41,6 +40,11 @@ function begin() {
   });
 }
 
+// React is only loaded for the page that needs it, because an owner often looks at the day over mobile data.
+const employeesLater = site => openedLater({ name: "staff", title: "staff" },
+  () => import("../react/pages.js").then(pages => pages.employeesPage(site, { isOnSite: false, whenChanged: begin }), () => { throw new api.NoConnection(); }),
+  problem => say(explain(problem), "bad"));
+
 const leave = () => api.signOut().catch(() => {}).then(begin);
 
 async function work() {
@@ -52,7 +56,7 @@ async function work() {
   const business = site.modules.includes("restaurant") ? restaurant(site) : { setup: [], refresh: async () => {}, hiddenReports: [] };
   const goTo = (siteId, hash) => { api.moveTo(siteId); location.hash = hash; begin(); };
   const pages = [
-    nightPage(sites, goTo, business.insteadOf), findingsPage(business.insteadOf), moneyPage(sites), reportsPage(business.hiddenReports), billsPage(site, { hasReceipts: !isVisitor, findDay: async () => (await api.ask("ReadNight", { date: null })).date }), ...business.setup, employeesPage(site, { isOnSite: false, whenChanged: begin }),
+    nightPage(sites, goTo, business.insteadOf), findingsPage(business.insteadOf), moneyPage(sites), reportsPage(business.hiddenReports), billsPage(site, { hasReceipts: !isVisitor, findDay: async () => (await api.ask("ReadNight", { date: null })).date }), ...business.setup, employeesLater(site),
     ...(isVisitor ? [] : [accessPage(site)]),
     receiptPage("bills", { take: documentId => api.send("CopyReceipt", { documentId }), readTax: null }),
   ];

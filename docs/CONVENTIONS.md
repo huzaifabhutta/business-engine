@@ -46,12 +46,16 @@ Easy to expand does not mean built for everything. More code is more to break.
 
 ## 4. Screens
 
-- Plain HTML, CSS and JavaScript modules in `src/App.Screens/Pages`. No framework, no build step, nothing loaded from another address.
+- Pages for staff, kitchen and owner are made with React and TypeScript in `src/App.Screens/Web`. The usual build makes a few files of them, which are inside the program. Nothing is loaded from another address, and nobody needs Node.js where the program runs.
+- The menu for guests, the first connection and the page for damaged records stay plain HTML and JavaScript in `Pages`: the first is opened over mobile data, and the other two must work when little else does. Older pages there move to React with the plan that renews them.
+- Both kinds share one session and one word list. A React page imports `api.js`, `words.js` and `dom.js` from `Pages`, and never copies them. It asks through `ask` and `send` in `shared/engine.ts`, whose types come from `docs/api/v1.json`.
+- Shared parts are in `Web/src/shared`: `Form`, `Field`, `Choice`, `Sheet`, `useAnswer` and `useChanges`. No package for design, state, forms or addresses. Each new package needs a reason, a fixed version and a licence that `tools/check_packages.py` knows.
+- A field keeps what was typed itself (`defaultValue`), so that nothing that arrives meanwhile can change it.
 - Every colour, size and font is in `Pages/look.css`, and nowhere else. The Windows app reads the same file through `ScreenLook`. A test finds any other colour.
 - A colour says something: black is chosen or occupied, green takes money or finishes, blue is ready, amber waits, red is late or wrong. A word always says the same.
 - Surfaces are flat: no frames, no rounded corners, no shadows. On a white surface, buttons are grey.
 - The fonts are inside the program. `tools/build_fonts.py` makes them from the originals.
-- Text goes into the page as text through `h()` in `dom.js`, never as HTML. A name typed by one person must not become code for another.
+- Text goes into the page as text, through React or through `h()` in `dom.js`, never as HTML. A name typed by one person must not become code for another.
 - Every word is in a word list in English and Urdu. Names of the trade such as *Cashier* come from the engine's labels.
 - One term for one thing in every application, report and receipt: *Insights*, *Net sales*, *Refund*, *Void*, *Opening float*, *Pay in*, *Short* and *Over*, *Unavailable*, *Modifiers*, *Kitchen stations*, *Floor plan*. An *order* is what guests have, a *bill* is what they ask for, and an *invoice* is the tax document.
 - Titles are nouns and buttons are verbs, in sentence case and without a point. No "please", no "we", no exclamation marks, no blame.

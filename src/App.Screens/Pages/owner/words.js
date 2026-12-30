@@ -115,8 +115,6 @@ addWords({
   "money.bring-in": ["Import {count} payments", "{count} ادائیگیاں درآمد کریں"],
   "money.imported": ["{count} imported", "{count} درآمد ہوئیں"],
 
-  "staff.saved": ["Saved. The branch receives the change within one minute when it is online.", "محفوظ ہو گیا۔ آن لائن ہونے پر تبدیلی ایک منٹ میں برانچ تک پہنچ جاتی ہے۔"],
-  "staff.pin-at-site": ["New employees also need a PIN. An owner sets it at the branch under Settings.", "نئے ملازمین کو پن بھی درکار ہے۔ مالک اسے برانچ میں ترتیبات سے مقرر کرتا ہے۔"],
 
   "access": ["Access", "رسائی"],
   "access.owners": ["Owners", "مالکان"],

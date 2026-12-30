@@ -71,6 +71,22 @@ export function turnTo(old, name) {
   return page;
 }
 
+// A page whose files are only loaded when it is opened. Until then, it is closed again if another one opens meanwhile.
+export function openedLater(entry, load, onProblem) {
+  return {
+    ...entry,
+    open(place, args) {
+      let opened = null;
+      let isWanted = true;
+      const ready = load().then(page => { if (isWanted) opened = page.open(place, args) ?? null; }).catch(problem => { if (isWanted) onProblem(problem); });
+      return {
+        update: async change => { await ready; return opened?.update?.(change); },
+        close: () => { isWanted = false; opened?.close?.(); },
+      };
+    },
+  };
+}
+
 // Empties a place at once, and forgets what was waiting to be drawn there.
 export function clear(parent) {
   waiting.delete(parent);

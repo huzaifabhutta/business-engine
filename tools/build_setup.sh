@@ -15,6 +15,7 @@ target=${2:-artifacts/setup}
 export DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1
 dotnet=$(command -v dotnet || echo "$HOME/.dotnet/dotnet")
 version=$(sed -n 's/.*<Version>\(.*\)<\/Version>.*/\1/p' Directory.Build.props)
+if [ -n "$key" ]; then python3 tools/check_packages.py --release; fi
 tools/get_nsis.sh
 tools/build_windows_app.sh
 mkdir -p "$target"

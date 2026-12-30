@@ -1,5 +1,7 @@
+using System.IO.Compression;
 using System.Net;
 using System.Text.RegularExpressions;
+using Architecture.Tests;
 using Engine.Runtime.Items;
 
 namespace App.Screens.Tests;
@@ -46,11 +48,76 @@ public sealed partial class PageFileTests
     [Fact]
     public void Pages_never_turn_text_into_html_and_load_nothing_from_elsewhere()
     {
-        foreach (var file in ScreenPages.Files.Where(f => f.EndsWith(".js", StringComparison.Ordinal) || f.EndsWith(".html", StringComparison.Ordinal)))
+        // React itself is one file, and names addresses in its messages. What our own code does with it is searched here, and a browser shows that nothing is loaded.
+        foreach (var file in ScreenPages.Files.Where(f => f != "react/library.js" && (f.EndsWith(".js", StringComparison.Ordinal) || f.EndsWith(".html", StringComparison.Ordinal))))
+            Check(file, System.Text.Encoding.UTF8.GetString(ScreenPages.Read(file)));
+
+        // As it was written, because a tool made the files above from it.
+        var sources = Repository.Files("src/App.Screens/Web/src", "*.ts*").ToArray();
+        Assert.NotEmpty(sources);
+        Assert.All(sources, file => Check(file, File.ReadAllText(file)));
+
+        static void Check(string file, string text) => Assert.False(Unsafe().IsMatch(text), $"{file}: {Unsafe().Match(text).Value}");
+    }
+
+    [Theory]
+    [InlineData("index.html")]
+    [InlineData("owner.html")]
+    public async Task Scripts_of_a_first_page_stay_small_enough_for_weak_wifi(string start)
+    {
+        await using var node = await App.Site.Tests.TestNode.StartAsync();
+        using var http = new HttpClient { BaseAddress = node.Node.Address };
+        http.DefaultRequestHeaders.AcceptEncoding.ParseAdd("gzip, deflate, br");
+        var all = new HashSet<string>(StringComparer.Ordinal);
+        Follow(start);
+        var size = 0L;
+        foreach (var file in all.Where(f => f.EndsWith(".js", StringComparison.Ordinal)))
         {
-            var text = System.Text.Encoding.UTF8.GetString(ScreenPages.Read(file));
-            Assert.False(Unsafe().IsMatch(text), $"{file}: {Unsafe().Match(text).Value}");
+            using var answer = await http.GetAsync($"/screens/{file}", TestContext.Current.CancellationToken);
+            Assert.Equal("br", Assert.Single(answer.Content.Headers.ContentEncoding));
+            size += answer.Content.Headers.ContentLength!.Value;
         }
+
+        Assert.Equal(start == "index.html", all.Contains("react/library.js"));
+        Assert.InRange(size, 50_000, 150_000);
+
+        // Only what has to be there before anything is shown. What a page loads when it is opened is not in it.
+        void Follow(string file)
+        {
+            if (!all.Add(file)) return;
+            foreach (Match found in Import().Matches(System.Text.Encoding.UTF8.GetString(ScreenPages.Read(file))))
+                Follow(new Uri(new Uri($"http://site/screens/{file}"), found.Groups[1].Value).AbsolutePath["/screens/".Length..]);
+        }
+    }
+
+    [Theory]
+    [InlineData("br", "br")]
+    [InlineData("gzip, deflate", "gzip")]
+    [InlineData("br;q=0, gzip", "gzip")]
+    [InlineData("", null)]
+    public async Task A_file_arrives_unchanged_in_the_smallest_form_that_the_browser_understands(string accepted, string? expected)
+    {
+        await using var node = await App.Site.Tests.TestNode.StartAsync();
+        using var http = new HttpClient { BaseAddress = node.Node.Address };
+        http.DefaultRequestHeaders.AcceptEncoding.ParseAdd(accepted);
+        using var answer = await http.GetAsync("/screens/words.js", TestContext.Current.CancellationToken);
+        Assert.Equal(expected, answer.Content.Headers.ContentEncoding.SingleOrDefault());
+        Assert.Equal("Accept-Encoding", Assert.Single(answer.Headers.Vary));
+        var sent = await answer.Content.ReadAsStreamAsync(TestContext.Current.CancellationToken);
+        using var opened = new MemoryStream();
+        await (expected switch { "br" => new BrotliStream(sent, CompressionMode.Decompress), "gzip" => new GZipStream(sent, CompressionMode.Decompress), _ => sent }).CopyToAsync(opened, TestContext.Current.CancellationToken);
+        Assert.Equal(ScreenPages.Read("words.js"), opened.ToArray());
+
+        // Fonts are packed already.
+        using var font = await http.GetAsync("/screens/fonts/archivo.woff2", TestContext.Current.CancellationToken);
+        Assert.Empty(font.Content.Headers.ContentEncoding);
+    }
+
+    [Fact]
+    public void Pages_that_must_stay_plain_never_need_react()
+    {
+        foreach (var file in ScreenPages.OfferFiles.Concat(ScreenPages.Files.Where(f => f.StartsWith("guest", StringComparison.Ordinal) || f.StartsWith("offer", StringComparison.Ordinal))).Where(f => f.EndsWith(".js", StringComparison.Ordinal)))
+            Assert.DoesNotContain("react/", System.Text.Encoding.UTF8.GetString(ScreenPages.Read(file)), StringComparison.Ordinal);
     }
 
     private static async Task<string> ReadStartAsync(App.Site.Tests.TestNode node)
@@ -59,6 +126,10 @@ public sealed partial class PageFileTests
         return await http.GetStringAsync("/screens/start.json", TestContext.Current.CancellationToken);
     }
 
-    [GeneratedRegex(@"innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\(|new Function|https?://(?!www\.w3\.org/2000/svg)")]
+    [GeneratedRegex(@"[iI]nnerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\(|new Function|https?://(?!www\.w3\.org/2000/svg)")]
     private static partial Regex Unsafe();
+
+    // As a person writes it, and as a tool makes it. The address of a script in a page counts too.
+    [GeneratedRegex(@"(?:from|import(?!\()|src=)\s*""([^""]+\.js)""")]
+    private static partial Regex Import();
 }

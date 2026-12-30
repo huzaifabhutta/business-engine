@@ -1,10 +1,8 @@
 using System.Reflection;
-using System.Security.Cryptography;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.StaticFiles;
-using Microsoft.Net.Http.Headers;
 
 namespace App.Screens;
 
@@ -99,9 +97,7 @@ public static class ScreenPages
 
     private static void MapFile(IEndpointRouteBuilder routes, string file, string address, string policy = Policy)
     {
-        var content = Read(file);
-        var tag = new EntityTagHeaderValue($"\"{Convert.ToHexString(SHA256.HashData(content))[..32]}\"");
-        var type = Types.TryGetContentType(file, out var known) ? known : "application/octet-stream";
+        var content = new PackedFile(Read(file), Types.TryGetContentType(file, out var known) ? known : "application/octet-stream");
         routes.MapGet(address, (HttpContext http) =>
         {
             http.Response.Headers.ContentSecurityPolicy = policy;
@@ -110,7 +106,7 @@ public static class ScreenPages
 
             // The browser asks each time, and gets the file only when it is new.
             http.Response.Headers.CacheControl = "no-cache";
-            return Results.Bytes(content, type.StartsWith("text/", StringComparison.Ordinal) ? $"{type}; charset=utf-8" : type, entityTag: tag);
+            return content.AnswerTo(http);
         });
     }
 
