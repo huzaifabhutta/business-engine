@@ -34,7 +34,7 @@ public sealed class LogTests
         {
             Fulfilment = new Fulfilment(FulfilmentMethod.Delivery, customer, "Street 5", null),
         }));
-        await node.Counter.SendAsync(new SaveVariant(Guid.NewGuid(), node.Tea.ItemId, "M", Phone));
+        await node.Counter.SendAsync(new SaveVariant(Guid.NewGuid(), node.Tea.ItemId, "M", Phone, 1_800));
         await node.Counter.AskAsync(new RunReport("SalesSummary", [node.Site], today, today));
 
         // Mistakes are where secrets slip into logs most easily.

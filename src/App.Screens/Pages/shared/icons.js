@@ -7,6 +7,7 @@ const drawings = {
   display: "M3 5h18v11H3zM9 20h6M12 16v4",
   office: "M4 20V10M10 20V4M16 20v-8M21 20H3",
   applications: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z",
+  sale: "M3 4h3l2.5 11h10L21 8H7M10 19.5h.01M17 19.5h.01",
   bills: "M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6",
   cash: "M3 6h18v12H3zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM6 12h.01M18 12h.01",
   reports: "M4 20h16M7 16v-5M12 16V5M17 16V9",

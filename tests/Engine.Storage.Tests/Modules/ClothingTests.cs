@@ -24,8 +24,8 @@ public sealed class ClothingTests(PostgresServer server) : ModuleRules(server)
         var till = await Till.OpenAsync(site, ClothingModule.ModuleName);
         var kurta = till.Large with { Attributes = new Dictionary<string, string> { ["season"] = "Winter" } };
         await till.SendAsync(new SaveItem(kurta));
-        var medium = await till.SendAsync(new SaveVariant(Guid.NewGuid(), kurta.ItemId, "M", "Blue"));
-        var large = await till.SendAsync(new SaveVariant(Guid.NewGuid(), kurta.ItemId, "L", "Blue"));
+        var medium = await till.SendAsync(new SaveVariant(Guid.NewGuid(), kurta.ItemId, "M", "Blue", 1_800));
+        var large = await till.SendAsync(new SaveVariant(Guid.NewGuid(), kurta.ItemId, "L", "Blue", 1_800));
 
         // 3 medium and 1 large for 1,800 each, with 16% tax.
         var sale = till.Example(Till.Pay(PaymentMethod.Cash, 8_352)) with
@@ -54,7 +54,7 @@ public sealed class ClothingTests(PostgresServer server) : ModuleRules(server)
         await using var site = await TestSite.CreateAsync(kind, _server);
         await site.InstallAsync(CreateModule());
         var till = await Till.OpenAsync(site, ClothingModule.ModuleName);
-        await till.SendAsync(new SaveVariant(Guid.NewGuid(), till.Large.ItemId, "M", "Blue"));
+        await till.SendAsync(new SaveVariant(Guid.NewGuid(), till.Large.ItemId, "M", "Blue", 1_800));
 
         var saved = (await site.EventsAsync())[^1];
         Assert.Equal("clothing.save-variant", saved.Type);

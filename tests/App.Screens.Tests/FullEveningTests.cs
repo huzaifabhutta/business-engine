@@ -158,7 +158,7 @@ public sealed class FullEveningTests(Browser browser)
         var headers = await counter.Page.Locator(".report th").AllInnerTextsAsync();
         var row = await counter.Page.Locator(".report tfoot tr").CountAsync() > 0 ? ".report tfoot td" : ".report tbody td";
         var text = await counter.Page.Locator(row).Nth(headers.ToList().IndexOf(column)).InnerTextAsync();
-        return decimal.Parse(text.Replace("Rs", string.Empty, StringComparison.Ordinal), CultureInfo.InvariantCulture);
+        return decimal.Parse(text.Replace("Rs", string.Empty, StringComparison.Ordinal).Trim(), CultureInfo.InvariantCulture);
     }
 
     private static string Rupees(decimal amount) => string.Create(CultureInfo.InvariantCulture, $"Rs {amount:#,##0.00}").Replace(".00", string.Empty, StringComparison.Ordinal);

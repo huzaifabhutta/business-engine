@@ -35,7 +35,9 @@ export function rupees(paisa, before = "") {
   const text = fromPaisa(paisa);
   const [whole, rest] = text.split(".");
   const grouped = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-  const amount = `${before}Rs ${grouped}${rest === "00" ? "" : `.${rest}`}`;
+
+  // It never breaks between the currency and the number.
+  const amount = `${before}Rs\u00a0${grouped}${rest === "00" ? "" : `.${rest}`}`;
 
   // Between Urdu words, an amount still reads from left to right.
   return document.dir === "rtl" ? `\u2066${amount}\u2069` : amount;

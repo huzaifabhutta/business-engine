@@ -2,4 +2,7 @@
   <ItemGroup>
     <ProjectReference Include="../../../src/Engine.Contracts/Engine.Contracts.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Pages/**" LogicalName="Pages/%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
 </Project>

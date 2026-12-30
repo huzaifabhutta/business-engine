@@ -12,11 +12,11 @@ internal sealed class SaveVariantHandler : IModuleCommandHandler<SaveVariant, Gu
         if (string.IsNullOrWhiteSpace(command.Size)) throw new CommandRefusedException("clothing.size-missing", "Please give a size.");
         await context.Tables.ExecuteAsync(
             """
-            INSERT INTO clothing_variants (business_id, variant_id, item_id, size, colour, sold_thousandths)
-            VALUES (@business, @variant, @item, @size, @colour, 0)
-            ON CONFLICT (business_id, variant_id) DO UPDATE SET size = excluded.size, colour = excluded.colour
+            INSERT INTO clothing_variants (business_id, variant_id, item_id, size, colour, price_paisa, sold_thousandths)
+            VALUES (@business, @variant, @item, @size, @colour, @price, 0)
+            ON CONFLICT (business_id, variant_id) DO UPDATE SET size = excluded.size, colour = excluded.colour, price_paisa = excluded.price_paisa
             """,
-            cancel, ("variant", command.VariantId), ("item", command.ItemId), ("size", command.Size), ("colour", command.Colour)).ConfigureAwait(false);
+            cancel, ("variant", command.VariantId), ("item", command.ItemId), ("size", command.Size), ("colour", command.Colour), ("price", (long)(command.Price * 100))).ConfigureAwait(false);
         return command.VariantId;
     }
 }

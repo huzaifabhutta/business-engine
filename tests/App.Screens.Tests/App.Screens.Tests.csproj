@@ -3,6 +3,7 @@
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <PackageReference Include="Microsoft.Playwright" />
     <ProjectReference Include="../../src/App.Site/App.Site.csproj" />
+    <ProjectReference Include="../Samples/Modules.Clothing.Sample/Modules.Clothing.Sample.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="../App.Site.Tests/ChangeListener.cs;../App.Site.Tests/RevealingConverter.cs;../App.Site.Tests/Screen.cs;../App.Site.Tests/TestNode.cs" LinkBase="Shared" />

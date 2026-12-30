@@ -137,7 +137,7 @@ public sealed class FindingScreenTests(Browser browser)
     }
 
     private static async Task<string[]> ReadAsync(Tablet tablet) => [.. (await tablet.Page.Locator(".findings a").EvaluateAllAsync<string[]>(
-        "all => all.map(a => [a.querySelector('strong'), a.querySelector('small')].map(e => e.textContent.replace(/[\\u2066-\\u2069]/g, '')).join('|'))"))];
+        "all => all.map(a => [a.querySelector('strong'), a.querySelector('small')].map(e => e.textContent.replace(/[\\u2066-\\u2069]/g, '').replace(/\\s/g, ' ')).join('|'))"))];
 
     /// <summary>Answers instead of the program, which would need weeks of sales for this.</summary>
     private static Task<IAsyncDisposable> AnswerAsync(Tablet tablet, Func<int, FindingList> answer) => tablet.Page.RouteAsync("**/ReadFindings", route =>

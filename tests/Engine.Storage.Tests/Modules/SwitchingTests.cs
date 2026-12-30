@@ -19,7 +19,7 @@ public sealed class SwitchingTests(PostgresServer server)
     public async Task A_module_that_is_switched_off_is_hidden_and_shows_its_old_data_when_it_is_on_again(DatabaseKind kind)
     {
         await using var till = await OpenAsync(kind, ClothingModule.ModuleName);
-        var variant = new SaveVariant(Guid.NewGuid(), till.Large.ItemId, "M", "Blue");
+        var variant = new SaveVariant(Guid.NewGuid(), till.Large.ItemId, "M", "Blue", 1_800);
         await till.SendAsync(variant);
         Assert.Equal("sale.refused-by-module", await till.RefusalAsync(new CompleteSale(Sale(till))));
 
@@ -40,7 +40,7 @@ public sealed class SwitchingTests(PostgresServer server)
     public async Task The_permission_of_a_module_belongs_to_its_lowest_role_and_those_above()
     {
         await using var till = await OpenAsync(DatabaseKind.Sqlite, ClothingModule.ModuleName);
-        var variant = new SaveVariant(Guid.NewGuid(), till.Large.ItemId, "M", "Blue");
+        var variant = new SaveVariant(Guid.NewGuid(), till.Large.ItemId, "M", "Blue", 1_800);
 
         till.Site.Role = StaffRole.Operator;
         Assert.Equal("permission.missing", await till.RefusalAsync(variant));

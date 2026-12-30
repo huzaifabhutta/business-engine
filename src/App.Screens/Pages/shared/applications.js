@@ -27,7 +27,7 @@ async function findBusiness(site) {
 }
 
 // What a kind of business can add. Whatever it leaves out is empty.
-const nothing = { pages: [], setup: [], home: null, refresh: async () => {}, printing: { places: () => [], changes: [] }, placeOf: () => null };
+const nothing = { pages: [], setup: [], home: "sale", refresh: async () => {}, printing: { places: () => [], changes: [] }, placeOf: () => null };
 
 /** Loads what the active business adds to this application. */
 export async function openBusiness(name, site) {

@@ -26,6 +26,7 @@ public sealed class ClothingModule : IModule
               item_id {id} NOT NULL,
               size TEXT NOT NULL,
               colour TEXT NOT NULL,
+              price_paisa BIGINT NOT NULL,
               sold_thousandths BIGINT NOT NULL,
               PRIMARY KEY (business_id, variant_id),
               UNIQUE (business_id, item_id, size, colour)
@@ -35,6 +36,7 @@ public sealed class ClothingModule : IModule
         registry.AddPermission(ManageVariants, "Change sizes and colours", StaffRole.Manager);
         registry.AddCommand(new SaveVariantHandler());
         registry.AddQuery(new ListVariantsHandler());
+        registry.AddCatalog(new VariantCatalog());
         registry.AddSaleCheck(new VariantCheck());
         registry.AddEventReaction("sale.completed", new SoldCounter(1));
         registry.AddEventReaction("sale.returned", new SoldCounter(-1));
