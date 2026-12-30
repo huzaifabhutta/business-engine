@@ -1,5 +1,6 @@
 using App.Desk.Parts;
 using App.Desk.Start;
+using App.Desk.Tests;
 using App.Site;
 using App.Site.Practice;
 using App.Site.Tests;
@@ -9,7 +10,7 @@ using Engine.Contracts.Security;
 using Engine.Contracts.Settings;
 using Engine.Contracts.Tax;
 
-namespace App.Desk.Tests;
+namespace App.Desk.Control.Tests;
 
 /// <summary>The switch between real sales and the sandbox in the Windows app.</summary>
 public sealed class EnvironmentTests

@@ -63,6 +63,17 @@ public sealed class LiveUpdateTests
     }
 
     [Fact]
+    public async Task A_screen_that_connects_after_the_closing_was_announced_hears_of_it_at_once()
+    {
+        await using var node = await TestNode.OpenAsync();
+        node.Node.SayClosing();
+        await using var late = await ListenAsync(node.Counter);
+        var started = Stopwatch.GetTimestamp();
+        Assert.Equal("closing", (await late.NextAsync())!.Value.Kind);
+        Assert.InRange(Stopwatch.GetElapsedTime(started), TimeSpan.Zero, TimeSpan.FromSeconds(1));
+    }
+
+    [Fact]
     public async Task A_screen_that_lost_its_connection_gets_every_change_it_missed_once_and_in_order()
     {
         await using var node = await TestNode.OpenAsync();

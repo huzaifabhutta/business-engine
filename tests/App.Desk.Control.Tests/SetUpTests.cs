@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using App.Desk.Parts;
+using App.Desk.Tests;
 using App.Shipped;
 using App.Site.Tests;
 using Engine.Core.Taxes;
@@ -8,7 +9,7 @@ using Engine.Runtime.Json;
 using Engine.Runtime.Settings;
 
 
-namespace App.Desk.Tests;
+namespace App.Desk.Control.Tests;
 
 public sealed class SetUpTests
 {

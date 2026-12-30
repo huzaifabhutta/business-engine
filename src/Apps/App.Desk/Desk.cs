@@ -534,6 +534,9 @@ public sealed class Desk : Observable, IAsyncDisposable
                 // The same screen stays, because someone may be reading or typing there.
                 var (name, site, create) = await FindStartAsync(cancel).ConfigureAwait(true);
                 if (cancel.IsCancellationRequested) return;
+
+                // In the same moment as the screen. Whoever saw it change before would choose a name on a screen that is about to go.
+                ShowEnvironment();
                 if (site is not null && Client.Person is { } person)
                 {
                     await WorkAgainAsync(site, person.Info).ConfigureAwait(true);
@@ -584,13 +587,11 @@ public sealed class Desk : Observable, IAsyncDisposable
                 start = await Client.FindSiteAsync(cancel).ConfigureAwait(true);
             }
 
-            ShowEnvironment();
             if (start is null)
             {
                 return _options.Address.IsLoopback
                     ? ("set-up", null, () => new SetUpScreen(this, Begin)) : Notice("connect.no-site", new Fact(string.Empty, Words["desk.set-up.elsewhere"]));
             }
-
 
             var site = Speak(await Client.ReadSiteAsync(Words.Language, cancel).ConfigureAwait(true));
             return ("people", site, () => new PeopleScreen(this, site));

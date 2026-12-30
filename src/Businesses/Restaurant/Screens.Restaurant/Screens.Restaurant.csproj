@@ -9,6 +9,7 @@
     <ProjectReference Include="../Modules.Restaurant/Modules.Restaurant.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="App.Desk.Control.Tests" />
     <InternalsVisibleTo Include="App.Desk.Tests" />
   </ItemGroup>
 </Project>

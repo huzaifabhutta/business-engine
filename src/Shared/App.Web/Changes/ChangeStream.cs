@@ -43,7 +43,9 @@ internal sealed class ChangeStream(ChangeSignal signal, Func<bool> isClosing, Ti
             }
 
             await response.Body.FlushAsync(cancel);
-            if (known >= list.Latest) await WaitAsync(response, next, cancel);
+
+            // It can have been said before this screen connected, and then no signal comes any more.
+            if (known >= list.Latest && !isClosing()) await WaitAsync(response, next, cancel);
             next = signal.NextAsync(siteId);
             if (isClosing())
             {

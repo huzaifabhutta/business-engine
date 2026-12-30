@@ -1,9 +1,9 @@
 using System.Net;
 using System.Net.Sockets;
 using System.Text.RegularExpressions;
-using App.Desk.Control;
 using App.Desk.Parts;
 using App.Desk.Start;
+using App.Desk.Tests;
 using App.Desk.Words;
 using App.Screens;
 using App.Site;
@@ -17,7 +17,7 @@ using Engine.Contracts.Devices;
 using Engine.Contracts.Security;
 using Modules.Restaurant;
 
-namespace App.Desk.Tests;
+namespace App.Desk.Control.Tests;
 
 /// <summary>The control panel of the main computer.</summary>
 public sealed class ControlTests : IDisposable

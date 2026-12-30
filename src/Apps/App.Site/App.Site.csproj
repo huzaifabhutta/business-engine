@@ -15,6 +15,7 @@
   <ItemGroup>
     <InternalsVisibleTo Include="App.Cloud.Tests" />
     <InternalsVisibleTo Include="App.Desk" />
+    <InternalsVisibleTo Include="App.Desk.Control.Tests" />
     <InternalsVisibleTo Include="App.Desk.Tests" />
     <InternalsVisibleTo Include="App.Screens.Tests" />
     <InternalsVisibleTo Include="App.Site.Live.Tests" />

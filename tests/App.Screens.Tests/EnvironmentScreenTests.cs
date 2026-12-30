@@ -36,8 +36,8 @@ public sealed class EnvironmentScreenTests(Browser browser)
         await Assertions.Expect(device.Page.GetByText(Notice)).ToHaveCountAsync(0);
         await Assertions.Expect(Switch(device)).ToHaveCountAsync(0);
 
-        await node.Counter.SendAsync(new OpenTestDatabase(true));
-        await Assertions.Expect(Half(device, "Live")).ToHaveAttributeAsync("aria-current", "true");
+        await OpenSandboxAsync(node);
+        await Assertions.Expect(Half(device, "Live")).ToHaveAttributeAsync("aria-current", "true", new() { Timeout = 15_000 });
         await Readable.CheckBothAsync(device, "sign-in with the switch", $"environment-live-{width}");
         await Half(device, "Sandbox").ClickAsync();
         await device.SeesAsync(Notice);
@@ -81,8 +81,7 @@ public sealed class EnvironmentScreenTests(Browser browser)
         await using var counter = await restaurant.AddAsync("Sana", RestaurantNode.StaffPin, 1280, 800);
 
         // Every device that is approved by now comes along.
-        await node.Counter.SendAsync(new OpenTestDatabase(true));
-        for (var i = 0; (await node.Counter.AskAsync(new ReadTestDatabase())).State != TestDatabaseState.Open && i < 500; i++) await Task.Delay(20, TestContext.Current.CancellationToken);
+        await OpenSandboxAsync(node);
         await tablet.PressAsync("Sign out");
         await tablet.SeesAsync("Select your account");
         await Half(tablet, "Sandbox").ClickAsync();
@@ -118,6 +117,14 @@ public sealed class EnvironmentScreenTests(Browser browser)
     private static ILocator Mark(Tablet device, int width) => device.Page.Locator(width > 900 ? ".work > .sandbox" : "header .sandbox-mark");
 
     private static ILocator Half(Tablet device, string name) => Switch(device).GetByText(name, new() { Exact = true });
+
+    /// <summary>Its program needs a moment to start, longer on a busy computer. A page looks for it every three seconds.</summary>
+    private static async Task OpenSandboxAsync(TestNode node)
+    {
+        await node.Counter.SendAsync(new OpenTestDatabase(true));
+        for (var i = 0; (await node.Counter.AskAsync(new ReadTestDatabase())).State != TestDatabaseState.Open && i < 1_500; i++)
+            await Task.Delay(20, TestContext.Current.CancellationToken);
+    }
 
     private static async Task GoLiveAsync(TestNode node)
     {

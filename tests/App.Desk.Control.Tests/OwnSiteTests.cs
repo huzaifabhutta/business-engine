@@ -2,14 +2,14 @@ using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Sockets;
 using App.Desk.Connection;
-using App.Desk.Control;
 using App.Desk.Parts;
 using App.Desk.Start;
+using App.Desk.Tests;
 using App.Site;
 using App.Site.Tests.Secrets;
 using Modules.Restaurant;
 
-namespace App.Desk.Tests;
+namespace App.Desk.Control.Tests;
 
 /// <summary>Whether the site runs inside the app, beside it or on another computer: the person in front of it sees the same.</summary>
 public sealed class OwnSiteTests : IDisposable

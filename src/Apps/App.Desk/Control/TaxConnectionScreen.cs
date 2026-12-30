@@ -94,9 +94,11 @@ internal sealed class TaxConnectionScreen : DeskScreen
     {
         _answers = null;
         await ReadAsync().ConfigureAwait(true);
-        if (_known is not { IsSupported: true } known) return;
+        if (_known is not { IsSupported: true }) return;
         _answers = await _desk.Client.AskAsync(new CheckTaxService(), _desk.Session).ConfigureAwait(true);
-        Draw(known);
+
+        // Something else can have been read while the program was asked.
+        Draw(_known);
     }
 
     private Task EnterAsync(TaxStep step) => (step, _known) switch

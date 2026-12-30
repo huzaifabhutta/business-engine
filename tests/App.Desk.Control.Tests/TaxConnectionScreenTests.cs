@@ -1,6 +1,6 @@
-using App.Desk.Control;
 using App.Desk.Parts;
 using App.Desk.Start;
+using App.Desk.Tests;
 using App.Site;
 using App.Site.Tests;
 using App.Site.Tests.Taxes;
@@ -9,7 +9,7 @@ using Engine.Contracts.Security;
 using Engine.Contracts.Settings;
 using Engine.Contracts.Tax;
 
-namespace App.Desk.Tests;
+namespace App.Desk.Control.Tests;
 
 /// <summary>A technician connects the branch to the tax authority in the control panel, and an owner goes live there.</summary>
 public sealed class TaxConnectionScreenTests : IDisposable
