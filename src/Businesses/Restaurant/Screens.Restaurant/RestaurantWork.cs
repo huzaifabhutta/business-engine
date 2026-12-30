@@ -5,6 +5,7 @@ using App.Desk.Words;
 using Engine.Contracts.Orders;
 using Engine.Contracts.Sales;
 using Engine.Contracts.Security;
+using Modules.Restaurant;
 using Modules.Restaurant.Orders;
 using Modules.Restaurant.Tables;
 
@@ -43,10 +44,18 @@ internal sealed class RestaurantWork : IDeskPlaces
     /// <summary>Discounts by order, so that nobody types them again after a look at another page.</summary>
     public Dictionary<Guid, DiscountChoice> Discounts { get; } = [];
 
+    /// <summary>Whether guests sit at tables. Without them, everybody who comes is a new order.</summary>
+    public bool HasTables => Site.Parts.Contains(RestaurantModule.TableService);
+
+    /// <summary>What the orders without a table are called. Without tables, these are all of them.</summary>
+    public string OthersTitle => Desk.Words[HasTables ? "others" : "open-orders"];
+
     public IReadOnlyList<DeskPage> Pages =>
     [
-        new(Desk.Words["tables"], DeskKey.F1, () => new FloorScreen(this)) { Owns = s => s is FloorScreen },
-        new(Desk.Words["others"], DeskKey.F2, () => new OthersScreen(this))
+        HasTables
+            ? new(Desk.Words["tables"], DeskKey.F1, () => new FloorScreen(this)) { Owns = s => s is FloorScreen }
+            : new(Desk.Words["new-order"], DeskKey.F1, StartOrder) { Owns = s => s is OrderScreen { IsNew: true } },
+        new(OthersTitle, DeskKey.F2, () => new OthersScreen(this))
         {
             Owns = s => s is OthersScreen,
             Counted = () => Data.Orders.Count(o => FloorData.TableIdOf(o.Content.Attributes) is null),
@@ -64,6 +73,9 @@ internal sealed class RestaurantWork : IDeskPlaces
 
     public Task GoBackAsync(IReadOnlyDictionary<string, string>? attributes) => GoBackAsync(FloorData.TableIdOf(attributes) is not null);
 
+    /// <summary>After a sale, to where the next guests are.</summary>
+    public Task GoOnAsync(IReadOnlyDictionary<string, string>? attributes) => HasTables ? GoBackAsync(attributes) : Desk.GoAsync(StartOrder());
+
     public Task PayAsync(OrderInfo order, PaymentMode? mode = null) => Desk.GoAsync(new PayScreen(this, order, mode));
 
     public Task PayAsync(Guid orderId) => Data.FindOrder(orderId) is { } order ? PayAsync(order) : Task.CompletedTask;
@@ -72,6 +84,8 @@ internal sealed class RestaurantWork : IDeskPlaces
     public void RememberSplit(Guid newOrderId, Guid restId) => _rests[newOrderId] = restId;
 
     public OrderInfo? FindRestOf(Guid orderId) => _rests.TryGetValue(orderId, out var restId) ? Data.FindOrder(restId) : null;
+
+    private OrderScreen StartOrder() => new(this, Drafts.Create(Channels.DineIn, []));
 
     /// <summary>What an order is called.</summary>
     public string TitleOf(string channel, IReadOnlyDictionary<string, string>? attributes) =>

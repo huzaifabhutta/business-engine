@@ -274,7 +274,7 @@ internal sealed class PayScreen : DeskScreen
         var attributes = _order.Content.Attributes;
         var isKept = _triedChange is not null && documentId == Invoice?.SaleId;
         var next = _work.FindRestOf(_order.Content.OrderId) is { } rest ? new NextStep(_words["pay.next-guest"], () => _work.PayAsync(rest)) : null;
-        await _work.Desk.GoAsync(new ReceiptScreen(_work.Desk, documentId, change, next, () => _work.GoBackAsync(attributes), isKept)).ConfigureAwait(true);
+        await _work.Desk.GoAsync(new ReceiptScreen(_work.Desk, documentId, change, next, () => _work.GoOnAsync(attributes), isKept)).ConfigureAwait(true);
     }
 
     private Task SplitAsync()

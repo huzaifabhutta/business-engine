@@ -4,7 +4,7 @@ import * as api from "../../shared/api.js";
 import { h } from "../../shared/dom.js";
 import { icon } from "../../shared/icons.js";
 import { t } from "../../shared/words.js";
-import { data, minutesSince, newestOnly } from "./data.js";
+import { data, hasDisplay, minutesSince, newestOnly } from "./data.js";
 
 // Nobody tells the program when the food was brought to the table.
 const readyMinutes = 15;
@@ -14,7 +14,7 @@ export const LateMinutes = 30;
 let tickets = [];
 
 export const readCooking = newestOnly(
-  async () => (await Promise.all(data.places.filter(p => p.isActive && p.hasScreen).map(p => api.ask("restaurant.ListKitchenTickets", { placeId: p.placeId })))).flat(),
+  async () => (await Promise.all(data.places.filter(p => hasDisplay() && p.isActive && p.hasScreen).map(p => api.ask("restaurant.ListKitchenTickets", { placeId: p.placeId })))).flat(),
   answer => { tickets = answer.filter(ticket => ticket.kind !== "Cancelled"); });
 
 export const changesCooking = type => type === null || type.startsWith("order.") || type === "restaurant.save-place" || type === "restaurant.finish-kitchen-ticket";

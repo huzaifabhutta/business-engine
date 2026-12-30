@@ -154,6 +154,12 @@ input.pin.pin { padding-inline: 0; font-size: 28px; font-weight: 800; letter-spa
 .row > :first-child { flex: 1; }
 .row strong { font-weight: 700; }
 .row small { display: block; }
+.row .on-off { flex: none; position: relative; width: 60px; padding: 0; background: none; }
+.on-off::before { content: ""; position: absolute; inset: 8px 0; border-radius: 16px; border: 2px solid var(--edge); background: var(--sheet); }
+.on-off::after { content: ""; position: absolute; inset-block-start: 14px; inset-inline-start: 6px; width: 20px; height: 20px; border-radius: 50%; background: var(--edge); }
+.on-off[aria-checked="true"]::before { border-color: var(--pay); background: var(--pay); }
+.on-off[aria-checked="true"]::after { inset-inline-start: 34px; background: var(--on-dark); }
+.row.part p { display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--gap); }
 .row.employee { flex-wrap: wrap; }
 .row.employee .person { display: flex; align-items: center; gap: var(--gap); flex: 1 1 8rem; min-width: 0; }
 .setup { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap); align-content: start; }
@@ -190,6 +196,8 @@ input.pin.pin { padding-inline: 0; font-size: 28px; font-weight: 800; letter-spa
 .basket .basket-head.sale-head { padding: 18px 16px 10px; }
 :dir(rtl) .basket-head { padding: 10px 4px 10px 16px; }
 .basket-head h1 { overflow-wrap: anywhere; }
+.basket-choice { padding: 0 16px 14px; }
+.basket-choice button { flex: 1; }
 :dir(rtl) .basket-head > button { transform: scaleX(-1); }
 .lines { list-style: none; overflow-y: auto; }
 .lines li { display: flex; align-items: center; border-bottom: 2px solid var(--under); }

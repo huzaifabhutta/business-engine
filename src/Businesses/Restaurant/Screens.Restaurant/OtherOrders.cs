@@ -16,7 +16,7 @@ internal sealed class OtherOrders
     public OtherOrders(RestaurantWork work, bool isWide = false)
     {
         (_work, _words) = (work, work.Desk.Words);
-        List = new ListPart(_words["others"], row => work.OpenOrderAsync((OrderChanges)row.Subject!))
+        List = new ListPart(work.OthersTitle, row => work.OpenOrderAsync((OrderChanges)row.Subject!))
         {
             WhenEmpty = _words["no-orders"],
             Shape = isWide ? ListShape.Wide : ListShape.Rows,

@@ -15,5 +15,7 @@ public sealed class RestaurantScreens : DeskBusiness
     public override IReadOnlyDictionary<string, ScreenWord> Words { get; } =
         ScreenWords.Of(BusinessPages.Find([(RestaurantModule.ModuleName, typeof(RestaurantModule).Assembly)]).Single());
 
+    internal override bool HasDisplays(SiteInfo site) => site.Parts.Contains(RestaurantModule.KitchenDisplay);
+
     internal override IDeskPlaces Open(Desk desk, SiteInfo site, StaffInfo person) => new RestaurantWork(desk, site, person);
 }

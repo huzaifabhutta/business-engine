@@ -132,7 +132,7 @@ public static class ScreenPages
         routes.MapGet("/screens/businesses.json", (HttpContext http) =>
         {
             http.Response.Headers.CacheControl = "no-store";
-            return http.Response.WriteAsJsonAsync(businesses.ToDictionary(b => b.Name, b => new { b.Applications, b.Pages, b.HasStyle }), http.RequestAborted);
+            return http.Response.WriteAsJsonAsync(businesses.ToDictionary(b => b.Name, b => new { b.Applications, b.Needs, b.Pages, b.HasStyle }), http.RequestAborted);
         });
         foreach (var business in businesses)
             foreach (var file in business.Files) MapFile(routes, file, business.Read(file), $"/screens/{business.Folder}{file}");

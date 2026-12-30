@@ -14,7 +14,7 @@ public sealed class BusinessPages
     {
         (Name, _pages) = (name, pages);
         var content = JsonSerializer.Deserialize<Content>(pages.Read(Description), JsonSerializerOptions.Web)!;
-        (Applications, Pages) = (content.Applications, content.Pages);
+        (Applications, Needs, Pages) = (content.Applications, content.Needs ?? new Dictionary<string, string>(), content.Pages);
         Files = [.. pages.Files.Where(f => f != Description)];
     }
 
@@ -23,6 +23,9 @@ public sealed class BusinessPages
 
     /// <summary>The applications that it has pages for, and what each is called there. The name is also its address.</summary>
     public IReadOnlyDictionary<string, string> Applications { get; }
+
+    /// <summary>The part of the module that an application is for. While it is switched off, nobody sees the application.</summary>
+    public IReadOnlyDictionary<string, string> Needs { get; }
 
     /// <summary>Which application a page belongs to, if it is not the one of whoever sells.</summary>
     public IReadOnlyDictionary<string, string> Pages { get; }
@@ -54,5 +57,5 @@ public sealed class BusinessPages
     /// <returns>What is in it.</returns>
     public byte[] Read(string file) => _pages.Read(file);
 
-    private sealed record Content(IReadOnlyDictionary<string, string> Applications, IReadOnlyDictionary<string, string> Pages);
+    private sealed record Content(IReadOnlyDictionary<string, string> Applications, IReadOnlyDictionary<string, string>? Needs, IReadOnlyDictionary<string, string> Pages);
 }

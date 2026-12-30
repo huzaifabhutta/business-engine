@@ -29,6 +29,10 @@ export const words = addWords({
   "no-tables-owner": ["Add areas and tables in the Back Office under Floor plan.", "بیک آفس کے فلور پلان میں ایریا اور میزیں شامل کریں۔"],
   "no-orders": ["No open orders.", "کوئی کھلا آرڈر نہیں۔"],
 
+  "new-order": ["New order", "نیا آرڈر"],
+  "open-orders": ["Open orders", "کھلے آرڈر"],
+  "to-takeaway": ["Change to takeaway", "ٹیک اوے میں تبدیل کریں"],
+  "to-dine-in": ["Change to dine-in", "ڈائن اِن میں تبدیل کریں"],
   "takeaway": ["Takeaway", "ٹیک اوے"],
   "phone": ["Phone order", "فون آرڈر"],
   "new-takeaway": ["New takeaway", "نیا ٹیک اوے"],
@@ -204,6 +208,17 @@ export const words = addWords({
   "in-use": ["Active", "فعال"],
 
   "by-guest": ["Guest order", "مہمان کا آرڈر"],
+  "part.restaurant": ["Menu", "مینو"],
+  "part.restaurant.tables": ["Table service", "ٹیبل سروس"],
+  "part.restaurant.tables.without": ["The Point of Sale starts with a new order instead of the floor plan.", "پوائنٹ آف سیل فلور پلان کے بجائے نئے آرڈر سے شروع ہوتا ہے۔"],
+  "part.restaurant.tables.open": ["Tables with open orders: {names}", "کھلے آرڈر والی میزیں: {names}"],
+  "part.restaurant.display": ["Kitchen display", "کچن ڈسپلے"],
+  "part.restaurant.display.without": ["Kitchen tickets are printed only.", "کچن ٹکٹ صرف پرنٹ ہوتے ہیں۔"],
+  "part.restaurant.display.open": ["Open kitchen tickets: {names}", "کھلے کچن ٹکٹ: {names}"],
+  "part.selfordering": ["QR ordering", "QR آرڈرنگ"],
+  "part.selfordering.without": ["Guests have no menu on their phone.", "مہمانوں کے فون پر مینو نہیں کھلتا۔"],
+  "part.selfordering.open": ["Guest orders awaiting confirmation: {names}", "تصدیق کے منتظر مہمانوں کے آرڈر: {names}"],
+
   "codes": ["Table QR codes", "میزوں کے QR کوڈ"],
   "codes.explain": ["Guests scan the code on their table, open the menu on their phone and order from there. Staff confirm the first order of each phone.", "مہمان اپنی میز کا کوڈ اسکین کر کے فون پر مینو کھولتے ہیں اور وہیں سے آرڈر کرتے ہیں۔ ہر فون کے پہلے آرڈر کی تصدیق عملہ کرتا ہے۔"],
   "codes.start": ["Enable guest ordering", "مہمانوں کے آرڈر فعال کریں"],

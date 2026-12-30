@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import * as api from "../../../Pages/shared/api.js";
-import { mayUse, openBusiness, setPages } from "../../../Pages/shared/applications.js";
+import { hasApplication, mayUse, openBusiness, setPages } from "../../../Pages/shared/applications.js";
 import { untilReleased } from "../../../Pages/shared/dom.js";
 import { readNames } from "../../../Pages/shared/names.js";
 import { type Role, person, readSite, type Site } from "../shared/engine";
@@ -24,6 +24,8 @@ export interface Parts {
 }
 
 const TryAgainAfter = 5000;
+
+const partsOf = ({ modules, parts = [] }: Site) => [...modules, ...parts].join();
 
 /** An application at a site: signing in, the frame around its pages, and what changed elsewhere. */
 export function Application({ name, pagesOf }: { name: string; pagesOf: (parts: Parts) => Page[] }) {
@@ -59,6 +61,7 @@ export function Application({ name, pagesOf }: { name: string; pagesOf: (parts: 
     async function enter() {
       if (!mayUse(name, site)) { location.replace("/"); return; }
       const business: Business = await openBusiness(name, site);
+      if (!site.isDisplay && !hasApplication(name)) { location.replace("/"); return; }
       await untilReleased();
       if (mine !== turn.current) return;
       isAtTheDoor.current = false;
@@ -77,7 +80,13 @@ export function Application({ name, pagesOf }: { name: string; pagesOf: (parts: 
         leave: site.isDisplay ? null : () => void api.signOut().catch(() => {}).then(goToTheDoor),
         prepare: () => Promise.all([readNames(), business.refresh(null)]),
         async refresh(change) {
-          if (change === null || change === "settings.applied") await Promise.all([readNames(), readAgain()]);
+          if (change === null || change === "settings.applied") {
+            const before = partsOf(site);
+            await Promise.all([readNames(), readAgain()]);
+
+            // Other pages are there now, so it begins again. What nobody saved yet is kept.
+            if (partsOf(site) !== before) { if (mine === turn.current) begin(); return; }
+          }
           await business.refresh(change);
         },
 

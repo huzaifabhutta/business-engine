@@ -31,6 +31,16 @@ export function openTable(table) {
   });
 }
 
+/** Without tables, every guest who comes is a new order. */
+export const newOrderPage = {
+  name: "new",
+  title: "new-order",
+  open() {
+    location.replace(`#/order/${createDraft("dine-in").orderId}`);
+    return null;
+  },
+};
+
 export const othersPage = {
   name: "others",
   title: "others",

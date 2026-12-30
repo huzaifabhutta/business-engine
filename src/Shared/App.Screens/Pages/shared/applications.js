@@ -13,7 +13,7 @@ const applications = [
 ];
 
 // Every other page belongs to whoever sells, so to the Point of Sale or to the application of the staff.
-const pages = { reports: "office", findings: "office", profile: "office", staff: "office", settings: "office", tax: "office" };
+const pages = { reports: "office", findings: "office", profile: "office", staff: "office", settings: "office", modules: "office", tax: "office" };
 
 let running = { name: null, pages: new Set(), site: null, business: null };
 let businesses = null;
@@ -23,11 +23,14 @@ async function findBusiness(site) {
   businesses ??= fetch("/screens/businesses.json", { cache: "no-store" }).then(answer => answer.json()).catch(() => { businesses = null; throw new api.NoConnection(); });
   const all = await businesses;
   const name = site.modules.find(module => module in all);
-  return name ? { name, ...all[name] } : { name: null, applications: {}, pages: {} };
+  if (!name) return { name: null, applications: {}, pages: {} };
+  const { needs, ...business } = all[name];
+  const isOn = application => !(application in needs) || site.parts.includes(needs[application]);
+  return { name, ...business, applications: Object.fromEntries(Object.entries(business.applications).filter(([application]) => isOn(application))) };
 }
 
 // What a kind of business can add. Whatever it leaves out is empty.
-const nothing = { pages: [], setup: [], home: "sale", refresh: async () => {}, printing: { places: () => [], changes: [] }, placeOf: () => null };
+const nothing = { pages: [], setup: [], home: "sale", refresh: async () => {}, printing: { places: () => [], changes: [] }, partGuide: { places: {}, needs: {} }, placeOf: () => null };
 
 /** Loads what the active business adds to this application. */
 export async function openBusiness(name, site) {
@@ -54,9 +57,15 @@ const nameOf = (application, business) => business.applications[application] ?? 
 
 export const mayUse = (name, site) => site.isDisplay ? name === "display" : applications.find(a => a.name === name).isFor(site, api.person()?.role);
 
-/** The applications for this person on this device. One without a page of the business is left out. */
+// A display is only there for what the business shows on it.
+const isThere = (name, business) => name !== "display" || name in business.applications;
+
+/** Whether the active business has this application, whoever may use it. */
+export const hasApplication = name => isThere(name, running.business);
+
+/** The applications for this person on this device. */
 export const usable = () => applications
-  .filter(({ name }) => mayUse(name, running.site) && (name !== "display" || name in running.business.applications))
+  .filter(({ name }) => mayUse(name, running.site) && hasApplication(name))
   .map(({ name }) => ({ name, isOpen: name === running.name, title: `app.${nameOf(name, running.business)}`, address: `/${nameOf(name, running.business)}` }));
 
 const forWork = site => site.isDisplay ? "display" : site.isStation ? "pos" : "staff";
@@ -68,7 +77,7 @@ export async function findStart(site) {
   const last = api.recall("application");
   const wanted = page ? { ...pages, ...business.pages }[page] ?? forWork(site)
     : last ?? (api.person()?.role === "Owner" && !site.isStation ? "office" : forWork(site));
-  const known = applications.some(a => a.name === wanted) && mayUse(wanted, site) ? wanted : forWork(site);
+  const known = applications.some(a => a.name === wanted) && mayUse(wanted, site) && isThere(wanted, business) ? wanted : forWork(site);
   return `/${nameOf(known, business)}${location.hash}`;
 }
 

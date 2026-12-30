@@ -21,7 +21,7 @@ internal sealed class OthersScreen : DeskScreen
         RenderBill();
     }
 
-    public override string Title => _work.Desk.Words["others"];
+    public override string Title => _work.OthersTitle;
 
     public override IReadOnlyList<Part> Parts => [_orders.List, _lines, _totals.List];
 

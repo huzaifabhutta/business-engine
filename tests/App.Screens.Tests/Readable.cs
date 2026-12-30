@@ -90,6 +90,7 @@ internal static class Readable
         await CheckAsync(tablet, $"{page} in Urdu", picture);
         await tablet.PressExactlyAsync("English");
         await Assertions.Expect(tablet.Page.Locator("html")).ToHaveAttributeAsync("lang", "en");
+        await Assertions.Expect(tablet.Page.GetByText("اردو", new() { Exact = true }).First).ToBeVisibleAsync();
     }
 
     /// <summary>Measures what is open on each kind of device, and leaves the window as it was.</summary>

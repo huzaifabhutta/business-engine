@@ -15,6 +15,7 @@ runApplication("office", ({ site, business, role, begin, readSite }) => [
   ...behindSettings([
     settings("profile", ["Owner"], file => file.profilePage(begin)),
     settings("staff", ["Owner"], file => file.employeesPage(site, { isOnSite: true, whenChanged: readSite })),
+    settings("modules", ["Owner"], file => file.modulesPage(business.partGuide)),
     settings("settings", ["Manager", "Owner"], file => file.devicesPage(business.printing)),
   ].filter(page => page.roles.includes(role))),
 ]);

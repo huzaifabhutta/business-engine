@@ -23,7 +23,7 @@ internal sealed class DeviceForm(Desk desk)
         form.Do =
         [
             new(desk.Words["devices.approve"], DeskKey.Enter, () => ApproveAsync(station.Trimmed.Length > 0 ? station.Trimmed.ToUpperInvariant() : null, DeviceUse.Staff)) { IsMain = true },
-            new(desk.Words["devices.approve-display"], DeskKey.F8, () => ApproveAsync(null, DeviceUse.Display)),
+            .. desk.HasDisplays ? [new DeskAction(desk.Words["devices.approve-display"], DeskKey.F8, () => ApproveAsync(null, DeviceUse.Display))] : Array.Empty<DeskAction>(),
         ];
         desk.Open(form);
 

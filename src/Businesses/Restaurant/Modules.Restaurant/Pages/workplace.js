@@ -2,8 +2,8 @@
 
 import "./icons.js";
 import "./words.js";
-import { data, refresh } from "./data.js";
-import { othersPage } from "./floor.js";
+import { data, hasTables, refresh, start } from "./data.js";
+import { newOrderPage, othersPage } from "./floor.js";
 import { orderPage } from "./order.js";
 import { payPage } from "./pay.js";
 import { visitors } from "./visitors.js";
@@ -17,9 +17,9 @@ export function workplace(site) {
   data.site = site;
   return {
     refresh,
-    home: "tables",
+    home: start(),
     payAt: orderId => `#/pay/${orderId}`,
-    pages: [floorPage, joinPage, othersPage, orderPage, payPage],
+    pages: [...(hasTables() ? [floorPage, joinPage, othersPage] : [newOrderPage, { ...othersPage, title: "open-orders" }]), orderPage, payPage],
     ...visitors,
   };
 }

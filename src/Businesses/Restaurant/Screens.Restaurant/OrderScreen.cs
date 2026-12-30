@@ -5,6 +5,7 @@ using App.Desk.Payments;
 using App.Desk.Words;
 using Engine.Contracts.Security;
 using Modules.Restaurant.Menu;
+using Modules.Restaurant.Orders;
 
 namespace Screens.Restaurant;
 
@@ -74,7 +75,9 @@ internal sealed class OrderScreen : DeskScreen
                 new(_words["note"], DeskKey.Enter, EditAsync, () => hasLines && ReferenceEquals(Active, _lines)) { IsForRow = true },
                 new(_words[_work.Data.IsKitchenTold ? "send-order" : "save-order"], DeskKey.F5, SaveAsync, () => hasLines && _order.HasChanges) { IsMain = true },
                 new(_words["pay"], DeskKey.F6, () => PayAsync(null), () => !_order.IsNew && hasLines) { IsKeyOnly = true },
-                new(_words["move"], DeskKey.F7, () => IfSavedAsync(ChooseTables), () => !_order.IsNew),
+                _work.HasTables
+                    ? new(_words["move"], DeskKey.F7, () => IfSavedAsync(ChooseTables), () => !_order.IsNew)
+                    : new(_words[_order.Channel == Channels.Takeaway ? "to-dine-in" : "to-takeaway"], DeskKey.F7, SwitchPlaceAsync, () => _order.IsNew && _order.Channel != Channels.Phone),
                 new(_words["cancel-order"], DeskKey.F8, _ending.CancelAsync, () => !_order.IsNew) { IsDanger = true },
                 new(_words["desk.one-more"], DeskKey.Plus, () => StepAsync(1), () => hasLines) { IsForRow = true },
                 new(_words["desk.one-less"], DeskKey.Minus, () => StepAsync(-1), () => ChosenLine is { Content.Quantity: > 1 }) { IsForRow = true },
@@ -82,6 +85,9 @@ internal sealed class OrderScreen : DeskScreen
             ];
         }
     }
+
+    /// <summary>Whether nobody saved it yet.</summary>
+    internal bool IsNew => _order.IsNew;
 
     internal override Func<Task> Back => () =>
     {
@@ -252,6 +258,15 @@ internal sealed class OrderScreen : DeskScreen
     {
         if (!_order.HasChanges) return run();
         _work.Desk.Say(_words["save-first"], isBad: true);
+        return Task.CompletedTask;
+    }
+
+    /// <summary>The guests take it away, or eat here after all.</summary>
+    private Task SwitchPlaceAsync()
+    {
+        _order.Channel = _order.Channel == Channels.Takeaway ? Channels.DineIn : Channels.Takeaway;
+        _work.Drafts.Keep();
+        RenderOrder();
         return Task.CompletedTask;
     }
 

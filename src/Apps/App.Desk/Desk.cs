@@ -38,6 +38,7 @@ public sealed class Desk : Observable, IAsyncDisposable
     private IReadOnlyList<Fact> _warnings = [];
     private DeskWork? _work;
     private StaffInfo? _person;
+    private SiteInfo? _site;
 
     /// <summary>Creates the app. Nothing happens before <see cref="Start"/>.</summary>
     /// <param name="options">What it needs.</param>
@@ -110,6 +111,9 @@ public sealed class Desk : Observable, IAsyncDisposable
 
     /// <summary>The kinds of business that there are screens for.</summary>
     internal IReadOnlyList<DeskBusiness> Businesses => _options.Businesses;
+
+    /// <summary>Whether the business has something to show on a display where nobody signs in.</summary>
+    internal bool HasDisplays => _site is { } site && Businesses.Any(b => site.Modules.Contains(b.ModuleName) && b.HasDisplays(site));
 
     /// <summary>The cash that was counted already. It stays when someone else signs in or changes the language.</summary>
     internal CashCounts Counts { get; } = new();
@@ -304,7 +308,7 @@ public sealed class Desk : Observable, IAsyncDisposable
     internal async Task WorkAsync(SiteInfo site, StaffInfo person)
     {
         EndSession();
-        (_person, Heading) = (person, $"{site.BusinessName} · {person.Name}");
+        (_site, _person, Heading) = (site, person, $"{site.BusinessName} · {person.Name}");
         ShowEnvironment();
         if (person.Role == StaffRole.Technician)
         {
@@ -452,7 +456,7 @@ public sealed class Desk : Observable, IAsyncDisposable
     {
         var shown = new TaskCompletionSource();
         EndSession();
-        (_work, _person, Heading) = (null, null, string.Empty);
+        (_work, _site, _person, Heading) = (null, null, null, string.Empty);
         Navigation = [.. ControlAction(mayChange: false, BeginAsync)];
         _warnings = [];
         Guests = null;
@@ -686,6 +690,13 @@ public sealed class Desk : Observable, IAsyncDisposable
             if (change is null) IsConnected = true;
             try
             {
+                if ((type is null or "settings.applied") && _site is { } site && await HasOtherPartsAsync(site, cancel).ConfigureAwait(true))
+                {
+                    // Other pages are there now. The same person goes on, and what nobody saved yet is kept.
+                    Begin();
+                    continue;
+                }
+
                 if (_work is { } open) await open.RefreshAsync(type).ConfigureAwait(true);
                 await _screen.UpdateAsync(type).ConfigureAwait(true);
 
@@ -698,6 +709,13 @@ public sealed class Desk : Observable, IAsyncDisposable
                 // The next change, or the next connection, reads everything again.
             }
         }
+    }
+
+    /// <summary>Whether somebody switched a part of the program on or off since.</summary>
+    private async Task<bool> HasOtherPartsAsync(SiteInfo site, CancellationToken cancel)
+    {
+        var now = await Client.ReadSiteAsync(Words.Language, cancel).ConfigureAwait(true);
+        return !now.Modules.SequenceEqual(site.Modules) || !now.Parts.SequenceEqual(site.Parts);
     }
 
     private async Task TakeCareAsync(CancellationToken cancel)

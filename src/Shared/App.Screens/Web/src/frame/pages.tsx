@@ -37,6 +37,15 @@ export interface Page {
   around?: (content: ReactNode) => ReactNode;
 }
 
+/** What a kind of business says about the parts that it can do without. */
+export interface PartGuide {
+  /** The page that shows what is still open in a part. */
+  places: Record<string, string | undefined>;
+
+  /** Another part that a part cannot do without. */
+  needs: Record<string, string | undefined>;
+}
+
 /** What a kind of business adds to an application. */
 export interface Business {
   pages: Page[];

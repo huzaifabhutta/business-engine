@@ -18,7 +18,7 @@ internal sealed class OrderChanges(Guid orderId, bool isNew, string channel, Ful
 
     public bool IsNew { get; set; } = isNew;
 
-    public string Channel { get; } = channel;
+    public string Channel { get; set; } = channel;
 
     public Fulfilment Fulfilment { get; } = fulfilment;
 

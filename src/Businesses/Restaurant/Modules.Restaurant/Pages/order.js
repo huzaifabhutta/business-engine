@@ -7,20 +7,27 @@ import { action, field, h, openSheet, say, show } from "../../shared/dom.js";
 import { nameOf } from "../../shared/names.js";
 import { colorOf, names, secondNameOf, stepper } from "../../shared/parts.js";
 import { explain, t } from "../../shared/words.js";
-import { data, extrasOf, findOrder, isShown, isSoldOut, readOrders, totalOf } from "./data.js";
+import { data, extrasOf, findOrder, hasTables, isShown, isSoldOut, readOrders, start, totalOf } from "./data.js";
 import { addLine, attributesOf, changeLine, createLine, dropDraft, findDraft, Gone, hasChanges, keepDrafts, linesOf, removeLine, save, titleData } from "./draft.js";
 
 let lastGroup = null;
 
 // The page that shows this order among others.
-const listOf = draft => !draft || attributesOf(draft).table ? "tables" : "others";
+const listOf = draft => hasTables() && attributesOf(draft).table ? "tables" : "others";
+
+// Without tables, somebody can still ask where the guests will eat. By phone, that is clear already.
+const places = ["dine-in", "takeaway"];
+const canChoosePlace = draft => !hasTables() && draft.isNew && places.includes(draft.channel);
 
 export const orderPage = {
   name: "order",
-  tabOf: ([orderId]) => listOf(findDraft(orderId)),
+  tabOf([orderId]) {
+    const draft = findDraft(orderId);
+    return !draft || (!hasTables() && draft.isNew) ? start() : listOf(draft);
+  },
   open(page, [orderId]) {
     const draft = findDraft(orderId);
-    if (!draft) { location.replace("#/tables"); return null; }
+    if (!draft) { location.replace(`#/${start()}`); return null; }
 
     // Nothing in it can change while its invoice is waiting for payment.
     const isInvoiced = () => Boolean(findOrder(orderId)?.invoice);
@@ -139,10 +146,16 @@ export const orderPage = {
       const waiter = nameOf(attributesOf(draft).waiter);
       const content = findOrder(draft.orderId)?.content ?? draft;
       show(ticket,
-        h("div", { class: "basket-head" },
-          h("button", { type: "button", class: "quiet round", "aria-label": t("back"), onclick: () => goBack() }, "←"),
-          h("div", {}, h("h1", {}, place ?? customer ?? t(content.channel)),
-            h("small", {}, [waiter && t("served-by", { name: waiter }), content.fulfilment.address].filter(part => part).join(" · ")))),
+        h("div", {},
+          h("div", { class: "basket-head" },
+            h("button", { type: "button", class: "quiet round", "aria-label": t("back"), onclick: () => goBack() }, "←"),
+            h("div", {}, h("h1", {}, place ?? customer ?? t(content.channel)),
+              h("small", {}, [waiter && t("served-by", { name: waiter }), content.fulfilment.address].filter(part => part).join(" · ")))),
+          canChoosePlace(draft) && h("div", { class: "groups basket-choice" }, places.map(channel => h("button", { type: "button", "aria-pressed": channel === draft.channel ? "true" : "false", onclick: () => {
+            draft.channel = channel;
+            keepDrafts();
+            renderTicket();
+          } }, t(channel))))),
         h("ul", { class: "lines" }, lines.map(line => h("li", { class: line.isNew || draft.edited[line.lineId] ? "new" : null },
           h("button", { type: "button", onclick: () => openLine(line) },
             h("span", { class: "line-count" }, count(line.quantity)),
@@ -160,8 +173,8 @@ export const orderPage = {
             h("button", { type: "button", class: hasChanges(draft) || draft.isNew ? "main" : null, disabled: lines.length === 0 || !hasChanges(draft), onclick: action(saveOrder, problem) },
               t(isSent() ? "send-order" : "save-order")),
             !draft.isNew && h("button", { type: "button", class: hasChanges(draft) ? null : "main", disabled: lines.length === 0, onclick: goToPay }, t("pay"))),
-          !draft.isNew && h("div", { class: "pair" },
-            h("button", { type: "button", onclick: moveOrJoin }, t("move")),
+          !draft.isNew && h("div", { class: hasTables() ? "pair" : "alone" },
+            hasTables() && h("button", { type: "button", onclick: moveOrJoin }, t("move")),
             h("button", { type: "button", onclick: cancelOrder }, t("cancel-order")))));
       show(toggle, page.classList.contains("basket-open") ? t("show-menu") : `${t("show-order")} · ${rupees(totalOf(lines))}`);
       renderBadges();

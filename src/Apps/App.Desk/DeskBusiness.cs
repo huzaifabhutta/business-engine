@@ -12,6 +12,10 @@ public abstract class DeskBusiness
     /// <summary>Its words by their name. Some of them can replace a shared one.</summary>
     public abstract IReadOnlyDictionary<string, ScreenWord> Words { get; }
 
+    /// <summary>Whether it has something to show on a display where nobody signs in.</summary>
+    /// <param name="site">The site.</param>
+    internal virtual bool HasDisplays(SiteInfo site) => false;
+
     /// <summary>Begins to work for the person who signed in.</summary>
     /// <param name="desk">The app.</param>
     /// <param name="site">The site.</param>

@@ -4,6 +4,7 @@ using App.Desk.Parts;
 using Engine.Contracts.Items;
 using Engine.Contracts.Orders;
 using Engine.Contracts.Security;
+using Modules.Restaurant;
 using Modules.Restaurant.Kitchen;
 using Modules.Restaurant.Menu;
 using Modules.Restaurant.Orders;
@@ -67,7 +68,7 @@ internal sealed class FloorData
     {
         var work = new List<Task>();
         if (type is null || type.StartsWith("order.", StringComparison.Ordinal)) work.Add(ReadOrdersAsync());
-        if (type is null or "restaurant.save-area" or "restaurant.save-table" or "restaurant.arrange-area") work.Add(_tables.ReadAsync());
+        if ((type is null or "restaurant.save-area" or "restaurant.save-table" or "restaurant.arrange-area") && IsOn(RestaurantModule.TableService)) work.Add(_tables.ReadAsync());
         if (type is null or "item.saved" or "restaurant.save-dish" or "restaurant.save-extra" or "restaurant.save-menu-group") work.Add(_menu.ReadAsync());
         if (type is null or "restaurant.save-place") work.Add(ReadKitchenAsync());
         else if (type.StartsWith("order.", StringComparison.Ordinal) || type == "restaurant.finish-kitchen-ticket") work.Add(_tickets.ReadAsync());
@@ -111,8 +112,10 @@ internal sealed class FloorData
     private void UsePlaces(IReadOnlyList<Place> places)
     {
         IsKitchenTold = places.Any(p => p.IsActive);
-        _screens = [.. places.Where(p => p.IsActive && p.HasScreen).Select(p => p.PlaceId)];
+        _screens = IsOn(RestaurantModule.KitchenDisplay) ? [.. places.Where(p => p.IsActive && p.HasScreen).Select(p => p.PlaceId)] : [];
     }
+
+    private bool IsOn(string part) => _site.Parts.Contains(part);
 
     private void UseMenu(MenuContent menu, IReadOnlyList<ItemInfo> items)
     {

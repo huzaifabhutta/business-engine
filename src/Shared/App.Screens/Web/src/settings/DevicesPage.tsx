@@ -1,6 +1,7 @@
 // Devices, how others connect, and printers.
 
 import { useState } from "react";
+import { hasApplication } from "../../../Pages/shared/applications.js";
 import { type Answer, ask, deviceId, send } from "../shared/engine";
 import { ActionButton, Field, Form, SendButton } from "../shared/Form";
 import { Sheet } from "../shared/Sheet";
@@ -95,11 +96,13 @@ function ApproveSheet({ device, onClose, whenChanged }: DeviceSheetProps) {
         onClose();
         await whenChanged();
       }}>
-        <Field label={t("devices.use")} hint={t("devices.use-hint")}>
-          <select value={use} onChange={event => setUse(event.target.value as Device["use"])}>
-            <option value="Staff">{t("devices.use-Staff")}</option><option value="Display">{t("devices.use-Display")}</option>
-          </select>
-        </Field>
+        {hasApplication("display") && (
+          <Field label={t("devices.use")} hint={t("devices.use-hint")}>
+            <select value={use} onChange={event => setUse(event.target.value as Device["use"])}>
+              <option value="Staff">{t("devices.use-Staff")}</option><option value="Display">{t("devices.use-Display")}</option>
+            </select>
+          </Field>
+        )}
         {use === "Staff" && <Field label={t("devices.station")} hint={t("devices.station-hint")}><input name="station" maxLength={10} autoComplete="off" dir="ltr" /></Field>}
         <SendButton>{t("devices.approve")}</SendButton>
       </Form>

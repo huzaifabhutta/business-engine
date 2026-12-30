@@ -7,7 +7,7 @@ import { stepper } from "../../shared/parts.js";
 import { paymentPanel } from "../../shared/pay.js";
 import { showReceipt } from "../../shared/receipt.js";
 import { explain, t } from "../../shared/words.js";
-import { data, findOrder, minutesOf, readOrders, titleOf } from "./data.js";
+import { data, findOrder, minutesOf, readOrders, start, titleOf } from "./data.js";
 
 // The order that a guest's own bill was taken from, so that the next guest can pay.
 const restOf = new Map();
@@ -17,7 +17,7 @@ export const payPage = {
   tabOf: ([orderId]) => findOrder(orderId)?.content.attributes?.table ? "tables" : "others",
   open(page, [orderId]) {
     let order = findOrder(orderId);
-    if (!order) { location.replace("#/tables"); return null; }
+    if (!order) { location.replace(`#/${start()}`); return null; }
 
     // One sale for as long as this page is open. If an answer got lost, paying again finds the finished sale. For an invoice that is
     // already printed, it is the one that takes its place if the guest pays another way.
@@ -49,7 +49,7 @@ export const payPage = {
         isLeaving = true;
         if (ours) return showPaid(ours.documentId);
         say(t("order-gone"), "bad");
-        location.hash = "#/tables";
+        location.hash = `#/${start()}`;
         return;
       }
       // The answer to our own invoice got lost.

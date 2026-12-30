@@ -6,6 +6,14 @@ import { lineTotal, toPaisa } from "../../shared/amounts.js";
 
 export const data = { site: null, orders: [], areas: [], tables: [], parts: [], groups: [], dishes: [], extras: [], places: [], soldOut: [], items: new Map() };
 
+// Parts that a restaurant can do without.
+const isOn = part => data.site.parts.includes(part);
+export const hasTables = () => isOn("restaurant.tables");
+export const hasDisplay = () => isOn("restaurant.display");
+
+/** Where somebody begins who sells: with the guests who are there, or at once with a new order. */
+export const start = () => hasTables() ? "tables" : "new";
+
 const tableChanges = ["restaurant.save-area", "restaurant.save-table", "restaurant.arrange-area"];
 
 export async function refresh(type) {
@@ -43,7 +51,8 @@ export function newestOnly(ask, use) {
 
 export const readOrders = newestOnly(() => api.ask("ListOpenOrders"), orders => { data.orders = orders; });
 
-const readTables = newestOnly(() => api.ask("restaurant.ListTables"), plan => { ({ areas: data.areas, tables: data.tables, parts: data.parts = [] } = plan); });
+const noTables = { areas: [], tables: [] };
+const readTables = newestOnly(async () => hasTables() ? api.ask("restaurant.ListTables") : noTables, plan => { ({ areas: data.areas, tables: data.tables, parts: data.parts = [] } = plan); });
 
 const readPlaces = newestOnly(() => api.ask("restaurant.ListPlaces"), places => { data.places = places; });
 
