@@ -1,3 +1,4 @@
+using Engine.Contracts.Cash;
 using Engine.Contracts.Devices;
 using Microsoft.Playwright;
 
@@ -162,5 +163,49 @@ public sealed class ApplicationTests(Browser browser)
         await waiter.PressAsync("Send order");
         await display.SeesAsync("Naan");
         Assert.Contains(await node.Node.Counter.AskAsync(new ListDevices()), d => d is { Use: DeviceUse.Display, State: DeviceState.Approved });
+    }
+
+    [Fact]
+    public async Task A_kitchen_display_works_past_midnight_and_the_end_of_the_day_while_people_have_to_sign_in_again()
+    {
+        var time = new ManualTime(new DateTimeOffset(2026, 12, 29, 17, 0, 0, TimeSpan.FromHours(5)));
+        await using var node = await RestaurantNode.OpenAsync(browser, change: o => o with { Time = time });
+        await node.OpenKitchensAsync();
+        var waiter = await node.AddAsync("Sana", RestaurantNode.StaffPin);
+        var display = await node.AddUnknownAsync();
+        await node.ConnectDisplayAsync(display);
+
+        await CookAsync("1");
+        time.Now = time.Now.AddHours(6.9);
+        await CookAsync("2");
+        time.Now = time.Now.AddMinutes(20);
+        await CookAsync("3");
+
+        // The owner closes the evening while the kitchen is empty.
+        time.Now = new DateTimeOffset(2026, 12, 30, 6, 0, 0, TimeSpan.FromHours(5));
+        var open = await node.Node.Counter.AskAsync(new ReadOpenDay());
+        await node.Node.Counter.SendAsync(new CloseDay(open.BusinessDate, [.. open.Holders.Select(h => new CashCount(h.HolderId, 0))]));
+
+        // A person has to sign in again in the morning, and nobody has to touch the display.
+        time.Now = time.Now.AddHours(5);
+        await waiter.Page.ReloadAsync();
+        await waiter.SeesAsync("Select your account");
+        await waiter.SignInAsync("Sana", RestaurantNode.StaffPin);
+        await CookAsync("5");
+        Assert.EndsWith("/kitchen", display.Page.Url, StringComparison.Ordinal);
+
+        async Task CookAsync(string table)
+        {
+            await waiter.PressTableAsync(table);
+            await waiter.PressExactlyAsync("Tandoor");
+            await waiter.PressAsync("Roghni Naan");
+            await waiter.PressAsync("Send order");
+            await waiter.SeesAsync("Order sent to the kitchen");
+            await waiter.PressExactlyAsync("Back");
+            var ticket = display.Page.Locator(".job", new() { HasText = $"Table {table}" });
+            await Assertions.Expect(ticket).ToHaveCountAsync(1);
+            await ticket.Locator(".main").ClickAsync();
+            await Assertions.Expect(ticket).ToHaveCountAsync(0);
+        }
     }
 }
