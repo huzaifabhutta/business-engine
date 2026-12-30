@@ -13,6 +13,9 @@ namespace App.Desk.Dialogs;
 /// <param name="person">Who asks.</param>
 internal sealed class ApprovalForm(Desk desk, IReadOnlyList<StaffInfo> staff, StaffInfo person)
 {
+    /// <summary>Whether something is taken away.</summary>
+    public bool IsDanger { get; init; } = true;
+
     public static bool IsManager(StaffInfo someone) => someone.Role is StaffRole.Manager or StaffRole.Owner;
 
     public static bool Needs(SiteRefusedException refusal) => refusal.Code is "permission.missing" or "order.reason-missing" or "return.reason-missing";
@@ -34,7 +37,7 @@ internal sealed class ApprovalForm(Desk desk, IReadOnlyList<StaffInfo> staff, St
         Part[] parts = needsPin ? [reason, who, pin] : [reason];
         var form = new DeskForm(desk.Words[words], parts);
         form.Say(new Fact(string.Empty, desk.Words[$"{words}-explain"]));
-        form.Do = [new(desk.Words[$"{words}-go"], DeskKey.Enter, GoAsync, () => reason.Trimmed.Length > 0 && (!needsPin || pin.Text.Length > 0)) { IsMain = true, IsDanger = true }];
+        form.Do = [new(desk.Words[$"{words}-go"], DeskKey.Enter, GoAsync, () => reason.Trimmed.Length > 0 && (!needsPin || pin.Text.Length > 0)) { IsMain = true, IsDanger = IsDanger }];
         foreach (var field in parts.OfType<TextPart>()) field.Typed = form.Update;
         desk.Open(form);
 

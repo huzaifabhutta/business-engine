@@ -103,6 +103,9 @@ export function say(text, kind = "good") {
   setTimeout(() => message.remove(), kind === "bad" ? 9000 : 4500);
 }
 
+// What was wrong is right now.
+export const hush = () => document.getElementById("messages").replaceChildren();
+
 export function field(label, input, hint) {
   return h("label", { class: "field" }, h("span", {}, label), input, hint && h("small", {}, hint));
 }

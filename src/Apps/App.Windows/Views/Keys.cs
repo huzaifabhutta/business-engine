@@ -41,6 +41,7 @@ internal static class Keys
     public static DeskKey? Find(Key key, ModifierKeys held)
     {
         if (key == Key.G && held == ModifierKeys.Control) return DeskKey.ControlG;
+        if (key == Key.D && held == ModifierKeys.Control) return DeskKey.ControlD;
         if ((held & (ModifierKeys.Control | ModifierKeys.Alt | ModifierKeys.Windows)) != 0) return null;
         if (key == Key.Tab && (held & ModifierKeys.Shift) != 0) return DeskKey.BackTab;
         return All.TryGetValue(key, out var found) ? found : null;
@@ -57,6 +58,7 @@ internal static class Keys
         DeskKey.Escape => "Esc",
         DeskKey.Delete => "Del",
         DeskKey.ControlG => "Ctrl G",
+        DeskKey.ControlD => "Ctrl D",
         DeskKey.Plus => "+",
         DeskKey.Minus => "−",
         _ => $"{key}",

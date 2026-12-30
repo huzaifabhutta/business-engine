@@ -41,8 +41,8 @@ public sealed class NightReportTests(PostgresServer server)
         Assert.True(Amount(site, "difference") != 0, "The sample must have a shortage, or this proves little.");
 
         Assert.Equal(
-            (await RunAsync("Exceptions")).Rows.Select(r => $"{r[0]} {r[1]} {r[2]:0} {r[3]:0.00}"),
-            site.GetProperty("exceptions").EnumerateArray().Select(e => $"{e.GetProperty("person").GetString()} {e.GetProperty("kind").GetString()} {e.GetProperty("count").GetInt32()} {Amount(e, "amount"):0.00}"));
+            (await RunAsync("Exceptions")).Rows.Select(r => $"{r[0]} {r[1]} {r[2]:0} {r[3]:0.00} {r[4]}"),
+            site.GetProperty("exceptions").EnumerateArray().Select(e => $"{e.GetProperty("person").GetString()} {e.GetProperty("kind").GetString()} {e.GetProperty("count").GetInt32()} {Amount(e, "amount"):0.00} {e.GetProperty("approver").GetString()}"));
 
         Task<ReportTable> RunAsync(string name) => till.Site.AskAsync(new RunReport(name, [till.Site.Site], Today, Today));
     }

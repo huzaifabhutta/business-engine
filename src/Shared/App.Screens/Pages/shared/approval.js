@@ -9,7 +9,7 @@ export const isManager = person => person.role === "Manager" || person.role === 
 export const needsApproval = error => ["permission.missing", "order.reason-missing", "return.reason-missing"].includes(error.code);
 
 // "work" gets a way to send and the reason. It may be called again if the first try failed. "words" are the keys of the texts.
-export function askForApproval({ staff, words, work, onProblem, givenReason = "" }) {
+export function askForApproval({ staff, words, work, onProblem, givenReason = "", isDanger = true }) {
   // Managers first, because they are in the building more often than the owner.
   const managers = staff.filter(isManager).sort((a, b) => a.role.localeCompare(b.role));
   const needsPin = !isManager(api.person());
@@ -35,5 +35,5 @@ export function askForApproval({ staff, words, work, onProblem, givenReason = ""
   }) },
   h("p", {}, t(words.explain)), field(t(words.why), reason),
   needsPin && h("div", { class: "pair" }, field(t("role.Manager"), who), field(t("sign-in.pin"), pin)),
-  h("button", { class: "danger" }, t(words.go))));
+  h("button", { class: isDanger ? "danger" : "main" }, t(words.go))));
 }

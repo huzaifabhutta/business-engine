@@ -37,14 +37,14 @@ public sealed class CompleteSaleHandler(DocumentRecorder recorder) : CommandHand
         var items = await SoldItems.FindAsync(sale.Lines, transaction, cancel).ConfigureAwait(false);
         var kind = PaymentKinds.ForWholeBill([.. sale.Payments.Select(p => PaymentRules.KindOf(p.Method))]);
         var bill = SaleBill.Calculate(sale.Lines, sale.BillDiscount, kind, items, moment);
-        var discounts = Discounts.Of(sale, items, bill);
-        discounts.CheckLimit(moment);
+        var discounts = Discounts.Of(sale.Lines, items, bill);
+        var approval = await discounts.CheckLimitAsync(sale.OrderId ?? sale.SaleId, moment, transaction, cancel).ConfigureAwait(false);
         await moment.Modules.CheckSaleAsync(sale, moment, transaction, cancel).ConfigureAwait(false);
         var number = await InvoiceNumbers.NextAsync(moment, transaction, cancel).ConfigureAwait(false);
         var document = CreateDocument(sale, items, bill, number, moment);
 
         await recorder.RecordAsync(document, transaction, cancel).ConfigureAwait(false);
-        await discounts.RecordAsync(sale.SaleId, moment, transaction, cancel).ConfigureAwait(false);
+        await discounts.RecordAsync(sale.SaleId, approval, moment, transaction, cancel).ConfigureAwait(false);
         await TaxQueue.AddSaleAsync(document, moment, transaction, cancel).ConfigureAwait(false);
 
         var payments = order is null ? sale.Payments : OrderPayment.NewPayments(sale, order);

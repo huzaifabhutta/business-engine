@@ -55,7 +55,7 @@ public static class EngineHandlers
             new ApplySettingsHandler(modules), new SwitchModuleHandler(modules), new SaveSiteProfileHandler(), new ChangeTaxRatesHandler(), new ReceiveSettingsHandler(time, modules), new ContinueSiteHandler(time), new RenewAccessHandler(hasher), new RecoverRecordsHandler(time), new SaveStaffMemberHandler(), new RemoveStaffMemberHandler(), new SaveItemHandler(), new DescribeItemHandler(), new ChangePictureHandler(), new ChangeAvailabilityHandler(), new SaveContactHandler(),
             new PlaceOrderHandler(), new ChangeOrderHandler(), new JoinOrdersHandler(), new SplitOrderHandler(), new ChangeFulfilmentHandler(),
             new AnswerRequestHandler(), new ReceiveRequestsHandler(), new EndCallHandler(),
-            new CompleteSaleHandler(recorder), new ReturnGoodsHandler(ids, recorder),
+            new ApproveDiscountHandler(), new CompleteSaleHandler(recorder), new ReturnGoodsHandler(ids, recorder),
             new MoveCashHandler(), new OpenDrawerHandler(), new ChangeStockHandler(), new ReceiveCustomerPaymentHandler(), new CloseDayHandler(),
             new StartTaxRequestHandler(), new RecordTaxResultHandler(time), new SendInvoiceAgainHandler(), new EnterTaxNumberHandler(connectors ?? []),
             new IssueReceiptHandler(), new QueueJobHandler(), new MarkJobHandler(), new RecordJobStateHandler(time),

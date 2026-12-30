@@ -71,10 +71,10 @@ export const payPage = {
           h("div", { class: "basket-foot" },
             h("p", { class: "total" }, h("span", {}, t("total")), h("strong", {}, rupees(lines.reduce((sum, l) => sum + lineTotal(l), 0)))),
             advances.length === 0 && canDivide(lines) && h("button", { type: "button", onclick: () => openSplit(order) }, t("pay.by-dish")))),
-        paymentPanel({ lines, advances, canTake: data.site.isStation, problem, finish: async (payments, change) => {
+        paymentPanel({ subjectId: orderId, lines, advances, canTake: data.site.isStation, problem, finish: async (payments, change, billDiscount) => {
           isLeaving = true;
           triedChange = change;
-          await api.send("CompleteSale", { sale: { saleId, orderId, lines, billDiscount: "0", payments, contactId: null } });
+          await api.send("CompleteSale", { sale: { saleId, orderId, lines, billDiscount, payments, contactId: null } });
           await readOrders().catch(() => {});
           showReceipt(saleId, { amount: change, next: nextGuest() });
         } }));

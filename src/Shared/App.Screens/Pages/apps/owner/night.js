@@ -97,7 +97,7 @@ export function nightPage(sites, goTo, instead) {
         difference !== null && line(t("column.Difference"), differenceText(difference), difference < 0 ? "missing" : null)),
       missing,
       site.exceptions.length > 0 && [h("h3", {}, t("night.notice")), h("ul", { class: "plain" }, site.exceptions.map(e =>
-        h("li", {}, h("span", {}, h("bdi", {}, e.person), " · ", t(`exception.${e.kind}`), e.count > 1 && [" ", h("bdi", { dir: "ltr" }, `× ${e.count}`)]),
+        h("li", {}, h("span", {}, h("bdi", {}, e.person), " · ", t(`exception.${e.kind}`), e.count > 1 && [" ", h("bdi", { dir: "ltr" }, `× ${e.count}`)], e.approver && [", ", t("night.approved-by", { name: e.approver })]),
           toPaisa(e.amount) !== 0 && h("b", {}, rupees(toPaisa(e.amount))))))],
       sites.some(s => s.siteId === site.siteId) && h("button", { type: "button", onclick: () => goTo(site.siteId, `#/reports/SalesSummary/${date}/${date}`) }, t("night.reports")),
       week);

@@ -111,6 +111,7 @@ public sealed class SeparationTests(PostgresServer server)
         await till.SendAsync(new ChangeAvailability(till.Large.ItemId, null, Availability.SoldOut));
         site.Role = StaffRole.Owner;
         await till.SendAsync(new DescribeItem(till.Large.ItemId, "For two"));
+        await till.SendAsync(new ApproveDiscount(Guid.NewGuid(), 500, "Regular customer"));
 
         // No command of a site fills these. They belong to the cloud and to sending records there.
         await site.Raw.ExecuteAsync(

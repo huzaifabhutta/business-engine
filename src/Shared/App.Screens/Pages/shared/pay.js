@@ -2,8 +2,9 @@
 // depend on it. The engine works out both totals. This page only divides them.
 
 import * as api from "./api.js";
-import { fromPaisa, rupees, shareEqually, toPaisa } from "./amounts.js";
-import { action, field, h, show } from "./dom.js";
+import { fromPaisa, lineTotal, rupees, shareEqually, toPaisa } from "./amounts.js";
+import { action, field, h, say, show } from "./dom.js";
+import { amountOf, nameOf, openDiscount } from "./discount.js";
 import { keypad } from "./keypad.js";
 import { stepper } from "./parts.js";
 import { t } from "./words.js";
@@ -11,15 +12,57 @@ import { t } from "./words.js";
 const digital = ["Card", "Raast", "Wallet"];
 const isDigital = method => method !== "Cash" && method !== "CustomerCredit";
 
-// "finish" gets the payments and the change to give back.
-export function paymentPanel({ lines, advances = [], canTake, finish, problem }) {
+// By order or sale, so that nobody types it again after a look at another page.
+const discounts = new Map();
+
+// "subjectId" is the order, or the sale if there is no order. "finish" gets the payments, the change to give back and the discount.
+export function paymentPanel({ subjectId, lines, advances = [], canTake, finish, problem }) {
   const totals = h("div", { class: "pay-totals" });
+  const offer = h("div", { class: "pay-discount" });
   const panel = h("div", { class: "pay-panel" });
+  const subtotal = lines.reduce((sum, l) => sum + lineTotal(l), 0);
+  const paid = advances.reduce((sum, a) => sum + toPaisa(a.amount), 0);
   let price = null;
   let chosen = null;
 
-  api.ask("PriceSale", { lines, billDiscount: "0" }).then(answer => { price = answer; render(); }).catch(problem);
-  return h("section", { class: "pay" }, totals, panel);
+  load().catch(problem);
+  return h("section", { class: "pay" }, totals, offer, panel);
+
+  function ask(amount) {
+    return api.ask("PriceSale", { lines, subjectId, billDiscount: fromPaisa(amount) });
+  }
+
+  async function load() {
+    const amount = discountNow();
+    let answer = amount === null ? null : await ask(amount);
+    if (answer === null || (amount > 0 && !isPossible(answer)) || (amount > 0 && answer.approvalNeeded)) {
+      // The order is not the one that the discount was for.
+      discounts.delete(subjectId);
+      say(t("discount.again"), "bad");
+      answer = await ask(0);
+    }
+    price = answer;
+    render();
+  }
+
+  // The discount in paisa. Nothing if it is larger than the bill.
+  function discountNow() {
+    const discount = discounts.get(subjectId);
+    return discount ? amountOf(discount, subtotal) : 0;
+  }
+
+  // What was paid before cannot be more than the bill.
+  function isPossible(answer) {
+    return [answer.cash, answer.digital].every(total => toPaisa(total.total) >= paid);
+  }
+
+  function renderDiscount() {
+    const discount = discounts.get(subjectId);
+    const use = chosenOne => { if (chosenOne) discounts.set(subjectId, chosenOne); else discounts.delete(subjectId); return load(); };
+    show(offer, !canTake ? null : discount
+      ? [h("span", {}, nameOf(discount)), h("strong", {}, rupees(discountNow(), "−")), h("button", { type: "button", onclick: action(() => use(null), problem) }, t("discount.remove"))]
+      : h("button", { type: "button", onclick: () => openDiscount({ subjectId, subtotal, ask, isPossible, use, problem }) }, t("discount")));
+  }
 
   function totalFor(methods) {
     return [...advances.map(a => a.method), ...methods].every(isDigital) ? price.digital : price.cash;
@@ -27,7 +70,7 @@ export function paymentPanel({ lines, advances = [], canTake, finish, problem })
 
   // What is still to be paid after the advance payments.
   function dueFor(methods) {
-    return toPaisa(totalFor(methods).total) - advances.reduce((sum, a) => sum + toPaisa(a.amount), 0);
+    return toPaisa(totalFor(methods).total) - paid;
   }
 
   function render() {
@@ -36,6 +79,7 @@ export function paymentPanel({ lines, advances = [], canTake, finish, problem })
       h("small", {}, t("pay.tax", { amount: rupees(toPaisa(totalFor([method]).tax)) })));
     totals.parentElement.classList.toggle("chosen", chosen !== null);
     show(totals, choice("cash", "Cash"), choice("digital", "Card"));
+    renderDiscount();
     if (!canTake) return show(panel, h("p", { class: "hint" }, t("pay.not-here")));
     if (!chosen) return show(panel, h("button", { type: "button", onclick: () => choose("shares") }, t("pay.shares")));
     show(panel, { cash, digital: digitally, shares }[chosen]());
@@ -49,8 +93,9 @@ export function paymentPanel({ lines, advances = [], canTake, finish, problem })
   }
 
   function pay(parts, change = 0) {
-    const payments = parts.map(p => ({ method: p.method, amount: fromPaisa(p.amount), reference: p.reference || null }));
-    return finish([...advances, ...payments], change);
+    // Nothing is paid for what is free.
+    const payments = parts.filter(p => p.amount > 0).map(p => ({ method: p.method, amount: fromPaisa(p.amount), reference: p.reference || null }));
+    return finish([...advances, ...payments], change, fromPaisa(discountNow()));
   }
 
   function cash() {

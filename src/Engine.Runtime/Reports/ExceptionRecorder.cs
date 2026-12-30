@@ -1,5 +1,6 @@
 using Engine.Contracts.Reports;
 using Engine.Core.Amounts;
+using Engine.Runtime.Sales;
 using Engine.Runtime.Settings;
 using Engine.Runtime.Storage;
 
@@ -12,10 +13,15 @@ internal static class ExceptionRecorder
     public const string ExceptionNoted = "exception.noted";
 
     public static async Task AddAsync(
-        ExceptionKind kind, Money amount, Guid subjectId, string? reason, SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel)
+        ExceptionKind kind, Money amount, Guid subjectId, string? reason, SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel,
+        DiscountApproval? approval = null)
     {
         var record = new ExceptionRecord(
-            moment.Context.SiteId, moment.BusinessDate, moment.Operator.UserId, moment.Operator.Name, kind, amount.Amount, subjectId, reason);
+            moment.Context.SiteId, moment.BusinessDate, moment.Operator.UserId, moment.Operator.Name, kind, amount.Amount, subjectId, reason ?? approval?.Reason)
+        {
+            ApproverId = approval?.ApproverId,
+            ApproverName = approval?.ApproverName,
+        };
         await transaction.Reports.AddExceptionAsync(record, moment.Time, cancel).ConfigureAwait(false);
         await transaction.Events.AddAsync(ExceptionNoted, moment, record, cancel).ConfigureAwait(false);
     }

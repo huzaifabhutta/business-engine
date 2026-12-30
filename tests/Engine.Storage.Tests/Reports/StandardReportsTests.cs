@@ -31,7 +31,7 @@ public sealed class StandardReportsTests(PostgresServer server)
         ["Tax"] = ["16|3700|592|4292|0"],
         ["Exceptions"] =
         [
-            "Hamza|Discount|1|100", "Hamza|LowerPrice|1|100", "Hamza|DuplicateReceipt|2|0", "Sana|Discount|1|100", "Sana|Cancellation|1|1800",
+            "Hamza|Discount|1|100|", "Hamza|LowerPrice|1|100|", "Hamza|DuplicateReceipt|2|0|", "Sana|Discount|1|100|", "Sana|Cancellation|1|1800|",
         ],
         ["Stock"] = ["SITE|Large|||main|piece|0|0|2|-2", "SITE|Small|||main|piece|0|100|8|92"],
     };
@@ -67,7 +67,7 @@ public sealed class StandardReportsTests(PostgresServer server)
         Assert.Equal(["2026-12-29|SITE|Counter|0|0|220.4|0|0|-220.4||"], await RunAsync(till, "DailyClosing", next));
         Assert.Equal(["2026-12-29|SITE|0|-220.4|-10|-190|-30.4|-220.4"], await RunAsync(till, "SalesSummary", next));
         Assert.Equal(["Tuesday|15:00|0|-220.4"], await RunAsync(till, "SalesByHour", next));
-        Assert.Equal(["Hamza|Return|1|220.4"], await RunAsync(till, "Exceptions", next));
+        Assert.Equal(["Hamza|Return|1|220.4|"], await RunAsync(till, "Exceptions", next));
         Assert.Equal(["SITE|Large|||main|piece|-2|0|0|-2", "SITE|Small|||main|piece|92|4|0|96"], await RunAsync(till, "Stock", next));
     }
 

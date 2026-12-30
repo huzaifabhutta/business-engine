@@ -81,6 +81,9 @@ public interface IEngineTransaction : IAsyncDisposable
     /// <summary>Customers who called the staff.</summary>
     ICallStore Calls { get; }
 
+    /// <summary>Discounts above the limit that someone allowed.</summary>
+    IDiscountStore Discounts { get; }
+
     /// <summary>Money received from banks and wallets. Only the cloud uses it.</summary>
     ISettlementStore Settlements { get; }
 

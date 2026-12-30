@@ -311,7 +311,7 @@ The engine supplies the reports every business needs:
 | Sales by hour | Bills and total by weekday and hour, to see busy and quiet times |
 | Payments by method | Cash, card, Raast, wallets, customer credit |
 | Tax | Taxable amount and tax by rate, and sales still without a tax number |
-| Exceptions | Discounts, prices below the item's price, returns, cancellations, duplicate receipts and drawers opened without a sale, by operator |
+| Exceptions | Discounts, prices below the item's price, returns, cancellations, duplicate receipts and drawers opened without a sale, by operator and by who approved it |
 | Stock | Quantity before the period, in, out and on hand |
 | Unmatched money | Missing and unknown payments. Cloud only, because settlements are kept there |
 
@@ -563,10 +563,21 @@ public sealed record CompleteSale(SaleDraft Sale) : ICommand<CompletedSale>;
 public sealed record SaleTotal(decimal Discount, decimal Net, decimal Tax, decimal Total);
 
 /// <summary>Digital applies when everything is paid by card, Raast or wallet. Otherwise Cash does.</summary>
-public sealed record SalePrice(SaleTotal Cash, SaleTotal Digital);
+public sealed record SalePrice(SaleTotal Cash, SaleTotal Digital)
+{
+    /// <summary>The discount that someone else has to approve first. Null if there is no need.</summary>
+    public decimal? ApprovalNeeded { get; init; }
+}
 
 /// <summary>The totals before a sale is paid, from the same calculation that completes it.</summary>
-public sealed record PriceSale(IReadOnlyList<SaleLine> Lines, decimal BillDiscount) : IQuery<SalePrice>;
+public sealed record PriceSale(IReadOnlyList<SaleLine> Lines, decimal BillDiscount) : IQuery<SalePrice>
+{
+    /// <summary>The order, or the sale without one. What was approved for it needs no second approval.</summary>
+    public Guid? SubjectId { get; init; }
+}
+
+/// <summary>Allows a discount above the limit before anyone pays. The operator then completes the sale alone.</summary>
+public sealed record ApproveDiscount(Guid SubjectId, decimal Amount, string Reason) : ICommand<decimal>;
 
 public sealed record CompletedSale(Guid SaleId, string InvoiceNumber, decimal Net, decimal Tax, decimal Total);
 
@@ -816,7 +827,12 @@ public enum ExceptionKind { Discount, LowerPrice, Return, Cancellation, Duplicat
 
 /// <summary>Something an owner should notice. Saved, with its event, together with the thing itself.</summary>
 public sealed record ExceptionRecord(
-    Guid SiteId, DateOnly BusinessDate, Guid OperatorId, string OperatorName, ExceptionKind Kind, decimal Amount, Guid SubjectId, string? Reason);
+    Guid SiteId, DateOnly BusinessDate, Guid OperatorId, string OperatorName, ExceptionKind Kind, decimal Amount, Guid SubjectId, string? Reason)
+{
+    /// <summary>Who allowed it, if the operator could not do it alone.</summary>
+    public Guid? ApproverId { get; init; }
+    public string? ApproverName { get; init; }
+}
 
 /// <summary>Read-only, and already limited to what the user may see.</summary>
 public interface IReportReader
@@ -893,7 +909,7 @@ public interface IFindingSource
 | Delete a sale | No | No | No |
 
 - The engine checks permissions, not the screen. A command or query that names no permission cannot be built.
-- **Discount limit:** a setting, 10% of the full price at first. Discounts on the bill, on a line and a price below the item's price count together.
+- **Discount limit:** a setting, 10% of the full price at first. Discounts on the bill, on a line and a price below the item's price count together. Above it, a manager approves the amount for one order with their own PIN, before the customer hears the total. The sale stays that of the operator, and both names stand in the report.
 - **Own closing** means the cash of the station where the operator is, and what they carried themselves.
 - **Over the network:** each request proves its device with a key and its person with the code from signing in. What a request only claims never reaches the engine. A site can only be set up on its own computer.
 - **Before signing in**, an approved device can read the names of the staff and the words for its screens, and nothing else.

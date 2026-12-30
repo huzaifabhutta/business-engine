@@ -52,9 +52,9 @@ export function PayPage({ canTake }: { canTake: boolean }) {
 function Payment({ basket: { saleId }, lines, canTake }: { basket: Basket; lines: SaleLines; canTake: boolean }) {
   const place = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    const finish = async (payments: Payments, change: number) => {
+    const finish = async (payments: Payments, change: number, billDiscount: string) => {
       try {
-        await send("CompleteSale", { sale: { saleId, orderId: null, lines, billDiscount: "0", payments, contactId: null } });
+        await send("CompleteSale", { sale: { saleId, orderId: null, lines, billDiscount, payments, contactId: null } });
       } catch (problem) {
         if (codeOf(problem) !== "sale.exists") throw problem;
 
@@ -67,7 +67,7 @@ function Payment({ basket: { saleId }, lines, canTake }: { basket: Basket; lines
       clear();
       showReceipt(saleId, { amount: change });
     };
-    place.current!.replaceChildren(paymentPanel({ lines, canTake, finish, problem: sayProblem }));
+    place.current!.replaceChildren(paymentPanel({ subjectId: saleId, lines, canTake, finish, problem: sayProblem }));
   }, [saleId, lines, canTake]);
   return <div ref={place} className="hosted" />;
 }

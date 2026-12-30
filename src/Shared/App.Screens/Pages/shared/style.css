@@ -218,6 +218,9 @@ input.pin.pin { padding-inline: 0; font-size: 28px; font-weight: 800; letter-spa
 .pay-totals button { display: grid; justify-items: start; gap: 4px; padding: 16px 18px; }
 .pay-totals strong { font-size: 32px; font-weight: 800; font-stretch: 80%; line-height: 1.1; white-space: nowrap; }
 .pay-totals small { font-weight: 500; }
+.pay-discount { display: flex; align-items: center; gap: 8px 16px; max-width: 34rem; }
+.pay-discount:empty { display: none; }
+.pay-discount strong { margin-inline-start: auto; font-size: 18px; }
 .pay-panel, .pay-panel form { display: grid; gap: 16px; max-width: 34rem; }
 .pay-panel .main { min-height: 64px; font-size: 18px; }
 .pay-panel .cash { max-width: 44rem; }

@@ -1,5 +1,6 @@
 using App.Desk;
 using App.Desk.Parts;
+using App.Desk.Payments;
 using Engine.Contracts.Orders;
 using Engine.Contracts.Security;
 using Modules.Restaurant.Orders;
@@ -36,6 +37,9 @@ internal sealed class RestaurantWork : IDeskPlaces
     public Table? LastTable { get; set; }
 
     public Guid? LastGroup { get; set; }
+
+    /// <summary>Discounts by order, so that nobody types them again after a look at another page.</summary>
+    public Dictionary<Guid, DiscountChoice> Discounts { get; } = [];
 
     public IReadOnlyList<DeskPage> Pages =>
     [

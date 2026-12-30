@@ -36,6 +36,7 @@ internal static class SyncedTables
         ["online_receipts"] = "It belongs to the cloud.",
         ["support_permissions"] = "It belongs to the cloud.",
         ["support_visits"] = "It belongs to the cloud.",
+        ["discount_approvals"] = "The exception of the sale says who approved it.",
         ["structure_steps"] = "It is about the program.",
     };
 }

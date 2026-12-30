@@ -148,6 +148,7 @@ internal sealed class PaymentPanel
     {
         Payment[] payments = _mode switch
         {
+            _ when Due == 0 => [],
             PaymentMode.Cash => [new(PaymentMethod.Cash, Due, null)],
             PaymentMode.Digital => [new((PaymentMethod)_methods.Chosen!.Subject!, Due, _reference.Trimmed.Length > 0 ? _reference.Trimmed : null)],
             _ => [.. _shares.Select(s => new Payment(s.Chosen, s.Value!.Value, null))],

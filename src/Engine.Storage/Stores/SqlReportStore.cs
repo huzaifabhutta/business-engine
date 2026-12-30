@@ -92,14 +92,18 @@ internal sealed class SqlReportStore(SqlScope scope) : IReportStore
         {
             exceptions.AddRange(await scope.Session.QueryAsync(
                 $"""
-                SELECT business_date, user_id, user_name, kind, amount_paisa, subject_id, reason, occurred_at, entry_id FROM exception_entries WHERE {InPeriod}
+                SELECT business_date, user_id, user_name, kind, amount_paisa, subject_id, reason, occurred_at, entry_id, approver_id, approver_name FROM exception_entries WHERE {InPeriod}
                 UNION ALL
-                SELECT business_date, user_id, user_name, '{ExceptionKind.DuplicateReceipt}', 0, document_id, NULL, issued_at, copy_id FROM online_receipts WHERE {InPeriod}
+                SELECT business_date, user_id, user_name, '{ExceptionKind.DuplicateReceipt}', 0, document_id, NULL, issued_at, copy_id, NULL, NULL FROM online_receipts WHERE {InPeriod}
                 ORDER BY 8, 9
                 """,
                 r => new ExceptionRecord(
                     site, SqlText.ToDate(r.GetString(0)), r.GetGuid(1), r.GetString(2), r.GetEnum<ExceptionKind>(3), SqlAmounts.ToMoney(r.GetInt64(4)).Amount,
-                    r.GetGuid(5), r.GetStringOrNull(6)),
+                    r.GetGuid(5), r.GetStringOrNull(6))
+                {
+                    ApproverId = r.IsDBNull(9) ? null : r.GetGuid(9),
+                    ApproverName = r.GetStringOrNull(10),
+                },
                 cancel, Period(site, request)).ConfigureAwait(false));
         }
 
@@ -108,12 +112,13 @@ internal sealed class SqlReportStore(SqlScope scope) : IReportStore
 
     public Task AddExceptionAsync(ExceptionRecord record, DateTimeOffset at, CancellationToken cancel) => scope.Session.ExecuteAsync(
         """
-        INSERT INTO exception_entries (entry_id, business_id, site_id, kind, amount_paisa, subject_id, reason, occurred_at, business_date, user_id, user_name)
-        VALUES (@id, @business, @site, @kind, @amount, @subject, @reason, @at, @date, @user, @name)
+        INSERT INTO exception_entries (entry_id, business_id, site_id, kind, amount_paisa, subject_id, reason, occurred_at, business_date, user_id, user_name, approver_id, approver_name)
+        VALUES (@id, @business, @site, @kind, @amount, @subject, @reason, @at, @date, @user, @name, @approver, @approverName)
         """,
         cancel, ("id", scope.Ids.Create()), ("business", scope.BusinessId), ("site", scope.SiteId), ("kind", record.Kind.ToString()),
         ("amount", SqlAmounts.ToPaisa(new Money(record.Amount))), ("subject", record.SubjectId), ("reason", record.Reason), ("at", SqlText.From(at)),
-        ("date", SqlText.From(record.BusinessDate)), ("user", record.OperatorId), ("name", record.OperatorName));
+        ("date", SqlText.From(record.BusinessDate)), ("user", record.OperatorId), ("name", record.OperatorName),
+        ("approver", record.ApproverId), ("approverName", record.ApproverName));
 
     private (string Name, object? Value)[] Period(Guid site, ReportRequest request) =>
         [("business", scope.BusinessId), ("site", site), ("from", SqlText.From(request.From)), ("to", SqlText.From(request.To))];

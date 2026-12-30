@@ -10,4 +10,11 @@ namespace Engine.Contracts.Reports;
 /// <param name="SubjectId">The sale, credit note or order.</param>
 /// <param name="Reason">Why, if someone had to say it.</param>
 public sealed record ExceptionRecord(
-    Guid SiteId, DateOnly BusinessDate, Guid OperatorId, string OperatorName, ExceptionKind Kind, decimal Amount, Guid SubjectId, string? Reason);
+    Guid SiteId, DateOnly BusinessDate, Guid OperatorId, string OperatorName, ExceptionKind Kind, decimal Amount, Guid SubjectId, string? Reason)
+{
+    /// <summary>Who allowed it, if the operator could not do it alone.</summary>
+    public Guid? ApproverId { get; init; }
+
+    /// <summary>Their name on that day.</summary>
+    public string? ApproverName { get; init; }
+}

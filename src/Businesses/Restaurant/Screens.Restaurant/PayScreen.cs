@@ -31,7 +31,8 @@ internal sealed class PayScreen : DeskScreen
     public override IReadOnlyList<Fact> Facts =>
     [
         .. _order.Content.Lines.Select(l => new Fact($"{DeskWords.Count(l.Quantity)} × {l.Name}", _words.Rupees(LineTotals.TotalOf(l)))),
-        new(_words["total"], _words.Rupees(LineTotals.TotalOf(_order.Content.Lines))),
+        new(_words["total"], _words.Rupees(Subtotal)),
+        .. Discount is { } discount ? [new(discount.NameIn(_words), _words.Rupees(DiscountAmount, "\u2212"))] : Array.Empty<Fact>(),
         .. _panel?.Facts ?? [],
     ];
 
@@ -40,6 +41,9 @@ internal sealed class PayScreen : DeskScreen
     public override IReadOnlyList<DeskAction> Actions =>
     [
         .. _panel?.Actions ?? [],
+        .. _work.Site.IsStation && _panel is not null
+            ? [new(_words[Discount is null ? "discount" : "discount.remove"], DeskKey.ControlD, ChangeDiscountAsync)]
+            : Array.Empty<DeskAction>(),
         new(_words["pay.by-dish"], DeskKey.F8, SplitAsync, () => _order.Content.Advances.Count == 0 && (_order.Content.Lines.Count > 1 || _order.Content.Lines.Any(l => l.Quantity > 1))),
     ];
 
@@ -52,11 +56,46 @@ internal sealed class PayScreen : DeskScreen
 
     internal override void Close() => _isLeaving = true;
 
+    private decimal Subtotal => LineTotals.TotalOf(_order.Content.Lines);
+
+    private DiscountChoice? Discount => _work.Discounts.GetValueOrDefault(_order.Content.OrderId);
+
+    /// <summary>Zero without a discount, and also if it is no longer possible.</summary>
+    private decimal DiscountAmount => Discount?.AmountOf(Subtotal) ?? 0;
+
+    private PriceSale Sale => new(_order.Content.Lines, DiscountAmount) { SubjectId = _order.Content.OrderId };
+
+    private Task ChangeDiscountAsync()
+    {
+        if (Discount is not null)
+        {
+            _work.Discounts.Remove(_order.Content.OrderId);
+            return ReadPriceAsync();
+        }
+
+        new DiscountForm(_work.Desk, _work.Data.Staff, _work.Person, Sale, _order.Content.Advances.Sum(a => a.Amount), choice =>
+        {
+            _work.Discounts[_order.Content.OrderId] = choice;
+            return ReadPriceAsync();
+        }).Open();
+        return Task.CompletedTask;
+    }
+
     private async Task ReadPriceAsync()
     {
-        var order = _order;
-        var price = await _work.Desk.Client.AskAsync(new PriceSale(order.Content.Lines, 0), _work.Desk.Session).ConfigureAwait(true);
-        if (!ReferenceEquals(order, _order)) return;
+        var (order, discount) = (_order, Discount);
+        var price = await _work.Desk.Client.AskAsync(Sale, _work.Desk.Session).ConfigureAwait(true);
+        if (!ReferenceEquals(order, _order) || discount != Discount) return;
+        var paid = order.Content.Advances.Sum(a => a.Amount);
+        if (discount is not null && (DiscountAmount == 0 || price.ApprovalNeeded is not null || price.Cash.Total < paid || price.Digital.Total < paid))
+        {
+            // The order is not the one that the discount was for.
+            _work.Discounts.Remove(order.Content.OrderId);
+            _work.Desk.Say(_words["discount.again"], isBad: true);
+            await ReadPriceAsync().ConfigureAwait(true);
+            return;
+        }
+
         _panel = new PaymentPanel(_words, price, order.Content.Advances, _work.Site.IsStation, PayAsync, Show);
         Refresh();
     }
@@ -73,7 +112,7 @@ internal sealed class PayScreen : DeskScreen
         _triedChange = change;
         try
         {
-            await _work.Desk.Client.SendAsync(new CompleteSale(new SaleDraft(_saleId, _order.Content.OrderId, _order.Content.Lines, 0, payments)), _work.Desk.Session).ConfigureAwait(true);
+            await _work.Desk.Client.SendAsync(new CompleteSale(new SaleDraft(_saleId, _order.Content.OrderId, _order.Content.Lines, DiscountAmount, payments)), _work.Desk.Session).ConfigureAwait(true);
         }
         catch (Exception problem) when (problem is SiteRefusedException or NoConnectionException)
         {
