@@ -5,4 +5,14 @@ namespace App.Screens;
 /// <param name="SiteId">The site.</param>
 /// <param name="NetworkAddress">What other devices open to connect. Null means that only this computer can.</param>
 /// <param name="OnlineAddress">Where the online copy is, which guests reach with their phones. Null means that the site has none.</param>
-public sealed record StartInfo(Guid BusinessId, Guid SiteId, string? NetworkAddress, string? OnlineAddress);
+public sealed record StartInfo(Guid BusinessId, Guid SiteId, string? NetworkAddress, string? OnlineAddress)
+{
+    /// <summary>Whether its sales are only tests.</summary>
+    public bool IsTest { get; init; }
+
+    /// <summary>
+    /// How far the port of the other database is from this one: from the real one to the test database, or back. It is the same at every
+    /// address of the computer. Null if no other one is open.
+    /// </summary>
+    public int? OtherDatabase { get; init; }
+}

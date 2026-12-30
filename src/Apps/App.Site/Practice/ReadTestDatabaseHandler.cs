@@ -15,5 +15,5 @@ internal sealed class ReadTestDatabaseHandler(TestDatabase test) : QueryHandler<
 
     /// <inheritdoc/>
     protected override Task<TestDatabaseInfo> HandleAsync(ReadTestDatabase query, SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel) =>
-        Task.FromResult(moment.Settings.Mode == OperatingMode.Test ? new TestDatabaseInfo(TestDatabaseState.Only, null, null) : test.Info);
+        Task.FromResult(moment.Settings.Mode == OperatingMode.Test ? new TestDatabaseInfo(TestDatabaseState.Only, null) : test.Info);
 }

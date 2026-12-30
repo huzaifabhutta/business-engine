@@ -37,6 +37,9 @@ export interface Refusal extends Error {
 export const codeOf = (problem: unknown): string | null => problem instanceof api.Refused ? (problem as Refusal).code : null;
 export const damaged: string = api.damaged;
 
+export const database = (): { isTest: boolean; otherDatabase: number | null } | null => api.database();
+export const otherDatabase = (): string | null => api.otherDatabase();
+
 /** Null as long as the site is not set up. */
 export const findSite = (): Promise<object | null> => api.findSite();
 export const readSite = (): Promise<Site> => api.readSite(currentLanguage());

@@ -6,6 +6,7 @@ import { Avatar } from "../shared/Avatar";
 import { Icon } from "../shared/Icon";
 import { Sheet } from "../shared/Sheet";
 import { changeLanguage, t, type Word } from "../shared/words";
+import { EnvironmentBar, EnvironmentMark } from "./EnvironmentBar";
 import type { Page } from "./pages";
 
 // So many fit at the bottom of a phone. If there are more, the last place opens the others.
@@ -33,11 +34,12 @@ export function Frame({ place, person, tools, leave, alerts, pages, current, chi
         <Navigation pages={pages.filter(p => p.title)} current={current} />
         <div className="who">
           {person && <span className="person"><Avatar name={person} /><strong><bdi>{person}</bdi></strong></span>}
+          <EnvironmentMark />
           {tools}
           {leave && <button type="button" className="quiet leave" aria-label={t("sign-out")} onClick={leave}><Icon name="leave" /><span>{t("sign-out")}</span></button>}
         </div>
       </header>
-      <div className="work">{alerts}{children}</div>
+      <div className="work"><EnvironmentBar />{alerts}{children}</div>
     </div>
   );
 }

@@ -46,11 +46,19 @@ internal sealed class PeopleScreen : DeskScreen
             await Task.Delay(_desk.Times.Look, cancel).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ContinueOnCapturedContext);
             try
             {
+                await _desk.Client.FindSiteAsync(cancel).ConfigureAwait(true);
                 var site = await _desk.Client.ReadSiteAsync(_desk.Words.Language, cancel).ConfigureAwait(true);
-                if (!_isOpen || site.Staff.SequenceEqual(_site.Staff)) continue;
+                if (!_isOpen) return;
+                _desk.ShowEnvironment();
+                if (site.Staff.SequenceEqual(_site.Staff)) continue;
                 _site = site;
                 Fill();
                 Refresh();
+            }
+            catch (NoConnectionException) when (_isOpen && !_desk.Client.IsAtHome)
+            {
+                _desk.LeaveSandbox();
+                return;
             }
             catch (Exception problem) when (problem is SiteRefusedException or NoConnectionException or OperationCanceledException)
             {
@@ -59,5 +67,5 @@ internal sealed class PeopleScreen : DeskScreen
         }
     }
 
-    private void Fill() => _people.Fill(_site.Staff.Where(s => s.Role != StaffRole.Technician || _desk.IsMainComputer).Select(s => new Row(s.Name) { Detail = _desk.Words[$"role.{s.Role}"], Subject = s }));
+    private void Fill() => _people.Fill(_site.Staff.Where(s => s.Role != StaffRole.Technician || _desk is { IsMainComputer: true, Client.IsAtHome: true }).Select(s => new Row(s.Name) { Detail = _desk.Words[$"role.{s.Role}"], Subject = s }));
 }

@@ -76,6 +76,9 @@ public sealed class Desk : Observable, IAsyncDisposable
     /// <summary>What guests with a phone wait for, and how to get there from every screen. Null if nobody waits.</summary>
     public DeskAction? Guests { get; private set; }
 
+    /// <summary>Whether this window is in the sandbox, with the switch, or null if there is nothing to say about it.</summary>
+    public EnvironmentInfo? Environment { get; private set; }
+
     /// <summary>The name of the business and of the person who is signed in.</summary>
     public string Heading { get; private set; } = string.Empty;
 
@@ -302,6 +305,7 @@ public sealed class Desk : Observable, IAsyncDisposable
     {
         EndSession();
         (_person, Heading) = (person, $"{site.BusinessName} · {person.Name}");
+        ShowEnvironment();
         if (person.Role == StaffRole.Technician)
         {
             await LookAfterComputerAsync().ConfigureAwait(true);
@@ -324,7 +328,7 @@ public sealed class Desk : Observable, IAsyncDisposable
                 Counted = p.Counted,
             }),
             .. ControlAction(person.Role != StaffRole.Operator, null),
-            new(Words["desk.more"], DeskKey.F9, () => { _options.OpenPage(new Uri(_options.Address, "/office")); return Task.CompletedTask; }),
+            new(Words["desk.more"], DeskKey.F9, () => { _options.OpenPage(new Uri(Client.Address, "/office")); return Task.CompletedTask; }),
             new(Words["sign-out"], DeskKey.F11, SignOutAsync),
             new(Words["language"], DeskKey.F12, SwitchLanguageAsync),
         ];
@@ -403,6 +407,37 @@ public sealed class Desk : Observable, IAsyncDisposable
         Begin();
     }
 
+    /// <summary>Changes from real sales to the sandbox, or back. Whoever is signed in is signed out.</summary>
+    internal async Task ChangeEnvironmentAsync()
+    {
+        if (Client.Other is not { } other) return;
+        EndSession();
+        await Client.SignOutAsync(_end.Token).ConfigureAwait(true);
+        Client.MoveTo(other);
+
+        // Until the accounts of the other one are there, nobody can touch those of this one.
+        await BeginAndShowAsync().ConfigureAwait(true);
+    }
+
+    /// <summary>Goes back to real sales, because the sandbox was turned off.</summary>
+    internal void LeaveSandbox()
+    {
+        Client.MoveTo(_options.Address);
+        Begin();
+    }
+
+    /// <summary>In the sandbox it is always said. The switch stands only where people sign in, so that nobody touches it by mistake.</summary>
+    internal void ShowEnvironment()
+    {
+        var isSandbox = Client.Place?.IsTest ?? !Client.IsAtHome;
+        var hasChoice = _person is null && Client.Other is not null;
+        var now = isSandbox || hasChoice
+            ? new EnvironmentInfo(isSandbox, isSandbox ? Words["environment.notice"] : null, Words["environment.live"], Words["environment.sandbox"], hasChoice) : null;
+        if (now == Environment) return;
+        Environment = now;
+        Changed(nameof(Environment));
+    }
+
     private SiteInfo Speak(SiteInfo site)
     {
         Words.Labels = site.Labels;
@@ -410,16 +445,21 @@ public sealed class Desk : Observable, IAsyncDisposable
     }
 
     /// <summary>From an unknown computer to a person who can sign in.</summary>
-    private void Begin()
+    private void Begin() => _ = BeginAndShowAsync();
+
+    /// <returns>A task that ends when the first screen is there.</returns>
+    private Task BeginAndShowAsync()
     {
+        var shown = new TaskCompletionSource();
         EndSession();
         (_work, _person, Heading) = (null, null, string.Empty);
         Navigation = [.. ControlAction(mayChange: false, BeginAsync)];
         _warnings = [];
         Guests = null;
         IsConnected = true;
-        Follow(LookAsync(_session.Token));
+        Follow(LookAsync(shown, _session.Token));
         Follow(WaitForUpdateAsync(_session.Token));
+        return shown.Task;
     }
 
     /// <summary>Changes to a new version while nobody is signed in.</summary>
@@ -448,11 +488,15 @@ public sealed class Desk : Observable, IAsyncDisposable
     private IEnumerable<DeskAction> ControlAction(bool mayChange, Func<Task>? back)
     {
         if (_options.Control is not { } control) yield break;
-        yield return new DeskAction(Words["desk.control"], DeskKey.F10, () =>
+        yield return new DeskAction(Words["desk.control"], DeskKey.F10, async () =>
         {
+            // It is about the real system. Whoever practises is not signed in there.
+            var isAway = !Client.IsAtHome;
+            if (isAway) await ChangeEnvironmentAsync().ConfigureAwait(true);
+
             // While nobody is signed in, what looks for the site would put its own screen in front again.
             if (_work is null) EndSession();
-            return GoAsync(new ControlScreen(this, control, mayChange, back));
+            await GoAsync(new ControlScreen(this, control, mayChange && !isAway, isAway ? BeginAsync : back)).ConfigureAwait(true);
         });
     }
 
@@ -480,24 +524,32 @@ public sealed class Desk : Observable, IAsyncDisposable
         _session = CancellationTokenSource.CreateLinkedTokenSource(_end.Token);
     }
 
-    private async Task LookAsync(CancellationToken cancel)
+    private async Task LookAsync(TaskCompletionSource whenShown, CancellationToken cancel)
     {
         string? shown = null;
-        while (!cancel.IsCancellationRequested)
+        try
         {
-            // The same screen stays, because someone may be reading or typing there.
-            var (name, site, create) = await FindStartAsync(cancel).ConfigureAwait(true);
-            if (cancel.IsCancellationRequested) return;
-            if (site is not null && Client.Person is { } person)
+            while (!cancel.IsCancellationRequested)
             {
-                await WorkAgainAsync(site, person.Info).ConfigureAwait(true);
-                return;
-            }
+                // The same screen stays, because someone may be reading or typing there.
+                var (name, site, create) = await FindStartAsync(cancel).ConfigureAwait(true);
+                if (cancel.IsCancellationRequested) return;
+                if (site is not null && Client.Person is { } person)
+                {
+                    await WorkAgainAsync(site, person.Info).ConfigureAwait(true);
+                    return;
+                }
 
-            if (name != shown) await GoAsync(create()).ConfigureAwait(true);
-            shown = name;
-            if (name is "people" or "name" or "set-up") return;
-            await Task.Delay(_options.Times.Look, cancel).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ContinueOnCapturedContext);
+                if (name != shown) await GoAsync(create()).ConfigureAwait(true);
+                shown = name;
+                whenShown.TrySetResult();
+                if (name is "people" or "name" or "set-up") return;
+                await Task.Delay(_options.Times.Look, cancel).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ContinueOnCapturedContext);
+            }
+        }
+        finally
+        {
+            whenShown.TrySetResult();
         }
     }
 
@@ -525,7 +577,9 @@ public sealed class Desk : Observable, IAsyncDisposable
         var language = new DeskAction(Words["language"], DeskKey.F12, SwitchLanguageAsync);
         try
         {
-            if (await Client.FindSiteAsync(cancel).ConfigureAwait(true) is null)
+            var start = await Client.FindSiteAsync(cancel).ConfigureAwait(true);
+            ShowEnvironment();
+            if (start is null)
             {
                 return _options.Address.IsLoopback
                     ? ("set-up", null, () => new SetUpScreen(this, Begin)) : Notice("connect.no-site", new Fact(string.Empty, Words["desk.set-up.elsewhere"]));
@@ -551,6 +605,12 @@ public sealed class Desk : Observable, IAsyncDisposable
         {
             return Notice("desk.no-trust", new Fact(string.Empty, Words["desk.no-trust-hint"]));
         }
+        catch (NoConnectionException) when (!Client.IsAtHome)
+        {
+            // The test database was closed, and nobody works in it at present.
+            Client.MoveTo(_options.Address);
+            return await FindStartAsync(cancel).ConfigureAwait(true);
+        }
         catch (Exception problem) when (problem is NoConnectionException or OperationCanceledException)
         {
             return Notice("offline");
@@ -559,7 +619,7 @@ public sealed class Desk : Observable, IAsyncDisposable
         (string, SiteInfo?, Func<DeskScreen>) Notice(string key, params Fact[] facts) => (key, null, () => new NoticeScreen(Words[key], facts) { Do = [language] });
     }
 
-    private DeskStep? FindNavigation(DeskKey key) => (Guests?.Key == key ? Guests : Navigation.FirstOrDefault(a => a.Key == key)) is { } action ? _screen.Click(action) : null;
+    private DeskStep? FindNavigation(DeskKey key) => (Guests?.Key == key ? Guests : key == DeskKey.ControlT && Environment is { HasChoice: true } now ? new DeskAction(now.Sandbox, key, ChangeEnvironmentAsync) : Navigation.FirstOrDefault(a => a.Key == key)) is { } action ? _screen.Click(action) : null;
 
     private void ShowGuests(string? summary)
     {
@@ -592,6 +652,13 @@ public sealed class Desk : Observable, IAsyncDisposable
             }
 
             if (cancel.IsCancellationRequested) break;
+            if (!Client.IsAtHome)
+            {
+                // If the sandbox still answers, the same person goes on there. Otherwise this window goes back to real sales.
+                Begin();
+                break;
+            }
+
             IsConnected = false;
             await Task.Delay(_options.Times.Again, cancel).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ContinueOnCapturedContext);
         }

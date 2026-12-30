@@ -35,6 +35,7 @@ export function newId() {
 }
 
 let online = null;
+let place = null;
 export const device = () => identity;
 export const person = () => session;
 export const onSignedOut = run => { whenSignedOut = run; };
@@ -45,10 +46,25 @@ export const onChanged = run => { whenChanged = run; };
 /** Where guests order, or null. An owner who came in over the internet is there already. */
 export const onlineAddress = () => identity?.deviceId ? online : location.origin;
 
+/** Whether the sales here are only tests, or null as long as nobody asked the site. */
+export const database = () => place;
+
+/** The address of the test database, or from there that of the real one. Null if no other one is open. */
+export function otherDatabase() {
+  if (!place?.otherDatabase) return null;
+  const other = new URL(location.pathname, location.href);
+  other.port = String(Number(location.port) + place.otherDatabase);
+
+  // A browser keeps nothing together for two ports, so this device says there who it is.
+  if (!place.isTest && identity) other.hash = `#/connect/${identity.deviceId}/${identity.key}`;
+  return other.href;
+}
+
 export async function findSite() {
   const response = await reach("/screens/start.json", { cache: "no-store" });
   const start = await response.json();
   if (!response.ok) throw new Refused(start);
+  place = start && { isTest: start.isTest, otherDatabase: start.otherDatabase };
   if (start) connect(start);
   online = start?.onlineAddress ?? null;
   if (start && (identity?.businessId !== start.businessId || identity?.siteId !== start.siteId)) {
@@ -59,12 +75,15 @@ export async function findSite() {
   return start;
 }
 
-/** Takes over the counter that a link names. Only this computer itself can open such a link, because anyone could send one. */
+/**
+ * Takes over the counter that a link names. Only this computer itself can open such a link, because anyone could send one. A test database
+ * beside a real one takes it from every device, because nothing there is real.
+ */
 function connect(start) {
   const [, page, deviceId, key] = location.hash.split("/");
   if (page !== "connect" || !key) return;
   history.replaceState(null, "", location.pathname);
-  if (!["127.0.0.1", "localhost", "[::1]"].includes(location.hostname)) return;
+  if (!(start.isTest && start.otherDatabase) && !["127.0.0.1", "localhost", "[::1]"].includes(location.hostname)) return;
   identity = { businessId: start.businessId, siteId: start.siteId, deviceId, key, isKnown: true };
   keep("device", identity);
   leave();

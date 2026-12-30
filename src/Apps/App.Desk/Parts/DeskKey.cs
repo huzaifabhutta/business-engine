@@ -60,6 +60,9 @@ public enum DeskKey
     /// <summary>Control and H, for the report for support.</summary>
     ControlH,
 
+    /// <summary>Control and T, for the switch between real sales and the sandbox.</summary>
+    ControlT,
+
     /// <summary>A function key.</summary>
     F1,
 

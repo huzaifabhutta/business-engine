@@ -17,6 +17,7 @@ internal sealed class RowsView : PartView
     private const double TotalHeight = 84;
     private static readonly double[] WideShares = [3, 4, 1.6, 1.8];
     private const double ChoiceHeight = 46;
+    private const double KnobSize = 26;
     private const double CountSize = 32;
     private readonly DeskApp _desk;
     private readonly ListPart _part;
@@ -331,6 +332,14 @@ internal sealed class RowsView : PartView
             amount.Margin = new Thickness(Look.Gap, 0, 0, 0);
             DockPanel.SetDock(amount, Dock.Right);
             line.Children.Add(amount);
+        }
+
+        if (row.Switch is { } isOn)
+        {
+            var knob = new Border { Background = Look.Sheet, Width = KnobSize, Height = KnobSize, HorizontalAlignment = isOn ? HorizontalAlignment.Right : HorizontalAlignment.Left };
+            var track = new Border { Background = isOn ? Look.Ready : Look.SoftInk, Width = KnobSize * 2, Padding = new Thickness(3), VerticalAlignment = VerticalAlignment.Center, Child = knob };
+            DockPanel.SetDock(track, Dock.Right);
+            line.Children.Insert(0, track);
         }
 
         if (row.Count is { } count)

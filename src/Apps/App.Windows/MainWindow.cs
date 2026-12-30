@@ -24,6 +24,7 @@ internal sealed class MainWindow : Window
     private readonly Border _guestLine;
     private readonly TextBlock _message = Look.Text(string.Empty, colour: Look.OnDark, isBold: true);
     private readonly Border _messageLine;
+    private readonly EnvironmentView _environment;
     private readonly Border _screenPlace = new();
     private readonly Grid _dialogPlace = new() { Background = Look.Veil, Visibility = Visibility.Collapsed };
     private readonly DispatcherTimer _messageTimer = new() { Interval = MessageTime };
@@ -46,11 +47,12 @@ internal sealed class MainWindow : Window
         _troubleLine = new Border { Background = Look.Late, Padding = new Thickness(Look.Gap), Child = _trouble };
         _guests = new ActionsView(() => desk.Guests is { } waiting ? [waiting] : [], a => desk.Press(a.Key)) { HorizontalAlignment = HorizontalAlignment.Center };
         _guestLine = new Border { Background = Look.Wait, Padding = new Thickness(6), Child = _guests, Visibility = Visibility.Collapsed };
+        _environment = new EnvironmentView(() => desk.Environment, () => desk.Press(DeskKey.ControlT));
         _messageLine = new Border { Padding = new Thickness(Look.Gap * 1.5), Child = _message, Visibility = Visibility.Collapsed };
-        foreach (var line in new UIElement[] { _troubleLine, _guestLine, _warnings }) DockPanel.SetDock(line, Dock.Top);
+        foreach (var line in new UIElement[] { _environment, _troubleLine, _guestLine, _warnings }) DockPanel.SetDock(line, Dock.Top);
         foreach (var line in new UIElement[] { _navigation, _messageLine }) DockPanel.SetDock(line, Dock.Bottom);
         var middle = new Grid { Children = { _screenPlace, _dialogPlace } };
-        Content = new DockPanel { Children = { _troubleLine, _guestLine, _warnings, _navigation, _messageLine, middle } };
+        Content = new DockPanel { Children = { _environment, _troubleLine, _guestLine, _warnings, _navigation, _messageLine, middle } };
 
         _messageTimer.Tick += (_, _) => HideMessage();
         _messageLine.MouseLeftButtonUp += (_, _) => HideMessage();
@@ -145,6 +147,7 @@ internal sealed class MainWindow : Window
         _trouble.Text = _desk.Trouble ?? string.Empty;
         _troubleLine.Visibility = _desk.Trouble is null ? Visibility.Collapsed : Visibility.Visible;
         _warnings.Draw(_desk.Warnings);
+        _environment.Draw();
         _guests.Draw();
         _guestLine.Visibility = _desk.Guests is null ? Visibility.Collapsed : Visibility.Visible;
         if (_screen?.Screen != _desk.Screen)

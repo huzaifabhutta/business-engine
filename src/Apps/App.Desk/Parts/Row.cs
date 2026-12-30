@@ -33,6 +33,9 @@ public sealed record Row(string Title)
     /// <summary>Whether it is in use or switched on.</summary>
     public bool IsOn { get; init; }
 
+    /// <summary>Whether a switch at its end is on. Null if it has none.</summary>
+    public bool? Switch { get; init; }
+
     /// <summary>What somebody should see from far away.</summary>
     public RowTone Tone { get; init; }
 

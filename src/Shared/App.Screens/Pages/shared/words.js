@@ -188,6 +188,11 @@ const words = {
 
   // Printers
   "printers": ["Printers", "پرنٹر"],
+  "environment": ["Environment", "ماحول"],
+  "environment.live": ["Live", "فعال"],
+  "environment.sandbox": ["Sandbox", "سینڈ باکس"],
+  "environment.notice": ["Sandbox. Sales here are not real.", "سینڈ باکس۔ یہاں کی فروخت اصلی نہیں۔"],
+  "refused:testing.only": ["This branch still uses the sandbox. It can be turned on and off after the branch goes live.", "یہ برانچ ابھی سینڈ باکس استعمال کرتی ہے۔ برانچ کے فعال ہونے کے بعد اسے آن اور آف کیا جا سکتا ہے۔"],
   "sharing.start": ["Allow Wi-Fi devices", "وائی فائی ڈیوائسز کی اجازت دیں"],
   "sharing.stop": ["Stop Wi-Fi access", "وائی فائی رسائی بند کریں"],
   "sharing.explain": ["Tablets in the same network can then connect after your approval. Use a staff Wi-Fi with a password that guests do not know.", "اس کے بعد اسی نیٹ ورک کے ٹیبلٹ آپ کی منظوری سے جڑ سکتے ہیں۔ صرف عملے کا وائی فائی استعمال کریں جس کا پاس ورڈ مہمانوں کو معلوم نہ ہو۔"],
@@ -528,7 +533,7 @@ const words = {
   "refused:sale.exists": ["This order is already paid.", "یہ آرڈر ادا ہو چکا ہے۔"],
   "refused:closing.day-closed": ["This day is already closed.", "یہ دن پہلے ہی بند ہو چکا ہے۔"],
   "refused:closing.count-missing": ["Another employee also holds cash of this day. Count again.", "کسی اور ملازم کے پاس بھی اس دن کی نقدی ہے۔ دوبارہ گنیں۔"],
-  "refused:return.other-mode": ["This was sold in test mode. It cannot be refunded as a real sale.", "یہ آزمائشی حالت میں فروخت ہوا۔ اسے اصل فروخت کے طور پر ریفنڈ نہیں کیا جا سکتا۔"],
+  "refused:return.other-mode": ["This was sold in the sandbox. It cannot be refunded as a real sale.", "یہ سینڈ باکس میں فروخت ہوا۔ اسے اصل فروخت کے طور پر ریفنڈ نہیں کیا جا سکتا۔"],
   "refused:return.too-much": ["Part of this was already refunded.", "اس کا کچھ حصہ پہلے ہی ریفنڈ ہو چکا ہے۔"],
   "refused:settlement.period-too-long": ["Select a period of up to 3 months.", "زیادہ سے زیادہ 3 مہینے کی مدت منتخب کریں۔"],
   "refused:report.dates-invalid": ["The start date is after the end date.", "ابتدائی تاریخ آخری تاریخ کے بعد ہے۔"],

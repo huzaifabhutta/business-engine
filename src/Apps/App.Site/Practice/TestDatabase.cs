@@ -53,9 +53,12 @@ internal sealed partial class TestDatabase : IAsyncDisposable
                 (true, _, _, _) => TestDatabaseState.Open,
                 _ => TestDatabaseState.Closed,
             };
-            return state == TestDatabaseState.Open ? new(state, $"{shown!.Node.Address}".TrimEnd('/'), shown.Node.AddressForOthers) : new(state, null, null);
+            return state == TestDatabaseState.Open ? new(state, $"{shown!.Node.Address}".TrimEnd('/')) : new(state, null);
         }
     }
+
+    /// <summary>Where it listens for this computer, or null if it is not open.</summary>
+    public int? Port => Info.State == TestDatabaseState.Open ? _shown?.Node.Address.Port : null;
 
     /// <summary>Before a site is live, its only database is the one for testing.</summary>
     /// <param name="moment">The site.</param>

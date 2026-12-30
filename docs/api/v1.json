@@ -15206,18 +15206,11 @@
                             "string",
                             "null"
                           ]
-                        },
-                        "networkAddress": {
-                          "type": [
-                            "string",
-                            "null"
-                          ]
                         }
                       },
                       "required": [
                         "state",
-                        "address",
-                        "networkAddress"
+                        "address"
                       ],
                       "additionalProperties": false
                     },

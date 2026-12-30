@@ -1,7 +1,8 @@
 // From an unknown device to a person who is signed in.
 
 import { type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { codeOf, damaged, deviceId, findSite, introduce, type Person, person, readSite, type Refusal, signIn, type Site } from "../shared/engine";
+import { EnvironmentBar, EnvironmentSwitch } from "../frame/EnvironmentBar";
+import { codeOf, damaged, deviceId, findSite, introduce, otherDatabase, type Person, person, readSite, type Refusal, signIn, type Site } from "../shared/engine";
 import { Field, Form, SendButton } from "../shared/Form";
 import { Keypad } from "../shared/Keypad";
 import { shortCode } from "../shared/text";
@@ -95,6 +96,8 @@ function Card({ isWide, onLanguage, children }: { isWide?: boolean; onLanguage: 
   return (
     <main className="start">
       <div className={isWide ? "start-card wide" : "start-card"}>
+        <EnvironmentBar />
+        <EnvironmentSwitch />
         {children}
         <button type="button" className="quiet language" onClick={onLanguage}>{t("language")}</button>
       </div>
@@ -129,9 +132,11 @@ function People({ site, onChoose, whenOthers, whenLost }: PeopleProps) {
     let timer = setTimeout(look, 3000);
     async function look() {
       try {
+        const other = otherDatabase();
+        await findSite();
         const now = await readSite();
         if (!isOpen) return;
-        if (JSON.stringify(now.staff) !== JSON.stringify(site.staff)) whenOthers(now);
+        if (otherDatabase() !== other || JSON.stringify(now.staff) !== JSON.stringify(site.staff)) whenOthers(now);
         else timer = setTimeout(look, 3000);
       } catch {
         if (isOpen) whenLost();

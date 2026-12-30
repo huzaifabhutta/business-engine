@@ -42,6 +42,26 @@ internal sealed class DeskClient(HttpClient http, IDeskStore store, IIdSource id
     /// <summary>Who is signed in, or null.</summary>
     public DeskPerson? Person { get; private set; }
 
+    /// <summary>The database that it talks to. It begins with that of the options.</summary>
+    public Uri Address { get; private set; } = http.BaseAddress!;
+
+    /// <summary>What the site said about itself, or null as long as nobody asked.</summary>
+    public StartInfo? Place { get; private set; }
+
+    /// <summary>Whether it talks to the database that it began with, and not to the test database beside it.</summary>
+    public bool IsAtHome => Address == http.BaseAddress;
+
+    /// <summary>Where the other database is, or null if none is open.</summary>
+    public Uri? Other => !IsAtHome ? http.BaseAddress : Place?.OtherDatabase is { } distance ? new UriBuilder(Address) { Port = Address.Port + distance }.Uri : null;
+
+    /// <summary>Talks to another database of the same site from now on. Nobody is signed in there.</summary>
+    /// <param name="address">Where it is.</param>
+    public void MoveTo(Uri address)
+    {
+        (Address, Place, Person) = (address, null, null);
+        _unanswered.Clear();
+    }
+
     /// <summary>Makes a new ID.</summary>
     public Guid CreateId() => ids.Create();
 
@@ -54,12 +74,13 @@ internal sealed class DeskClient(HttpClient http, IDeskStore store, IIdSource id
 
     /// <summary>Asks how the parts of this computer are. Nobody has to be signed in, but only the main computer itself gets an answer.</summary>
     public async Task<IReadOnlyList<PartState>> ReadPartsAsync(CancellationToken cancel) =>
-        (await CallAsync(HttpMethod.Get, PartsWatch.Address, null, null, null, cancel).ConfigureAwait(false)).Deserialize<PartState[]>(JsonSerializerOptions.Web) ?? [];
+        (await CallAsync(HttpMethod.Get, new Uri(http.BaseAddress!, PartsWatch.Address).AbsoluteUri, null, null, null, cancel).ConfigureAwait(false)).Deserialize<PartState[]>(JsonSerializerOptions.Web) ?? [];
 
     /// <summary>Finds the site of the main computer. Null means that it is not set up yet.</summary>
     public async Task<StartInfo?> FindSiteAsync(CancellationToken cancel)
     {
         var site = (await CallAsync(HttpMethod.Get, "/screens/start.json", null, null, null, cancel).ConfigureAwait(false)).Deserialize<StartInfo>(JsonSerializerOptions.Web);
+        Place = site;
         if (site is null || (_identity?.BusinessId == site.BusinessId && _identity.SiteId == site.SiteId)) return site;
 
         Remember(site.BusinessId, site.SiteId);
@@ -253,7 +274,7 @@ internal sealed class DeskClient(HttpClient http, IDeskStore store, IIdSource id
 
     private HttpRequestMessage CreateRequest(HttpMethod method, string path, string? body, Guid? commandId, DeskPerson? person)
     {
-        var request = new HttpRequestMessage(method, path);
+        var request = new HttpRequestMessage(method, new Uri(Address, path));
         if (body is not null) request.Content = new StringContent(body, Encoding.UTF8, "application/json");
         Add(RequestHeaders.BusinessId, _identity?.BusinessId);
         Add(RequestHeaders.SiteId, _identity?.SiteId);

@@ -116,6 +116,9 @@ public sealed record SiteNodeOptions(string DataFolder)
     /// <summary>The folder of the real records, if this is the test database beside them.</summary>
     internal DataFolder? Real { get; init; }
 
+    /// <summary>Where the real one listens, if this is the test database beside it.</summary>
+    internal int? RealPort { get; init; }
+
     /// <summary>Where the test database listens, for the port of the real one.</summary>
     internal Func<int, int> TestPort { get; init; } = port => port + 1;
 
@@ -129,6 +132,7 @@ public sealed record SiteNodeOptions(string DataFolder)
         {
             DataFolder = real.Test,
             Real = real,
+            RealPort = port,
             Address = $"{address.Scheme}://{address.Host}:{TestPort(port)}",
             Cloud = null,
             Connectors = [],

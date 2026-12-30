@@ -281,6 +281,8 @@ internal sealed class Cashier : IAsyncDisposable
         var text = new StringBuilder().AppendLine(_desk.Heading);
         if (!_desk.IsConnected) text.AppendLine("(no connection)");
         foreach (var warning in _desk.Warnings) text.AppendLine((string)$"⚠ {warning.Label} {warning.Value}");
+        if (_desk.Environment is { } environment)
+            text.AppendLine((string)$"{environment.Notice} {(environment.HasChoice ? $"ControlT {(environment.IsSandbox ? environment.Live : environment.Sandbox)}" : string.Empty)}");
         if (_desk.Guests is { } guests) text.AppendLine((string)$"[{guests.Key} {guests.Label}]");
         Draw(_desk.Screen);
         if (_desk.Dialog is { } dialog) Draw(dialog);

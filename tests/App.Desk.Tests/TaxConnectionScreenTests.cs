@@ -26,7 +26,7 @@ public sealed class TaxConnectionScreenTests : IDisposable
         await using var technician = await SignInAsync(node, "Usman");
         await technician.PressAsync(DeskKey.F7);
         await technician.SeesAsync("== PRA connection ==");
-        await technician.SeesAsync("Test mode");
+        await technician.SeesAsync("Sandbox");
         await technician.SeesAsync("The PRA program responds.");
         await technician.PressInVainAsync(DeskKey.F8);
 

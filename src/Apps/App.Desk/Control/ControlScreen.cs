@@ -26,6 +26,7 @@ internal sealed class ControlScreen : DeskScreen, IPictureScreen
     private readonly ListPart _parts;
     private readonly ListPart _devices;
     private readonly ListPart _printers;
+    private readonly SandboxPart _sandbox;
     private IReadOnlyList<DeviceInfo> _known = [];
     private bool _isOpen = true;
     private bool _isChanging;
@@ -46,6 +47,7 @@ internal sealed class ControlScreen : DeskScreen, IPictureScreen
     {
         (_desk, _control, _mayChange, Back) = (desk, control, mayChange, back);
         _forms = new ServerForms(desk, control, ChangeAsync);
+        _sandbox = new SandboxPart(desk, mayChange ? ConnectTaxAsync : null, ReadAsync);
         _parts = new ListPart(desk.Words["part.status"], row => OpenPartAsync(row.Subject)) { Shape = ListShape.Wide };
         _devices = new ListPart(desk.Words["devices"], row =>
         {
@@ -69,7 +71,7 @@ internal sealed class ControlScreen : DeskScreen, IPictureScreen
         }
     }
 
-    public override IReadOnlyList<Part> Parts => _status.Count == 0 ? [] : _isRead ? [_parts, _devices, _printers] : [_parts];
+    public override IReadOnlyList<Part> Parts => _status.Count == 0 ? [] : _isRead ? [_parts, _sandbox.Part, _devices, _printers] : [_parts];
 
     /// <summary>The address as a code, so that nobody has to type it into a tablet.</summary>
     public IReadOnlyList<DotImage> Picture { get; private set; } = [];
@@ -191,8 +193,10 @@ internal sealed class ControlScreen : DeskScreen, IPictureScreen
         var sharing = await _desk.Client.AskAsync(new ReadSharing(), _desk.Session).ConfigureAwait(true);
         var devices = await _desk.Client.AskAsync(new ListDevices(), _desk.Session).ConfigureAwait(true);
         var printers = await _desk.Client.AskAsync(new ReadPrinters(), _desk.Session).ConfigureAwait(true);
+        var sandbox = await _sandbox.ReadAsync().ConfigureAwait(true);
         if (turn < _answered) return;
         (_sharing, _isRead, _known) = (sharing, true, devices);
+        _sandbox.Show(sandbox);
         _devices.Fill(devices.OrderBy(d => d.State).ThenBy(d => d.Name, StringComparer.CurrentCultureIgnoreCase).Select(Describe));
         _printers.Fill(printers.Printers.Select(p => new Row(p.Name)
         {

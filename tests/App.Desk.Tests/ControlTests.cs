@@ -43,7 +43,7 @@ public sealed class ControlTests : IDisposable
         Assert.Empty(await PictureAsync(manager));
 
         // Nobody blocks the computer that they work at.
-        await manager.PressAsync(DeskKey.Tab);
+        await manager.GoToAsync("Devices");
         await manager.ChooseAsync("This device");
         await manager.PressAsync(DeskKey.Enter);
         Assert.Null(await manager.LookAsync(d => d.Dialog));

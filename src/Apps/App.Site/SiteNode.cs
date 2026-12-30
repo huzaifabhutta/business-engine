@@ -15,6 +15,7 @@ using App.Web;
 using App.Web.Operations;
 using Engine.Contracts.Commands;
 using Engine.Contracts.Queries;
+using Engine.Core.Taxes;
 using Engine.Runtime;
 using Engine.Runtime.Commands;
 using Engine.Runtime.Modules;
@@ -146,11 +147,17 @@ public sealed partial class SiteNode : IAsyncDisposable
             NightlyBackup? backup = null;
             var parts = new PartsWatch(database, printing, sharing, backups, () => backup?.Problem, options);
             var key = options.Cloud is null ? null : folder.ReadCloudKey();
+            async Task<StartInfo?> FindStartAsync(CancellationToken stop) => await database.FindSiteAsync(stop).ConfigureAwait(false) is not { } site ? null :
+                new StartInfo(site.BusinessId, site.SiteId, shared.Info.Address, options.Cloud?.GetLeftPart(UriPartial.Authority))
+                {
+                    IsTest = await database.FindModeAsync(stop).ConfigureAwait(false) == OperatingMode.Test,
+                    OtherDatabase = (options.RealPort ?? test.Port) - new Uri(web.Urls.First()).Port,
+                };
             await OpenAsync(pages =>
             {
                 api.Map(pages, pages.Lifetime.ApplicationStopping);
                 if (ReferenceEquals(pages, web)) PartsWatch.Map(web, parts.LookAsync);
-                ScreenPages.Map(pages, async stop => await database.FindSiteAsync(stop) is { } site ? new StartInfo(site.BusinessId, site.SiteId, shared.Info.Address, options.Cloud?.GetLeftPart(UriPartial.Authority)) : null, options.Applications, options.Pages);
+                ScreenPages.Map(pages, FindStartAsync, options.Applications, options.Pages);
             }).ConfigureAwait(false);
             if (options.IsTrial) return new SiteNode(folder, source, web, sharing, api, queries, [printing]) { Printing = printing };
 
