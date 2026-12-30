@@ -82,6 +82,7 @@ export function openedLater(entry, load, onProblem) {
       return {
         update: async change => { await ready; return opened?.update?.(change); },
         close: () => { isWanted = false; opened?.close?.(); },
+        release: () => { isWanted = false; opened?.release?.(); },
       };
     },
   };

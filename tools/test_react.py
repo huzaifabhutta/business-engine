@@ -42,7 +42,7 @@ class ReactBuild(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             done = Path(folder) / "built.txt"
             self.assertEqual(0, build(folder).returncode)
-            self.assertTrue((Path(folder) / "pages/pages.js").is_file())
+            self.assertTrue((Path(folder) / "pages/settings.js").is_file())
             before = done.read_text()
             self.assertEqual(0, build(folder).returncode)
             self.assertEqual(before, done.read_text())

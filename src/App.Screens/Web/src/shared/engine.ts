@@ -1,6 +1,7 @@
 // The engine with types. It is the same connection and the same session as that of the other pages.
 
 import * as api from "../../../Pages/api.js";
+import { currentLanguage } from "../../../Pages/words.js";
 import type { Commands, Queries, Site } from "../../generated/engine";
 
 export type { Site };
@@ -17,5 +18,21 @@ export const ask = <Name extends keyof Queries>(name: Name, ...query: Queries[Na
 export const send = <Name extends keyof Commands>(name: Name, command: Commands[Name]["asks"]): Promise<Commands[Name]["gives"]> => api.send(name, command);
 
 export const newId: () => string = api.newId;
-export const person = (): { userId: string; name: string; role: Role } => api.person();
+export const person = (): { userId: string; name: string; role: Role; code: string | null } | null => api.person();
+/** Why the engine did not do something. */
+export interface Refusal extends Error {
+  code: string;
+  details: Record<string, unknown>;
+}
+
+/** The code of a refusal, or null if there was no answer at all. */
+export const codeOf = (problem: unknown): string | null => problem instanceof api.Refused ? (problem as Refusal).code : null;
+export const damaged: string = api.damaged;
+
+/** Null as long as the site is not set up. */
+export const findSite = (): Promise<object | null> => api.findSite();
+export const readSite = (): Promise<Site> => api.readSite(currentLanguage());
+export const introduce = (name: string): Promise<void> => api.introduce(name);
+export const signIn = (user: Person, pin: string): Promise<Commands["SignIn"]["gives"]> => api.signIn(user, pin);
+
 export const deviceId = (): string => api.device().deviceId;

@@ -5,11 +5,11 @@ import { billsPage } from "../bills.js";
 import { h, openedLater, say, show, turnTo } from "../dom.js";
 import { findingsPage } from "../findings.js";
 import { createFrame } from "../frame.js";
+import { languageButton } from "../language.js";
 import { readNames } from "../names.js";
 import { receiptPage } from "../receipt.js";
 import { reportsPage } from "../reports.js";
 import { restaurant } from "../restaurant/restaurant.js";
-import { languageButton } from "../start.js";
 import { currentLanguage, explain, speak, t } from "../words.js";
 import { accessPage } from "./access.js";
 import { enter } from "./door.js";
@@ -42,7 +42,7 @@ function begin() {
 
 // React is only loaded for the page that needs it, because an owner often looks at the day over mobile data.
 const employeesLater = site => openedLater({ name: "staff", title: "staff" },
-  () => import("../react/pages.js").then(pages => pages.employeesPage(site, { isOnSite: false, whenChanged: begin }), () => { throw new api.NoConnection(); }),
+  () => import("../react/settings.js").then(pages => pages.employeesPage(site, { isOnSite: false, whenChanged: begin }), () => { throw new api.NoConnection(); }),
   problem => say(explain(problem), "bad"));
 
 const leave = () => api.signOut().catch(() => {}).then(begin);

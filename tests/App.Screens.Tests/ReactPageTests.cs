@@ -63,6 +63,34 @@ public sealed class ReactPageTests(Browser browser)
     }
 
     [Fact]
+    public async Task The_name_of_a_new_device_stays_when_the_language_changes()
+    {
+        await using var node = await RestaurantNode.OpenAsync(browser);
+        var tablet = await node.AddUnknownAsync();
+        await tablet.FillAsync("Device name", "Roof tablet");
+        await tablet.PressExactlyAsync("اردو");
+        await tablet.SeesAsync("اس ڈیوائس کو جوڑیں");
+        await Assertions.Expect(tablet.Page.Locator("form input")).ToHaveValueAsync("Roof tablet");
+        await tablet.PressExactlyAsync("English");
+        await tablet.PressAsync("Request approval");
+        await tablet.SeesAsync("Waiting for approval");
+    }
+
+    [Fact]
+    public async Task A_page_that_could_not_be_loaded_says_so_and_opens_when_the_connection_is_back()
+    {
+        await using var node = await RestaurantNode.OpenAsync(browser);
+        var owner = await node.AddAsync("Ayesha", RestaurantNode.OwnerPin);
+        await owner.Page.RouteAsync("**/react/settings.js", route => route.AbortAsync());
+        await owner.GoToAsync("Settings");
+        await Assertions.Expect(owner.Page.Locator("#messages")).ToContainTextAsync("No connection");
+        await owner.GoToAsync("Tables");
+        await owner.Page.UnrouteAllAsync();
+        await owner.GoToAsync("Settings");
+        await owner.SeesAsync("Printers");
+    }
+
+    [Fact]
     public async Task No_page_asks_another_address_for_anything()
     {
         await using var node = await RestaurantNode.OpenAsync(browser);

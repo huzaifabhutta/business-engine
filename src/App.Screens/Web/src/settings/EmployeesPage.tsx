@@ -81,7 +81,7 @@ function EditSheet({ user, isOnSite, onClose, onDone, onRemove }: EditProps) {
   // The same ID for each try, so that a second one never adds a second person.
   const [userId] = useState(() => user?.userId ?? newId());
   const needsPin = !user && isOnSite;
-  const isMe = userId === person().userId;
+  const isMe = userId === person()?.userId;
   return (
     <Sheet title={user?.name ?? t("staff.new")} onClose={onClose}>
       <Form onSend={async values => {

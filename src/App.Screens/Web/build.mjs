@@ -71,13 +71,13 @@ async function makeFiles() {
       target: "es2023",
       modulePreload: false,
       rolldownOptions: {
-        input: { pages: join(web, "src/pages.tsx") },
+        input: { "sign-in": join(web, "src/sign-in.tsx"), settings: join(web, "src/settings.tsx") },
         preserveEntrySignatures: "strict",
         output: {
           format: "es",
           entryFileNames: "[name].js",
           chunkFileNames: "[name].js",
-          codeSplitting: { groups: [{ name: "library", test: /node_modules/ }] },
+          codeSplitting: { groups: [{ name: "library", test: /node_modules/ }, { name: "shared", test: /src[\\/]shared/ }] },
         },
       },
     },

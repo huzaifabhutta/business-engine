@@ -4,19 +4,17 @@ import * as api from "./api.js";
 import { billsPage } from "./bills.js";
 import { cashPage } from "./cash.js";
 import { copyState } from "./copy.js";
-import { h, say, show, turnTo, untilReleased } from "./dom.js";
-import { findingsPage } from "./findings.js";
+import { h, openedLater, say, show, turnTo, untilReleased } from "./dom.js";
 import { createFrame } from "./frame.js";
 import { guestState } from "./guests.js";
 import { healthState } from "./health.js";
+import { languageButton } from "./language.js";
 import { readNames } from "./names.js";
 import { ownPrinter, printerState } from "./printers.js";
-import { devicesPage, employeesPage, profilePage } from "./react/pages.js";
 import { receiptPage } from "./receipt.js";
-import { reportsPage } from "./reports.js";
 import { restaurant } from "./restaurant/restaurant.js";
 import { behindSettings } from "./setup.js";
-import { languageButton, start } from "./start.js";
+import { start } from "./start.js";
 import { taxPage, taxState } from "./tax.js";
 import { currentLanguage, explain, speak, t } from "./words.js";
 
@@ -45,8 +43,12 @@ function begin() {
 
   // Someone can sign out or change the language while the pages still load. What was begun before must not go on then.
   const mine = ++turn;
-  start(app, site => work(site, () => mine === turn)).catch(problem => say(explain(problem), "bad"));
+  start(app, site => work(site, () => mine === turn).catch(problem => say(explain(problem), "bad")));
 }
+
+// Most people never open these pages, so their files are only loaded for whoever does.
+const later = (name, roles, load) => openedLater({ name, title: name, roles }, () => load().catch(() => { throw new api.NoConnection(); }), problem => say(explain(problem), "bad"));
+const settings = (name, roles, open) => later(name, roles, () => import("./react/settings.js").then(open));
 
 async function work(site, isWanted) {
   await untilReleased();
@@ -68,8 +70,15 @@ async function work(site, isWanted) {
   const money = site.isStation || role !== "Operator" ? [billsPage(site)] : [];
   const mayOpen = page => !page.roles || page.roles.includes(role);
   const pages = [
-    ...business.pages, ...money, ...(site.isStation ? [cashPage(site)] : []), reportsPage(business.hiddenReports), findingsPage(business.insteadOf), receiptPage(business.home, { ownPrinter }), taxPage(),
-    ...business.setup, ...behindSettings([profilePage(begin), employeesPage(site, { isOnSite: true, whenChanged: readSite }), devicesPage(business.printing)].filter(mayOpen)),
+    ...business.pages, ...money, ...(site.isStation ? [cashPage(site)] : []),
+    later("reports", ["Manager", "Owner"], () => import("./reports.js").then(file => file.reportsPage(business.hiddenReports))),
+    later("findings", ["Manager", "Owner"], () => import("./findings.js").then(file => file.findingsPage(business.insteadOf))),
+    receiptPage(business.home, { ownPrinter }), taxPage(),
+    ...business.setup, ...behindSettings([
+      settings("profile", ["Owner"], file => file.profilePage(begin)),
+      settings("staff", ["Owner"], file => file.employeesPage(site, { isOnSite: true, whenChanged: readSite })),
+      settings("settings", ["Manager", "Owner"], file => file.devicesPage(business.printing)),
+    ].filter(mayOpen)),
   ].filter(mayOpen);
 
   const frame = createFrame({

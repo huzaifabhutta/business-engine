@@ -2,7 +2,7 @@
 
 import * as api from "../api.js";
 import { action, field, h, say, show } from "../dom.js";
-import { languageButton } from "../start.js";
+import { languageButton } from "../language.js";
 import { currentLanguage, explain, speak, t } from "../words.js";
 
 const problem = error => say(explain(error), "bad");

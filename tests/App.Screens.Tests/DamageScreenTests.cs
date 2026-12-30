@@ -33,6 +33,8 @@ public sealed class DamageScreenTests(Browser browser)
         await tablet.Page.WaitForTimeoutAsync(300);
         await Assertions.Expect(tablet.Page.Locator("details .code").First).ToBeVisibleAsync();
         await tablet.SeesAsync("BusinessEngine --replace");
+        // This page has to work when little else does, so it is a plain one.
+        await Assertions.Expect(tablet.Page.Locator(".door")).ToHaveCountAsync(0);
         await tablet.PictureAsync($"damage-1-{width}");
         await Readable.CheckAsync(tablet, "damaged records");
         await tablet.PressExactlyAsync("اردو");
