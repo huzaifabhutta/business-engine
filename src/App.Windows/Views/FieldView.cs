@@ -18,12 +18,12 @@ internal sealed class FieldView : PartView
         _label = Look.Text(part.Label, Look.Small, isBold: true);
         _box = new TextBox
         {
-            MinHeight = 48,
+            MinHeight = Look.Press,
             FontSize = Look.Normal,
             Padding = new Thickness(10, 8, 10, 8),
             MaxLength = part.Longest,
             VerticalContentAlignment = VerticalAlignment.Center,
-            BorderThickness = new Thickness(2),
+            BorderThickness = new Thickness(0, 0, 0, Look.Focus),
             Text = part.Text,
         };
         if (part.IsLeftToRight) _box.FlowDirection = FlowDirection.LeftToRight;
@@ -66,7 +66,7 @@ internal sealed class FieldView : PartView
             _box.CaretIndex = _box.Text.Length;
         }
 
-        _box.BorderBrush = _part.IsActive ? Look.Green : Look.Line;
+        _box.BorderBrush = _part.IsActive ? Look.Ready : Look.Ink;
         ShowMark();
     }
 

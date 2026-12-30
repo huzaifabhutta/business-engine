@@ -95,6 +95,39 @@ public sealed class TablesScreenTests(Browser browser)
         await Assertions.Expect(card.Locator(".sign")).ToHaveTextAsync("Ready");
     }
 
+    [Fact]
+    public async Task The_colour_of_a_table_says_whether_it_is_occupied_ready_or_late_and_a_word_says_the_same()
+    {
+        await using var node = await RestaurantNode.OpenAsync(browser);
+        await node.OpenKitchensAsync();
+        var waiter = await node.AddAsync("Sana", RestaurantNode.StaffPin);
+        await Assertions.Expect(waiter.TableCard("3")).ToHaveCSSAsync("background-color", Css("sheet"));
+        await OrderAsync(waiter, "3", "Send order", "Drinks", "Mint Margarita");
+        var table = waiter.TableCard("3");
+        await Assertions.Expect(table).ToHaveCSSAsync("background-color", Css("ink"));
+        await Assertions.Expect(table.Locator(".sign")).ToHaveTextAsync("Cooking");
+
+        // The clock of the tablet goes on, and not that of the kitchen.
+        await waiter.Page.EvaluateAsync("() => { const now = Date.now; Date.now = () => now() + 31 * 60000; }");
+        await waiter.GoToAsync("Kitchen");
+        await waiter.GoToAsync("Tables");
+        await Assertions.Expect(table).ToHaveCSSAsync("background-color", Css("late"));
+        await Assertions.Expect(table.Locator(".sign")).ToHaveTextAsync("Late");
+        await waiter.PictureAsync("table-late");
+
+        var bar = (await node.Node.Counter.AskAsync(new ListPlaces()))[1];
+        await waiter.Page.ReloadAsync();
+        await node.Node.Counter.SendAsync(new FinishKitchenTicket((await node.Node.Counter.AskAsync(new ListKitchenTickets(bar.PlaceId)))[0].Number, true));
+        await Assertions.Expect(table).ToHaveCSSAsync("background-color", Css("ready"));
+        await Assertions.Expect(table.Locator(".sign")).ToHaveTextAsync("Ready");
+
+        static string Css(string name)
+        {
+            var (red, green, blue, _) = ScreenLook.Colour(name);
+            return $"rgb({red}, {green}, {blue})";
+        }
+    }
+
     private static async Task OrderAsync(Tablet waiter, string table, string send, params string[] presses)
     {
         await waiter.PressTableAsync(table);

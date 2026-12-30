@@ -28,7 +28,7 @@ public static class ScreenPages
     private static readonly FileExtensionContentTypeProvider Types = new();
 
     /// <summary>All that a tablet gets before it is encrypted, besides the page itself.</summary>
-    public static IReadOnlyList<string> OfferFiles { get; } = ["dom.js", "icon.svg", "offer/main.js", "offer/style.css", "offer/words.js", "style.css"];
+    public static IReadOnlyList<string> OfferFiles { get; } = ["dom.js", "fonts/archivo.woff2", "fonts/nastaliq.woff2", "icon.svg", "look.css", "offer/main.js", "offer/style.css", "offer/words.js", "style.css"];
 
     /// <summary>The names of all files.</summary>
     public static IReadOnlyList<string> Files { get; } =

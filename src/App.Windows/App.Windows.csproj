@@ -14,6 +14,10 @@
     <ProjectReference Include="../App.Desk/App.Desk.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <!-- Both under the SIL Open Font License. The licences are beside the same fonts for the browser, inside the program. -->
+    <Resource Include="Fonts/*.ttf" />
+  </ItemGroup>
+  <ItemGroup>
     <!-- Starts and stops the service from the control panel. By Microsoft, MIT licence. -->
     <PackageReference Include="System.ServiceProcess.ServiceController" />
   </ItemGroup>

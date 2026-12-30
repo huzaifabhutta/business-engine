@@ -8,6 +8,9 @@ import { data, minutesSince, newestOnly } from "./data.js";
 
 // Nobody tells the program when the food was brought to the table.
 const readyMinutes = 15;
+
+// From here on, guests ask where their food is.
+export const LateMinutes = 30;
 let tickets = [];
 
 export const readCooking = newestOnly(
@@ -16,13 +19,15 @@ export const readCooking = newestOnly(
 
 export const changesCooking = type => type === null || type.startsWith("order.") || type === "restaurant.save-place" || type === "restaurant.finish-kitchen-ticket";
 
-function stateOf(orders) {
+export function stateOf(orders) {
   const theirs = tickets.filter(ticket => orders.some(order => order.content.orderId === ticket.orderId));
-  if (theirs.some(ticket => !ticket.doneAt)) return "cooking";
+  const open = theirs.filter(ticket => !ticket.doneAt);
+  if (open.some(ticket => minutesSince(ticket.sentAt) >= LateMinutes)) return "late";
+  if (open.length > 0) return "cooking";
   return theirs.some(ticket => minutesSince(ticket.doneAt) < readyMinutes) ? "ready" : null;
 }
 
-export function cookingSign(orders) {
-  const state = stateOf(orders);
+// The word is always there too, because not everybody sees the difference between the colours.
+export function cookingSign(state) {
   return state && h("span", { class: `sign ${state}` }, icon(state === "ready" ? "ready" : "kitchen"), t(state));
 }

@@ -29,7 +29,7 @@ internal sealed class PictureView : ScrollViewer
             // Never mirrored, although everything around it is in Urdu.
             var image = new Image { Source = CreateSource(page), Stretch = Stretch.Uniform, FlowDirection = FlowDirection.LeftToRight };
             RenderOptions.SetBitmapScalingMode(image, BitmapScalingMode.HighQuality);
-            _pages.Children.Add(new Border { Child = image, Background = Look.Card, BorderBrush = Look.Line, BorderThickness = new Thickness(1), Margin = new Thickness(0, 0, 0, Look.Gap) });
+            _pages.Children.Add(new Border { Child = image, Background = Look.Sheet, Margin = new Thickness(0, 0, 0, Look.Gap) });
         }
     }
 

@@ -5,7 +5,7 @@ import { rupees } from "../amounts.js";
 import { action, field, h, openSheet, say, show } from "../dom.js";
 import { nameOf } from "../names.js";
 import { explain, t } from "../words.js";
-import { changesCooking, cookingSign, readCooking } from "./cooking.js";
+import { changesCooking, cookingSign, readCooking, stateOf } from "./cooking.js";
 import { data, minutesSince, ordersOfTable, totalOf } from "./data.js";
 import { soldOutButton } from "./sold-out.js";
 import { createDraft, draftsOfTable, keepDrafts, newDrafts } from "./draft.js";
@@ -46,8 +46,9 @@ function card(table) {
   const orders = ordersOfTable(table.tableId);
   const isUnsaved = draftsOfTable(table.tableId).length > 0;
   const first = orders[0];
-  return h("button", { type: "button", class: `table ${first ? "taken" : "free"}`, "data-table": table.name, onclick: () => openTable(table) },
-    h("span", { class: "table-head" }, h("span", { class: "table-name" }, table.name), h("span", { class: "signs" }, cookingSign(orders), isUnsaved && h("span", { class: "badge" }, t("not-sent")))),
+  const state = stateOf(orders);
+  return h("button", { type: "button", class: `table ${first ? `taken ${state ?? ""}` : "free"}`, "data-table": table.name, onclick: () => openTable(table) },
+    h("span", { class: "table-head" }, h("span", { class: "table-name" }, table.name), h("span", { class: "signs" }, cookingSign(state), isUnsaved && h("span", { class: "badge" }, t("not-sent")))),
     first
       ? [h("span", { class: "table-total" }, rupees(orders.reduce((sum, o) => sum + totalOf(o.content.lines), 0))),
         h("span", { class: "table-more" }, orders.length > 1 ? t("order-count", { count: orders.length }) : waiterOf(first), " · ",
@@ -85,7 +86,7 @@ export const othersPage = {
         unsaved.map(d => h("button", { type: "button", class: "card", onclick: () => goTo(d.orderId) },
           h("strong", {}, d.attributes.customer ?? t(d.channel)), h("span", { class: "badge" }, t("not-sent")))),
         orders.map(o => h("button", { type: "button", class: "card", onclick: () => goTo(o.content.orderId) },
-          h("span", { class: "table-head" }, h("strong", {}, o.content.attributes?.customer ?? t(o.content.channel)), h("span", { class: "signs" }, cookingSign([o]))),
+          h("span", { class: "table-head" }, h("strong", {}, o.content.attributes?.customer ?? t(o.content.channel)), h("span", { class: "signs" }, cookingSign(stateOf([o])))),
           h("span", {}, [o.content.attributes?.customer && t(o.content.channel), o.content.fulfilment.method === "Delivery" && `${t("delivery")}: ${o.content.fulfilment.address}`]
             .filter(part => part).join(" · ")),
           h("span", { class: "card-foot" }, rupees(totalOf(o.content.lines)), " · ", t("minutes", { count: minutesSince(o.placedAt) })))));

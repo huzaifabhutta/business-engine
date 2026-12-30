@@ -7,13 +7,14 @@ import { icon } from "../icons.js";
 import { nameOf } from "../names.js";
 import { isSilenced, isSoundOn, ring, turnSound, wake } from "../sound.js";
 import { explain, t } from "../words.js";
+import { LateMinutes } from "./cooking.js";
 import { data, minutesSince, newestOnly } from "./data.js";
 import { soldOutButton } from "./sold-out.js";
 
 const problem = error => say(explain(error), "bad");
 
 // After how many minutes an order looks different, and the word for it. The longest first.
-const ages = [{ from: 30, name: "late" }, { from: 15, name: "waiting" }];
+const ages = [{ from: LateMinutes, name: "late" }, { from: 15, name: "waiting" }];
 const screens = () => data.places.filter(p => p.isActive && p.hasScreen);
 
 export const kitchenPage = {

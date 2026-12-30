@@ -1,0 +1,48 @@
+/* The look of every screen. The Windows app reads this file too, so each value has a line of its own, and colours are written in full.
+   A colour is named by what it means. Black is chosen or occupied, green takes money or finishes, blue is ready, amber waits,
+   and red is late or wrong. */
+@font-face { font-family: Archivo; font-weight: 400 800; font-stretch: 75% 100%; font-display: swap; src: url("fonts/archivo.woff2") format("woff2"); }
+@font-face { font-family: "Noto Nastaliq Urdu"; font-weight: 400 700; font-display: swap; src: url("fonts/nastaliq.woff2") format("woff2"); }
+
+:root {
+  /* Words */
+  --ink: #191a1a;
+  --ink-2: #3a3d3c;
+  --soft-ink: #5c6060;
+  --on-dark: #ffffff;
+  --soft-on-dark: #c9cdcb;
+
+  /* Surfaces */
+  --floor: #d9dcda;
+  --sheet: #ffffff;
+  --under: #eef0ef;
+  --line: #d9dcda;
+  --edge: #747b78;
+  --veil: #191a1a99;
+
+  /* What something is */
+  --pay: #00743a;
+  --pay-dark: #005a2c;
+  --pay-soft: #dceee3;
+  --ready: #1558c9;
+  --late: #c4261a;
+  --wait: #efb22b;
+  --wait-soft: #fcefcf;
+
+  /* A receipt looks as it does on paper. */
+  --paper: #ffffff;
+  --print: #000000;
+
+  /* Sizes */
+  --text-tiny: 13px;
+  --text-small: 14px;
+  --text: 16px;
+  --text-title: 22px;
+  --text-huge: 40px;
+  --gap: 12px;
+  --press: 48px;
+  --focus: 3px;
+
+  --letters: Archivo, "Noto Nastaliq Urdu", Arial, sans-serif;
+  --typed: ui-monospace, Consolas, monospace;
+}

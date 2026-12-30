@@ -1,60 +1,70 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using App.Screens;
 
 namespace App.Windows.Views;
 
-/// <summary>The colours and sizes of the app. They are those of the browser pages, so both look like one program.</summary>
+/// <summary>The colours and sizes of the app. They come from the browser pages, so both look like one program, and no value stands here.</summary>
 internal static class Look
 {
-    public const double Small = 14;
-    public const double Normal = 17;
-    public const double Title = 22;
-    public const double Huge = 40;
-    public const double Gap = 10;
-    private const double Corner = 8;
+    public static readonly double Tiny = Size("text-tiny");
+    public static readonly double Small = Size("text-small");
+    public static readonly double Normal = Size("text");
+    public static readonly double Title = Size("text-title");
+    public static readonly double Huge = Size("text-huge");
+    public static readonly double Gap = Size("gap");
+    public static readonly double Press = Size("press");
+    public static readonly double Focus = Size("focus");
 
-    public static readonly FontFamily Family = new("Segoe UI");
-    public static readonly Brush Ink = Colour(0x14, 0x20, 0x1D);
-    public static readonly Brush SoftInk = Colour(0x52, 0x62, 0x5E);
-    public static readonly Brush Ground = Colour(0xE6, 0xEC, 0xEA);
-    public static readonly Brush Card = Brushes.White;
-    public static readonly Brush Line = Colour(0xCB, 0xD5, 0xD2);
-    public static readonly Brush Green = Colour(0x0A, 0x6A, 0x55);
-    public static readonly Brush GreenSoft = Colour(0xD8, 0xEB, 0xE5);
-    public static readonly Brush Amber = Colour(0xF6, 0xBD, 0x4B);
-    public static readonly Brush AmberSoft = Colour(0xFD, 0xEF, 0xCD);
-    public static readonly Brush Red = Colour(0xA9, 0x26, 0x1C);
+    public static readonly FontWeight Medium = FontWeights.Medium;
+    public static readonly FontWeight Bold = FontWeights.Bold;
+    public static readonly Brush Ink = Brush("ink");
+    public static readonly Brush SoftInk = Brush("soft-ink");
+    public static readonly Brush OnDark = Brush("on-dark");
+    public static readonly Brush Floor = Brush("floor");
+    public static readonly Brush Sheet = Brush("sheet");
+    public static readonly Brush Under = Brush("under");
+    public static readonly Brush Edge = Brush("edge");
+    public static readonly Brush Veil = Brush("veil");
+    public static readonly Brush Pay = Brush("pay");
+    public static readonly Brush Ready = Brush("ready");
+    public static readonly Brush Late = Brush("late");
+    public static readonly Brush Wait = Brush("wait");
+    public static readonly Brush WaitSoft = Brush("wait-soft");
+
+    /// <summary>The fonts are inside the program. Letters that the first one does not have come from the next.</summary>
+    public static readonly FontFamily Family = new(new Uri("pack://application:,,,/"), "./Fonts/#Archivo, ./Fonts/#Noto Nastaliq Urdu, Segoe UI");
     private static readonly ControlTemplate Flat = CreateFlat();
 
     /// <summary>Words to read.</summary>
-    public static TextBlock Text(string text, double size = Normal, Brush? colour = null, bool isBold = false) => new()
+    public static TextBlock Text(string text, double? size = null, Brush? colour = null, bool isBold = false) => new()
     {
         Text = Clean(text),
-        FontSize = size,
+        FontSize = size ?? Normal,
         Foreground = colour ?? Ink,
-        FontWeight = isBold ? FontWeights.SemiBold : FontWeights.Normal,
+        FontWeight = isBold ? Bold : Medium,
         TextWrapping = TextWrapping.Wrap,
         VerticalAlignment = VerticalAlignment.Center,
     };
 
     /// <summary>A button. The keyboard never goes to it, because keys work on the parts of the screen.</summary>
-    public static Button Button(object content, Action click, Brush? colour = null, Brush? words = null, Brush? edge = null)
+    public static Button Button(object content, Action click, Brush? colour = null, Brush? words = null, Brush? edge = null, double edgeWidth = 0)
     {
         var button = new Button
         {
             Content = content,
             Template = Flat,
             Focusable = false,
-            MinHeight = 48,
+            MinHeight = Press,
             Padding = new Thickness(14, 6, 14, 6),
-            Margin = new Thickness(0, 0, Gap, Gap),
-            Background = colour ?? Card,
+            Margin = new Thickness(0, 0, 2, 2),
+            Background = colour ?? Sheet,
             Foreground = words ?? Ink,
-            BorderBrush = edge ?? Line,
-            BorderThickness = new Thickness(1),
+            BorderBrush = edge ?? Edge,
+            BorderThickness = new Thickness(edgeWidth),
             FontSize = Normal,
-            FontWeight = FontWeights.SemiBold,
+            FontWeight = Bold,
         };
         button.Click += (_, _) => click();
         return button;
@@ -64,10 +74,8 @@ internal static class Look
     public static Border Surface(UIElement content) => new()
     {
         Child = content,
-        Background = Card,
-        BorderBrush = Line,
-        BorderThickness = new Thickness(1),
-        CornerRadius = new CornerRadius(Corner),
+        Background = Sheet,
+        BorderBrush = Edge,
         Padding = new Thickness(Gap),
     };
 
@@ -76,9 +84,12 @@ internal static class Look
     /// </summary>
     public static string Clean(string text) => text.Replace('\u2066', '\u202A').Replace('\u2067', '\u202B').Replace('\u2068', '\u202A').Replace('\u2069', '\u202C');
 
-    private static SolidColorBrush Colour(byte red, byte green, byte blue)
+    private static double Size(string name) => ScreenLook.Size(name);
+
+    private static SolidColorBrush Brush(string name)
     {
-        var brush = new SolidColorBrush(Color.FromRgb(red, green, blue));
+        var colour = ScreenLook.Colour(name);
+        var brush = new SolidColorBrush(Color.FromArgb(colour.Cover, colour.Red, colour.Green, colour.Blue));
         brush.Freeze();
         return brush;
     }
@@ -90,7 +101,6 @@ internal static class Look
         content.SetValue(FrameworkElement.HorizontalAlignmentProperty, new TemplateBindingExtension(Control.HorizontalContentAlignmentProperty));
         content.SetValue(FrameworkElement.VerticalAlignmentProperty, new TemplateBindingExtension(Control.VerticalContentAlignmentProperty));
         var border = new FrameworkElementFactory(typeof(Border));
-        border.SetValue(Border.CornerRadiusProperty, new CornerRadius(Corner));
         border.SetValue(Border.BackgroundProperty, new TemplateBindingExtension(Control.BackgroundProperty));
         border.SetValue(Border.BorderBrushProperty, new TemplateBindingExtension(Control.BorderBrushProperty));
         border.SetValue(Border.BorderThicknessProperty, new TemplateBindingExtension(Control.BorderThicknessProperty));

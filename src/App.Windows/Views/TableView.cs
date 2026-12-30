@@ -69,7 +69,7 @@ internal sealed class TableView : PartView
     /// </summary>
     private double FindWidth(string title, int column)
     {
-        var probe = new TextBlock { FontFamily = Look.Family, FontSize = Look.Normal, FontWeight = FontWeights.SemiBold };
+        var probe = new TextBlock { FontFamily = Look.Family, FontSize = Look.Normal, FontWeight = Look.Bold };
         var widest = 0.0;
         foreach (var text in _part.Rows.Append(_part.Totals).Where(r => r.Count > column).Select(r => r[column]).Append(title).OrderByDescending(t => t.Length).Take(Probes))
         {

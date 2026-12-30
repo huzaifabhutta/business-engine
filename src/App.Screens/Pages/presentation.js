@@ -66,7 +66,7 @@ async function shrink(file) {
   const scale = Math.max(Width / bitmap.width, Height / bitmap.height);
   const [width, height] = [bitmap.width * scale, bitmap.height * scale];
   const paper = canvas.getContext("2d");
-  paper.fillStyle = "#fff";
+  paper.fillStyle = "#ffffff";
   paper.fillRect(0, 0, Width, Height);
   paper.imageSmoothingQuality = "high";
   paper.drawImage(bitmap, (Width - width) / 2, (Height - height) / 2, width, height);

@@ -47,7 +47,7 @@ internal sealed class PinView : PartView
     protected override void Draw()
     {
         _dots.Text = new string('●', _part.Text.Length);
-        _edge.BorderBrush = _part.IsActive ? Look.Green : Look.Line;
+        _edge.BorderBrush = _part.IsActive ? Look.Ready : Look.Ink;
     }
 
     private void Press(DeskApp desk, string key)

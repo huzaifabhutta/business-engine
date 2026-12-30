@@ -141,7 +141,7 @@ public sealed class KitchenScreenTests(Browser browser)
         var kitchen = await node.AddAsync("Sana", RestaurantNode.StaffPin, 820, 1180);
         await SendNaanAsync(waiter, "1");
         var colours = new List<string>();
-        foreach (var (minutes, words) in new[] { (0, "Table 10 min"), (14, "Table 114 min"), (16, "Table 1Waiting16 min"), (29, "Table 1Waiting29 min"), (31, "Table 1Too long31 min") })
+        foreach (var (minutes, words) in new[] { (0, "Table 10 min"), (14, "Table 114 min"), (16, "Table 1Waiting16 min"), (29, "Table 1Waiting29 min"), (31, "Table 1Late31 min") })
         {
             await kitchen.Page.Clock.SetFixedTimeAsync(DateTime.UtcNow.AddMinutes(minutes).AddSeconds(5));
             await kitchen.GoToAsync("Tables");

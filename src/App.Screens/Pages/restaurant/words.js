@@ -140,7 +140,7 @@ addWords({
   "no-places": ["No kitchen or bar has a screen yet. A manager can add one under Table plan.", "ابھی کسی کچن یا بار کی سکرین نہیں۔ مینیجر اسے میزوں کے نقشے میں شامل کر سکتا ہے۔"],
   "kitchen-empty": ["Nothing to make at the moment.", "ابھی بنانے کو کچھ نہیں۔"],
   "waiting": ["Waiting", "انتظار میں"],
-  "late": ["Too long", "بہت دیر"],
+  "late": ["Late", "بہت دیر"],
   "to-make": ["To make", "بنانا ہے"],
   "sound-on": ["Sound on", "آواز آن"],
   "sound-off": ["Sound off", "آواز بند"],

@@ -2,7 +2,6 @@ using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
-using System.Windows.Media;
 using System.Windows.Threading;
 using App.Desk;
 using App.Desk.Parts;
@@ -17,17 +16,17 @@ internal sealed class MainWindow : Window
     private static readonly TimeSpan MessageTime = TimeSpan.FromSeconds(6);
     private readonly DeskApp _desk;
     private readonly Func<Task> _end;
-    private readonly TextBlock _heading = Look.Text(string.Empty, colour: Brushes.White, isBold: true);
+    private readonly TextBlock _heading = Look.Text(string.Empty, colour: Look.OnDark, isBold: true);
     private readonly ActionsView _navigation;
-    private readonly TextBlock _trouble = Look.Text(string.Empty, colour: Brushes.White, isBold: true);
+    private readonly TextBlock _trouble = Look.Text(string.Empty, colour: Look.OnDark, isBold: true);
     private readonly Border _troubleLine;
     private readonly FactsView _warnings = new() { Margin = new Thickness(Look.Gap, Look.Gap, Look.Gap, 0) };
     private readonly ActionsView _guests;
     private readonly Border _guestLine;
-    private readonly TextBlock _message = Look.Text(string.Empty, colour: Brushes.White, isBold: true);
+    private readonly TextBlock _message = Look.Text(string.Empty, colour: Look.OnDark, isBold: true);
     private readonly Border _messageLine;
     private readonly Border _screenPlace = new();
-    private readonly Grid _dialogPlace = new() { Background = new SolidColorBrush(Color.FromArgb(0x80, 0, 0, 0)), Visibility = Visibility.Collapsed };
+    private readonly Grid _dialogPlace = new() { Background = Look.Veil, Visibility = Visibility.Collapsed };
     private readonly DispatcherTimer _messageTimer = new() { Interval = MessageTime };
     private (DeskScreen Screen, ScreenView View)? _screen;
     private (DeskScreen Screen, ScreenView View)? _dialog;
@@ -39,17 +38,18 @@ internal sealed class MainWindow : Window
     {
         (_desk, _end) = (desk, end);
         (Title, Width, Height, MinWidth, MinHeight) = ("Business Engine", 1280, 800, 960, 600);
-        (WindowState, Background, Focusable) = (WindowState.Maximized, Look.Ground, true);
+        (WindowState, Background, Focusable) = (WindowState.Maximized, Look.Floor, true);
         (FontFamily, FontSize, Foreground, UseLayoutRounding) = (Look.Family, Look.Normal, Look.Ink, true);
+        FontWeight = Look.Medium;
         FocusVisualStyle = null;
 
         _navigation = new ActionsView(() => desk.Navigation, a => desk.Press(a.Key), new WrapPanel()) { IsOnDark = true };
         _heading.Margin = new Thickness(Look.Gap, 0, Look.Gap, 0);
         DockPanel.SetDock(_heading, Dock.Right);
         var top = new Border { Background = Look.Ink, Padding = new Thickness(6), Child = new DockPanel { Children = { _heading, _navigation } } };
-        _troubleLine = new Border { Background = Look.Red, Padding = new Thickness(Look.Gap), Child = _trouble };
+        _troubleLine = new Border { Background = Look.Late, Padding = new Thickness(Look.Gap), Child = _trouble };
         _guests = new ActionsView(() => desk.Guests is { } waiting ? [waiting] : [], a => desk.Press(a.Key), new WrapPanel { HorizontalAlignment = HorizontalAlignment.Center }) { IsOnDark = true };
-        _guestLine = new Border { Background = Look.Green, Padding = new Thickness(6), Child = _guests, Visibility = Visibility.Collapsed };
+        _guestLine = new Border { Background = Look.Wait, Padding = new Thickness(6), Child = _guests, Visibility = Visibility.Collapsed };
         _messageLine = new Border { Padding = new Thickness(Look.Gap * 1.5), Child = _message, Visibility = Visibility.Collapsed };
         foreach (var line in new UIElement[] { top, _troubleLine, _guestLine, _warnings }) DockPanel.SetDock(line, Dock.Top);
         DockPanel.SetDock(_messageLine, Dock.Bottom);
@@ -175,7 +175,7 @@ internal sealed class MainWindow : Window
         HideMessage();
         if (message is null) return;
         _message.Text = Look.Clean(message.Text);
-        _messageLine.Background = message.IsBad ? Look.Red : Look.Green;
+        _messageLine.Background = message.IsBad ? Look.Late : Look.Ink;
         _messageLine.Visibility = Visibility.Visible;
         _messageTimer.Start();
     }

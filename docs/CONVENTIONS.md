@@ -47,6 +47,10 @@ Easy to expand does not mean built for everything. More code is more to break.
 ## 4. Screens
 
 - Plain HTML, CSS and JavaScript modules in `src/App.Screens/Pages`. No framework, no build step, nothing loaded from another address.
+- Every colour, size and font is in `Pages/look.css`, and nowhere else. The Windows app reads the same file through `ScreenLook`. A test finds any other colour.
+- A colour says something: black is chosen or occupied, green takes money or finishes, blue is ready, amber waits, red is late or wrong. A word always says the same.
+- Surfaces are flat: no frames, no rounded corners, no shadows. On a white surface, buttons are grey.
+- The fonts are inside the program. `tools/build_fonts.py` makes them from the originals.
 - Text goes into the page as text through `h()` in `dom.js`, never as HTML. A name typed by one person must not become code for another.
 - Every word is in a word list in English and Urdu. Names of the trade such as *Dish* come from the engine's labels.
 - Amounts are counted in paisa as whole numbers. The engine sends them as text.

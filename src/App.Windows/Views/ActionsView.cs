@@ -1,7 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
-using System.Windows.Media;
 using App.Desk.Parts;
 
 namespace App.Windows.Views;
@@ -36,10 +35,10 @@ internal sealed class ActionsView(Func<IReadOnlyList<DeskAction>> read, Action<D
 
     private Button Create(DeskAction action)
     {
-        var words = action.IsMain || IsOnDark ? Brushes.White : action.IsDanger ? Look.Red : Look.Ink;
+        var words = action.IsMain || IsOnDark ? Look.OnDark : action.IsDanger ? Look.Late : Look.Ink;
         var label = Look.Text(action.Label, colour: words, isBold: true);
-        var key = Look.Text(Keys.NameOf(action.Key), 12, words);
-        key.Opacity = 0.7;
+        var key = Look.Text(Keys.NameOf(action.Key), Look.Tiny, words);
+        key.Opacity = 0.8;
         key.Margin = new Thickness(Look.Gap, 0, 0, 0);
         DockPanel.SetDock(key, Dock.Right);
         var content = new DockPanel();
@@ -53,10 +52,10 @@ internal sealed class ActionsView(Func<IReadOnlyList<DeskAction>> read, Action<D
                 // The screen makes its actions again each time, and only the newest one knows how things are.
                 if (read().FirstOrDefault(a => a.Key == key1 && a.Label == name) is { } now) click(now);
             },
-            action.IsMain ? Look.Green : IsOnDark ? Look.Ink : Look.Card, words, action.IsMain ? Look.Green : action.IsDanger ? Look.Red : IsOnDark ? Look.SoftInk : Look.Line);
+            action.IsMain ? Look.Pay : IsOnDark ? Look.Ink : Look.Sheet, words, Look.Late, action.IsDanger && !action.IsMain ? 2 : 0);
         button.IsEnabled = action.IsEnabled;
         button.HorizontalContentAlignment = HorizontalAlignment.Stretch;
-        if (IsOnDark) button.Margin = new Thickness(0, 0, 6, 0);
+        if (IsOnDark) button.Margin = new Thickness(0, 0, 2, 0);
         return button;
     }
 }

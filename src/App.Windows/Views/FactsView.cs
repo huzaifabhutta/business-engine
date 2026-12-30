@@ -25,10 +25,7 @@ internal sealed class FactsView : StackPanel
             return new Border
             {
                 Child = Look.Text(words, isBold: true),
-                Background = Look.AmberSoft,
-                BorderBrush = Look.Amber,
-                BorderThickness = new Thickness(1),
-                CornerRadius = new CornerRadius(6),
+                Background = Look.Wait,
                 Padding = new Thickness(Look.Gap),
                 Margin = new Thickness(0, 0, 0, 6),
             };
