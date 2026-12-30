@@ -1,6 +1,5 @@
 using App.Desk.Connection;
 using App.Desk.Parts;
-using App.Desk.Restaurant;
 using App.Desk.Words;
 using Engine.Contracts.Calls;
 using Engine.Contracts.Commands;
@@ -66,7 +65,7 @@ internal sealed class GuestDesk
     private Row CreateRow(RequestInfo request) => new(PlaceOf(request))
     {
         Detail = $"{string.Join(", ", request.Content.Lines.Select(l => $"{DeskWords.Count(l.Quantity)} × {l.Name}"))} · {Minutes(request.RequestedAt)}",
-        Value = Words.Rupees(FloorData.TotalOf(request.Content.Lines)),
+        Value = Words.Rupees(LineTotals.TotalOf(request.Content.Lines)),
         Subject = new Waiting(request.Content.OrderId, Request: request),
     };
 
@@ -95,11 +94,11 @@ internal sealed class GuestDesk
         {
             Count = DeskWords.Count(l.Quantity),
             Detail = l.Attributes?.GetValueOrDefault(LineAttributes.Note),
-            Value = Words.Rupees(FloorData.TotalOf(l)),
+            Value = Words.Rupees(LineTotals.TotalOf(l)),
             Subject = l,
         }));
         var form = new DeskForm(PlaceOf(request), lines);
-        form.Say(new(Words["total"], Words.Rupees(FloorData.TotalOf(request.Content.Lines))), new(string.Empty, Minutes(request.RequestedAt), FactKind.Hint));
+        form.Say(new(Words["total"], Words.Rupees(LineTotals.TotalOf(request.Content.Lines))), new(string.Empty, Minutes(request.RequestedAt), FactKind.Hint));
         form.Do =
         [
             new(Words["guests.accept"], DeskKey.Enter, () => AnswerAsync(new AnswerRequest(id, true, null), form)) { IsMain = true },

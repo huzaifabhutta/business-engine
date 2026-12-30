@@ -7,6 +7,7 @@ using Engine.Contracts.Devices;
 using Engine.Contracts.Modules;
 using Engine.Contracts.Security;
 using Modules.Restaurant;
+using Screens.Restaurant;
 
 namespace App.Desk.Tests;
 
@@ -32,6 +33,7 @@ internal sealed class Cashier : IAsyncDisposable
         {
             OpenPage = cashier.Pages.Add,
             Failed = cashier._faults.Add,
+            Businesses = [new RestaurantScreens()],
             CreateNetwork = () => line ?? new BadLine(),
             Times = new ClientTimes
             {

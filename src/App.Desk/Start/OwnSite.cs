@@ -26,7 +26,7 @@ public sealed class OwnSite(SiteNodeOptions options, ISiteService service) : ISi
     {
         if (_site is not null) return;
 
-        // An invented restaurant is never taken for the real one, and the other way round.
+        // An invented business is never taken for the real one, and the other way round.
         if (!options.IsDemonstration)
         {
             if (await Task.Run(service.Read, cancel).ConfigureAwait(false) is { } state)

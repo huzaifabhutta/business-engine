@@ -29,6 +29,9 @@ public sealed record DeskOptions(Uri Address, IDeskStore Store)
     /// <summary>Closes this app and opens the new version.</summary>
     public Action StartAgain { get; init; } = () => { };
 
+    /// <summary>The kinds of business that it has screens for.</summary>
+    public IReadOnlyList<DeskBusiness> Businesses { get; init; } = [];
+
     /// <summary>The clock of this computer.</summary>
     public TimeProvider Time { get; init; } = TimeProvider.System;
 

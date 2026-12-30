@@ -22,7 +22,7 @@ public sealed class TransactionRuleTests
     public void Only_the_invented_weeks_of_the_demonstration_do_not_wait_for_the_disk()
     {
         var users = Repository.Files("src", "*.cs").Where(f => File.ReadAllText(f).Contains("WaitsForDisk = false", StringComparison.Ordinal));
-        Assert.Equal(["Demonstration.cs"], users.Select(Path.GetFileName));
+        Assert.Equal(["DemoMaker.cs"], users.Select(Path.GetFileName));
     }
 
     [Theory]

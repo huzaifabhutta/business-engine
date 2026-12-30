@@ -12,5 +12,6 @@
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="App.Desk.Tests" />
+    <InternalsVisibleTo Include="Screens.Restaurant" />
   </ItemGroup>
 </Project>

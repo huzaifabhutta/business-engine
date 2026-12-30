@@ -117,6 +117,7 @@ internal static class Program
             HoldsSite = () => own.IsInside,
             OpenPage = page => Process.Start(new ProcessStartInfo(page.AbsoluteUri) { UseShellExecute = true })?.Dispose(),
             Failed = faults.Write,
+            Businesses = ShippedScreens.All,
         });
         window = new MainWindow(desk, async () =>
         {

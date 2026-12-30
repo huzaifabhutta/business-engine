@@ -5,7 +5,7 @@ namespace App.Cloud.Guests;
 
 /// <summary>
 /// Slows down whoever asks too often. A phone can pretend to be many, so each spot has a limit too. Nothing is counted for an internet address:
-/// all guests of a restaurant share one.
+/// all guests of a site share one.
 /// </summary>
 internal sealed class GuestLimits : IDisposable
 {

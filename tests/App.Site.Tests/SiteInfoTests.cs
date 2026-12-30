@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json;
+using App.Shipped;
 using Engine.Contracts.Devices;
 using Engine.Storage.Tests;
 using Modules.Clothing.Sample;

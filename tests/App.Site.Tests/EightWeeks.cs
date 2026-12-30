@@ -1,5 +1,5 @@
+using App.DemoKit;
 using App.Site.Demonstration;
-using Demo = App.Site.Demonstration.Demonstration;
 
 namespace App.Site.Tests;
 
@@ -20,7 +20,7 @@ public sealed class EightWeeks : IAsyncLifetime
     public async ValueTask InitializeAsync()
     {
         var options = new SiteNodeOptions(_folder.FullName) { Address = "http://127.0.0.1:0", Time = Clock };
-        Site = await Demo.PrepareAsync(options, _ => { });
+        Site = await DemoMaker.PrepareAsync(options, _ => { });
         Node = await SiteNode.StartAsync(options);
     }
 

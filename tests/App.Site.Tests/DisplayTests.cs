@@ -1,4 +1,5 @@
 using System.Net;
+using App.Shipped;
 using App.Web.Operations;
 using Engine.Contracts.Devices;
 using Engine.Contracts.Events;

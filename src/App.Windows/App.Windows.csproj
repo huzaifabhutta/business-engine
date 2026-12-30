@@ -12,6 +12,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../App.Desk/App.Desk.csproj" />
+    <ProjectReference Include="../Screens.Restaurant/Screens.Restaurant.csproj" />
   </ItemGroup>
   <ItemGroup>
     <!-- Both under the SIL Open Font License. The licences are beside the same fonts for the browser, inside the program. -->

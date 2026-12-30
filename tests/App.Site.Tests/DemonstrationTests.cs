@@ -1,4 +1,6 @@
+using App.DemoKit;
 using App.Site.Demonstration;
+using Demo.Restaurant;
 using Engine.Contracts.Cash;
 using Engine.Contracts.Devices;
 using Engine.Contracts.Findings;
@@ -9,7 +11,6 @@ using Engine.Contracts.Reports;
 using Engine.Contracts.Sales;
 using Engine.Core.Taxes;
 using Modules.Restaurant.Kitchen;
-using Demo = App.Site.Demonstration.Demonstration;
 
 namespace App.Site.Tests;
 
@@ -55,11 +56,11 @@ public sealed class DemonstrationTests(EightWeeks weeks) : IClassFixture<EightWe
         Assert.All(await AskAsync(node, site, new ListSales(null)), bill => Assert.Equal(decimal.Floor(bill.Total), bill.Total));
         Assert.InRange((await AskAsync(node, site, new ListOpenOrders())).Count, 7, 22);
         Assert.Equal(today, (await AskAsync(node, site, new ReadOpenDay())).BusinessDate);
-        Assert.Equal(OperatingMode.Test, new DemoRestaurant(node, weeks.Clock).Settings.Mode);
+        Assert.Equal(OperatingMode.Test, new DemoRestaurant(weeks.Clock).Settings.Mode);
 
         // A new browser is let in without anyone's help, and may take payments.
         using var stop = new CancellationTokenSource();
-        var welcome = Demo.WelcomeDevicesAsync(node, site, stop.Token);
+        var welcome = DemoMaker.WelcomeDevicesAsync(node, site, stop.Token);
         using var browser = new Screen(node.Address, site.BusinessId, site.SiteId);
         await browser.SendAsync(new RequestDevice("Tablet", browser.Key));
         DeviceInfo? device = null;
@@ -102,7 +103,7 @@ public sealed class DemonstrationTests(EightWeeks weeks) : IClassFixture<EightWe
     public async Task It_can_start_at_any_hour_goes_on_the_same_day_and_begins_again_on_another(int hour)
     {
         _clock.Now = new DateTimeOffset(2026, 12, 28, hour, 10, 0, TimeSpan.FromHours(5));
-        var site = await Demo.PrepareAsync(Options, _ => { }, Few, TestContext.Current.CancellationToken);
+        var site = await DemoMaker.PrepareAsync(Options, _ => { }, Few, TestContext.Current.CancellationToken);
         await using (var node = await SiteNode.StartAsync(Options, TestContext.Current.CancellationToken))
         {
             Assert.InRange((await AskAsync(node, site, new ListOpenOrders())).Count, 7, 22);
@@ -113,9 +114,9 @@ public sealed class DemonstrationTests(EightWeeks weeks) : IClassFixture<EightWe
         }
 
         _clock.Now += TimeSpan.FromHours(3);
-        Assert.Equal(site, await Demo.PrepareAsync(Options, _ => { }, Few, TestContext.Current.CancellationToken));
+        Assert.Equal(site, await DemoMaker.PrepareAsync(Options, _ => { }, Few, TestContext.Current.CancellationToken));
         _clock.Now += TimeSpan.FromDays(1);
-        Assert.NotEqual(site.BusinessId, (await Demo.PrepareAsync(Options, _ => { }, Few, TestContext.Current.CancellationToken)).BusinessId);
+        Assert.NotEqual(site.BusinessId, (await DemoMaker.PrepareAsync(Options, _ => { }, Few, TestContext.Current.CancellationToken)).BusinessId);
     }
 
     [Fact]
@@ -123,7 +124,7 @@ public sealed class DemonstrationTests(EightWeeks weeks) : IClassFixture<EightWe
     {
         var file = Path.Combine(_folder.FullName, "site.db");
         await File.WriteAllTextAsync(file, "A real restaurant", TestContext.Current.CancellationToken);
-        await Assert.ThrowsAsync<IOException>(() => Demo.PrepareAsync(Options, _ => { }, Few, TestContext.Current.CancellationToken));
+        await Assert.ThrowsAsync<IOException>(() => DemoMaker.PrepareAsync(Options, _ => { }, Few, TestContext.Current.CancellationToken));
         Assert.Equal("A real restaurant", await File.ReadAllTextAsync(file, TestContext.Current.CancellationToken));
     }
 

@@ -5,6 +5,7 @@ using System.Security.Authentication;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text.Json;
+using App.Shipped;
 using App.Site;
 using Engine.Contracts.Security;
 using Engine.Storage.Sync;

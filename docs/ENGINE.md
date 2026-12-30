@@ -58,8 +58,11 @@ One engine holds the rules every business shares: items, billing, tax, payments,
 | `App.Web` | The API, the same for site and cloud, and live updates | Runtime, Core, Contracts |
 | `App.Screens` | The pages for browsers. They use only the API, like any other device | Nothing |
 | `App.Printing` | Draws receipts and jobs for each paper size, and speaks the language of the printers | Contracts |
-| `App.Site` | The site node: a class for the Windows app to start, and a program or Windows service. It lists the modules that are shipped | Everything above |
-| `App.Desk` | The app for the main computer without its window: every screen, key and rule, so it is tested on any computer. It uses only the API, like a tablet | App.Site and below |
+| `App.Site` | The site node: a class for the Windows app to start, and a program or Windows service. | Everything above |
+| `App.DemoKit` | What a demonstration of any business needs: a clock that moves, and days that are played | Engine.Contracts |
+| `App.Shipped` | The list of the modules that are shipped, and which invented business the demonstration shows. Another kind of business is added here | Modules.\*, Demo.\* |
+| `App.Desk` | The app for the main computer without its window: every screen, key and rule, so it is tested on any computer. It uses only the API, like a tablet. A kind of business fills its places (`DeskBusiness`) | App.Site and below |
+| `Screens.Restaurant`, `Demo.Restaurant` | One kind of business: its screens in the Windows app, and an invented one to show | App.Desk, App.DemoKit, its module |
 | `App.Windows`, `App.Cloud` | Screens, printing, charts, PDF and Excel files, start-up | Everything above |
 
 An automated test fails the build if `Engine.*` refers to `Modules.*`, if one module refers to another, or if a domain word such as *kitchen*, *medicine* or *rider* appears in engine code.

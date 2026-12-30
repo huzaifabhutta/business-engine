@@ -91,6 +91,9 @@ public sealed class Desk : Observable, IAsyncDisposable
 
     internal IDeskStore Store => _options.Store;
 
+    /// <summary>The kinds of business that there are screens for.</summary>
+    internal IReadOnlyList<DeskBusiness> Businesses => _options.Businesses;
+
     /// <summary>The cash that was counted already. It stays when someone else signs in or changes the language.</summary>
     internal CashCounts Counts { get; } = new();
 
