@@ -11,7 +11,7 @@ namespace App.Site.Tests.Live;
 /// <summary>A site that has practised begins with real sales.</summary>
 public sealed class GoingLiveTests
 {
-    private static readonly GoLive Command = new(new Dictionary<string, string> { ["1"] = "700001", ["2"] = "700002" });
+    internal static readonly GoLive Command = new(new Dictionary<string, string> { ["1"] = "700001", ["2"] = "700002" });
 
     [Fact]
     public async Task The_site_goes_on_at_the_same_address_with_the_same_devices_and_pins_but_without_any_test_sale()
@@ -85,7 +85,7 @@ public sealed class GoingLiveTests
         Assert.Empty(Directory.GetFiles(node.Folder, "*real*").Concat(Directory.GetFiles(node.Folder, "going-live*")));
     }
 
-    private static async Task GoLiveAsync(TestNode node)
+    internal static async Task GoLiveAsync(TestNode node)
     {
         var before = node.Node;
         await node.Counter.SendAsync(Command);
@@ -94,7 +94,7 @@ public sealed class GoingLiveTests
     }
 
     /// <summary>A site that could go live.</summary>
-    private static async Task<TestNode> OpenAsync(PunjabSimulator service)
+    internal static async Task<TestNode> OpenAsync(PunjabSimulator service)
     {
         var node = await TestNode.OpenAsync(service.Address);
         var today = (await node.Counter.AskAsync(new ReadOpenDay())).BusinessDate;
@@ -102,10 +102,10 @@ public sealed class GoingLiveTests
         return node;
     }
 
-    private static Task<CompletedSale> SellAsync(TestNode node) => node.Counter.SendAsync(new CompleteSale(new SaleDraft(
+    internal static Task<CompletedSale> SellAsync(TestNode node) => node.Counter.SendAsync(new CompleteSale(new SaleDraft(
         Guid.NewGuid(), null, [new SaleLine(Guid.NewGuid(), node.Tea.ItemId, null, null, "Tea", 1, 100, 0, "standard")], 0, [new Payment(PaymentMethod.Cash, 116, null)])));
 
-    private static async Task CloseAsync(TestNode node)
+    internal static async Task CloseAsync(TestNode node)
     {
         var open = await node.Counter.AskAsync(new ReadOpenDay());
         await node.Counter.SendAsync(new CloseDay(open.BusinessDate, [.. open.Holders.Select(h => new CashCount(h.HolderId, 116))]));
