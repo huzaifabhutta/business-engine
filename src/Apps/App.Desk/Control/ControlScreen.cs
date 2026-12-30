@@ -44,7 +44,7 @@ internal sealed class ControlScreen : DeskScreen, IPictureScreen
     public ControlScreen(Desk desk, ISiteControl control, bool mayChange, Func<Task>? back)
     {
         (_desk, _control, _mayChange, Back) = (desk, control, mayChange, back);
-        _parts = new ListPart(desk.Words["part.status"]) { Shape = ListShape.Wide };
+        _parts = new ListPart(desk.Words["part.status"], row => row.Subject is SitePart.Tax && MayConnectTax ? ConnectTaxAsync() : Task.CompletedTask) { Shape = ListShape.Wide };
         _devices = new ListPart(desk.Words["devices"], row =>
         {
             new DeviceForm(desk).Open(_known.Single(d => d.DeviceId.Equals(row.Subject)));
@@ -82,10 +82,13 @@ internal sealed class ControlScreen : DeskScreen, IPictureScreen
             SiteState.Running => [new(_desk.Words["desk.control.stop"], DeskKey.F6, AskToStopAsync) { IsDanger = true }],
             _ => Array.Empty<DeskAction>(),
         },
+        .. MayConnectTax ? [new(_desk.Words["part.Tax"], DeskKey.F7, ConnectTaxAsync)] : Array.Empty<DeskAction>(),
         .. Back is null ? Array.Empty<DeskAction>() : [new(_desk.Words["sign-in.back"], DeskKey.Escape, Back)],
     ];
 
     internal override Func<Task>? Back { get; }
+
+    private bool MayConnectTax => _mayChange && _state is (SiteState.Running or SiteState.RunningElsewhere);
 
     internal override Task OpenAsync()
     {
@@ -216,6 +219,9 @@ internal sealed class ControlScreen : DeskScreen, IPictureScreen
         await _desk.Client.SendAsync(new ShareOverNetwork(isOn), _desk.Session).ConfigureAwait(true);
         await ReadAsync().ConfigureAwait(true);
     }
+
+    private Task ConnectTaxAsync() => _desk.Person is { } person
+        ? _desk.GoAsync(new TaxConnectionScreen(_desk, person, () => _desk.GoAsync(new ControlScreen(_desk, _control, _mayChange, Back)))) : Task.CompletedTask;
 
     private Task StartAsync() => ChangeAsync(() => _control.StartAsync(_desk.Session));
 

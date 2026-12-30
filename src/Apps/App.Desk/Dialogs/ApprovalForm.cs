@@ -26,27 +26,19 @@ internal sealed class ApprovalForm(Desk desk, IReadOnlyList<StaffInfo> staff, St
     /// <param name="givenReason">What was already typed.</param>
     public void Ask(string words, Func<DeskPerson?, string, Task> work, string givenReason = "")
     {
-        var needsPin = !IsManager(person);
+        var helper = new Helper(desk, staff, person, StaffRole.Manager);
         var reason = new TextPart(desk.Words[$"{words}-why"], givenReason);
-
-        // Managers first, because they are in the building more often than the owner.
-        var who = new ListPart(desk.Words["role.Manager"]) { Shape = ListShape.Tabs };
-        var pin = new TextPart(desk.Words["sign-in.pin"]) { IsSecret = true, IsLeftToRight = true, Longest = 8 };
-        if (needsPin) who.Fill(staff.Where(IsManager).OrderBy(m => m.Role == StaffRole.Owner).Select(m => new Row(m.Name) { Subject = m }));
-
-        Part[] parts = needsPin ? [reason, who, pin] : [reason];
-        var form = new DeskForm(desk.Words[words], parts);
+        var form = new DeskForm(desk.Words[words], [reason, .. helper.Parts]);
         form.Say(new Fact(string.Empty, desk.Words[$"{words}-explain"]));
-        form.Do = [new(desk.Words[$"{words}-go"], DeskKey.Enter, GoAsync, () => reason.Trimmed.Length > 0 && (!needsPin || pin.Text.Length > 0)) { IsMain = true, IsDanger = IsDanger }];
-        foreach (var field in parts.OfType<TextPart>()) field.Typed = form.Update;
+        form.Do = [new(desk.Words[$"{words}-go"], DeskKey.Enter, GoAsync, () => reason.Trimmed.Length > 0 && helper.IsReady) { IsMain = true, IsDanger = IsDanger }];
+        foreach (var field in form.Parts.OfType<TextPart>()) field.Typed = form.Update;
         desk.Open(form);
 
         async Task GoAsync()
         {
             try
             {
-                if (needsPin && !await HelpAsync().ConfigureAwait(true)) return;
-                if (!needsPin) await work(null, reason.Trimmed).ConfigureAwait(true);
+                if (!await helper.DoAsync(form, person => work(person, reason.Trimmed)).ConfigureAwait(true)) return;
             }
             catch (Exception problem) when (problem is not NoConnectionException && !(problem is SiteRefusedException refusal && Needs(refusal)))
             {
@@ -55,17 +47,6 @@ internal sealed class ApprovalForm(Desk desk, IReadOnlyList<StaffInfo> staff, St
             }
 
             desk.Close(form);
-        }
-
-        async Task<bool> HelpAsync()
-        {
-            var secret = new SecretText(pin.Text);
-            pin.Text = string.Empty;
-            var result = await desk.Client.WithHelpOfAsync((StaffInfo)who.Chosen!.Subject!, secret, helper => work(helper, reason.Trimmed), desk.Session).ConfigureAwait(true);
-            if (result.Status == SignInStatus.SignedIn) return true;
-            form.Activate(pin);
-            desk.Say(desk.Words[result.Status == SignInStatus.Locked ? "approval-locked" : "sign-in.wrong"], isBad: true);
-            return false;
         }
     }
 }

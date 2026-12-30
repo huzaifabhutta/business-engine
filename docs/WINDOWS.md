@@ -51,6 +51,17 @@ Then open **Settings** in the browser and sign in as the owner. **Employees** is
 
 Give whoever looks after the computer the role **Technician**. That person signs in only in the window of the main computer, and sees its status, devices and printers, but no sales.
 
+### Connecting to the tax authority
+
+Open **Control panel** (F10), then **Tax connection** (F7). A technician, a manager or an owner can prepare it:
+
+1. **Registration numbers:** the POS ID that PRA gave for each counter, first the ones for testing.
+2. **Item codes:** one PCT code of 8 digits for each tax category, from the tax adviser.
+3. **PRA program:** PRA provides it, and it must run on this computer. **Check connection** (F5) asks whether it responds, and sends no invoice.
+4. **Tax rates:** an owner confirms them in the browser under **Business profile**.
+
+When all four are done, an owner presses **Go live** (F8) and enters the POS IDs for real sales. Finish all orders and close the day before that. It cannot be undone, so do not try it out on a computer that is only for testing.
+
 ## 5. A phone, tablet or kitchen screen
 
 They need no installation, only the same Wi-Fi.

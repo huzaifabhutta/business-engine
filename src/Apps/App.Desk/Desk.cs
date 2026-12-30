@@ -102,6 +102,9 @@ public sealed class Desk : Observable, IAsyncDisposable
     /// <summary>The cash that was counted already. It stays when someone else signs in or changes the language.</summary>
     internal CashCounts Counts { get; } = new();
 
+    /// <summary>Who is signed in, or null.</summary>
+    internal StaffInfo? Person => _person;
+
     internal CancellationToken Session => _session.Token;
 
     /// <summary>What is still at work. Only tests need to know.</summary>
