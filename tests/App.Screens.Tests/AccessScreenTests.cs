@@ -17,14 +17,14 @@ public sealed class AccessScreenTests(Browser browser)
         var hash = access.Link.Reveal()[access.Link.Reveal().IndexOf('#', StringComparison.Ordinal)..];
 
         var counter = await node.AddUnknownAsync();
-        await counter.SeesAsync("Ask for approval");
+        await counter.SeesAsync("Request approval");
         await counter.Page.GotoAsync("about:blank");
         await counter.Page.GotoAsync($"/{hash}");
-        await counter.SeesAsync("Who are you?");
+        await counter.SeesAsync("Select your account");
         Assert.DoesNotContain("connect", counter.Page.Url, StringComparison.Ordinal);
         await counter.SignInAsync("Ayesha", access.Pin.Reveal());
         await Assertions.Expect(counter.TableCard("1")).ToBeVisibleAsync();
-        await counter.GoToAsync("Cash");
+        await counter.GoToAsync("Cash drawer");
         await counter.PictureAsync("access-1-cash");
     }
 
@@ -33,7 +33,7 @@ public sealed class AccessScreenTests(Browser browser)
     {
         await using var node = await RestaurantNode.OpenAsync(browser);
         var tablet = await node.AddUnknownAsync();
-        await tablet.SeesAsync("Ask for approval");
+        await tablet.SeesAsync("Request approval");
         var before = await tablet.Page.EvaluateAsync<string>("localStorage.getItem('device')");
 
         // For the browser, this is another computer with the same pages.
@@ -43,7 +43,7 @@ public sealed class AccessScreenTests(Browser browser)
             await route.FulfillAsync(new() { Response = await route.FetchAsync(new() { Url = url.ToString() }) });
         });
         await tablet.Page.GotoAsync($"http://10.0.0.7/#/connect/{Guid.NewGuid()}/{new string('e', 64)}");
-        await tablet.SeesAsync("Ask for approval");
+        await tablet.SeesAsync("Request approval");
         Assert.DoesNotContain(new string('e', 64), await tablet.Page.EvaluateAsync<string>("localStorage.getItem('device')"), StringComparison.Ordinal);
         Assert.NotNull(before);
     }

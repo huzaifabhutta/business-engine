@@ -59,7 +59,7 @@ public sealed class OnlineReader(IEngineDatabase database, SecretBox box, TimePr
             if (await transaction.Online.FindSessionAsync(hash, cancel).ConfigureAwait(false) is { } session && session.EndsAt > now)
                 return new OnlinePerson(session.UserId, session.DeviceId, false);
             return await transaction.Online.FindVisitorAsync(hash, now, cancel).ConfigureAwait(false)
-                ?? throw new RefusedException("staff.signed-out", "Please sign in again.");
+                ?? throw new RefusedException("staff.signed-out", "Sign in again.");
         },
         cancel);
 

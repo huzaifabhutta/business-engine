@@ -123,7 +123,7 @@ internal sealed class SiteReplacement(SiteNodeOptions options, Func<string?> ask
         candidate.Remove();
         throw new IOException(
             $"The records did not arrive as they are in the cloud: {differences[0].Table} has {differences[0].AtSite} here and {differences[0].InCloud} there. "
-            + "They were thrown away. Do the same again, and call support if it says this a second time.");
+            + "They were removed. Repeat this step. If this message appears again, contact support.");
     }
 
     private async Task<T> TryAsync<T>(Func<Task<T>> ask, CancellationToken cancel)

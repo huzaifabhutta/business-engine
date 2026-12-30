@@ -6,7 +6,7 @@ namespace App.Screens.Tests;
 [Trait("Speed", "Slow")]
 public sealed class LookTests(Browser browser)
 {
-    internal static readonly string[] OwnerPages = ["Tables", "Takeaway & phone", "Kitchen", "Bills", "Cash", "Reports", "Menu", "Table plan", "Settings"];
+    internal static readonly string[] OwnerPages = ["Tables", "Takeaway and phone", "Kitchen", "Orders", "Cash drawer", "Reports", "Menu", "Floor plan", "Settings"];
 
     [Theory]
     [InlineData(390, 844, true)]
@@ -28,6 +28,6 @@ public sealed class LookTests(Browser browser)
         var place = await owner.Page.Locator("header nav").BoundingBoxAsync();
         Assert.Equal(isAtTheBottom, place!.Y > height / 2);
         await owner.PressExactlyAsync("Sign out");
-        await owner.SeesAsync("Who are you?");
+        await owner.SeesAsync("Select your account");
     }
 }

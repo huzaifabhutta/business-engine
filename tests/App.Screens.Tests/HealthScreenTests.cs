@@ -30,19 +30,19 @@ public sealed class HealthScreenTests(Browser browser)
             """));
         var waiter = await node.AddAsync("Sana", RestaurantNode.StaffPin, width, height);
         var line = waiter.Page.Locator(".health");
-        await Assertions.Expect(line).ToContainTextAsync("The computer is nearly full.");
+        await Assertions.Expect(line).ToContainTextAsync("Storage is almost full.");
         await Assertions.Expect(line).ToContainTextAsync("No backup for two days.");
-        await Assertions.Expect(line).ToContainTextAsync("The online copy is more than a day old.");
+        await Assertions.Expect(line).ToContainTextAsync("The online copy is more than one day old.");
         Assert.True(await waiter.Page.EvaluateAsync<bool>("document.documentElement.scrollWidth <= innerWidth"));
         await waiter.PictureAsync($"health-1-{width}");
         await line.ClickAsync();
         await waiter.SeesAsync("Empty the recycle bin");
-        await waiter.SeesAsync("There was not enough space for the backup.");
+        await waiter.SeesAsync("Not enough storage for the backup.");
         await waiter.PictureAsync($"health-2-{width}");
         await waiter.Page.Keyboard.PressAsync("Escape");
 
         Interlocked.Exchange(ref free, 50_000_000_000);
-        await Assertions.Expect(line).Not.ToContainTextAsync("nearly full", new() { Timeout = 40_000 });
+        await Assertions.Expect(line).Not.ToContainTextAsync("almost full", new() { Timeout = 40_000 });
         await waiter.PressExactlyAsync("اردو");
         await Assertions.Expect(line).ToContainTextAsync("آن لائن کاپی ایک دن سے زیادہ پرانی ہے۔");
         await waiter.PictureAsync($"health-3-urdu-{width}");

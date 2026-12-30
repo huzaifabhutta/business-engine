@@ -25,17 +25,17 @@ public sealed class DamageScreenTests(Browser browser)
         // The page was open all the time, and nobody pressed anything.
         await tablet.SeesAsync("Selling has stopped.");
         await tablet.SeesAsync("Do not delete anything");
-        await tablet.SeesAsync("Write every bill on paper");
-        await tablet.SeesAsync("Call support now");
+        await tablet.SeesAsync("Write each order on paper");
+        await tablet.SeesAsync("Contact support immediately");
         await Assertions.Expect(tablet.Page.GetByRole(AriaRole.Link)).ToHaveCountAsync(0);
-        await tablet.Page.GetByText("For support").ClickAsync();
+        await tablet.Page.GetByText("Information for support").ClickAsync();
         await tablet.Page.WaitForResponseAsync("**/screens/start.json");
         await tablet.Page.WaitForTimeoutAsync(300);
         await Assertions.Expect(tablet.Page.Locator("details .code").First).ToBeVisibleAsync();
         await tablet.SeesAsync("BusinessEngine --replace");
         await tablet.PictureAsync($"damage-1-{width}");
         await tablet.PressExactlyAsync("اردو");
-        await tablet.SeesAsync("سیل رک گئی ہے۔");
+        await tablet.SeesAsync("فروخت رک گئی ہے۔");
         await Assertions.Expect(tablet.Page.Locator(".steps li")).ToHaveCountAsync(3);
         Assert.True(await tablet.Page.EvaluateAsync<bool>("document.documentElement.scrollWidth <= innerWidth"));
         await tablet.PictureAsync($"damage-2-urdu-{width}");

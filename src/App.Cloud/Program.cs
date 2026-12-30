@@ -62,7 +62,7 @@ switch (args)
             return $"Version {version} is offered to {who}.";
         });
     case ["--withdraw", var version] when options.Releases is { } shelf:
-        return Try(() => shelf.Withdraw(version) ? $"Version {version} is not offered any more." : $"Version {version} was not offered.");
+        return Try(() => shelf.Withdraw(version) ? $"Version {version} is no longer offered." : $"Version {version} was not offered.");
     case [] or ["--address", _] when options is { Database.Length: > 0, SecretKey: not null }:
         await using (var node = await CloudNode.StartAsync(args.Length == 0 ? options : options with { Address = args[1] }))
         {

@@ -35,7 +35,7 @@ public sealed class ChangeFulfilmentHandler : CommandHandler<ChangeFulfilment, F
 
             // After a failed delivery the goods are back, and the return of the sale is a command of its own.
             if (before.SaleId is not null && before.Status != FulfilmentStatus.Failed)
-                throw new RefusedException("order.already-sold", "This order is paid. Please make a return instead.");
+                throw new RefusedException("order.already-sold", "This order is paid. Refund it instead.");
             var value = Money.Sum(before.Content.Lines.Select(l => Money.Round((l.Quantity * l.UnitPrice) - l.Discount)));
             await ExceptionRecorder.AddAsync(
                 ExceptionKind.Cancellation, value, command.OrderId, command.Reason, moment, transaction, cancel).ConfigureAwait(false);

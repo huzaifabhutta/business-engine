@@ -15,20 +15,20 @@ public sealed class PayTests
         await using var cashier = await OpenBillAsync(node, "karahi chicken");
 
         // 1,800 with 16% tax in cash, and with 8% digitally. Nothing is chosen yet, so Enter takes no money.
-        await cashier.SeesAsync("* Cash · with Rs 288 tax · Rs 2,088\n");
-        await cashier.SeesAsync("- Card or phone · with Rs 144 tax · Rs 1,944\n");
+        await cashier.SeesAsync("* Cash · including Rs 288 tax · Rs 2,088\n");
+        await cashier.SeesAsync("- Card or digital · including Rs 144 tax · Rs 1,944\n");
         await cashier.PressAsync(DeskKey.Enter);
         Assert.Empty(await SalesAsync(node));
         await cashier.TypeAsync("2,000");
-        await cashier.SeesAsync("Change –");
+        await cashier.SeesAsync("Change due –");
         await cashier.PressInVainAsync(DeskKey.Enter);
-        await cashier.GoToAsync("Notes");
-        Assert.Equal(["Rs 2,088", "Rs 2,100", "Rs 2,500", "Rs 3,000", "Rs 5,000"], await cashier.RowsAsync("Notes"));
+        await cashier.GoToAsync("Banknotes");
+        Assert.Equal(["Rs 2,088", "Rs 2,100", "Rs 2,500", "Rs 3,000", "Rs 5,000"], await cashier.RowsAsync("Banknotes"));
         await cashier.PressAsync(DeskKey.Right, DeskKey.Right, DeskKey.Space);
-        await cashier.SeesAsync("Change Rs 412");
+        await cashier.SeesAsync("Change due Rs 412");
         await cashier.PressAsync(DeskKey.Enter);
         await cashier.SeesAsync("== Receipt LHR-2-000001 ==");
-        await cashier.SeesAsync("Change Rs 412");
+        await cashier.SeesAsync("Change due Rs 412");
         await cashier.PressAsync(DeskKey.Enter);
         await cashier.SeesAsync("4 · Free");
         Assert.Equal([new(PaymentMethod.Cash, 2_088, null)], Assert.Single(await SalesAsync(node)).Payments);
@@ -42,10 +42,10 @@ public sealed class PayTests
         await cashier.PressAsync(DeskKey.F6, DeskKey.Right);
         await cashier.GoToAsync("Reference");
         await cashier.TypeAsync("R-778");
-        await cashier.SeesAsync("Enter Take Rs 1,944");
+        await cashier.SeesAsync("Enter Charge Rs 1,944");
         await cashier.PressAsync(DeskKey.Enter);
         await cashier.SeesAsync("== Receipt LHR-2-000001 ==");
-        Assert.DoesNotContain("Change", await cashier.ReadAsync(), StringComparison.Ordinal);
+        Assert.DoesNotContain("Change due", await cashier.ReadAsync(), StringComparison.Ordinal);
         Assert.Equal([new(PaymentMethod.Raast, 1_944, "R-778")], Assert.Single(await SalesAsync(node)).Payments);
     }
 
@@ -55,42 +55,42 @@ public sealed class PayTests
         await using var node = await Cashier.OpenRestaurantAsync();
         await using var cashier = await OpenBillAsync(node, "karahi chicken");
         await cashier.PressAsync(DeskKey.F7, DeskKey.Up);
-        await cashier.SeesAsync("Share 3: [696]");
+        await cashier.SeesAsync("Payment 3: [696]");
         await cashier.PressAsync(DeskKey.Down, DeskKey.Down);
-        await cashier.SeesAsync("How many payments?: [1]");
+        await cashier.SeesAsync("Number of payments: [1]");
         await cashier.PressInVainAsync(DeskKey.Enter);
         await cashier.TypeAsync("3");
 
         // All of them pay by phone, so the lower tax applies. Then one of them has only 500 in cash.
         foreach (var number in new[] { 1, 2, 3 })
         {
-            await cashier.GoToAsync($"How share {number} is paid");
+            await cashier.GoToAsync($"Method of payment {number}");
             await cashier.PressAsync(DeskKey.Right, DeskKey.Right, DeskKey.Right);
         }
 
-        await cashier.SeesAsync("Share 1: [648]");
+        await cashier.SeesAsync("Payment 1: [648]");
         await cashier.SeesAsync("Total Rs 1,944");
-        await cashier.GoToAsync("How share 1 is paid");
+        await cashier.GoToAsync("Method of payment 1");
         await cashier.PressAsync(DeskKey.Left, DeskKey.Left, DeskKey.Left);
-        await cashier.GoToAsync("Share 1");
+        await cashier.GoToAsync("Payment 1");
         await cashier.TypeAsync("500");
-        await cashier.SeesAsync("Share 2: [794]");
-        await cashier.GoToAsync("Share 2");
+        await cashier.SeesAsync("Payment 2: [794]");
+        await cashier.GoToAsync("Payment 2");
         await cashier.TypeAsync("5000");
-        await cashier.SeesAsync("Share 3: [0]");
+        await cashier.SeesAsync("Payment 3: [0]");
         await cashier.PressInVainAsync(DeskKey.Enter);
         await cashier.ReplaceAsync("793.555");
         await cashier.PressInVainAsync(DeskKey.Enter);
         await cashier.ReplaceAsync("1588");
-        await cashier.SeesAsync("Share 3: [0]");
+        await cashier.SeesAsync("Payment 3: [0]");
         await cashier.PressInVainAsync(DeskKey.Enter);
-        await cashier.GoToAsync("Share 3");
+        await cashier.GoToAsync("Payment 3");
         await cashier.TypeAsync("700");
         await cashier.PressInVainAsync(DeskKey.Enter);
         await cashier.ReplaceAsync(string.Empty);
-        await cashier.GoToAsync("Share 2");
+        await cashier.GoToAsync("Payment 2");
         await cashier.TypeAsync("793.55");
-        await cashier.SeesAsync("Share 3: [794.45]");
+        await cashier.SeesAsync("Payment 3: [794.45]");
         await cashier.PressAsync(DeskKey.Enter);
         await cashier.SeesAsync("== Receipt LHR-2-000001 ==");
         Assert.Equal(
@@ -104,9 +104,9 @@ public sealed class PayTests
         await using var node = await Cashier.OpenRestaurantAsync();
         using var line = new BadLine();
         await using var cashier = await OpenBillAsync(await Cashier.SignInAsync(node, "Sana", station: "2", line: line), "karahi chicken", "naan", "naan", "naan");
-        await cashier.SeesAsync("Cash · with Rs 307.20 tax · Rs 2,227.20");
+        await cashier.SeesAsync("Cash · including Rs 307.20 tax · Rs 2,227.20");
         await cashier.PressAsync(DeskKey.F8);
-        await cashier.SeesAsync("Nothing chosen yet");
+        await cashier.SeesAsync("No items selected");
         await cashier.PressInVainAsync(DeskKey.Enter);
         await cashier.ChooseAsync("Naan");
 

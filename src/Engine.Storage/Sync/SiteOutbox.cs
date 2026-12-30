@@ -108,7 +108,7 @@ public sealed class SiteOutbox(SqliteDatabase database, Guid businessId, Guid si
             cancel).ConfigureAwait(false);
         if (answer.LastNumber < confirmed) return false;
         if (answer.LastNumber > 0 && fingerprint != answer.LastFingerprint)
-            throw new RefusedException("sync.records-differ", "The cloud has newer records than this computer. Please ask for support.");
+            throw new RefusedException("sync.records-differ", "The cloud has newer records than this computer. Ask for support.");
         await ConfirmAsync(answer.LastNumber, cancel).ConfigureAwait(false);
         return true;
     }

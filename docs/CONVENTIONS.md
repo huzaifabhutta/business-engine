@@ -52,7 +52,11 @@ Easy to expand does not mean built for everything. More code is more to break.
 - Surfaces are flat: no frames, no rounded corners, no shadows. On a white surface, buttons are grey.
 - The fonts are inside the program. `tools/build_fonts.py` makes them from the originals.
 - Text goes into the page as text through `h()` in `dom.js`, never as HTML. A name typed by one person must not become code for another.
-- Every word is in a word list in English and Urdu. Names of the trade such as *Dish* come from the engine's labels.
+- Every word is in a word list in English and Urdu. Names of the trade such as *Cashier* come from the engine's labels.
+- One term for one thing in every application, report and receipt: *Insights*, *Net sales*, *Refund*, *Void*, *Opening float*, *Pay in*, *Short* and *Over*, *Unavailable*, *Modifiers*, *Kitchen stations*, *Floor plan*. An *order* is what guests have, a *bill* is what they ask for, and an *invoice* is the tax document.
+- Titles are nouns and buttons are verbs, in sentence case and without a point. No "please", no "we", no exclamation marks, no blame.
+- An error says what happened, then what to do: "No connection. Nothing was lost. Press the button again."
+- Urdu has the same formal register, and one Urdu term for one English term. `WordingTests` finds replaced terms in both languages.
 - Amounts are counted in paisa as whole numbers. The engine sends them as text.
 - What a person typed is kept until the engine has confirmed it, and only what was sent counts as confirmed.
 - A new or changed page is played in Chrome by a test, and its pictures are looked at in tablet and desktop width, in both languages. `SCREEN_PICTURES=folder` keeps them.

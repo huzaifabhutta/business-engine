@@ -113,7 +113,7 @@ export function billsPage(site, { hasReceipts = true, findDay = null } = {}) {
           return h("li", {}, h("span", { class: "line-name" }, part.line.name, h("small", {}, t("bills.of", { count: count(left(part.line) / 1000) }))), stepper(amount, step(-1000), step(1000)));
         })),
         field(t("bills.why"), reason), field(t("bills.how"), method),
-        h("p", { class: "total" }, h("span", {}, t("bills.pay-back")), total), button));
+        h("p", { class: "total" }, h("span", {}, t("bills.amount")), total), button));
       }
     },
   };

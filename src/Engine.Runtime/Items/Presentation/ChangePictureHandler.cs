@@ -28,7 +28,7 @@ public sealed class ChangePictureHandler : CommandHandler<ChangePicture, ItemDes
         var picture = command.Jpeg is null ? null : Read(command.Jpeg);
         var before = await DescriptionReader.RequireAsync(command.ItemId, transaction, cancel).ConfigureAwait(false);
         if (picture is not null && before.PictureKey is null && await transaction.Items.CountPicturesAsync(cancel).ConfigureAwait(false) >= MostPictures)
-            throw new RefusedException("item.pictures-full", $"There is room for {MostPictures} pictures. Please remove one first.");
+            throw new RefusedException("item.pictures-full", $"There is room for {MostPictures} pictures. Remove one first.");
 
         var key = picture is null ? null : PictureKey.Create(moment.Context.BusinessId, command.ItemId, picture).Text;
         await transaction.Items.SavePictureAsync(command.ItemId, key, picture is null ? null : Convert.ToBase64String(picture), cancel).ConfigureAwait(false);

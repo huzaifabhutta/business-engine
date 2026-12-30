@@ -134,7 +134,7 @@ public sealed class SiteSettingsTests(PostgresServer server)
         await pair.DownloadAsync();
         Assert.Equal(40, Assert.Single(await till.Site.AskAsync(new ListOpenOrders())).Content.Lines[0].UnitPrice);
         var more = await Assert.ThrowsAsync<CommandRefusedException>(() => till.SendAsync(new ChangeOrder(order with { Lines = [line with { Quantity = 4 }] }, 1)));
-        Assert.Equal("The price of Naan is now Rs 55. Please add it again.", more.Message);
+        Assert.Equal("The price of Naan is now Rs 55. Add it again.", more.Message);
         var both = order with { Lines = [line, line with { LineId = Guid.NewGuid(), Quantity = 1, UnitPrice = 55 }] };
         Assert.Equal(2, await till.SendAsync(new ChangeOrder(both, 1)));
 

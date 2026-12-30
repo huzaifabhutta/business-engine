@@ -118,7 +118,7 @@ internal sealed class GuestDesk(IEngineDatabase database, TimeProvider time, Mod
     private static Guid CreateOrderId(Guest guest, Guid attempt) =>
         new(SHA256.HashData(Encoding.UTF8.GetBytes($"{guest.BusinessId} {guest.SiteId} {guest.Sender} {attempt}")).AsSpan(0, 16));
 
-    private static CommandRefusedException UnknownCode() => new("selfordering.code-unknown", "This code is not in use any more. Please ask a member of staff.");
+    private static CommandRefusedException UnknownCode() => new("selfordering.code-unknown", "This code is no longer valid. Ask the staff.");
 
     /// <summary>A phone at a spot.</summary>
     private sealed record Guest(Guid BusinessId, Guid SiteId, Spot Spot, string Sender);

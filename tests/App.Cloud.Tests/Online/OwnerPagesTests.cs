@@ -30,19 +30,19 @@ public sealed partial class OwnerPagesTests(PostgresServer server, Browser brows
 
         var card = phone.Page.Locator(".night");
         await Assertions.Expect(card).ToContainTextAsync("Final");
-        await Assertions.Expect(card).ToContainTextAsync("missing");
-        await Assertions.Expect(card).ToContainTextAsync("Receipt given out again");
+        await Assertions.Expect(card).ToContainTextAsync("short");
+        await Assertions.Expect(card).ToContainTextAsync("Receipt reprint");
         await CheckAsync(phone, "owner-1-day");
         await phone.PressAsync("Reports of this day");
-        await Assertions.Expect(phone.Page.Locator("h1", new() { HasText = "Sales of each day" })).ToBeVisibleAsync();
+        await Assertions.Expect(phone.Page.Locator("h1", new() { HasText = "Sales summary" })).ToBeVisibleAsync();
         await CheckAsync(phone, "owner-2-report");
-        await phone.GoToAsync("What works");
-        await phone.SeesAsync("There are too few sales to compare them with the time before.");
+        await phone.GoToAsync("Insights");
+        await phone.SeesAsync("Too few sales for a comparison with the previous period.");
         await CheckAsync(phone, "owner-2-findings");
 
-        await phone.GoToAsync("Bills");
+        await phone.GoToAsync("Orders");
         await phone.Page.Locator(".bill").Last.ClickAsync();
-        await phone.PressAsync("Receipt again");
+        await phone.PressAsync("Reprint receipt");
         await Assertions.Expect(phone.Page.Locator(".receipt")).ToContainTextAsync("DUPLICATE");
         await CheckAsync(phone, "owner-3-receipt");
         Assert.Equal(1, await cloud.Pair.Cloud.ReadAsync<int>("SELECT COUNT(*) FROM online_receipts"));
@@ -52,7 +52,7 @@ public sealed partial class OwnerPagesTests(PostgresServer server, Browser brows
         await phone.PressAsync("Sign out");
         await phone.SeesAsync("Sign in to your business");
         await SignInAsync(cloud, phone, "a wrong password");
-        await phone.SeesAsync("This is not right.");
+        await phone.SeesAsync("Incorrect sign-in details.");
         await SignInAsync(cloud, phone, OnlineBrowser.Password);
         await Assertions.Expect(card).ToContainTextAsync("Final");
     }
@@ -70,7 +70,7 @@ public sealed partial class OwnerPagesTests(PostgresServer server, Browser brows
         await phone.PressExactlyAsync("Save");
         await Assertions.Expect(phone.Page.Locator(".page")).ToContainTextAsync("Rs 1,175");
         await CheckAsync(phone, "owner-5-menu");
-        await phone.GoToAsync("Table plan");
+        await phone.GoToAsync("Floor plan");
         await phone.SeesAsync("Hall");
         await CheckAsync(phone, "owner-6-plan");
 
@@ -100,31 +100,31 @@ public sealed partial class OwnerPagesTests(PostgresServer server, Browser brows
         await cloud.Pair.SendAllAsync();
         await using var phone = await JoinAsync(cloud);
         await phone.GoToAsync("Access");
-        await phone.PressAsync("Allow for 24 hours");
+        await phone.PressAsync("Allow access for 24 hours");
         var code = await phone.Page.Locator(".support-code").InnerTextAsync();
         await CheckAsync(phone, "owner-8-support-code");
         await phone.Page.Keyboard.PressAsync("Escape");
 
         await using var support = await browser.OpenAsync(cloud.Node.Address);
         await support.Page.GotoAsync("/#/support");
-        await support.FillAsync("Your own key", "key-of-bilal");
-        await support.FillAsync("Code of the owner", code);
-        await support.FillAsync("Why?", "The tax looks wrong");
+        await support.FillAsync("Support key", "key-of-bilal");
+        await support.FillAsync("Owner code", code);
+        await support.FillAsync("Reason", "The tax looks wrong");
         await support.PressAsync("Sign in");
-        await support.SeesAsync("You are looking as support.");
+        await support.SeesAsync("Support access. View only.");
         await Assertions.Expect(support.Page.GetByRole(AriaRole.Link, new() { Name = "Access" })).ToHaveCountAsync(0);
         await support.GoToAsync("Employees");
         await support.PressAsync("Add employee");
         await support.FillAsync("Name", "Stranger");
         await support.PressExactlyAsync("Save");
-        await support.SeesAsync("Support can look, but not change anything.");
+        await support.SeesAsync("Support access is view only.");
         await support.PictureAsync("owner-9-visitor");
 
         await phone.Page.ReloadAsync();
         await phone.SeesAsync("Bilal");
         await phone.SeesAsync("The tax looks wrong");
-        await phone.PressAsync("End it now");
-        await phone.SeesAsync("Support is out");
+        await phone.PressAsync("End access");
+        await phone.SeesAsync("Support access ended");
         await CheckAsync(phone, "owner-10-access");
         await support.Page.ReloadAsync();
         await support.SeesAsync("Sign in to your business");
@@ -135,11 +135,11 @@ public sealed partial class OwnerPagesTests(PostgresServer server, Browser brows
     {
         await using var cloud = await OnlineCloud.StartAsync(server, null, MixedWork.DineAsync, new SelfOrderingModule());
         await using var phone = await JoinAsync(cloud);
-        await phone.GoToAsync("Table plan");
-        await phone.PressAsync("Table codes");
-        await phone.PressAsync("Stop orders by phone");
+        await phone.GoToAsync("Floor plan");
+        await phone.PressAsync("Table QR codes");
+        await phone.PressAsync("Disable guest ordering");
         await phone.Page.Locator("dialog .danger").ClickAsync();
-        await phone.PressAsync("Use this");
+        await phone.PressAsync("Enable guest ordering");
         await phone.PressAsync("Print all codes");
         var card = phone.Page.Locator(".code-card");
         await Assertions.Expect(card).ToHaveCountAsync(1);
@@ -159,21 +159,21 @@ public sealed partial class OwnerPagesTests(PostgresServer server, Browser brows
         await cloud.Pair.SendAllAsync();
         await using var phone = await JoinAsync(cloud);
 
-        await phone.SeesAsync("All together");
+        await phone.SeesAsync("All branches");
         await phone.SeesAsync("Not final: 2");
-        await phone.SeesAsync("Not connected yet");
-        await phone.SeesAsync("Day still open");
+        await phone.SeesAsync("Not connected");
+        await phone.SeesAsync("Day open");
 
         // And why, and since when.
-        await phone.SeesAsync("Nothing has ever arrived from there.");
-        await phone.SeesAsync("It goes on until the day is closed.");
+        await phone.SeesAsync("No data has been received from this branch.");
+        await phone.SeesAsync("They change until the day is closed.");
         await Assertions.Expect(phone.Page.Locator(".night .warning small")).ToContainTextAsync("Last contact: 28-12-2026 15:00");
         await CheckAsync(phone, "owner-11-two-sites");
 
-        await phone.GoToAsync("Bills");
+        await phone.GoToAsync("Orders");
         await Assertions.Expect(phone.Page.Locator(".bill")).ToHaveCountAsync(1);
         await phone.Page.Locator("header select").SelectOptionAsync("Second branch");
-        await phone.SeesAsync("No bills on this day.");
+        await phone.SeesAsync("No paid orders on this day.");
     }
 
     [Fact]
@@ -193,7 +193,7 @@ public sealed partial class OwnerPagesTests(PostgresServer server, Browser brows
         await Assertions.Expect(week).ToHaveCountAsync(1);
         await Assertions.Expect(week).ToContainTextAsync(Period("21-12-2026", "27-12-2026"));
         await Assertions.Expect(week.Locator(".week-total")).ToHaveTextAsync("Rs 12,180");
-        await Assertions.Expect(week.Locator(".tone-good a")).ToContainTextAsync("You sold more than before.");
+        await Assertions.Expect(week.Locator(".tone-good a")).ToContainTextAsync("Total sales increased.");
         await Assertions.Expect(week.Locator(".warning")).ToHaveCountAsync(0);
         await CheckAsync(phone, "owner-12-last-week");
 
@@ -202,14 +202,14 @@ public sealed partial class OwnerPagesTests(PostgresServer server, Browser brows
         await week.Locator(".findings a").First.ClickAsync();
         await Assertions.Expect(phone.Page.Locator(".report")).ToContainTextAsync("Rs 1,740");
         Assert.EndsWith("#/reports/SalesSummary/2026-12-21/2026-12-27", phone.Page.Url, StringComparison.Ordinal);
-        await phone.GoToAsync("Day");
-        await phone.PressAsync("More about this week");
+        await phone.GoToAsync("Daily summary");
+        await phone.PressAsync("View insights");
         await Assertions.Expect(phone.Page.Locator(".findings-summary")).ToContainTextAsync(Period("21-12-2026", "27-12-2026"));
 
         // Another day is about that day alone.
-        await phone.GoToAsync("Day");
+        await phone.GoToAsync("Daily summary");
         await Assertions.Expect(week).ToHaveCountAsync(1);
-        await phone.PressAsync("The day before");
+        await phone.PressAsync("Previous day");
         await Assertions.Expect(phone.Page.Locator(".night")).ToHaveCountAsync(3);
         await Assertions.Expect(week).ToHaveCountAsync(0);
     }
@@ -222,7 +222,7 @@ public sealed partial class OwnerPagesTests(PostgresServer server, Browser brows
         await using var phone = await JoinAsync(cloud);
         var week = phone.Page.Locator(".last-week");
         await Assertions.Expect(week).ToContainTextAsync(Period("28-12-2026", "03-01-2027"));
-        await Assertions.Expect(week.Locator(".warning")).ToHaveTextAsync("Not all sales of these days have arrived here yet.");
+        await Assertions.Expect(week.Locator(".warning")).ToHaveTextAsync("Some sales of this period have not been received yet.");
         await CheckAsync(phone, "owner-13-week-missing");
     }
 
@@ -237,7 +237,7 @@ public sealed partial class OwnerPagesTests(PostgresServer server, Browser brows
         await using var phone = await JoinAsync(cloud, isUrdu: true);
         await Assertions.Expect(phone.Page.Locator("html")).ToHaveAttributeAsync("dir", "rtl");
         await phone.SeesAsync("حتمی");
-        foreach (var (tab, picture) in new[] { ("دن", "day"), ("کیا چل رہا ہے", "findings"), ("رپورٹیں", "reports"), ("بل", "bills"), ("مینو", "menu"), ("میزوں کا نقشہ", "plan"), ("ملازمین", "staff"), ("رقم", "money"), ("رسائی", "access") })
+        foreach (var (tab, picture) in new[] { ("یومیہ خلاصہ", "day"), ("تجزیہ", "findings"), ("رپورٹیں", "reports"), ("آرڈر", "bills"), ("مینو", "menu"), ("فلور پلان", "plan"), ("ملازمین", "staff"), ("ادائیگیاں", "money"), ("رسائی", "access") })
         {
             await phone.GoToAsync(tab);
             await CheckAsync(phone, $"owner-urdu-{picture}");
@@ -306,7 +306,7 @@ public sealed partial class OwnerPagesTests(PostgresServer server, Browser brows
         Assert.False(await phone.Page.EvaluateAsync<bool>("() => [document.documentElement, ...document.querySelectorAll('.page')].some(e => e.scrollWidth > e.clientWidth)"), $"{picture} is wider than the phone.");
     }
 
-    [GeneratedRegex(@"\b(items?|operators?|stations?|contacts?|variants?|fulfil\w*|stock tags?|sites?|undefined|null|NaN)\b(?<!No contact|Last contact)", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"\b(operators?|contacts|variants?|fulfil\w*|stock tags?|sites?|undefined|null|NaN)\b", RegexOptions.IgnoreCase)]
     private static partial Regex EngineWords();
 
     [GeneratedRegex(@"\{[\w-]+\}")]

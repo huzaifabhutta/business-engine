@@ -46,12 +46,12 @@ internal sealed class GuestPlace : IAsyncDisposable
         if (_known.Add(role)) await Site.SendAsync(new SetPin(Site.Pair.Till.Site.Staff[role], new SecretText(Pin)));
         var tablet = await browser.OpenAsync(Site.Address, width, height);
         await tablet.Page.GotoAsync("/");
-        await tablet.FillAsync("Name of this device", "Tablet");
-        await tablet.PressAsync("Ask for approval");
+        await tablet.FillAsync("Device name", "Tablet");
+        await tablet.PressAsync("Request approval");
         await tablet.SeesAsync("Waiting for approval");
         foreach (var device in (await Site.AskAsync(new ListDevices())).Where(d => d.State == DeviceState.Waiting))
             await Site.SendAsync(new ApproveDevice(device.DeviceId, station));
-        await tablet.SeesAsync("Who are you?");
+        await tablet.SeesAsync("Select your account");
         await tablet.SignInAsync(name, Pin);
         return tablet;
     }

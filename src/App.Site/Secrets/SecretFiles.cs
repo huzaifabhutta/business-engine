@@ -40,7 +40,7 @@ internal sealed class SecretFiles(ISecretProtection? protection, bool mustProtec
         }
         catch (Exception problem) when (problem is CryptographicException or FormatException)
         {
-            throw new IOException($"The file {file} was made on another computer, or it is damaged. Please ask support for a new key.", problem);
+            throw new IOException($"The file {file} was made on another computer, or it is damaged. Ask support for a new key.", problem);
         }
     }
 
@@ -48,7 +48,7 @@ internal sealed class SecretFiles(ISecretProtection? protection, bool mustProtec
         protection is not null ? Mark + protection.Protect(secret) : mustProtect ? throw NoProtection(file) : secret.Reveal();
 
     private static IOException NoProtection(string file) =>
-        new($"The file {file} holds a secret, and this program cannot encrypt it. On Windows, please use the Windows app.");
+        new($"The file {file} holds a secret, and this program cannot encrypt it. On Windows, use the Windows app.");
 
     /// <summary>Nobody else on this computer needs to read it. On Windows, the encryption and the rights of the folder do that.</summary>
     private static void CloseToOthers(string file)

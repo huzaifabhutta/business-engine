@@ -20,7 +20,7 @@ public sealed class SetSettlementAsideHandler : CommandHandler<SetSettlementAsid
     {
         var reason = command.Reason.Trim();
         if (reason.Length is < 3 or > LongestReason || reason.Any(char.IsControl))
-            throw new RefusedException("settlement.reason-missing", $"Please write down what this money is, in 3 to {LongestReason} characters.");
+            throw new RefusedException("settlement.reason-missing", $"Write down what this money is, in 3 to {LongestReason} characters.");
         var recorder = await DecisionRecorder.FindAsync(command.SettlementId, moment, transaction, cancel).ConfigureAwait(false);
         if (recorder.Money.Status != SettlementStatus.Unknown)
             throw new RefusedException("settlement.already-matched", "This money is already decided. Undo that first.");

@@ -17,7 +17,7 @@ internal sealed class SaveDishHandler : IModuleCommandHandler<SaveDish, Guid>
         foreach (var size in dish.Sizes)
         {
             if (await MenuStore.FindOwnerAsync(size.SizeId, context.Tables, cancel).ConfigureAwait(false) is { } owner && owner != dish.ItemId)
-                throw new CommandRefusedException("restaurant.size-of-other-dish", "This size belongs to another dish.");
+                throw new CommandRefusedException("restaurant.size-of-other-dish", "This size belongs to another item.");
         }
 
         await MenuStore.SaveAsync(dish, context.BusinessDate, context.Tables, cancel).ConfigureAwait(false);
@@ -26,7 +26,7 @@ internal sealed class SaveDishHandler : IModuleCommandHandler<SaveDish, Guid>
 
     private static Dish Check(Dish dish)
     {
-        if (dish.Sizes.Count == 0) throw new CommandRefusedException("restaurant.size-missing", "A dish needs at least one price.");
+        if (dish.Sizes.Count == 0) throw new CommandRefusedException("restaurant.size-missing", "Enter at least one price.");
         if (dish.Sizes.DistinctBy(s => s.SizeId).Count() != dish.Sizes.Count)
             throw new CommandRefusedException("restaurant.size-repeated", "Two sizes have the same ID.");
         foreach (var size in dish.Sizes) Prices.Check(size.Price);

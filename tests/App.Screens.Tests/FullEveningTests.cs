@@ -17,7 +17,7 @@ public sealed class FullEveningTests(Browser browser)
         await node.OpenKitchensAsync();
         var waiter = await node.AddAsync("Sana", RestaurantNode.StaffPin);
         var counter = await node.AddAsync("Sana", RestaurantNode.StaffPin, station: "2");
-        await MoveCashAsync(counter, "Enter opening cash", "5000", null);
+        await MoveCashAsync(counter, "Opening float", "5000", null);
 
         // The waiter takes the next order while the guests before are paying. The sums are worked out here, not by the program.
         var (cash, digital) = (0m, 0m);
@@ -33,38 +33,38 @@ public sealed class FullEveningTests(Browser browser)
         // One more order, which is cancelled although the kitchen has started.
         await PayScreenTests.OrderAsync(waiter, "9", "Mutton Karahi", "Full");
         await waiter.PressAsync("Cancel order");
-        await waiter.FillAsync("Why is it cancelled?", "The guests left");
+        await waiter.FillAsync("Reason for cancellation", "The guests left");
         await waiter.Page.Locator("dialog").GetByRole(AriaRole.Button, new() { Name = "Cancel order" }).ClickAsync();
         await waiter.FillAsync("PIN", RestaurantNode.StaffPin);
-        await waiter.PressExactlyAsync("Take it off");
+        await waiter.PressExactlyAsync("Void item");
         await waiter.SeesAsync("Order cancelled");
 
         // The first bill is given out again, and its Karahi is paid back.
-        await counter.GoToAsync("Bills");
+        await counter.GoToAsync("Orders");
         await counter.PressAsync("LHR-2-000001");
-        await counter.PressExactlyAsync("Receipt again");
+        await counter.PressExactlyAsync("Reprint receipt");
         await Assertions.Expect(PayScreenTests.Receipt(counter)).ToContainTextAsync("DUPLICATE 2");
         await counter.PressExactlyAsync("Done");
         await counter.PressAsync("LHR-2-000001");
-        await counter.PressExactlyAsync("Take back");
+        await counter.PressExactlyAsync("Select items to refund");
         await counter.Page.Locator(".split li").First.GetByRole(AriaRole.Button, new() { Name = "One more" }).ClickAsync();
-        await counter.FillAsync("Why?", "Burnt");
-        await counter.PressExactlyAsync("Pay back");
+        await counter.FillAsync("Reason", "Burnt");
+        await counter.PressExactlyAsync("Refund payment");
         await counter.FillAsync("PIN", RestaurantNode.StaffPin);
-        await counter.PressExactlyAsync("Pay back");
+        await counter.PressExactlyAsync("Refund payment");
         const decimal PaidBack = Karahi * 1.16m;
         await Assertions.Expect(counter.Page.Locator(".change")).ToContainTextAsync(Rupees(PaidBack));
         cash -= PaidBack;
         await counter.PressExactlyAsync("Done");
-        await MoveCashAsync(counter, "Cash out", "750", "Gas");
+        await MoveCashAsync(counter, "Pay out", "750", "Gas");
 
         var expected = 5_000 + cash - 750;
-        await counter.PressExactlyAsync("Count");
-        await counter.FillAsync("Counted altogether", expected.ToString(CultureInfo.InvariantCulture));
-        await counter.PressExactlyAsync("Counted");
-        await counter.PressExactlyAsync("Close the day");
-        await counter.Page.Locator("dialog").GetByRole(AriaRole.Button, new() { Name = "Close the day" }).ClickAsync();
-        await counter.SeesAsync("Exactly right");
+        await counter.PressExactlyAsync("Count cash");
+        await counter.FillAsync("Counted total", expected.ToString(CultureInfo.InvariantCulture));
+        await counter.PressExactlyAsync("Submit count");
+        await counter.PressExactlyAsync("Close day");
+        await counter.Page.Locator("dialog").GetByRole(AriaRole.Button, new() { Name = "Close day" }).ClickAsync();
+        await counter.SeesAsync("Balanced");
         await counter.SeesAsync($"Expected: {Rupees(expected)}");
 
         // The manager compares every report of this evening.
@@ -72,21 +72,21 @@ public sealed class FullEveningTests(Browser browser)
         await counter.SignInAsync("Hamza", RestaurantNode.StaffPin);
         await counter.GoToAsync("Reports");
         await counter.PressExactlyAsync("Yesterday");
-        foreach (var report in new[] { "Sales of each day", "Ways of paying", "Tax", "Tables", "Waiters", "Dishes" })
+        foreach (var report in new[] { "Sales summary", "Payment methods", "Tax", "Table sales", "Waiter sales", "Item sales" })
         {
             await OpenReportAsync(counter, report);
             Assert.Equal((report, cash + digital), (report, await ReadAsync(counter, "Total")));
             await counter.PictureAsync($"evening-{report}");
         }
 
-        await OpenReportAsync(counter, "Tables");
-        Assert.Equal(Orders, await ReadAsync(counter, "Bills"));
-        await OpenReportAsync(counter, "Dishes");
+        await OpenReportAsync(counter, "Table sales");
+        Assert.Equal(Orders, await ReadAsync(counter, "Orders"));
+        await OpenReportAsync(counter, "Item sales");
         Assert.Equal((Orders - 1) + Enumerable.Range(0, Orders).Sum(NaanOf), await ReadAsync(counter, "Quantity"));
-        await OpenReportAsync(counter, "Cash of each day");
+        await OpenReportAsync(counter, "Daily cash report");
         Assert.Equal((expected, 0m), (await ReadAsync(counter, "Expected"), await ReadAsync(counter, "Difference")));
-        await OpenReportAsync(counter, "Discounts, returns, cancellations");
-        foreach (var what in new[] { "Return", "Cancelled", "Receipt given out again" })
+        await OpenReportAsync(counter, "Discounts, refunds and voids");
+        foreach (var what in new[] { "Refund", "Void", "Receipt reprint" })
             await Assertions.Expect(counter.Page.Locator(".report")).ToContainTextAsync(what);
         await counter.PictureAsync("evening-exceptions");
     }
@@ -115,19 +115,19 @@ public sealed class FullEveningTests(Browser browser)
             case 1 or 3:
                 paid = (0, net * 1.08m);
                 await PayScreenTests.Totals(counter).Last.ClickAsync();
-                await counter.PressAsync($"Take {Rupees(paid.Digital)}");
+                await counter.PressAsync($"Charge {Rupees(paid.Digital)}");
                 break;
             case 4:
                 paid = (1_000, (net * 1.16m) - 1_000);
-                await counter.PressAsync("Share or mix");
-                await counter.Page.GetByLabel("How share 2 is paid").SelectOptionAsync("Card");
-                await counter.Page.GetByLabel("Share 1", new() { Exact = true }).FillAsync("1000");
-                await counter.PressExactlyAsync("Finish");
+                await counter.PressAsync("Split payment");
+                await counter.Page.GetByLabel("Method of payment 2").SelectOptionAsync("Card");
+                await counter.Page.GetByLabel("Payment 1", new() { Exact = true }).FillAsync("1000");
+                await counter.PressExactlyAsync("Complete payment");
                 break;
             default:
                 paid = (net * 1.16m, 0);
                 await PayScreenTests.Totals(counter).First.ClickAsync();
-                await counter.PressAsync($"Take {Rupees(paid.Cash)}");
+                await counter.PressAsync($"Charge {Rupees(paid.Cash)}");
                 break;
         }
 
@@ -137,10 +137,10 @@ public sealed class FullEveningTests(Browser browser)
 
     private static async Task MoveCashAsync(Tablet counter, string kind, string amount, string? reason)
     {
-        await counter.GoToAsync("Cash");
+        await counter.GoToAsync("Cash drawer");
         await counter.PressExactlyAsync(kind);
         await counter.FillAsync("Amount", amount);
-        if (reason is not null) await counter.FillAsync("Why?", reason);
+        if (reason is not null) await counter.FillAsync("Reason", reason);
         await counter.PressExactlyAsync("Save");
         await Assertions.Expect(counter.Page.Locator("dialog")).ToHaveCountAsync(0);
     }

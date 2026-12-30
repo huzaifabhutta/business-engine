@@ -35,6 +35,6 @@ public static class AnswerWriter
         CommandRefusedException refused => new Refusal(refused.Code, refused.Message),
         JsonException json => new Refusal("request.invalid", $"The request could not be read at {json.Path ?? "$"}."),
         BadHttpRequestException => new Refusal("request.invalid", "The request is too large or broken."),
-        _ => new Refusal("engine.failed", "Something went wrong. Please try again."),
+        _ => new Refusal("engine.failed", "The action was not completed. Try again."),
     };
 }

@@ -28,9 +28,9 @@ public sealed class ControlTests : IDisposable
         await node.Counter.SendAsync(new SavePrinters([new("Till", "192.168.1.50", "80mm")], [], []));
         await using var manager = await SignInAsync(node, "Hamza");
         await manager.PressAsync(DeskKey.F10);
-        await manager.SeesAsync("The system runs");
-        await manager.SeesAsync("At the moment, only this computer can connect.");
-        await manager.SeesAsync("Last backup None yet. The first one is made tonight.");
+        await manager.SeesAsync("System running");
+        await manager.SeesAsync("Only this computer can connect at present.");
+        await manager.SeesAsync("Last backup No backup yet. The first backup runs tonight.");
         await manager.SeesAsync($"Version {ProgramVersion.Current}");
         await manager.SeesAsync("Till · 192.168.1.50");
         Assert.Empty(await PictureAsync(manager));
@@ -40,9 +40,9 @@ public sealed class ControlTests : IDisposable
         await manager.PressAsync(DeskKey.Enter);
         Assert.Null(await manager.LookAsync(d => d.Dialog));
         await manager.PressAsync(DeskKey.F5);
-        await manager.SeesAsync($"open this address on it: http://[::1]:{node.Node.Address.Port}");
-        await manager.SeesAsync("this Wi-Fi has to be a private network");
-        await manager.SeesAsync($"It must be this one: {(await node.Counter.AskAsync(new ReadSharing())).Fingerprint}");
+        await manager.SeesAsync($"Open this address on the tablet to connect it: http://[::1]:{node.Node.Address.Port}");
+        await manager.SeesAsync("set this Wi-Fi to private");
+        await manager.SeesAsync($"It must match this code: {(await node.Counter.AskAsync(new ReadSharing())).Fingerprint}");
         Assert.Single(await PictureAsync(manager));
 
         using var tablet = await Screen.ConnectAsync(node.Node.AddressForOthers!, node.Business, node.Site);
@@ -51,10 +51,10 @@ public sealed class ControlTests : IDisposable
         await manager.SeesAsync($"Waiter 1 · {$"{tablet.Device}"[^4..].ToUpperInvariant()}");
         await manager.ChooseAsync("Waiter 1");
         await manager.PressAsync(DeskKey.Enter);
-        await manager.SeesAsync("Code for taking payments");
+        await manager.SeesAsync("Counter code for payments");
         await manager.TypeAsync("w1");
         await manager.PressAsync(DeskKey.Enter);
-        await manager.SeesAsync("Approved · Code for taking payments: W1");
+        await manager.SeesAsync("Approved · Counter code for payments: W1");
         await tablet.SignInAsync(node.Staff[StaffRole.Manager], new SecretText(Cashier.StaffPin));
 
         // It was lost. Nothing happens without a reason.
@@ -68,7 +68,7 @@ public sealed class ControlTests : IDisposable
         Assert.Equal("device.blocked", (await tablet.RefusalAsync(new ListDevices())).Code);
 
         await manager.PressAsync(DeskKey.F5);
-        await manager.SeesAsync("At the moment, only this computer can connect.");
+        await manager.SeesAsync("Only this computer can connect at present.");
         Assert.Empty(await PictureAsync(manager));
     }
 
@@ -79,9 +79,9 @@ public sealed class ControlTests : IDisposable
         using var line = new BadLine();
         await using var manager = await SignInAsync(node, "Hamza", line);
         await manager.PressAsync(DeskKey.F10);
-        await manager.SeesAsync("At the moment, only this computer can connect.");
+        await manager.SeesAsync("Only this computer can connect at present.");
         await manager.PressAsync(DeskKey.F5);
-        await manager.SeesAsync("open this address on it: ");
+        await manager.SeesAsync("Open this address on the tablet to connect it: ");
 
         // One answer from before is held back until sharing has ended.
         var (isHeld, goOn, held) = (new TaskCompletionSource(), new TaskCompletionSource(), 0);
@@ -93,7 +93,7 @@ public sealed class ControlTests : IDisposable
         };
         await isHeld.Task.WaitAsync(TimeSpan.FromSeconds(8), TestContext.Current.CancellationToken);
         await manager.PressAsync(DeskKey.F5);
-        await manager.SeesAsync("At the moment, only this computer can connect.");
+        await manager.SeesAsync("Only this computer can connect at present.");
         var seen = new List<string>();
         await manager.LookAsync(d =>
         {
@@ -114,8 +114,8 @@ public sealed class ControlTests : IDisposable
         await using var node = await OpenNodeAsync();
         await using var cashier = await SignInAsync(node, "Sana");
         await cashier.PressAsync(DeskKey.F10);
-        await cashier.SeesAsync("The system runs. It was started outside this app");
-        await cashier.SeesAsync("At the moment, only this computer can connect.");
+        await cashier.SeesAsync("System running. It was started outside this app");
+        await cashier.SeesAsync("Only this computer can connect at present.");
         await cashier.PressInVainAsync(DeskKey.F5);
         await cashier.PressInVainAsync(DeskKey.F6);
         Assert.DoesNotContain("Devices", await cashier.ReadAsync(), StringComparison.Ordinal);
@@ -127,26 +127,26 @@ public sealed class ControlTests : IDisposable
     {
         await using var site = new OwnSite(Options(), new FakeService());
         await using var person = await StartAsync(site);
-        await person.SeesAsync("Set up this computer");
+        await person.SeesAsync("Business profile, step 1 of 4");
         await person.PressAsync(DeskKey.F10);
-        await person.SeesAsync("The system runs");
+        await person.SeesAsync("System running");
         await person.PressAsync(DeskKey.F6);
-        await person.SeesAsync("== Stop the system ==");
+        await person.SeesAsync("== Stop system ==");
         Assert.True(site.IsInside);
         await person.PressAsync(DeskKey.Enter);
-        await person.SeesAsync("The system is off");
+        await person.SeesAsync("System stopped");
         Assert.False(site.IsInside);
 
         // It can be left and opened again while it is off.
         await person.PressAsync(DeskKey.Escape);
-        await person.SeesAsync("No connection. Trying again");
+        await person.SeesAsync("No connection. Reconnecting");
         await person.PressAsync(DeskKey.F10);
-        await person.SeesAsync("Nobody can take orders or payments");
+        await person.SeesAsync("Orders and payments are not possible");
         await person.PressAsync(DeskKey.F6);
-        await person.SeesAsync("The system runs");
+        await person.SeesAsync("System running");
         Assert.True(site.IsInside);
         await person.PressAsync(DeskKey.Escape);
-        await person.SeesAsync("Set up this computer");
+        await person.SeesAsync("Business profile, step 1 of 4");
     }
 
     [Fact]
@@ -156,16 +156,16 @@ public sealed class ControlTests : IDisposable
         await using var site = new OwnSite(Options(), service);
         await using var person = await StartAsync(site, prepares: false);
         await person.PressAsync(DeskKey.F10);
-        await person.SeesAsync("The system is off");
+        await person.SeesAsync("System stopped");
         await person.PressAsync(DeskKey.F6);
         await person.SeesAsync("! Access is denied.");
-        await person.SeesAsync("The system is off");
+        await person.SeesAsync("System stopped");
         service.Refusal = null;
         await person.PressAsync(DeskKey.F6);
-        await person.SeesAsync("The system runs");
+        await person.SeesAsync("System running");
         Assert.Equal(SiteState.Running, service.State);
         await person.PressAsync(DeskKey.F6, DeskKey.Enter);
-        await person.SeesAsync("The system is off");
+        await person.SeesAsync("System stopped");
         Assert.Equal(SiteState.Stopped, service.State);
         Assert.False(site.IsInside);
     }
@@ -214,13 +214,13 @@ public sealed class ControlTests : IDisposable
         await using (var stranger = await Cashier.StartAsync(address))
         {
             await stranger.SeesAsync("This computer does not trust the main computer yet.");
-            await stranger.SeesAsync("Open it in the browser of this computer");
+            await stranger.SeesAsync("in the browser of this computer");
         }
 
         using var http = new HttpClient();
         var authority = await http.GetByteArrayAsync(new Uri(new Uri(node.Node.AddressForOthers!), ScreenPages.CertificateAddress), TestContext.Current.CancellationToken);
         await using var second = await Cashier.StartAsync(address, line: new BadLine(Screen.CreateTrusting(authority)));
-        await second.SeesAsync("Name of this device");
+        await second.SeesAsync("Device name");
         await second.TypeAsync("Second PC");
         await second.PressAsync(DeskKey.Enter);
         await second.SeesAsync("Waiting for approval");
@@ -244,7 +244,7 @@ public sealed class ControlTests : IDisposable
     {
         var site = new OwnSite(new SiteNodeOptions(_folder.FullName) { Address = node.Node.Address.ToString() }, new FakeService());
         var cashier = await StartAsync(site, line: line);
-        await cashier.SeesAsync("Name of this device");
+        await cashier.SeesAsync("Device name");
         await cashier.TypeAsync("Counter PC");
         await cashier.PressAsync(DeskKey.Enter);
         await cashier.SeesAsync("Waiting for approval");

@@ -9,7 +9,7 @@ const problem = error => say(explain(error), "bad");
 
 export const soldOutButton = () => {
   const count = data.dishes.filter(isShown).filter(d => d.sizes.some(s => isSoldOut(d, s))).length;
-  return h("button", { type: "button", onclick: openSoldOut }, count ? `${t("sold-out")} · ${count}` : t("sold-out"));
+  return h("button", { type: "button", onclick: openSoldOut }, count ? `${t("availability")} · ${count}` : t("availability"));
 };
 
 function openSoldOut() {
@@ -18,7 +18,7 @@ function openSoldOut() {
   let found = [];
   find();
   render();
-  openSheet(t("sold-out"), () => [h("p", { class: "hint" }, t("sold-out.explain")), search, list], { wide: true });
+  openSheet(t("availability"), () => [h("p", { class: "hint" }, t("sold-out.explain")), search, list], { wide: true });
 
   // Only when somebody searches. If a row moved away when it is switched, the next tap would hit another one.
   function find() {

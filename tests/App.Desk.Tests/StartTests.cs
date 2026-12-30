@@ -18,7 +18,7 @@ public sealed class StartTests
             await cashier.PressInVainAsync(DeskKey.Enter);
             await cashier.TypeAsync(" Counter PC ");
             await cashier.PressAsync(DeskKey.Enter);
-            await cashier.SeesAsync("A manager can approve it under Settings");
+            await cashier.SeesAsync("A manager approves this device under Settings");
             var device = (await node.Counter.AskAsync(new ListDevices())).Single(d => d.State == DeviceState.Waiting);
             Assert.Equal("Counter PC", device.Name);
             await cashier.SeesAsync($"{device.DeviceId}"[^4..].ToUpperInvariant());
@@ -30,7 +30,7 @@ public sealed class StartTests
 
         // It was switched off. The device is still known, and the person has to sign in again.
         await using var again = await Cashier.StartAsync(node.Node.Address, store);
-        await again.SeesAsync("Who are you?");
+        await again.SeesAsync("Select your account");
         Assert.Equal(2, (await node.Counter.AskAsync(new ListDevices())).Count);
     }
 
@@ -39,8 +39,8 @@ public sealed class StartTests
     {
         await using var node = await TestNode.StartAsync();
         await using var early = await Cashier.StartAsync(new Uri("http://192.168.1.10:5080"), line: new BadLine { Target = node.Node.Address });
-        await early.SeesAsync("This place is not set up yet.");
-        await early.SeesAsync("Set it up on the main computer first.");
+        await early.SeesAsync("This branch is not set up yet.");
+        await early.SeesAsync("Complete the set-up on the main computer first.");
 
         await using var other = await Cashier.OpenNodeAsync();
         await using var cashier = await Cashier.SignInAsync(other, "Sana");
@@ -50,7 +50,7 @@ public sealed class StartTests
 
         var device = (await other.Counter.AskAsync(new ListDevices())).Single(d => d.Name == "Counter PC");
         await other.Counter.SendAsync(new BlockDevice(device.DeviceId, "Stolen"));
-        await cashier.SeesAsync("This device was blocked.");
+        await cashier.SeesAsync("This device is blocked.");
         Assert.Equal(string.Empty, await cashier.LookAsync(d => d.Heading));
     }
 
@@ -63,7 +63,7 @@ public sealed class StartTests
         await node.RestartAsync(async () =>
         {
             early = await Cashier.StartAsync(address);
-            await early.SeesAsync("No connection. Trying again");
+            await early.SeesAsync("No connection. Reconnecting");
         });
         await using var cashier = early!;
         await cashier.SeesAsync("Connect this device");
@@ -81,8 +81,8 @@ public sealed class StartTests
             await DamagedFile.MakeAsync(file);
         });
         await cashier.SeesAsync("Selling has stopped.");
-        await cashier.SeesAsync("2. Write every bill on paper");
-        await cashier.SeesAsync("Newest backup Never");
+        await cashier.SeesAsync("2. Write each order on paper");
+        await cashier.SeesAsync("Latest backup Never");
         Assert.DoesNotContain("App.Site", await cashier.ReadAsync(), StringComparison.Ordinal);
 
         // The same person goes on without a new PIN.

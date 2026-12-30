@@ -42,9 +42,9 @@ public sealed class DishOrderTests(PostgresServer server)
         await using var diner = await Diner.OpenAsync(kind, server);
         var half = Diner.Line(diner.Karahi, diner.Half);
 
-        Assert.Equal("The price of Chicken Karahi is now Rs 950. Please add it again.", await diner.ReasonAsync(diner.Order(diner.One, half with { UnitPrice = 949 })));
+        Assert.Equal("The price of Chicken Karahi is now Rs 950. Add it again.", await diner.ReasonAsync(diner.Order(diner.One, half with { UnitPrice = 949 })));
         Assert.Contains("now Rs 1070", await diner.ReasonAsync(diner.Order(diner.One, Diner.Line(diner.Karahi, diner.Half, 1, diner.Butter) with { UnitPrice = 950 })), StringComparison.Ordinal);
-        Assert.Equal("Please choose a size for Chicken Karahi.", await diner.ReasonAsync(diner.Order(diner.One, half with { VariantId = null })));
+        Assert.Equal("Select a size for Chicken Karahi.", await diner.ReasonAsync(diner.Order(diner.One, half with { VariantId = null })));
         Assert.Contains("no longer sold in this size", await diner.ReasonAsync(diner.Order(diner.One, half with { VariantId = diner.Plain.SizeId })), StringComparison.Ordinal);
         Assert.Contains("extra", await diner.ReasonAsync(diner.Order(diner.One, Diner.Line(diner.Naan, diner.Plain, 1, diner.Butter))), StringComparison.Ordinal);
 
@@ -101,12 +101,12 @@ public sealed class DishOrderTests(PostgresServer server)
         var order = diner.Order(diner.One, Diner.Line(diner.Naan, diner.Plain));
         var served = new Dictionary<string, string> { [OrderAttributes.Waiter] = $"{diner.Site.User}" };
 
-        Assert.Equal("Please choose a table.", await diner.ReasonAsync(order with { Attributes = served }));
-        Assert.Equal("This table does not exist any more.", await diner.ReasonAsync(diner.Order(new Table(Guid.NewGuid(), diner.Hall.AreaId, "9", 2, true), order.Lines[0])));
+        Assert.Equal("Select a table.", await diner.ReasonAsync(order with { Attributes = served }));
+        Assert.Equal("This table no longer exists.", await diner.ReasonAsync(diner.Order(new Table(Guid.NewGuid(), diner.Hall.AreaId, "9", 2, true), order.Lines[0])));
         var takeaway = order with { OrderId = Guid.NewGuid(), Channel = Channels.Takeaway, Attributes = served, Lines = [Diner.Line(diner.Naan, diner.Plain)] };
         await diner.Till.SendAsync(new PlaceOrder(takeaway));
         var phone = takeaway with { OrderId = Guid.NewGuid(), Channel = Channels.Phone };
-        Assert.Equal("Please say who is calling.", await diner.ReasonAsync(phone));
+        Assert.Equal("Enter the name of the customer.", await diner.ReasonAsync(phone));
         await diner.Till.SendAsync(new PlaceOrder(phone with { Fulfilment = new Fulfilment(FulfilmentMethod.Delivery, diner.Till.Customer, "Street 5", null) }));
 
         // Guests stay where they sit when their table is taken off the plan.

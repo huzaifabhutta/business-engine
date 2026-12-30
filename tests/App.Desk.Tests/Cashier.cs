@@ -71,7 +71,7 @@ internal sealed class Cashier : IAsyncDisposable
     public static async Task<Cashier> SignInAsync(TestNode node, string person, string pin = StaffPin, string? station = null, BadLine? line = null, MemoryStore? store = null, Func<DeskOptions, DeskOptions>? change = null)
     {
         var cashier = await StartAsync(node.Node.Address, store, line, change);
-        await cashier.SeesAsync("Name of this device");
+        await cashier.SeesAsync("Device name");
         await cashier.TypeAsync("Counter PC");
         await cashier.PressAsync(DeskKey.Enter);
         await cashier.SeesAsync("Waiting for approval");
@@ -88,7 +88,7 @@ internal sealed class Cashier : IAsyncDisposable
 
     public async Task SignInAsync(string person, string pin)
     {
-        await SeesAsync("Who are you?");
+        await SeesAsync("Select your account");
         await ChooseAsync(person);
         await PressAsync(DeskKey.Enter);
         await TypeAsync(pin);
@@ -121,7 +121,7 @@ internal sealed class Cashier : IAsyncDisposable
     /// <summary>Types a part of the name of a dish and adds it.</summary>
     public async Task AddAsync(string dish)
     {
-        await GoToAsync("Find a dish");
+        await GoToAsync("Search the menu");
         await TypeAsync(dish);
         await PressAsync(DeskKey.Enter);
     }

@@ -19,24 +19,24 @@ public sealed class SoldOutScreenTests(Browser browser)
 
         var kitchen = await node.AddAsync("Sana", RestaurantNode.StaffPin, 820, 1180);
         await kitchen.GoToAsync("Kitchen");
-        await kitchen.PressExactlyAsync("Sold out");
-        await Row(kitchen, "Mint Margarita").GetByText("For today").ClickAsync();
-        await Assertions.Expect(Row(kitchen, "Mint Margarita")).ToContainTextAsync("Bring back");
-        await Row(kitchen, "Chicken Karahi, Full").GetByText("Until it is brought back").ClickAsync();
-        await Assertions.Expect(Row(kitchen, "Chicken Karahi, Full")).ToContainTextAsync("Bring back");
+        await kitchen.PressExactlyAsync("Item availability");
+        await Row(kitchen, "Mint Margarita").GetByText("Until end of day").ClickAsync();
+        await Assertions.Expect(Row(kitchen, "Mint Margarita")).ToContainTextAsync("Make available");
+        await Row(kitchen, "Chicken Karahi, Full").GetByText("Until further notice").ClickAsync();
+        await Assertions.Expect(Row(kitchen, "Chicken Karahi, Full")).ToContainTextAsync("Make available");
         await kitchen.PictureAsync("sold-out-1-sheet");
 
         // Nothing moved away under the finger. The next time, what is sold out comes first.
         Assert.StartsWith("Chicken Karahi", await First(kitchen).InnerTextAsync(), StringComparison.Ordinal);
         await kitchen.PressExactlyAsync("✕");
-        await kitchen.SeesAsync("Sold out · 2");
+        await kitchen.SeesAsync("Item availability · 2");
 
         // The waiter pressed nothing, and sees it at the menu and at what is not saved yet.
         await Assertions.Expect(Dish(waiter, "Mint Margarita")).ToBeDisabledAsync();
-        await Assertions.Expect(waiter.Lines.First).ToContainTextAsync("Sold out");
+        await Assertions.Expect(waiter.Lines.First).ToContainTextAsync("Unavailable");
         await waiter.PictureAsync("sold-out-2-order");
         await waiter.PressAsync("Send order");
-        await waiter.SeesAsync("Something in this order is sold out.");
+        await waiter.SeesAsync("This order contains unavailable items.");
         Assert.Empty(await node.Node.Counter.AskAsync(new ListOpenOrders()));
         await waiter.PressExactlyAsync("Karahi & Handi");
         await waiter.PressAsync("Chicken Karahi");
@@ -44,10 +44,10 @@ public sealed class SoldOutScreenTests(Browser browser)
         await Assertions.Expect(waiter.Page.Locator("dialog .segments label", new() { HasText = "Full" }).Locator("input")).ToBeDisabledAsync();
         await waiter.PressAsync("Add · Rs 950");
 
-        await kitchen.PressAsync("Sold out · 2");
+        await kitchen.PressAsync("Item availability · 2");
         await Row(kitchen, "Mint Margarita").WaitForAsync();
         Assert.StartsWith("Mint Margarita", await kitchen.Page.Locator("[data-dish]").Nth(3).InnerTextAsync(), StringComparison.Ordinal);
-        await Row(kitchen, "Mint Margarita").GetByText("Bring back").ClickAsync();
+        await Row(kitchen, "Mint Margarita").GetByText("Make available").ClickAsync();
         await waiter.PressExactlyAsync("Drinks");
         await Assertions.Expect(Dish(waiter, "Mint Margarita")).ToBeEnabledAsync();
         await waiter.PressAsync("Send order");
@@ -63,11 +63,11 @@ public sealed class SoldOutScreenTests(Browser browser)
         await using var node = await RestaurantNode.OpenAsync(browser);
         var tablet = await node.AddAsync("Sana", RestaurantNode.StaffPin, 390, 844);
         await tablet.PressAsync("اردو");
-        await tablet.PressAsync("ختم");
-        await Row(tablet, "Roghni Naan").GetByText("آج کے لیے").ClickAsync();
-        await Assertions.Expect(Row(tablet, "Roghni Naan")).ToContainTextAsync("دوبارہ دستیاب کریں");
+        await tablet.PressAsync("آئٹم کی دستیابی");
+        await Row(tablet, "Roghni Naan").GetByText("دن کے اختتام تک").ClickAsync();
+        await Assertions.Expect(Row(tablet, "Roghni Naan")).ToContainTextAsync("دستیاب کریں");
         await tablet.PictureAsync("sold-out-3-urdu");
-        Assert.DoesNotContain("old out", await tablet.Page.Locator("dialog").InnerTextAsync(), StringComparison.Ordinal);
+        Assert.DoesNotContain("navailable", await tablet.Page.Locator("dialog").InnerTextAsync(), StringComparison.Ordinal);
         Assert.False(await tablet.Page.EvaluateAsync<bool>("() => { const s = document.querySelector('dialog'); return s.scrollWidth > s.clientWidth; }"), "The sheet is wider than the phone.");
     }
 

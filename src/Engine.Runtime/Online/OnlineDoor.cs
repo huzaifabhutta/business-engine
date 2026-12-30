@@ -19,7 +19,7 @@ internal static class OnlineDoor
     public static OnlineInvitation Check(OnlineInvitation? invitation, SecretText code, DateTimeOffset now) =>
         invitation is not null && invitation.EndsAt > now && LongSecret.Matches(code, invitation.CodeHash)
             ? invitation
-            : throw new RefusedException("online.invitation-ended", "This link was already used or is too old. Please ask for a new one.");
+            : throw new RefusedException("online.invitation-ended", "This link was already used or is too old. Ask for a new one.");
 
     public static async Task<SiteSettings> CheckOwnerAsync(Guid userId, IEngineTransaction transaction, CancellationToken cancel)
     {

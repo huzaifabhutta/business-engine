@@ -38,8 +38,8 @@ public sealed class OwnerScreenTests(Browser browser)
         await Assertions.Expect(copy).ToHaveClassAsync("quiet copy late");
         await copy.ClickAsync();
         await tablet.SeesAsync($"{now.AddDays(-3).ToLocalTime():dd-MM-yyyy HH:mm}");
-        await tablet.SeesAsync("There is no internet connection at the moment.");
-        await tablet.SeesAsync("The check found 2 differences.");
+        await tablet.SeesAsync("No internet connection.");
+        await tablet.SeesAsync("The verification found 2 differences.");
         await tablet.PictureAsync("copy-2-late");
 
         async Task SetAsync(string sql)
@@ -76,7 +76,7 @@ public sealed class OwnerScreenTests(Browser browser)
 
         await owner.Page.GetByText("Special Margarita").First.ClickAsync();
         await owner.PressAsync("Save");
-        await owner.SeesAsync("This is changed online now, not here.");
+        await owner.SeesAsync("This setting is managed online.");
         await owner.PictureAsync("settings-managed-online");
 
         async Task<SettingsRow> ChangeAsync(string table, string condition, string column, JsonNode value)
@@ -96,13 +96,13 @@ public sealed class OwnerScreenTests(Browser browser)
     {
         await using var node = await RestaurantNode.OpenAsync(browser, isFilled: false);
         var owner = await node.AddAsync("Ayesha", RestaurantNode.OwnerPin);
-        await owner.SeesAsync("There are no tables yet.");
-        await owner.GoToAsync("Table plan");
-        await owner.PressAsync("New area");
+        await owner.SeesAsync("No tables yet.");
+        await owner.GoToAsync("Floor plan");
+        await owner.PressAsync("Add area");
         await SaveNamedAsync(owner, "Garden");
         foreach (var _ in new[] { 1, 2 })
         {
-            await owner.PressExactlyAsync("New table");
+            await owner.PressExactlyAsync("Add table");
             await owner.PressExactlyAsync("Save");
             await Assertions.Expect(owner.Page.Locator("dialog")).ToHaveCountAsync(0);
         }
@@ -111,21 +111,21 @@ public sealed class OwnerScreenTests(Browser browser)
         await owner.PictureAsync("owner-1-plan");
 
         await owner.GoToAsync("Menu");
-        await owner.PressAsync("New part");
+        await owner.PressAsync("Add category");
         await SaveNamedAsync(owner, "BBQ");
-        await owner.PressExactlyAsync("New dish");
+        await owner.PressExactlyAsync("Add item");
         await owner.Page.GetByLabel("Name", new() { Exact = true }).FillAsync("Seekh Kebab");
-        await owner.PressAsync("Add a size");
+        await owner.PressAsync("Add size");
         await FillSizeAsync(owner, 0, "4 pieces", "480");
         await FillSizeAsync(owner, 1, "8 pieces", "9oo");
         await owner.PressExactlyAsync("Save");
-        await owner.SeesAsync("Please type a price such as 950 or 950.50.");
+        await owner.SeesAsync("Enter a price such as 950 or 950.50.");
         Assert.True(await owner.Page.Locator("#messages").EvaluateAsync<bool>("place => place.matches(':popover-open')"), "A message must lie over an open sheet.");
         await FillSizeAsync(owner, 1, "8 pieces", "920.50");
         await owner.PictureAsync("owner-2-dish");
         await owner.PressExactlyAsync("Save");
         await Assertions.Expect(owner.Page.Locator("dialog")).ToHaveCountAsync(0);
-        await owner.PressAsync("New extra");
+        await owner.PressAsync("Add modifier");
         await owner.Page.GetByLabel("Name", new() { Exact = true }).FillAsync("Raita");
         await owner.Page.GetByLabel("Price").FillAsync("60");
         await owner.ChooseAsync("BBQ");
@@ -176,13 +176,13 @@ public sealed class OwnerScreenTests(Browser browser)
 
         await owner.GoToAsync("Menu");
         await owner.PressAsync("Mutton Karahi");
-        await owner.Page.GetByLabel("Shown and sold").UncheckAsync();
+        await owner.Page.GetByLabel("Active").UncheckAsync();
         await owner.PressExactlyAsync("Save");
         await Assertions.Expect(waiter.Page.GetByText("Mutton Karahi")).ToHaveCountAsync(0);
 
         // It is still in the owner's list, so it can come back.
         await owner.PressAsync("Mutton Karahi");
-        await owner.Page.GetByLabel("Shown and sold").CheckAsync();
+        await owner.Page.GetByLabel("Active").CheckAsync();
         await owner.PressExactlyAsync("Save");
         await waiter.SeesAsync("Mutton Karahi");
     }

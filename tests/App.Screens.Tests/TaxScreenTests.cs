@@ -27,7 +27,7 @@ public sealed class TaxScreenTests(Browser browser)
         await Assertions.Expect(counter.Page.Locator(".change")).ToContainTextAsync("Rs 412");
         await counter.PictureAsync("tax-1-waiting");
         await Assertions.Expect(PayScreenTests.Receipt(counter)).ToContainTextAsync("9000052011142444901");
-        await Assertions.Expect(PayScreenTests.Receipt(counter)).ToContainTextAsync("TEST - NOT A REAL RECEIPT");
+        await Assertions.Expect(PayScreenTests.Receipt(counter)).ToContainTextAsync("TEST - NOT A VALID RECEIPT");
         await Assertions.Expect(PayScreenTests.Receipt(counter)).ToContainTextAsync("Tax invoice");
         await Assertions.Expect(PayScreenTests.Receipt(counter)).Not.ToContainTextAsync("DUPLICATE");
         await counter.PictureAsync("tax-2-receipt");
@@ -77,7 +77,7 @@ public sealed class TaxScreenTests(Browser browser)
         await counter.PressExactlyAsync("Done");
         await Assertions.Expect(counter.TableCard("4")).ToContainTextAsync("Free");
         await WaitAsync(node, 0, 0);
-        await counter.GoToAsync("Bills");
+        await counter.GoToAsync("Orders");
         await counter.PressAsync("LHR-2-000001");
         await counter.PressAsync("Receipt");
         await Assertions.Expect(PayScreenTests.Receipt(counter)).ToContainTextAsync("9000052011142444901");
@@ -103,10 +103,10 @@ public sealed class TaxScreenTests(Browser browser)
         await WaitAsync(node, 3, 1, TaxReasons.ServiceOff);
 
         var manager = await node.AddAsync("Hamza", RestaurantNode.StaffPin, width, height);
-        await manager.PressAsync("3 to decide");
-        await manager.SeesAsync("It was sent, but no answer came.");
-        await manager.SeesAsync("The tax authority says: Wrong POSID (401)");
-        await manager.SeesAsync("The tax authority's program on this computer does not answer.");
+        await manager.PressAsync("3 for review");
+        await manager.SeesAsync("Sent, but no response was received.");
+        await manager.SeesAsync("Response of the tax authority: Wrong POSID (401)");
+        await manager.SeesAsync("The tax authority software on this computer does not respond.");
         await CheckWidthAsync(manager);
         await manager.PictureAsync($"tax-3-manager-{width}");
 
@@ -117,27 +117,27 @@ public sealed class TaxScreenTests(Browser browser)
 
         // The first one was found there.
         await Row(manager, 1).GetByRole(AriaRole.Button, new() { Name = "Enter number" }).ClickAsync();
-        await manager.FillAsync("Number of the tax authority", "12345");
+        await manager.FillAsync("Tax authority number", "12345");
         await manager.PressExactlyAsync("Save");
-        await manager.SeesAsync("This is not a number of the tax authority.");
-        await manager.FillAsync("Number of the tax authority", "126983DJCN820607");
+        await manager.SeesAsync("This is not a tax authority number.");
+        await manager.FillAsync("Tax authority number", "126983DJCN820607");
         await manager.PictureAsync($"tax-4-enter-{width}");
         await manager.PressExactlyAsync("Save");
-        await manager.SeesAsync("The number is saved.");
+        await manager.SeesAsync("Number saved.");
         await Assertions.Expect(Row(manager, 1)).ToHaveCountAsync(0);
 
         // The second one was not.
         (service.Next, service.IsWorking) = (PunjabSimulator.Behaviour.Accept, true);
         await Row(manager, 2).GetByRole(AriaRole.Button, new() { Name = "Send again" }).ClickAsync();
-        await manager.SeesAsync("Look there first.");
+        await manager.SeesAsync("Check there first.");
         await manager.PictureAsync($"tax-5-again-{width}");
-        await manager.PressAsync("It is not there. Send again");
+        await manager.PressAsync("Not found there. Send again");
         await Assertions.Expect(Row(manager, 2)).ToHaveCountAsync(0);
 
         await Row(manager, 3).GetByRole(AriaRole.Button, new() { Name = "Send again" }).ClickAsync();
         await manager.Page.Locator("dialog").GetByRole(AriaRole.Button, new() { Name = "Send again", Exact = true }).ClickAsync();
-        await manager.SeesAsync("Nothing to decide.");
-        await manager.SeesAsync("Nothing is waiting.");
+        await manager.SeesAsync("No invoices require review.");
+        await manager.SeesAsync("No pending invoices.");
         await Assertions.Expect(manager.Page.Locator("header").GetByText("Tax ✓")).ToBeVisibleAsync();
     }
 
@@ -156,13 +156,13 @@ public sealed class TaxScreenTests(Browser browser)
         await WaitAsync(node, 1, 1, TaxReasons.ServiceOff);
         var manager = await node.AddAsync("Hamza", RestaurantNode.StaffPin, width, height);
         await manager.PressExactlyAsync("اردو");
-        await manager.PressAsync("1 پر فیصلہ کریں");
-        await manager.SeesAsync("بھیج دیا گیا، لیکن جواب نہیں آیا۔");
-        await manager.SeesAsync("اس کمپیوٹر پر ٹیکس ادارے کا پروگرام جواب نہیں دے رہا۔");
+        await manager.PressAsync("1 جائزے کے لیے");
+        await manager.SeesAsync("بھیج دی گئی، لیکن جواب موصول نہیں ہوا۔");
+        await manager.SeesAsync("اس کمپیوٹر پر ٹیکس ادارے کا سافٹ ویئر جواب نہیں دے رہا۔");
         await CheckWidthAsync(manager);
         await manager.PictureAsync($"tax-6-urdu-{width}");
         await manager.PressAsync("دوبارہ بھیجیں");
-        await manager.SeesAsync("دو بار بھیجنے پر ٹیکس بھی دو بار دینا ہو گا۔");
+        await manager.SeesAsync("دو بار بھیجنے پر ٹیکس دو بار ادا کرنا ہو گا۔");
         await manager.PictureAsync($"tax-7-urdu-again-{width}");
     }
 
@@ -182,7 +182,7 @@ public sealed class TaxScreenTests(Browser browser)
         }
 
         await waiter.Page.EvaluateAsync("() => { location.hash = '#/tax'; }");
-        await Assertions.Expect(waiter.Page.GetByText("Bills without a tax number")).ToHaveCountAsync(0);
+        await Assertions.Expect(waiter.Page.GetByText("Unconfirmed tax invoices")).ToHaveCountAsync(0);
     }
 
     private static ILocator Row(Tablet tablet, int number) => tablet.Page.Locator(".row", new() { HasText = $"LHR-1-00000{number}" });
@@ -196,7 +196,7 @@ public sealed class TaxScreenTests(Browser browser)
         await PayScreenTests.Totals(counter).First.ClickAsync();
         await counter.PressExactlyAsync("Rs 2,500");
         var pressed = Stopwatch.GetTimestamp();
-        await counter.PressAsync("Take Rs 2,088");
+        await counter.PressAsync("Charge Rs 2,088");
         return pressed;
     }
 

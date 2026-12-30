@@ -15,7 +15,7 @@ public sealed class EmployeeScreenTests(Browser browser)
         await using var node = await RestaurantNode.OpenAsync(browser);
         var tablet = await node.AddAsync("Sana", RestaurantNode.StaffPin);
         await tablet.PressAsync("Sign out");
-        await tablet.SeesAsync("Who are you?");
+        await tablet.SeesAsync("Select your account");
         var owner = await node.AddAsync("Ayesha", RestaurantNode.OwnerPin, width, height);
         await owner.OpenSetupAsync("Employees");
         await owner.PressAsync("Add employee");
@@ -45,7 +45,7 @@ public sealed class EmployeeScreenTests(Browser browser)
         await owner.ChooseAsync("Cashier");
         await owner.PressExactlyAsync("Save");
         await Assertions.Expect(row).ToContainTextAsync("Cashier");
-        await tablet.SeesAsync("Who are you?");
+        await tablet.SeesAsync("Select your account");
         await owner.PressAsync("New PIN: Danish");
         await owner.Page.Locator("dialog").GetByLabel("New PIN").FillAsync("9034");
         await owner.PressExactlyAsync("Save");
@@ -57,7 +57,7 @@ public sealed class EmployeeScreenTests(Browser browser)
         await owner.PressExactlyAsync("Remove employee");
         await owner.PressExactlyAsync("Remove employee");
         await Assertions.Expect(row).ToHaveCountAsync(0);
-        await tablet.SeesAsync("Who are you?");
+        await tablet.SeesAsync("Select your account");
         await Assertions.Expect(tablet.Page.GetByRole(AriaRole.Button, new() { Name = "Danish" })).ToHaveCountAsync(0);
     }
 
@@ -87,10 +87,10 @@ public sealed class EmployeeScreenTests(Browser browser)
         await node.Node.Counter.SendAsync(new RemoveStaffMember(node.Node.Staff[StaffRole.Operator]));
 
         await Assertions.Expect(owner.TableCard("5")).ToContainTextAsync("Sana");
-        await owner.GoToAsync("Bills");
+        await owner.GoToAsync("Orders");
         await Assertions.Expect(owner.Page.Locator(".bill")).ToContainTextAsync("Sana");
         await owner.GoToAsync("Reports");
-        await owner.PressAsync("Waiters");
+        await owner.PressAsync("Waiter sales");
         await Assertions.Expect(owner.Page.Locator(".report")).ToContainTextAsync("Sana");
     }
 }

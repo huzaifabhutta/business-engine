@@ -33,7 +33,7 @@ public sealed class OrderEaseTests(Browser browser)
         await waiter.PressExactlyAsync("One less: Roghni Naan");
         await waiter.PressExactlyAsync("One less: Roghni Naan");
         await Assertions.Expect(waiter.Lines).ToHaveCountAsync(0);
-        await ShowOrderAsync(waiter, "Add more");
+        await ShowOrderAsync(waiter, "Add items");
         await Assertions.Expect(naan.Locator(".dish-count")).ToBeHiddenAsync();
         await naan.ClickAsync();
         await ShowOrderAsync(waiter);
@@ -42,7 +42,7 @@ public sealed class OrderEaseTests(Browser browser)
 
         // The kitchen may have begun with it by now, so changing it is no longer a single tap.
         await Assertions.Expect(waiter.Page.GetByRole(AriaRole.Button, new() { Name = "One less: Roghni Naan" })).ToHaveCountAsync(0);
-        await ShowOrderAsync(waiter, "Add more");
+        await ShowOrderAsync(waiter, "Add items");
         await naan.ClickAsync();
         await Assertions.Expect(naan.Locator(".dish-count")).ToHaveTextAsync("2");
         Assert.Equal(1, Assert.Single(Assert.Single(await node.Node.Counter.AskAsync(new ListOpenOrders())).Content.Lines).Quantity);
@@ -63,8 +63,8 @@ public sealed class OrderEaseTests(Browser browser)
         await waiter.PressAsync("Save order");
         await waiter.SeesAsync("Order saved");
         await waiter.PictureAsync($"ease-{width}-saved");
-        await CheckAsync("en", "Someone else has paid, cancelled or joined this order. What you added was not saved.");
-        await CheckAsync("ur", "یہ آرڈر کسی اور نے ادا، منسوخ یا یکجا کر دیا ہے۔ آپ کا اضافہ محفوظ نہیں ہوا۔");
+        await CheckAsync("en", "This order was paid, cancelled or merged on another device. Your additions were not saved.");
+        await CheckAsync("ur", "یہ آرڈر دوسری ڈیوائس پر ادا، منسوخ یا یکجا ہو چکا ہے۔ آپ کے اضافے محفوظ نہیں ہوئے۔");
 
         // With the longest message that there is.
         async Task CheckAsync(string language, string words) => Assert.Empty(await waiter.Page.EvaluateAsync<string[]>(
@@ -95,7 +95,7 @@ public sealed class OrderEaseTests(Browser browser)
     }
 
     /// <summary>A phone shows either the menu or the order.</summary>
-    internal static async Task ShowOrderAsync(Tablet waiter, string words = "Show order")
+    internal static async Task ShowOrderAsync(Tablet waiter, string words = "View order")
     {
         var toggle = waiter.Page.Locator(".toggle", new() { HasText = words });
         if (await toggle.IsVisibleAsync()) await toggle.ClickAsync();

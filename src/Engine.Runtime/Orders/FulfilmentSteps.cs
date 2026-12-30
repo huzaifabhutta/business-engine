@@ -24,6 +24,6 @@ public static class FulfilmentSteps
         if (!Next.GetValueOrDefault(from, []).Contains(to))
             throw new RefusedException("order.step-impossible", $"An order cannot go from {from} to {to}.");
         if (to is (FulfilmentStatus.Refused or FulfilmentStatus.Failed or FulfilmentStatus.Cancelled) && string.IsNullOrWhiteSpace(reason))
-            throw new RefusedException("order.reason-missing", "Please give a reason.");
+            throw new RefusedException("order.reason-missing", "Give a reason.");
     }
 }

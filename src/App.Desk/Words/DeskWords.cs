@@ -13,9 +13,9 @@ internal sealed partial class DeskWords
     /// <summary>Before a device is approved, it does not know what kind of business this is.</summary>
     private static readonly FrozenDictionary<string, ScreenWord> Fallback = new Dictionary<string, ScreenWord>
     {
-        ["Item"] = new("Product", "چیز"),
-        ["Operator"] = new("Staff", "عملہ"),
-        ["Site"] = new("Place", "جگہ"),
+        ["Item"] = new("Item", "آئٹم"),
+        ["Operator"] = new("Employee", "ملازم"),
+        ["Site"] = new("Branch", "برانچ"),
         ["Contact"] = new("Customer", "گاہک"),
         ["Station"] = new("Counter", "کاؤنٹر"),
     }.ToFrozenDictionary();

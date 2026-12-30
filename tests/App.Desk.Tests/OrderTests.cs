@@ -19,7 +19,7 @@ public sealed class OrderTests
         // A number that begins like another one, and one that does not exist.
         await cashier.TypeAsync("99");
         await cashier.PressAsync(DeskKey.Enter);
-        await cashier.SeesAsync("! Nothing found.");
+        await cashier.SeesAsync("! No results.");
         await cashier.PressAsync(DeskKey.Escape);
         var roof = (await node.Counter.AskAsync(new ListTables())).Areas[^1];
         foreach (var name in new[] { "R10", "R1" }) await node.Counter.SendAsync(new SaveTable(new Table(Guid.NewGuid(), roof.AreaId, name, 4, true)));
@@ -35,17 +35,17 @@ public sealed class OrderTests
         await cashier.PressAsync(DeskKey.Enter);
         await cashier.SeesAsync("== Chicken Karahi ==");
         await cashier.PressAsync(DeskKey.Right);
-        await cashier.GoToAsync("Extras");
+        await cashier.GoToAsync("Modifiers");
         await cashier.PressAsync(DeskKey.Space, DeskKey.Down, DeskKey.Space, DeskKey.Space);
         await cashier.SeesAsync("Boneless · + Rs 250.50 · ✓");
         await cashier.GoToAsync("Quantity");
         await cashier.TypeAsync("2");
-        await cashier.GoToAsync("Wish for the kitchen");
+        await cashier.GoToAsync("Note for the kitchen");
         await cashier.TypeAsync("Less spicy");
         await cashier.SeesAsync("Rs 4,101");
         await cashier.PressAsync(DeskKey.Enter);
         Assert.Equal(["2 · Roghni Naan · Rs 180 · New", "2 · Chicken Karahi, Full, Boneless · Less spicy · Rs 4,101 · New"], await cashier.RowsAsync("Order"));
-        await cashier.SeesAsync("Total before tax Rs 4,281");
+        await cashier.SeesAsync("Subtotal Rs 4,281");
 
         await cashier.PressAsync(DeskKey.F5);
         await cashier.SeesAsync("* Order saved");
@@ -76,7 +76,7 @@ public sealed class OrderTests
         Assert.Equal(2, (await cashier.RowsAsync("Menu")).Length);
         await cashier.PressInVainAsync(DeskKey.Enter);
         await cashier.TypeAsync("pizza");
-        await cashier.SeesAsync("Nothing found.");
+        await cashier.SeesAsync("No results.");
         await cashier.PressInVainAsync(DeskKey.Enter);
         await cashier.PressAsync(DeskKey.Escape);
         await cashier.SeesAsync("== Table 3 ==");
@@ -88,7 +88,7 @@ public sealed class OrderTests
         foreach (var wish in new[] { "Less spicy", "", "Less spicy" })
         {
             await cashier.AddAsync("paneer");
-            await cashier.GoToAsync("Wish for the kitchen");
+            await cashier.GoToAsync("Note for the kitchen");
             await cashier.TypeAsync(wish);
             await cashier.PressAsync(DeskKey.Enter);
         }
@@ -130,7 +130,7 @@ public sealed class OrderTests
         await cashier.PressAsync(DeskKey.Enter);
         await cashier.PressInVainAsync(DeskKey.Enter);
         await cashier.TypeAsync("Zara");
-        await cashier.GoToAsync("Picks it up");
+        await cashier.GoToAsync("Pickup");
         await cashier.PressAsync(DeskKey.Right);
         await cashier.PressInVainAsync(DeskKey.Enter);
         await cashier.GoToAsync("Address");

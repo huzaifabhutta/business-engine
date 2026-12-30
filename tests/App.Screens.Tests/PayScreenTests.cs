@@ -16,16 +16,16 @@ public sealed class PayScreenTests(Browser browser)
         await counter.PressExactlyAsync("Pay");
 
         // 1,800 with 16% tax in cash, and with 8% digitally. Nothing was chosen yet.
-        await Assertions.Expect(Totals(counter)).ToHaveTextAsync(["CashRs 2,088with Rs 288 tax", "Card or phoneRs 1,944with Rs 144 tax"]);
+        await Assertions.Expect(Totals(counter)).ToHaveTextAsync(["CashRs 2,088including Rs 288 tax", "Card or digitalRs 1,944including Rs 144 tax"]);
         await Assertions.Expect(counter.Page.Locator(".pay-totals [aria-pressed=true]")).ToHaveCountAsync(0);
         await counter.PictureAsync("pay-1-totals");
 
         await Totals(counter).First.ClickAsync();
         await counter.FillAsync("Cash received", "2,000");
-        await Assertions.Expect(counter.Page.GetByRole(AriaRole.Button, new() { Name = "Take Rs 2,088" })).ToBeDisabledAsync();
+        await Assertions.Expect(counter.Page.GetByRole(AriaRole.Button, new() { Name = "Charge Rs 2,088" })).ToBeDisabledAsync();
         await counter.PressExactlyAsync("Rs 2,500");
         await counter.PictureAsync("pay-2-cash");
-        await counter.PressAsync("Take Rs 2,088");
+        await counter.PressAsync("Charge Rs 2,088");
         await Assertions.Expect(counter.Page.Locator(".change")).ToContainTextAsync("Rs 412");
         await Assertions.Expect(Receipt(counter)).ToContainTextAsync("LHR-2-000001");
         await Assertions.Expect(Receipt(counter)).ToContainTextAsync("Tax 16%");
@@ -49,7 +49,7 @@ public sealed class PayScreenTests(Browser browser)
         await counter.Page.Locator(".segments label", new() { HasText = "Raast" }).ClickAsync();
         await counter.FillAsync("Reference", "R-778");
         await counter.PictureAsync("pay-4-digital");
-        await counter.PressAsync("Take Rs 1,944");
+        await counter.PressAsync("Charge Rs 1,944");
         await Assertions.Expect(Receipt(counter)).ToContainTextAsync("Tax 8%");
         Assert.Equal([new(PaymentMethod.Raast, 1_944, "R-778")], (await SalesAsync(node)).Single().Payments);
     }
@@ -73,21 +73,21 @@ public sealed class PayScreenTests(Browser browser)
 
         await OrderAsync(counter, "4", "Chicken Karahi", "Full");
         await counter.PressExactlyAsync("Pay");
-        await counter.PressAsync("Share or mix");
+        await counter.PressAsync("Split payment");
         await counter.PressExactlyAsync("One more");
         await Assertions.Expect(Share(counter, 3)).ToHaveValueAsync("696.00");
 
         // All of them pay by phone, so the lower tax applies. Then one of them has only 500 in cash.
-        foreach (var number in new[] { 1, 2, 3 }) await counter.Page.GetByLabel($"How share {number} is paid").SelectOptionAsync("Wallet");
+        foreach (var number in new[] { 1, 2, 3 }) await counter.Page.GetByLabel($"Method of payment {number}").SelectOptionAsync("Mobile wallet");
         await Assertions.Expect(Share(counter, 1)).ToHaveValueAsync("648.00");
-        await counter.Page.GetByLabel("How share 1 is paid").SelectOptionAsync("Cash");
+        await counter.Page.GetByLabel("Method of payment 1").SelectOptionAsync("Cash");
         await Share(counter, 1).FillAsync("500");
         await Assertions.Expect(Share(counter, 2)).ToHaveValueAsync("794.00");
         await Share(counter, 2).FillAsync("5000");
-        await Assertions.Expect(counter.Page.GetByRole(AriaRole.Button, new() { Name = "Finish" })).ToBeDisabledAsync();
+        await Assertions.Expect(counter.Page.GetByRole(AriaRole.Button, new() { Name = "Complete payment" })).ToBeDisabledAsync();
         await Share(counter, 2).FillAsync("793.55");
         await counter.PictureAsync("pay-5-shares");
-        await counter.PressExactlyAsync("Finish");
+        await counter.PressExactlyAsync("Complete payment");
         await Assertions.Expect(Receipt(counter)).ToContainTextAsync("Rs 2,088");
         Assert.Equal(
             [new(PaymentMethod.Cash, 500, null), new(PaymentMethod.Wallet, 793.55m, null), new(PaymentMethod.Wallet, 794.45m, null)],
@@ -104,21 +104,21 @@ public sealed class PayScreenTests(Browser browser)
         await counter.PressExactlyAsync("Pay");
         await Assertions.Expect(Totals(counter).First).ToContainTextAsync("Rs 2,227.20");
 
-        await counter.PressAsync("Each for their own");
+        await counter.PressAsync("Split by item");
         await counter.Page.Locator(".split li").Nth(1).GetByRole(AriaRole.Button, new() { Name = "One more" }).ClickAsync();
         await counter.Page.Locator(".split li").Nth(1).GetByRole(AriaRole.Button, new() { Name = "One more" }).ClickAsync();
         await Assertions.Expect(counter.Page.Locator(".split-total")).ToContainTextAsync("Rs 92.80");
         await counter.PictureAsync("pay-6-split");
-        await counter.PressExactlyAsync("Pay for these");
+        await counter.PressExactlyAsync("Pay for selection");
 
         await Assertions.Expect(Totals(counter).First).ToContainTextAsync("Rs 92.80");
         await Totals(counter).First.ClickAsync();
-        await counter.PressAsync("Take Rs 92.80");
+        await counter.PressAsync("Charge Rs 92.80");
         await Assertions.Expect(Receipt(counter)).ToContainTextAsync("LHR-2-000001");
         await counter.PressExactlyAsync("Next guest");
         await Assertions.Expect(Totals(counter).First).ToContainTextAsync("Rs 2,134.40");
         await Totals(counter).First.ClickAsync();
-        await counter.PressAsync("Take Rs 2,134.40");
+        await counter.PressAsync("Charge Rs 2,134.40");
         await Assertions.Expect(Receipt(counter)).ToContainTextAsync("LHR-2-000002");
         await counter.PressExactlyAsync("Done");
         await Assertions.Expect(counter.TableCard("4")).ToContainTextAsync("Free");
@@ -156,7 +156,7 @@ public sealed class PayScreenTests(Browser browser)
             await route.AbortAsync();
         });
         await counter.PressExactlyAsync("Rs 2,500");
-        await counter.PressAsync("Take Rs 2,088");
+        await counter.PressAsync("Charge Rs 2,088");
         await Assertions.Expect(Receipt(counter)).ToContainTextAsync("LHR-2-000001");
         await Assertions.Expect(counter.Page.Locator(".change")).ToContainTextAsync("Rs 412");
         Assert.Single(await SalesAsync(node));
@@ -171,7 +171,7 @@ public sealed class PayScreenTests(Browser browser)
         await OrderAsync(counter, "4", "Chicken Karahi", "Full");
         await counter.PressExactlyAsync("Pay");
         await Totals(counter).First.ClickAsync();
-        await counter.PressAsync("Take Rs 2,088");
+        await counter.PressAsync("Charge Rs 2,088");
         await counter.PressExactlyAsync("Print");
         await Assertions.Expect(Receipt(counter)).Not.ToContainTextAsync("DUPLICATE");
         await counter.Page.EmulateMediaAsync(new() { Media = Media.Print });
@@ -203,7 +203,7 @@ public sealed class PayScreenTests(Browser browser)
         await counter.PressAsync("Save order");
         await counter.PressExactlyAsync("Pay");
         await Totals(counter).First.ClickAsync();
-        var (change, take) = (counter.Page.Locator(".pay-foot strong"), counter.Page.GetByRole(AriaRole.Button, new() { Name = "Take Rs 150.80" }));
+        var (change, take) = (counter.Page.Locator(".pay-foot strong"), counter.Page.GetByRole(AriaRole.Button, new() { Name = "Charge Rs 150.80" }));
         await SeesAsync("Rs 0");
         await PressAsync("2", "00");
         await SeesAsync("Rs 49.20");
@@ -263,7 +263,7 @@ public sealed class PayScreenTests(Browser browser)
         await Assertions.Expect(tablet.Page.Locator(".lines .new")).ToHaveCountAsync(0);
     }
 
-    private static ILocator Share(Tablet tablet, int number) => tablet.Page.GetByLabel($"Share {number}", new() { Exact = true });
+    private static ILocator Share(Tablet tablet, int number) => tablet.Page.GetByLabel($"Payment {number}", new() { Exact = true });
 
     private static Task<IReadOnlyList<SaleInfo>> SalesAsync(RestaurantNode node) => node.Node.Counter.AskAsync(new ListSales(null));
 }

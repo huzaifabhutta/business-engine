@@ -14,6 +14,6 @@ internal sealed class OpenSpotHandler : IPublicQueryHandler<OpenSpot, Spot>
             return known.Spot;
         }
 
-        throw new CommandRefusedException("selfordering.code-unknown", "This code is not in use any more. Please ask a member of staff.");
+        throw new CommandRefusedException("selfordering.code-unknown", "This code is no longer valid. Ask the staff.");
     }
 }

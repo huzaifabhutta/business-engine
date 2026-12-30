@@ -28,7 +28,7 @@ internal static class OrderRecorder
         if (!order.IsOpen) throw new RefusedException("order.finished", "This order can no longer be changed.");
         return order.Version == version
             ? order
-            : throw new RefusedException("order.changed-meanwhile", "Someone else changed this order. Please look at it again.");
+            : throw new RefusedException("order.changed-meanwhile", "Someone else changed this order. Look at it again.");
     }
 
     /// <summary>Finds an order.</summary>

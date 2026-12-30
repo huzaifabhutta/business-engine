@@ -13,7 +13,7 @@ internal static class Names
         var clean = name.Trim();
         return clean.Length is > 0 and <= Longest
             ? clean
-            : throw new CommandRefusedException("restaurant.name-invalid", $"Please give a name of at most {Longest} letters.");
+            : throw new CommandRefusedException("restaurant.name-invalid", $"Give a name of at most {Longest} letters.");
     }
 
     public static bool AreSame(string one, string other) => string.Equals(one, other, StringComparison.OrdinalIgnoreCase);

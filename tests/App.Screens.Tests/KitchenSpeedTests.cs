@@ -17,7 +17,7 @@ public sealed class KitchenSpeedTests(Browser browser)
         var waiter = await node.AddAsync("Sana", RestaurantNode.StaffPin);
         var kitchen = await node.AddAsync("Sana", RestaurantNode.StaffPin);
         await kitchen.GoToAsync("Kitchen");
-        await kitchen.SeesAsync("Nothing to make at the moment.");
+        await kitchen.SeesAsync("No open tickets.");
 
         for (var number = 1; number <= 5; number++)
         {

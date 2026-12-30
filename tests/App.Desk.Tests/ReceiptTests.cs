@@ -20,7 +20,7 @@ public sealed class ReceiptTests
         var device = (await node.Counter.AskAsync(new ListDevices())).Single(d => d.Name == "Counter PC").DeviceId;
         await node.Counter.SendAsync(new SavePrinters([new("Till", $"127.0.0.1:{printer.Port}", "80mm")], [], [new StationLink(device, "Till", true)]));
         await cashier.PressAsync(DeskKey.F5, DeskKey.Enter);
-        await cashier.SeesAsync("The receipt comes out of the printer Till.");
+        await cashier.SeesAsync("Receipt sent to printer Till.");
         await UntilAsync(() => printer.Paper is { Pieces.Count: 1, DrawerPulses: > 0 });
         Assert.True(await cashier.LookAsync(d => ((IPictureScreen)d.Screen).Picture.Single().Height) > 300);
 
@@ -62,7 +62,7 @@ public sealed class ReceiptTests
         await cashier.TypeAsync("50");
         await cashier.PressWithoutWaitingAsync(DeskKey.Enter);
         await cashier.SeesAsync("Waiting for the tax number…");
-        await cashier.SeesAsync("Change Rs 3.60");
+        await cashier.SeesAsync("Change due Rs 3.60");
         await cashier.SeesAsync("9000052011142444901");
     }
 
@@ -101,7 +101,7 @@ public sealed class ReceiptTests
         await using var cashier = await PayTests.OpenBillAsync(await Cashier.SignInAsync(node, "Sana", station: "2", line: line), "naan");
         line.Before = path => path.EndsWith("IssueReceipt", StringComparison.Ordinal) ? Task.FromException(new HttpRequestException("No network.")) : Task.CompletedTask;
         await cashier.PressAsync(DeskKey.F5, DeskKey.Enter);
-        await cashier.SeesAsync("The payment is saved. Press Print to get the receipt.");
+        await cashier.SeesAsync("The payment is saved. Select Print for the receipt.");
         line.Before = null;
         await cashier.PressAsync(DeskKey.F5);
         await cashier.SeesAsync("== Receipt LHR-2-000001 ==");

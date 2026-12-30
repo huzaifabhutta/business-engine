@@ -80,7 +80,7 @@ public sealed class TouchTests(Browser browser)
         // Everything for the new page is here before the finger is lifted.
         await tablet.Page.WaitForTimeoutAsync(500);
         await tablet.Page.Mouse.UpAsync();
-        await Assertions.Expect(tablet.Page.GetByPlaceholder("ڈش تلاش کریں")).ToBeVisibleAsync();
+        await Assertions.Expect(tablet.Page.GetByPlaceholder("مینو میں تلاش کریں")).ToBeVisibleAsync();
     }
 
     private static async Task PutFingerOnAsync(Tablet tablet, string table)

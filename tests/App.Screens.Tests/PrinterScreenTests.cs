@@ -24,18 +24,18 @@ public sealed class PrinterScreenTests(Browser browser)
         var manager = await node.AddAsync("Hamza", RestaurantNode.StaffPin, width, height, station: "2");
         await manager.Page.EvaluateAsync("() => { window.printed = 0; window.print = () => { window.printed++; }; }");
         await manager.GoToAsync("Settings");
-        await manager.SeesAsync("the browser prints the receipts");
+        await manager.SeesAsync("receipts are printed from the browser");
         await AddPrinterAsync(manager, "Kitchen", "somewhere else");
-        await manager.SeesAsync("This is not an address of a printer.");
+        await manager.SeesAsync("This is not a printer address.");
         await manager.FillAsync("Address", $"127.0.0.1:{kitchen.Port}");
         await manager.PictureAsync($"printers-1-new-{width}");
         await manager.PressExactlyAsync("Save");
-        await manager.SeesAsync("Orders on paper");
-        await AddPrinterAsync(manager, "Till", $"127.0.0.1:{counter.Port}", "58 mm, narrow");
+        await manager.SeesAsync("Order tickets");
+        await AddPrinterAsync(manager, "Till", $"127.0.0.1:{counter.Port}", "58 mm");
         await manager.PressExactlyAsync("Save");
         await Assertions.Expect(manager.Page.Locator(".printers .row")).ToHaveCountAsync(2);
 
-        await manager.Page.Locator(".printers .row").First.GetByRole(AriaRole.Button, new() { Name = "Test page" }).ClickAsync();
+        await manager.Page.Locator(".printers .row").First.GetByRole(AriaRole.Button, new() { Name = "Print test page" }).ClickAsync();
         await UntilAsync(() => kitchen.Paper.Pieces.Count == 1);
         await SaveAsync(manager, () => manager.Page.GetByLabel("Main kitchen").SelectOptionAsync("Kitchen"));
         await SaveAsync(manager, () => manager.Page.GetByLabel("Tablet 1").SelectOptionAsync("Till"));
@@ -76,7 +76,7 @@ public sealed class PrinterScreenTests(Browser browser)
         await UntilAsync(() => kitchen.Paper.Pieces.Count == 3);
         await manager.PressExactlyAsync("Pay");
         await PayScreenTests.Totals(manager).First.ClickAsync();
-        await manager.PressAsync("Take Rs 2,088");
+        await manager.PressAsync("Charge Rs 2,088");
         await Assertions.Expect(PayScreenTests.Receipt(manager)).ToBeVisibleAsync();
         await UntilAsync(() => counter.Paper.Pieces.Count == 1);
         Assert.Equal(2, counter.Paper.DrawerPulses);
@@ -85,22 +85,22 @@ public sealed class PrinterScreenTests(Browser browser)
         await UntilAsync(() => counter.Paper.Pieces.Count == 2);
         Assert.Equal(0, await manager.Page.EvaluateAsync<int>("() => window.printed"));
 
-        await manager.GoToAsync("Cash");
-        await manager.PressExactlyAsync("Open the drawer");
-        await manager.FillAsync("Why?", "Change for a guest");
+        await manager.GoToAsync("Cash drawer");
+        await manager.PressExactlyAsync("Open drawer");
+        await manager.FillAsync("Reason", "Change for a guest");
         await manager.PictureAsync("printers-3-drawer");
-        await manager.Page.Locator("dialog").GetByRole(AriaRole.Button, new() { Name = "Open the drawer" }).ClickAsync();
+        await manager.Page.Locator("dialog").GetByRole(AriaRole.Button, new() { Name = "Open drawer" }).ClickAsync();
         await UntilAsync(() => counter.Paper.DrawerPulses == 4);
         var exceptions = await node.Node.Counter.AskAsync(new RunReport("Exceptions", [node.Node.Site], new DateOnly(2020, 1, 1), new DateOnly(2099, 1, 1)));
         Assert.Contains(exceptions.Rows, r => string.Join(" ", r).Contains("DrawerOpened", StringComparison.Ordinal));
 
         // Another name keeps what was linked, and without the printer the links are gone too.
         await manager.GoToAsync("Settings");
-        await manager.Page.Locator(".printers .row").Nth(1).GetByRole(AriaRole.Button, new() { Name = "Change" }).ClickAsync();
+        await manager.Page.Locator(".printers .row").Nth(1).GetByRole(AriaRole.Button, new() { Name = "Edit" }).ClickAsync();
         await manager.FillAsync("Name", "Counter");
         await manager.PressExactlyAsync("Save");
         await Assertions.Expect(manager.Page.GetByLabel("Tablet 1")).ToHaveValueAsync("Counter");
-        await manager.Page.Locator(".printers .row").Nth(1).GetByRole(AriaRole.Button, new() { Name = "Change" }).ClickAsync();
+        await manager.Page.Locator(".printers .row").Nth(1).GetByRole(AriaRole.Button, new() { Name = "Edit" }).ClickAsync();
         await manager.PressExactlyAsync("Remove");
         await Assertions.Expect(manager.Page.Locator(".printers .row")).ToHaveCountAsync(1);
         await Assertions.Expect(manager.Page.GetByLabel("Tablet 1")).ToHaveValueAsync(string.Empty);
@@ -119,9 +119,9 @@ public sealed class PrinterScreenTests(Browser browser)
         await Assertions.Expect(line).ToHaveCountAsync(0);
 
         await node.Node.Counter.SendAsync(new PrintTestPage("Kitchen"));
-        await Assertions.Expect(line).ToContainTextAsync("Kitchen: no paper", new() { Timeout = 15_000 });
+        await Assertions.Expect(line).ToContainTextAsync("Kitchen: out of paper", new() { Timeout = 15_000 });
         await line.ClickAsync();
-        await waiter.SeesAsync("Put in a new roll.");
+        await waiter.SeesAsync("Insert a new roll.");
         await waiter.PictureAsync($"printers-4-help-{width}");
         await waiter.Page.Keyboard.PressAsync("Escape");
         await waiter.PressExactlyAsync("اردو");
@@ -166,21 +166,21 @@ public sealed class PrinterScreenTests(Browser browser)
         await node.Node.RestartAsync();
         var manager = await node.AddAsync("Hamza", RestaurantNode.StaffPin, station: "2");
         await manager.GoToAsync("Settings");
-        await manager.PressAsync("Add a printer");
+        await manager.PressAsync("Add printer");
         await manager.FillAsync("Name", "Till");
-        await manager.Page.GetByLabel("How it is connected").SelectOptionAsync(Usb);
+        await manager.Page.GetByLabel("Connection").SelectOptionAsync(Usb);
         await Assertions.Expect(manager.Page.GetByPlaceholder("192.168.1.50")).ToBeHiddenAsync();
         await manager.PictureAsync("printers-3-usb");
         await manager.PressExactlyAsync("Save");
         await Assertions.Expect(manager.Page.Locator(".printers .row")).ToContainTextAsync(Usb);
         await Assertions.Expect(manager.Page.Locator(".printers .row")).Not.ToContainTextAsync("local:");
-        await manager.Page.Locator(".printers .row").GetByRole(AriaRole.Button, new() { Name = "Test page" }).ClickAsync();
+        await manager.Page.Locator(".printers .row").GetByRole(AriaRole.Button, new() { Name = "Print test page" }).ClickAsync();
         await UntilAsync(() => spooler.Paper.Pieces.Count == 1);
 
         // The same printer is still chosen when someone changes only its paper.
-        await manager.PressExactlyAsync("Change");
-        await Assertions.Expect(manager.Page.GetByLabel("How it is connected")).ToHaveValueAsync(Usb);
-        await manager.Page.Locator("dialog select").Last.SelectOptionAsync("58 mm, narrow");
+        await manager.PressExactlyAsync("Edit");
+        await Assertions.Expect(manager.Page.GetByLabel("Connection")).ToHaveValueAsync(Usb);
+        await manager.Page.Locator("dialog select").Last.SelectOptionAsync("58 mm");
         await manager.PressExactlyAsync("Save");
         await Assertions.Expect(manager.Page.Locator(".printers .row")).ToContainTextAsync("58 mm");
         Assert.Equal(new PrinterStatus("Till", $"local:{Usb}", "58mm", null), (await node.Node.Counter.AskAsync(new ReadPrinters())).Printers.Single());
@@ -188,7 +188,7 @@ public sealed class PrinterScreenTests(Browser browser)
 
     private static async Task AddPrinterAsync(Tablet tablet, string name, string address, string? paper = null)
     {
-        await tablet.PressExactlyAsync("Add a printer");
+        await tablet.PressExactlyAsync("Add printer");
         await tablet.FillAsync("Name", name);
         await tablet.FillAsync("Address", address);
         if (paper is not null) await tablet.Page.Locator("dialog select").SelectOptionAsync(new SelectOptionValue { Label = paper });

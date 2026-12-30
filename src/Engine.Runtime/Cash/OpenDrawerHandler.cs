@@ -20,7 +20,7 @@ public sealed class OpenDrawerHandler : CommandHandler<OpenDrawer, DateOnly>
     protected override async Task<DateOnly> HandleAsync(
         OpenDrawer command, SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel)
     {
-        if (string.IsNullOrWhiteSpace(command.Reason)) throw new RefusedException("cash.reason-missing", "Please give a reason.");
+        if (string.IsNullOrWhiteSpace(command.Reason)) throw new RefusedException("cash.reason-missing", "Give a reason.");
 
         var drawer = moment.Drawer;
         await ExceptionRecorder.AddAsync(

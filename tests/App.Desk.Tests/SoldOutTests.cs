@@ -20,11 +20,11 @@ public sealed class SoldOutTests
         await cashier.AddAsync("roghni");
         await node.Counter.SendAsync(new ChangeAvailability(naan, null, Availability.SoldOutToday));
         await node.Counter.SendAsync(new ChangeAvailability(karahi, full, Availability.SoldOut));
-        await cashier.SeesAsync("1 · Roghni Naan · Rs 90 · Sold out");
+        await cashier.SeesAsync("1 · Roghni Naan · Rs 90 · Unavailable");
         await cashier.PressAsync(DeskKey.F5);
-        await cashier.SeesAsync("! Something in this order is sold out.");
+        await cashier.SeesAsync("! This order contains unavailable items.");
         await cashier.AddAsync("roghni");
-        await cashier.SeesAsync("! Roghni Naan: Sold out");
+        await cashier.SeesAsync("! Roghni Naan: Unavailable");
         Assert.Single(await cashier.RowsAsync("Order"));
 
         // Only the other size is offered.

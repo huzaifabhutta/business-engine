@@ -140,7 +140,7 @@ public sealed class GuestApiTests(PostgresServer server) : IAsyncLifetime
         {
             phone.Code = code;
             JsonElement[] answers = [await phone.MenuAsync(), await phone.StateAsync(), await phone.OrderAsync(Naan(1)), await phone.WithdrawAsync(Guid.NewGuid()), await phone.CallAsync(CallTopics.Staff)];
-            Assert.All(answers, a => Assert.Equal(("selfordering.code-unknown", "This code is not in use any more. Please ask a member of staff."), (GuestPhone.Refusal(a), a.GetProperty("message").GetString())));
+            Assert.All(answers, a => Assert.Equal(("selfordering.code-unknown", "This code is no longer valid. Ask the staff."), (GuestPhone.Refusal(a), a.GetProperty("message").GetString())));
         }
 
         phone.Code = replaced;

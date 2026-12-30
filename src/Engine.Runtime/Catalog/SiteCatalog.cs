@@ -61,10 +61,10 @@ internal sealed class SiteCatalog
     private SaleLine CreateLine(CatalogChoice choice, Guid lineId)
     {
         var entry = Content.Entries.FirstOrDefault(e => e.ItemId == choice.ItemId)
-            ?? throw new RefusedException("choice.not-offered", "Something in this order is not offered any more.");
+            ?? throw new RefusedException("choice.not-offered", "Something in this order is no longer offered.");
         var options = entry.Options.Where(o => choice.OptionIds.Contains(o.OptionId)).ToArray();
         if (entry.Variants.FirstOrDefault(v => v.VariantId == choice.VariantId) is not { } variant || options.Length != choice.OptionIds.Count)
-            throw new RefusedException("choice.not-offered", $"{entry.Name} is not offered like this any more.");
+            throw new RefusedException("choice.not-offered", $"{entry.Name} is no longer offered like this.");
         if (choice.Quantity is <= 0 or > LargestQuantity || choice.Quantity != decimal.Truncate(choice.Quantity))
             throw new RefusedException("choice.quantity-invalid", $"The quantity of {entry.Name} is not possible.");
         if (choice.Note?.Length > LongestNote) throw new RefusedException("choice.note-long", $"The note for {entry.Name} is too long.");

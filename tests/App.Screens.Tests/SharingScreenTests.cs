@@ -19,9 +19,9 @@ public sealed class SharingScreenTests(Browser browser)
         await restaurant.Node.RestartAsync(null, new RestaurantModule());
         await using var manager = await restaurant.AddAsync("Hamza", RestaurantNode.StaffPin, width, height);
         await manager.GoToAsync("Settings");
-        await manager.SeesAsync("At the moment, only this computer can connect.");
+        await manager.SeesAsync("Only this computer can connect at present.");
         await manager.PictureAsync($"sharing-off-{width}");
-        await manager.PressAsync("Share over Wi-Fi");
+        await manager.PressAsync("Allow Wi-Fi devices");
         var address = $"http://[::1]:{restaurant.Node.Node.Address.Port}";
         await manager.SeesAsync(address);
         var code = (await restaurant.Node.Counter.AskAsync(new ReadSharing())).Fingerprint!;
@@ -29,7 +29,7 @@ public sealed class SharingScreenTests(Browser browser)
 
         if (language == "ur") await manager.PressAsync("اردو");
         await manager.PictureAsync($"sharing-on-{width}");
-        await manager.Page.GetByRole(AriaRole.Button, new() { Name = language == "ur" ? "شیئر کرنا بند کریں" : "Stop sharing" }).ClickAsync();
+        await manager.Page.GetByRole(AriaRole.Button, new() { Name = language == "ur" ? "وائی فائی رسائی بند کریں" : "Stop Wi-Fi access" }).ClickAsync();
         await Assertions.Expect(manager.Page.GetByText(address)).ToHaveCountAsync(0);
         Assert.False(File.Exists(Path.Combine(restaurant.Node.Folder, "shared-over-network")));
     }
@@ -51,10 +51,10 @@ public sealed class SharingScreenTests(Browser browser)
         await Assertions.Expect(tablet.Page.GetByRole(AriaRole.Button, new() { Name = kind })).ToHaveAttributeAsync("aria-pressed", "true");
         await tablet.SeesAsync(words);
         await tablet.SeesAsync((await restaurant.Node.Counter.AskAsync(new ReadSharing())).Fingerprint!);
-        await tablet.SeesAsync("does not trust the certificate yet");
+        await tablet.SeesAsync("The certificate is not installed on this device yet");
         await tablet.PictureAsync($"offer-{width}-en");
         await tablet.PressAsync("اردو");
-        await tablet.SeesAsync("یہ ڈیوائس ابھی سرٹیفکیٹ پر بھروسہ نہیں کرتی۔");
+        await tablet.SeesAsync("اس ڈیوائس پر سرٹیفکیٹ ابھی انسٹال نہیں۔");
         await tablet.SeesAsync(words);
         Assert.True(await tablet.Page.EvaluateAsync<bool>("document.documentElement.scrollWidth <= innerWidth"));
         await tablet.PictureAsync($"offer-{width}-ur");
@@ -62,11 +62,11 @@ public sealed class SharingScreenTests(Browser browser)
 
         // It tries again and again, and stays here as long as the browser would only show a warning.
         for (var i = 0; i < 2; i++) await tablet.Page.WaitForResponseAsync("**/screens/offer.json");
-        await tablet.SeesAsync("does not trust the certificate yet");
+        await tablet.SeesAsync("The certificate is not installed on this device yet");
         Assert.StartsWith("http://", tablet.Page.Url, StringComparison.Ordinal);
 
         // The certificate is what the page says it is.
-        var file = await tablet.Page.RunAndWaitForDownloadAsync(() => tablet.Page.GetByRole(AriaRole.Link, new() { Name = "Get the certificate" }).ClickAsync());
+        var file = await tablet.Page.RunAndWaitForDownloadAsync(() => tablet.Page.GetByRole(AriaRole.Link, new() { Name = "Download certificate" }).ClickAsync());
         Assert.Equal("main-computer.crt", file.SuggestedFilename);
         using var certificate = X509CertificateLoader.LoadCertificateFromFile(await file.PathAsync());
         await tablet.SeesAsync(string.Join(' ', certificate.GetCertHashString(HashAlgorithmName.SHA256)[..20].Chunk(4).Select(c => new string(c))));
@@ -75,10 +75,10 @@ public sealed class SharingScreenTests(Browser browser)
         // A browser of a test cannot install it. Another way to trust it stands for that.
         var devtools = await tablet.Page.Context.NewCDPSessionAsync(tablet.Page);
         await devtools.SendAsync("Security.setIgnoreCertificateErrors", new() { ["ignore"] = true });
-        await tablet.SeesAsync("Name of this device");
+        await tablet.SeesAsync("Device name");
         Assert.StartsWith("https://[::1]:", tablet.Page.Url, StringComparison.Ordinal);
-        await tablet.FillAsync("Name of this device", "Tablet 1");
-        await tablet.PressAsync("Ask for approval");
+        await tablet.FillAsync("Device name", "Tablet 1");
+        await tablet.PressAsync("Request approval");
         await tablet.SeesAsync("Waiting for approval");
     }
 
@@ -110,7 +110,7 @@ public sealed class SharingScreenTests(Browser browser)
         await tablet.Page.GotoAsync("/");
         await restaurant.ConnectAsync(tablet, "Hamza", RestaurantNode.StaffPin);
         await tablet.GoToAsync("Settings");
-        await tablet.SeesAsync("To connect a tablet, open this address on it:");
-        await Assertions.Expect(tablet.Page.GetByText("Stop sharing")).ToHaveCountAsync(0);
+        await tablet.SeesAsync("Open this address on the tablet to connect it:");
+        await Assertions.Expect(tablet.Page.GetByText("Stop Wi-Fi access")).ToHaveCountAsync(0);
     }
 }

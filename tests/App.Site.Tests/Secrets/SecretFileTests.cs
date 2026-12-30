@@ -46,7 +46,7 @@ public sealed class SecretFileTests : IDisposable
         var files = new SecretFiles(_computer, true);
         files.Save(In("cloud-key"), new SecretText(Key));
         var problem = Assert.Throws<IOException>(() => new SecretFiles(new ComputerProtection(), true).Read(In("cloud-key")));
-        Assert.Contains("ask support for a new key", problem.Message, StringComparison.Ordinal);
+        Assert.Contains("Ask support for a new key", problem.Message, StringComparison.Ordinal);
         Assert.DoesNotContain(Key, problem.ToString(), StringComparison.Ordinal);
 
         File.WriteAllText(In("cloud-key"), "protected:nonsense");

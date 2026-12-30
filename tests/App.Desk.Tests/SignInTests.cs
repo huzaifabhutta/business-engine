@@ -11,7 +11,7 @@ public sealed class SignInTests
         await using var node = await Cashier.OpenNodeAsync();
         await using var cashier = await Cashier.SignInAsync(node, "Sana");
         await cashier.PressAsync(DeskKey.F11);
-        await cashier.SeesAsync("Who are you?");
+        await cashier.SeesAsync("Select your account");
         Assert.Equal(string.Empty, await cashier.LookAsync(d => d.Heading));
 
         await cashier.ChooseAsync("Hamza");
@@ -26,13 +26,13 @@ public sealed class SignInTests
         {
             await cashier.ReplaceAsync("11112222");
             await cashier.PressAsync(DeskKey.Enter);
-            await cashier.SeesAsync("This PIN is not right.");
+            await cashier.SeesAsync("Incorrect PIN.");
             await cashier.SeesAsync("PIN: []");
         }
 
         await cashier.TypeAsync("11112222");
         await cashier.PressAsync(DeskKey.Enter);
-        await cashier.SeesAsync("Too many wrong PINs. Try again at ");
+        await cashier.SeesAsync("Too many incorrect PINs. Try again at ");
         Assert.DoesNotContain("1111", await cashier.ReadAsync(), StringComparison.Ordinal);
     }
 
@@ -49,7 +49,7 @@ public sealed class SignInTests
 
         // The site ends the connection for changes at once, which is long before its answer arrives.
         await Task.Delay(500, TestContext.Current.CancellationToken);
-        var isFree = (await cashier.ReadAsync()).Contains("Who are you?", StringComparison.Ordinal);
+        var isFree = (await cashier.ReadAsync()).Contains("Select your account", StringComparison.Ordinal);
         if (!isFree) answer.SetResult();
         await cashier.ChooseAsync("Ayesha");
         await cashier.PressWithoutWaitingAsync(DeskKey.Enter);
@@ -83,7 +83,7 @@ public sealed class SignInTests
         await Cashier.ApproveAsync(node);
         await again.SignInAsync("Sana", Cashier.StaffPin);
         await again.PressAsync(DeskKey.F12);
-        await again.SeesAsync("F11 باہر نکلیں");
+        await again.SeesAsync("F11 سائن آؤٹ");
         Assert.Equal("Sample Business · Sana", await again.LookAsync(d => d.Heading));
     }
 
@@ -97,7 +97,7 @@ public sealed class SignInTests
         await cashier.PressAsync(DeskKey.F9);
         Assert.Equal([node.Node.Address], cashier.Pages);
         await node.Counter.SendAsync(new App.Site.Printing.PrintTestPage("Till"));
-        await cashier.SeesAsync("⚠ Till: no paper Put in a new roll.");
+        await cashier.SeesAsync("⚠ Till: out of paper Insert a new roll.");
         printer.PaperLeft = int.MaxValue;
         await cashier.DoesNotSeeAsync("⚠");
     }
@@ -108,7 +108,7 @@ public sealed class SignInTests
         await using var node = await Cashier.OpenRestaurantAsync();
         await using var cashier = await Cashier.SignInAsync(node, "Sana");
         await node.Counter.SendAsync(new RemoveStaffMember(node.Staff[StaffRole.Operator]));
-        await cashier.SeesAsync("Who are you?");
+        await cashier.SeesAsync("Select your account");
         await cashier.DoesNotSeeAsync("Sana");
 
         var danish = Guid.NewGuid();

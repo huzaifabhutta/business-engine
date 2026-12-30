@@ -29,7 +29,7 @@ public sealed class KitchenScreenTests(Browser browser)
         await (await late).FinishedAsync();
         await tablet.Page.WaitForTimeoutAsync(300);
         await Assertions.Expect(tablet.TableCard("1")).ToBeVisibleAsync();
-        Assert.DoesNotContain("Nothing to make", await tablet.Page.Locator("main").InnerTextAsync());
+        Assert.DoesNotContain("No open tickets", await tablet.Page.Locator("main").InnerTextAsync());
     }
 
     [Fact]
@@ -45,12 +45,12 @@ public sealed class KitchenScreenTests(Browser browser)
         await SendNaanAsync(waiter, "2");
         await Assertions.Expect(Tickets(kitchen)).ToHaveCountAsync(2);
 
-        await kitchen.PressExactlyAsync("Done");
+        await kitchen.PressExactlyAsync("Mark ready");
         await Assertions.Expect(Tickets(kitchen)).ToHaveCountAsync(1);
         await Assertions.Expect(Tickets(second)).ToHaveCountAsync(1);
         await Assertions.Expect(Tickets(second)).ToContainTextAsync("Table 2");
         await kitchen.PictureAsync("kitchen-2-finished");
-        await second.PressExactlyAsync("Bring back");
+        await second.PressExactlyAsync("Recall");
         await Assertions.Expect(Tickets(kitchen)).ToHaveCountAsync(2);
         await Assertions.Expect(Tickets(kitchen).First).ToContainTextAsync("Table 1");
     }
@@ -72,29 +72,29 @@ public sealed class KitchenScreenTests(Browser browser)
         await waiter.Lines.First.ClickAsync();
         await waiter.PressExactlyAsync("Remove");
         await waiter.PressAsync("Send order");
-        await waiter.SeesAsync("The kitchen already has this");
-        await waiter.FillAsync("Why is it taken off?", "Guest changed their mind");
+        await waiter.SeesAsync("Already sent to the kitchen");
+        await waiter.FillAsync("Reason", "Guest changed their mind");
         await waiter.FillAsync("PIN", "11112222");
-        await waiter.PressExactlyAsync("Take it off");
-        await waiter.SeesAsync("This PIN is not right.");
+        await waiter.PressExactlyAsync("Void item");
+        await waiter.SeesAsync("Incorrect PIN.");
         Assert.Equal(2, await CountLinesAsync(node));
         await waiter.PictureAsync("kitchen-3-approval");
         await waiter.FillAsync("PIN", RestaurantNode.StaffPin);
-        await waiter.PressExactlyAsync("Take it off");
+        await waiter.PressExactlyAsync("Void item");
         await waiter.SeesAsync("Order sent to the kitchen");
-        await Assertions.Expect(Tickets(kitchen).First).ToContainTextAsync("Cancelled. Do not make this.");
+        await Assertions.Expect(Tickets(kitchen).First).ToContainTextAsync("Cancelled. Do not prepare.");
         Assert.Equal(1, await CountLinesAsync(node));
         await kitchen.PictureAsync("kitchen-4-cancelled");
 
         // The manager is gone again, so the next time the waiter has to ask again.
         await Assertions.Expect(waiter.Page.Locator(".who")).ToContainTextAsync("Sana");
         await waiter.PressAsync("Cancel order");
-        await waiter.FillAsync("Why is it cancelled?", "Guests left");
+        await waiter.FillAsync("Reason for cancellation", "Guests left");
         await waiter.Page.Locator("dialog button.danger").ClickAsync();
-        await waiter.SeesAsync("The kitchen already has this");
-        Assert.Equal("Guests left", await waiter.Page.GetByLabel("Why is it taken off?").InputValueAsync());
+        await waiter.SeesAsync("Already sent to the kitchen");
+        Assert.Equal("Guests left", await waiter.Page.GetByLabel("Reason", new() { Exact = true }).InputValueAsync());
         await waiter.FillAsync("PIN", RestaurantNode.StaffPin);
-        await waiter.PressExactlyAsync("Take it off");
+        await waiter.PressExactlyAsync("Void item");
         await waiter.SeesAsync("Order cancelled");
         await Assertions.Expect(waiter.TableCard("3")).ToContainTextAsync("Free");
         await Assertions.Expect(Tickets(kitchen)).ToHaveCountAsync(4);
@@ -106,23 +106,23 @@ public sealed class KitchenScreenTests(Browser browser)
         await using var node = await RestaurantNode.OpenAsync(browser);
         var tablet = await node.AddAsync("Hamza", RestaurantNode.StaffPin);
         await tablet.GoToAsync("Kitchen");
-        await tablet.SeesAsync("No kitchen or bar has a screen yet.");
-        await tablet.GoToAsync("Table plan");
-        await tablet.PressAsync("New kitchen or bar");
+        await tablet.SeesAsync("No kitchen station has a screen.");
+        await tablet.GoToAsync("Floor plan");
+        await tablet.PressAsync("Add station");
         await tablet.FillAsync("Name", "Main kitchen");
         await tablet.ChooseAsync("Karahi");
         await tablet.ChooseAsync("Tandoor");
         await tablet.PressExactlyAsync("Save");
         await tablet.SeesAsync("Karahi & Handi, Tandoor");
 
-        await tablet.PressAsync("New kitchen or bar");
+        await tablet.PressAsync("Add station");
         await tablet.FillAsync("Name", "Tandoor corner");
-        await tablet.SeesAsync("now: Main kitchen");
+        await tablet.SeesAsync("currently Main kitchen");
         await tablet.ChooseAsync("Tandoor");
-        await tablet.Page.GetByLabel("Shows orders on a screen").UncheckAsync();
+        await tablet.Page.GetByLabel("Show orders on a screen").UncheckAsync();
         await tablet.PressExactlyAsync("Save");
-        await tablet.SeesAsync("Please choose a screen or a printer.");
-        await tablet.Page.GetByLabel("Prints orders").CheckAsync();
+        await tablet.SeesAsync("Select a screen or a printer for this station.");
+        await tablet.Page.GetByLabel("Print orders").CheckAsync();
         await tablet.PictureAsync("kitchen-5-place");
         await tablet.PressExactlyAsync("Save");
         await Assertions.Expect(tablet.Page.Locator(".rows .row")).ToHaveTextAsync(["Main kitchenKarahi & HandiScreen", "Tandoor cornerTandoorPrinter"]);
@@ -188,10 +188,10 @@ public sealed class KitchenScreenTests(Browser browser)
         // Finished, brought back, another place and another page: nothing of that is a new order.
         await kitchen.Page.Locator(".job .main").First.ClickAsync();
         await Assertions.Expect(Tickets(kitchen)).ToHaveCountAsync(2);
-        await kitchen.PressExactlyAsync("Bring back");
+        await kitchen.PressExactlyAsync("Recall");
         await Assertions.Expect(Tickets(kitchen)).ToHaveCountAsync(3);
         await kitchen.PressExactlyAsync("Bar");
-        await kitchen.SeesAsync("Nothing to make at the moment.");
+        await kitchen.SeesAsync("No open tickets.");
         await kitchen.PressExactlyAsync("Main kitchen");
         await Assertions.Expect(Tickets(kitchen)).ToHaveCountAsync(3);
         await kitchen.GoToAsync("Tables");
@@ -228,20 +228,20 @@ public sealed class KitchenScreenTests(Browser browser)
         await SendAsync("2", "Roghni Naan");
         await Assertions.Expect(ToMake()).ToHaveTextAsync(["3Roghni Naan", "1Naan"]);
 
-        // Not made yet, so it does not have to be made any more, whether or not the kitchen pressed "Understood".
+        // Not made yet, so it does not have to be made any more, whether or not the kitchen pressed "Confirm".
         await waiter.PressTableAsync("2");
         await waiter.PressAsync("Cancel order");
-        await waiter.FillAsync("Why is it cancelled?", "Guests left");
+        await waiter.FillAsync("Reason for cancellation", "Guests left");
         await waiter.Page.Locator("dialog button.danger").ClickAsync();
         await waiter.SeesAsync("Order cancelled");
         await Assertions.Expect(ToMake()).ToHaveTextAsync(["2Roghni Naan", "1Naan"]);
         await kitchen.PictureAsync("kitchen-9-to-make");
-        await kitchen.PressExactlyAsync("Understood");
+        await kitchen.PressExactlyAsync("Confirm");
         await Assertions.Expect(Tickets(kitchen)).ToHaveCountAsync(2);
         await Assertions.Expect(ToMake()).ToHaveTextAsync(["2Roghni Naan", "1Naan"]);
 
         // Once the first order is made, nothing of it is counted.
-        await kitchen.Page.Locator(".job", new() { HasText = "Table 1" }).GetByRole(AriaRole.Button, new() { Name = "Done" }).ClickAsync();
+        await kitchen.Page.Locator(".job", new() { HasText = "Table 1" }).GetByRole(AriaRole.Button, new() { Name = "Mark ready" }).ClickAsync();
         await SendAsync("3", "Naan");
         await Assertions.Expect(ToMake()).ToHaveTextAsync(["1Naan"]);
 

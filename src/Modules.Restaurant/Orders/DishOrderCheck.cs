@@ -17,7 +17,7 @@ internal sealed class DishOrderCheck : IOrderCheck
         ?? await CheckLinesAsync(order, before, context.Tables, cancel).ConfigureAwait(false);
 
     private static string? CheckCustomer(OrderDraft order) => order.Channel == Channels.Phone && order.Fulfilment.ContactId is null
-        ? "Please say who is calling."
+        ? "Enter the name of the customer."
         : null;
 
     /// <summary>Reports show who served the guests, so nobody can write down another name.</summary>
@@ -31,10 +31,10 @@ internal sealed class DishOrderCheck : IOrderCheck
     private static async Task<string?> CheckTableAsync(OrderDraft order, OrderDraft? before, IModuleTables tables, CancellationToken cancel)
     {
         var name = Find(order, OrderAttributes.Table);
-        if (name is null) return order.Channel == Channels.DineIn ? "Please choose a table." : null;
+        if (name is null) return order.Channel == Channels.DineIn ? "Select a table." : null;
         if (before is not null && name == Find(before, OrderAttributes.Table)) return null;
         var plan = await TableStore.ReadAsync(tables, cancel).ConfigureAwait(false);
-        return Guid.TryParse(name, out var id) && plan.Tables.Any(t => t.TableId == id && t.IsActive) ? null : "This table does not exist any more.";
+        return Guid.TryParse(name, out var id) && plan.Tables.Any(t => t.TableId == id && t.IsActive) ? null : "This table no longer exists.";
     }
 
     private static async Task<string?> CheckLinesAsync(OrderDraft order, OrderDraft? before, IModuleTables tables, CancellationToken cancel)

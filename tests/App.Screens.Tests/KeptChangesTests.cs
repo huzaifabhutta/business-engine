@@ -28,7 +28,7 @@ public sealed class KeptChangesTests(Browser browser)
         await sana.PressAsync("Save order");
         await Assertions.Expect(sana.Page.Locator(".lines .new")).ToHaveCountAsync(0);
         await hamza.PressAsync("Save order");
-        await hamza.SeesAsync("No connection. Nothing is lost.");
+        await hamza.SeesAsync("No connection. Nothing was lost.");
         await hamza.PictureAsync("no-connection");
         await hamza.Page.Context.SetOfflineAsync(false);
         await hamza.PressAsync("Save order");
@@ -138,9 +138,9 @@ public sealed class KeptChangesTests(Browser browser)
             await route.AbortAsync();
         });
         await tablet.PressAsync("Cancel order");
-        await tablet.FillAsync("Why is it cancelled?", "Guests left");
+        await tablet.FillAsync("Reason for cancellation", "Guests left");
         await tablet.Page.Locator("dialog button.danger").ClickAsync();
-        await tablet.SeesAsync("No connection. Nothing is lost.");
+        await tablet.SeesAsync("No connection. Nothing was lost.");
         await tablet.Page.Locator("dialog button.danger").ClickAsync();
         await tablet.SeesAsync("Order cancelled");
         Assert.Equal((4, 1), (ids.Count, ids.Distinct().Count()));

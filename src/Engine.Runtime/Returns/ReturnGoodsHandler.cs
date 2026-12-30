@@ -57,7 +57,7 @@ public sealed class ReturnGoodsHandler(IIdSource ids, DocumentRecorder recorder)
 
     private static async Task CheckAsync(ReturnDraft draft, IEngineTransaction transaction, CancellationToken cancel)
     {
-        if (string.IsNullOrWhiteSpace(draft.Reason)) throw new RefusedException("return.reason-missing", "Please give a reason.");
+        if (string.IsNullOrWhiteSpace(draft.Reason)) throw new RefusedException("return.reason-missing", "Give a reason.");
         if (await transaction.Documents.FindAsync(draft.ReturnId, cancel).ConfigureAwait(false) is not null)
             throw new RefusedException("return.exists", "This return was already made.");
     }

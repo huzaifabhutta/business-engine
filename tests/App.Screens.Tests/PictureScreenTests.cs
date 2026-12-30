@@ -13,8 +13,8 @@ public sealed class PictureScreenTests(Browser browser)
         var owner = await node.AddAsync("Ayesha", RestaurantNode.OwnerPin);
         await owner.GoToAsync("Menu");
         await owner.PressAsync("Mint Margarita");
-        await owner.FillAsync("A few words", "Fresh mint and lime");
-        await owner.Page.GetByLabel("Choose a picture").First.SetInputFilesAsync(new FilePayload { Name = "photo.png", MimeType = "image/png", Buffer = await DrawAsync(owner) });
+        await owner.FillAsync("Description", "Fresh mint and lime");
+        await owner.Page.GetByLabel("Select image").First.SetInputFilesAsync(new FilePayload { Name = "photo.png", MimeType = "image/png", Buffer = await DrawAsync(owner) });
         await Assertions.Expect(owner.Page.Locator(".picture-place canvas")).ToBeVisibleAsync();
         await owner.PictureAsync("picture-1-chosen");
         await owner.PressExactlyAsync("Save");
@@ -24,7 +24,7 @@ public sealed class PictureScreenTests(Browser browser)
         var shown = owner.Page.Locator(".picture-place img");
         await Assertions.Expect(shown).ToHaveJSPropertyAsync("naturalWidth", 640);
         await Assertions.Expect(shown).ToHaveJSPropertyAsync("naturalHeight", 480);
-        await Assertions.Expect(owner.Page.GetByLabel("A few words")).ToHaveValueAsync("Fresh mint and lime");
+        await Assertions.Expect(owner.Page.GetByLabel("Description")).ToHaveValueAsync("Fresh mint and lime");
         var address = await shown.GetAttributeAsync("src");
         using var http = new HttpClient { BaseAddress = node.Node.Node.Address };
         using var answer = await http.GetAsync(address, TestContext.Current.CancellationToken);
@@ -33,20 +33,20 @@ public sealed class PictureScreenTests(Browser browser)
         Assert.Contains("immutable", answer.Headers.CacheControl!.ToString(), StringComparison.Ordinal);
 
         // A file that only pretends to be a picture changes nothing.
-        await owner.Page.GetByLabel("Choose a picture").First.SetInputFilesAsync(new FilePayload { Name = "photo.jpg", MimeType = "image/jpeg", Buffer = "no picture"u8.ToArray() });
-        await owner.SeesAsync("This picture cannot be read.");
+        await owner.Page.GetByLabel("Select image").First.SetInputFilesAsync(new FilePayload { Name = "photo.jpg", MimeType = "image/jpeg", Buffer = "no picture"u8.ToArray() });
+        await owner.SeesAsync("This image cannot be opened.");
         await owner.PressExactlyAsync("Save");
         await owner.SeesAsync("Saved");
         await owner.PressAsync("Mint Margarita");
         await Assertions.Expect(shown).ToHaveAttributeAsync("src", address!);
 
-        await owner.PressAsync("Remove the picture");
-        await owner.FillAsync("A few words", string.Empty);
+        await owner.PressAsync("Remove image");
+        await owner.FillAsync("Description", string.Empty);
         await owner.PressExactlyAsync("Save");
         await Assertions.Expect(owner.Page.Locator("dialog")).ToHaveCountAsync(0);
         await owner.PressAsync("Mint Margarita");
-        await Assertions.Expect(owner.Page.GetByLabel("A few words")).ToBeEnabledAsync();
-        await Assertions.Expect(owner.Page.GetByLabel("A few words")).ToHaveValueAsync(string.Empty);
+        await Assertions.Expect(owner.Page.GetByLabel("Description")).ToBeEnabledAsync();
+        await Assertions.Expect(owner.Page.GetByLabel("Description")).ToHaveValueAsync(string.Empty);
         await Assertions.Expect(shown).ToHaveCountAsync(0);
         using var gone = await http.GetAsync(address, TestContext.Current.CancellationToken);
         Assert.Equal(System.Net.HttpStatusCode.NotFound, gone.StatusCode);

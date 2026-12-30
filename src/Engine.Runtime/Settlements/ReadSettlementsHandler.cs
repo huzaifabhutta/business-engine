@@ -22,7 +22,7 @@ public sealed class ReadSettlementsHandler : QueryHandler<ReadSettlements, Settl
     internal static void CheckPeriod(DateOnly from, DateOnly to)
     {
         if (from > to) throw new RefusedException("report.dates-invalid", "The first day is after the last day.");
-        if (to.DayNumber - from.DayNumber >= LongestPeriod) throw new RefusedException("settlement.period-too-long", $"Please choose at most {LongestPeriod} days.");
+        if (to.DayNumber - from.DayNumber >= LongestPeriod) throw new RefusedException("settlement.period-too-long", $"Select a period of up to {LongestPeriod} days.");
     }
 
     /// <inheritdoc/>

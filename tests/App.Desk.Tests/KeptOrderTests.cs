@@ -33,7 +33,7 @@ public sealed class KeptOrderTests
         await sana.SeesAsync("* Order saved");
 
         await hamza.PressAsync(DeskKey.F5);
-        await hamza.SeesAsync("* Someone else changed this order too.");
+        await hamza.SeesAsync("* This order was also changed on another device.");
         string[] expected = ["1 · Mint Margarita · Rs 280", "1 · Mint Margarita · Rs 280", "1 · Naan · Rs 40"];
         Assert.Equal(expected, await hamza.RowsAsync("Order"));
         await sana.SeesAsync("1 · Naan · Rs 40");
@@ -64,7 +64,7 @@ public sealed class KeptOrderTests
         await cashier.PressWithoutWaitingAsync(DeskKey.F5);
         await cashier.GoToAsync("Order");
         await cashier.PressWithoutWaitingAsync(DeskKey.Delete);
-        await cashier.GoToAsync("Find a dish");
+        await cashier.GoToAsync("Search the menu");
         await cashier.TypeAsync("roghni");
         await cashier.PressWithoutWaitingAsync(DeskKey.Enter);
         await cashier.TypeAsync("Naan");
@@ -122,7 +122,7 @@ public sealed class KeptOrderTests
             ? Task.FromException(new HttpRequestException("No network."))
             : Task.CompletedTask;
         await cashier.PressAsync(DeskKey.F5);
-        await cashier.SeesAsync("! No connection. Nothing is lost.");
+        await cashier.SeesAsync("! No connection. Nothing was lost.");
         await cashier.PressAsync(DeskKey.Plus);
         await cashier.PressAsync(DeskKey.F5);
         await cashier.SeesAsync("* Order saved");
@@ -133,7 +133,7 @@ public sealed class KeptOrderTests
         line.After = null;
         line.Before = path => path.EndsWith("ChangeOrder", StringComparison.Ordinal) ? Task.FromException(new HttpRequestException("No network.")) : Task.CompletedTask;
         await cashier.PressAsync(DeskKey.F7, DeskKey.Enter);
-        await cashier.SeesAsync("! No connection. Nothing is lost.");
+        await cashier.SeesAsync("! No connection. Nothing was lost.");
         await cashier.PressAsync(DeskKey.Escape);
         await cashier.SeesAsync("== Table 5 ==");
         await cashier.SeesAsync("(F5 Save order)");
@@ -198,7 +198,7 @@ public sealed class KeptOrderTests
         await sana.TypeAsync("Guests left");
         await sana.PressAsync(DeskKey.Enter);
         await sana.SeesAsync("* Order cancelled");
-        await hamza.SeesAsync("! Someone else has paid, cancelled or joined this order. What you added was not saved.");
+        await hamza.SeesAsync("! This order was paid, cancelled or merged on another device. Your additions were not saved.");
         await hamza.SeesAsync("== Tables ==");
         await hamza.SeesAsync("1 · Free · 4 seats\n");
     }

@@ -43,7 +43,7 @@ public sealed class CloseDayHandler : CommandHandler<CloseDay, DayClosing>
             throw new RefusedException("closing.day-closed", "This day is already closed.");
         if (date > moment.BusinessDate) throw new RefusedException("closing.day-not-started", "This day has not started yet.");
         if (await transaction.Closings.FindFirstOpenDateAsync(cancel).ConfigureAwait(false) is { } first && first < date)
-            throw new RefusedException("closing.earlier-day-open", FormattableString.Invariant($"Please close {first:yyyy-MM-dd} first."));
+            throw new RefusedException("closing.earlier-day-open", FormattableString.Invariant($"Close {first:yyyy-MM-dd} first."));
     }
 
     private static void CheckCounts(IReadOnlyList<CashCount> counts, CashMovement[] movements)

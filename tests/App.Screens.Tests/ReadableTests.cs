@@ -6,7 +6,7 @@ namespace App.Screens.Tests;
 [Trait("Speed", "Slow")]
 public sealed class ReadableTests(Browser browser)
 {
-    private static readonly string[] PagesInUrdu = ["میزیں", "ٹیک اوے، فون", "کچن", "بل", "نقدی", "رپورٹیں", "مینو", "میزوں کا نقشہ", "ترتیبات"];
+    private static readonly string[] PagesInUrdu = ["میزیں", "ٹیک اوے، فون", "کچن", "آرڈر", "کیش دراز", "رپورٹیں", "مینو", "فلور پلان", "ترتیبات"];
 
     [Theory]
     [InlineData(390, 844)]
@@ -52,7 +52,7 @@ public sealed class ReadableTests(Browser browser)
             await Readable.CheckAsync(owner, "pay");
         }
 
-        await owner.PressExactlyAsync("باہر نکلیں");
+        await owner.PressExactlyAsync("سائن آؤٹ");
         await owner.Page.Locator(".people button").First.WaitForAsync();
         await owner.PictureAsync($"look-{width}-people");
         await Readable.CheckAsync(owner, "people");

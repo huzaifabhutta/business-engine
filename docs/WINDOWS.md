@@ -41,7 +41,7 @@ Both can be open at the same time, and they never mix their records.
 | Sana, Nadia | Cashiers |
 | Imran, Adeel, Kiran | Waiters |
 
-The window is for the counter: tables, orders, paying, cash and reports. Each button shows its key, such as **F3** for cash. Everything else opens in the browser at <http://127.0.0.1:5090>: the menu, staff, printers, devices, and **What works**, which says what goes well and what does not.
+The window is for the counter: tables, orders, paying, cash and reports. Each button shows its key, such as **F3** for cash. **Back Office** opens the rest in the browser at <http://127.0.0.1:5090>: the menu, employees, printers, devices, and **Insights**, which shows what improved and what declined.
 
 ## 4. Your own restaurant
 
@@ -54,7 +54,7 @@ Then open **Settings** in the browser and sign in as the owner. **Employees** is
 They need no installation, only the same Wi-Fi.
 
 1. In Windows, make the Wi-Fi a **private** network: *Settings > Network & internet > Wi-Fi > properties of your network > Private network*.
-2. In the app, sign in as the owner and press **F10** (control panel) > **Share over Wi-Fi**.
+2. In the app, sign in as the owner and press **F10** (control panel) > **Allow Wi-Fi devices**.
 3. Scan the picture with the phone, or type the address below it into its browser. The phone leads you through trusting this computer. That is needed once.
 4. In your own restaurant, allow the new device under **Settings** in the browser. The demonstration lets every device in by itself.
 
@@ -68,7 +68,7 @@ Please try these, in the demonstration or in your own restaurant:
 - [ ] A takeaway order that is paid by card.
 - [ ] Closing the day with counted cash.
 - [ ] A phone takes an order, and a second one shows it as the kitchen, with sound.
-- [ ] **What works** makes sense to you, and each sentence opens its report.
+- [ ] **Insights** makes sense to you, and each sentence opens its report.
 - [ ] After restarting the laptop, a phone can connect without anyone opening the app.
 - [ ] With an 80 mm receipt printer, if you have one: add it in the browser under **Settings**, then print a receipt, also in Urdu.
 - [ ] Removing the program and installing it again: your own restaurant still has all its records.
@@ -90,7 +90,7 @@ Send a picture of the screen, what you did just before, and these files. Type th
 
 - **"Another program already uses …"**: another window of the same restaurant is still open, or a different program uses that port.
 - **The phone cannot connect**: check that both are in the same Wi-Fi, and that Windows calls it a private network.
-- **"The system is off"**: press **F10** > **Start the system**.
+- **"System stopped"**: press **F10** > **Start system**.
 
 ## From the source code
 

@@ -146,6 +146,6 @@ internal sealed partial class SitePrinting : IAsyncDisposable
         }
     }
 
-    [LoggerMessage(Level = LogLevel.Error, Message = "The printers in {File} cannot be read, so nothing is printed. Please set them up again")]
+    [LoggerMessage(Level = LogLevel.Error, Message = "The printers in {File} cannot be read, so nothing is printed. Set them up again")]
     private partial void LogUnreadable(Exception problem, string file);
 }

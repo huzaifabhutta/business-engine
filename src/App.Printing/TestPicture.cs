@@ -31,8 +31,8 @@ public static class TestPicture
         writer.Rule();
         writer.Pair("|<", ">|", usual);
         writer.Rule();
-        writer.Centre("This printer works.", usual);
-        writer.Centre("یہ پرنٹر کام کر رہا ہے۔", usual);
+        writer.Centre("Printer test successful.", usual);
+        writer.Centre("پرنٹر کی جانچ کامیاب رہی۔", usual);
         writer.Space(paper.TextSize);
         var pages = writer.Print();
         texts = writer.Texts;

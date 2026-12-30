@@ -48,12 +48,12 @@ internal sealed class RestaurantNode : IAsyncDisposable
     /// <summary>Approves a browser that shows the first page, and signs someone in there.</summary>
     public async Task ConnectAsync(Tablet tablet, string person, string pin, string? station = null)
     {
-        await tablet.FillAsync("Name of this device", $"Tablet {_tablets.Count}");
-        await tablet.PressAsync("Ask for approval");
+        await tablet.FillAsync("Device name", $"Tablet {_tablets.Count}");
+        await tablet.PressAsync("Request approval");
         await tablet.SeesAsync("Waiting for approval");
         foreach (var device in (await Node.Counter.AskAsync(new ListDevices())).Where(d => d.State == DeviceState.Waiting))
             await Node.Counter.SendAsync(new ApproveDevice(device.DeviceId, station));
-        await tablet.SeesAsync("Who are you?");
+        await tablet.SeesAsync("Select your account");
         await tablet.SignInAsync(person, pin);
     }
 

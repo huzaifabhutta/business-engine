@@ -21,10 +21,10 @@ public sealed class AnswerRequestHandler : CommandHandler<AnswerRequest, bool>
     protected override async Task<bool> HandleAsync(AnswerRequest command, SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel)
     {
         var waiting = (await transaction.Waiting.ReadAsync(cancel).ConfigureAwait(false)).FirstOrDefault(w => w.Listed.Content.OrderId == command.OrderId)
-            ?? throw new RefusedException("request.ended", "This order does not wait for an answer any more.");
+            ?? throw new RefusedException("request.ended", "This order is no longer waiting for an answer.");
         if (waiting.Answer is not null) throw new RefusedException("request.answered", "Somebody has already answered this order.");
         if (command.IsAccepted) await OrderRecorder.CheckAsync(waiting.Listed.Content, null, moment, transaction, cancel).ConfigureAwait(false);
-        else if (string.IsNullOrWhiteSpace(command.Reason)) throw new RefusedException("order.reason-missing", "Please give a reason.");
+        else if (string.IsNullOrWhiteSpace(command.Reason)) throw new RefusedException("order.reason-missing", "Give a reason.");
         if (command.Reason?.Length > LongestReason) throw new RefusedException("request.reason-long", "The reason is too long.");
 
         var answer = new RequestAnswer(command.OrderId, command.IsAccepted, command.IsAccepted ? null : command.Reason!.Trim());

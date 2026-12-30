@@ -46,7 +46,7 @@ internal sealed class DataFolder : IDisposable
         }
         catch (UnauthorizedAccessException problem)
         {
-            throw new IOException($"The folder {path} belongs to another person of this computer. Please sign in to Windows as before, or as someone who manages it.", problem);
+            throw new IOException($"The folder {path} belongs to another person of this computer. Sign in to Windows as before, or as someone who manages it.", problem);
         }
     }
 
@@ -56,16 +56,16 @@ internal sealed class DataFolder : IDisposable
     /// </summary>
     public Guid ReadNodeId(IIdSource ids)
     {
-        if (IsBeingReplaced) throw new IOException($"The records in {_path} were being replaced when the computer stopped. Please do the same again. Nothing is lost.");
+        if (IsBeingReplaced) throw new IOException($"The records in {_path} were being replaced when the computer stopped. Do the same again. Nothing is lost.");
         var file = NodeIdFile;
         if (File.Exists(file))
         {
             return Guid.TryParse(File.ReadAllText(file), out var known)
                 ? known
-                : throw new IOException($"The file {file} is damaged. Do not delete it. Please ask for support.");
+                : throw new IOException($"The file {file} is damaged. Do not delete it. Ask for support.");
         }
 
-        if (File.Exists(Database)) throw new IOException($"The file {file} is missing, although there is a database. Please ask for support.");
+        if (File.Exists(Database)) throw new IOException($"The file {file} is missing, although there is a database. Ask for support.");
 
         var id = ids.Create();
         SafeFile.Write(file, $"{id}");

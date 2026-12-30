@@ -47,26 +47,26 @@ public sealed class FullEveningTests
 
         await counter.PressAsync(DeskKey.F3, DeskKey.F7);
         await counter.TypeAsync("750");
-        await counter.GoToAsync("Why?");
+        await counter.GoToAsync("Reason");
         await counter.TypeAsync("Gas");
         await counter.PressAsync(DeskKey.Enter);
         var expected = 5_000 + cash - 750;
         await counter.PressAsync(DeskKey.Enter);
-        await counter.GoToAsync("Counted altogether");
+        await counter.GoToAsync("Counted total");
         await counter.TypeAsync(expected.ToString(CultureInfo.InvariantCulture));
         await counter.PressAsync(DeskKey.Enter, DeskKey.F8, DeskKey.Enter);
-        await counter.SeesAsync("Exactly right");
+        await counter.SeesAsync("Balanced");
         await counter.SeesAsync($"Expected: {Rupees(expected)}");
 
         // Every report of this evening is compared.
         await counter.PressAsync(DeskKey.Enter);
-        foreach (var report in new[] { "Sales of each day", "Ways of paying", "Tax", "Tables", "Waiters", "Dishes" })
+        foreach (var report in new[] { "Sales summary", "Payment methods", "Tax", "Table sales", "Waiter sales", "Item sales" })
             Assert.Equal((report, Rupees(cash + digital)), (report, await ReadAsync(counter, report, "Total")));
-        Assert.Equal($"{Orders}", await ReadAsync(counter, "Tables", "Bills"));
-        Assert.Equal($"{Orders + Enumerable.Range(0, Orders).Sum(NaanOf)}", await ReadAsync(counter, "Dishes", "Quantity"));
-        Assert.Equal((Rupees(expected), "Rs 0"), (await ReadAsync(counter, "Cash of each day", "Expected"), await ReadAsync(counter, "Cash of each day", "Difference")));
-        await ReadAsync(counter, "Discounts, returns, cancellations", "What");
-        await counter.SeesAsync("Cancelled");
+        Assert.Equal($"{Orders}", await ReadAsync(counter, "Table sales", "Orders"));
+        Assert.Equal($"{Orders + Enumerable.Range(0, Orders).Sum(NaanOf)}", await ReadAsync(counter, "Item sales", "Quantity"));
+        Assert.Equal((Rupees(expected), "Rs 0"), (await ReadAsync(counter, "Daily cash report", "Expected"), await ReadAsync(counter, "Daily cash report", "Difference")));
+        await ReadAsync(counter, "Discounts, refunds and voids", "Type");
+        await counter.SeesAsync("Void");
     }
 
     private static int NaanOf(int order) => 1 + (order % 3);
@@ -102,9 +102,9 @@ public sealed class FullEveningTests
             case 2:
                 paid = (1_000, (net * 1.16m) - 1_000);
                 await counter.PressAsync(DeskKey.F7);
-                await counter.GoToAsync("How share 2 is paid");
+                await counter.GoToAsync("Method of payment 2");
                 await counter.PressAsync(DeskKey.Right);
-                await counter.GoToAsync("Share 1");
+                await counter.GoToAsync("Payment 1");
                 await counter.TypeAsync("1000");
                 break;
             default:

@@ -27,14 +27,14 @@ public sealed class OwnSiteTests : IDisposable
         var port = FindFreePort();
         await using var site = new OwnSite(Options(port), new FakeService());
         await using var cashier = await StartAsync(site);
-        await cashier.SeesAsync("Set up this computer: 1 of 4");
+        await cashier.SeesAsync("Business profile, step 1 of 4");
         Assert.True(site.IsInside);
         Assert.Contains(_folder.FullName, _protection.Closed);
 
         var isOver = false;
         await cashier.LeaveAsync(() => isOver = true);
         await cashier.LeaveAsync(() => isOver = true);
-        await cashier.SeesAsync("Tablets, kitchen screens and printers stop working");
+        await cashier.SeesAsync("Tablets, kitchen screens and printers stop until");
         Assert.False(isOver);
         await cashier.PressAsync(DeskKey.Escape);
         Assert.Null(await cashier.LookAsync(d => d.Dialog));
@@ -54,7 +54,7 @@ public sealed class OwnSiteTests : IDisposable
         await using var node = await Cashier.OpenRestaurantAsync();
         await using var site = new OwnSite(Options(node.Node.Address.Port), new FakeService());
         await using var cashier = await StartAsync(site);
-        await cashier.SeesAsync("Name of this device");
+        await cashier.SeesAsync("Device name");
         Assert.False(site.IsInside);
         Assert.Empty(_folder.GetFiles());
         var isOver = false;
@@ -68,11 +68,11 @@ public sealed class OwnSiteTests : IDisposable
         var port = FindFreePort();
         await using var site = new OwnSite(Options(port), new FakeService { State = SiteState.Changing });
         await using var cashier = await StartAsync(site);
-        await cashier.SeesAsync("No connection. Trying again");
+        await cashier.SeesAsync("No connection. Reconnecting");
         Assert.False(site.IsInside);
         Assert.Empty(_folder.GetFiles());
         await using var service = await SiteNode.StartAsync(Options(port), Cancel);
-        await cashier.SeesAsync("Set up this computer: 1 of 4");
+        await cashier.SeesAsync("Business profile, step 1 of 4");
     }
 
     [Fact]
@@ -85,13 +85,13 @@ public sealed class OwnSiteTests : IDisposable
         await using var site = new OwnSite(Options(port), new FakeService());
         var faults = new ConcurrentQueue<Exception>();
         await using var cashier = await StartAsync(site, faults.Enqueue);
-        await cashier.SeesAsync("== The program cannot start. ==");
+        await cashier.SeesAsync("== The program could not start. ==");
         await cashier.SeesAsync("Another program already uses");
         Assert.IsType<IOException>(Assert.Single(faults));
         stranger.Close();
         await answering;
         await cashier.PressAsync(DeskKey.Enter);
-        await cashier.SeesAsync("Set up this computer: 1 of 4");
+        await cashier.SeesAsync("Business profile, step 1 of 4");
         Assert.True(site.IsInside);
     }
 

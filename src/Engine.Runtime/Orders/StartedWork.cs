@@ -22,7 +22,7 @@ internal static class StartedWork
         if (missing.Length == 0) return;
 
         moment.Require(EnginePermissions.CancelStarted);
-        if (string.IsNullOrWhiteSpace(reason)) throw new RefusedException("order.reason-missing", "Please give a reason.");
+        if (string.IsNullOrWhiteSpace(reason)) throw new RefusedException("order.reason-missing", "Give a reason.");
         await ExceptionRecorder.AddAsync(
             ExceptionKind.Cancellation, Money.Sum(missing.Select(m => Money.Round(m.Quantity * m.Line.UnitPrice))), before.OrderId, reason, moment, transaction, cancel).ConfigureAwait(false);
     }

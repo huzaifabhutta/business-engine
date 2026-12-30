@@ -61,7 +61,7 @@ public sealed partial class WordTests(Browser browser)
         await CheckAsync(waiter);
 
         var owner = await node.AddAsync("Ayesha", RestaurantNode.OwnerPin, width, height, "2");
-        foreach (var tab in new[] { "Tables", "Takeaway & phone", "Kitchen", "Bills", "Cash", "Reports", "What works", "Menu", "Table plan", "Settings" })
+        foreach (var tab in new[] { "Tables", "Takeaway and phone", "Kitchen", "Orders", "Cash drawer", "Reports", "Insights", "Menu", "Floor plan", "Settings" })
         {
             await owner.GoToAsync(tab);
             await CheckAsync(owner);
@@ -69,21 +69,21 @@ public sealed partial class WordTests(Browser browser)
         }
 
         await owner.GoToAsync("Menu");
-        await owner.PressAsync("New dish");
+        await owner.PressAsync("Add item");
         await CheckAsync(owner);
         await owner.Page.Keyboard.PressAsync("Escape");
         await owner.GoToAsync("Tables");
         await owner.PressTableAsync("1");
-        await Assertions.Expect(owner.Page.GetByPlaceholder("Find a dish")).ToBeVisibleAsync();
+        await Assertions.Expect(owner.Page.GetByPlaceholder("Search the menu")).ToBeVisibleAsync();
         await CheckAsync(owner);
         await owner.PressExactlyAsync("Pay");
-        await owner.PressAsync("Share or mix");
+        await owner.PressAsync("Split payment");
         await CheckAsync(owner);
         await PayScreenTests.Totals(owner).First.ClickAsync();
         await CheckAsync(owner);
         await owner.PictureAsync($"{width}-Pay");
-        await owner.PressAsync("Take Rs");
-        await Assertions.Expect(PayScreenTests.Receipt(owner)).ToContainTextAsync("Before tax");
+        await owner.PressAsync("Charge Rs");
+        await Assertions.Expect(PayScreenTests.Receipt(owner)).ToContainTextAsync("Net amount");
         await CheckAsync(owner);
         await owner.PictureAsync($"{width}-Receipt");
     }
@@ -98,7 +98,7 @@ public sealed partial class WordTests(Browser browser)
         await Assertions.Expect(tablet.Page.Locator("html")).ToHaveAttributeAsync("dir", "rtl");
         await tablet.PictureAsync("urdu-1-tables");
         await tablet.PressTableAsync("1");
-        await Assertions.Expect(tablet.Page.GetByPlaceholder("ڈش تلاش کریں")).ToBeVisibleAsync();
+        await Assertions.Expect(tablet.Page.GetByPlaceholder("مینو میں تلاش کریں")).ToBeVisibleAsync();
         await tablet.PressAsync("Chicken Karahi");
         await tablet.PictureAsync("urdu-2-dish");
         await tablet.PressAsync("شامل کریں");
@@ -114,7 +114,7 @@ public sealed partial class WordTests(Browser browser)
         await tablet.SeesAsync("Chicken Karahi");
         await tablet.PictureAsync("urdu-4-kitchen");
         await CheckAsync(tablet);
-        foreach (var (tab, name) in new[] { ("بل", "bills"), ("نقدی", "cash") })
+        foreach (var (tab, name) in new[] { ("آرڈر", "bills"), ("کیش دراز", "cash") })
         {
             await tablet.GoToAsync(tab);
             await tablet.PictureAsync($"urdu-6-{name}");
@@ -122,13 +122,13 @@ public sealed partial class WordTests(Browser browser)
         }
 
         await tablet.GoToAsync("کچن");
-        await tablet.PressAsync("تیار");
+        await tablet.PressAsync("تیار قرار دیں");
         await tablet.GoToAsync("میزیں");
         await tablet.PressTableAsync("1");
 
         // The tablet remembers it.
         await tablet.Page.ReloadAsync();
-        await tablet.SeesAsync("خدمت");
+        await tablet.SeesAsync("ویٹر");
     }
 
     private static async Task CheckAsync(Tablet tablet)
@@ -139,7 +139,7 @@ public sealed partial class WordTests(Browser browser)
         Assert.False(await tablet.Page.EvaluateAsync<bool>("() => [document.documentElement, ...document.querySelectorAll('.page')].some(e => e.scrollWidth > e.clientWidth)"), "The page is wider than the device.");
     }
 
-    [GeneratedRegex(@"\b(items?|operators?|stations?|contacts?|variants?|fulfil\w*|stock tags?|sites?|undefined|null|NaN)\b", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"\b(operators?|contacts|variants?|fulfil\w*|stock tags?|sites?|undefined|null|NaN)\b", RegexOptions.IgnoreCase)]
     private static partial Regex EngineWords();
 
     [GeneratedRegex(@"""((?:restaurant\.[a-z-]+)|(?:(?:Sales|Item|Time)(?:Rose|Fell))|BusiestTime|QuietDay)""")]

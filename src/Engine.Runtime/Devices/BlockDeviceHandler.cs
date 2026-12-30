@@ -17,7 +17,7 @@ public sealed class BlockDeviceHandler : CommandHandler<BlockDevice, DeviceState
     protected override async Task<DeviceState> HandleAsync(
         BlockDevice command, SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel)
     {
-        if (string.IsNullOrWhiteSpace(command.Reason)) throw new RefusedException("device.reason-missing", "Please give a reason.");
+        if (string.IsNullOrWhiteSpace(command.Reason)) throw new RefusedException("device.reason-missing", "Give a reason.");
 
         // Otherwise the last device could block itself, and nobody could get in any more.
         if (command.DeviceId == moment.Context.DeviceId) throw new RefusedException("device.own", "A device cannot block itself.");

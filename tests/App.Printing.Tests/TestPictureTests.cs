@@ -12,7 +12,7 @@ public sealed class TestPictureTests
         var page = Assert.Single(TestPicture.Draw("Kitchen باورچی خانہ", paper, new DateTimeOffset(2026, 12, 29, 21, 5, 0, TimeSpan.FromHours(5)), out var texts));
 
         var all = string.Join('\n', texts.Select(t => t.Text));
-        foreach (var text in new[] { "TEST", "ٹیسٹ", "Kitchen", size, "29-12-2026 21:05", "works", "کام" }) Assert.Contains(text, all, StringComparison.Ordinal);
+        foreach (var text in new[] { "TEST", "ٹیسٹ", "Kitchen", size, "29-12-2026 21:05", "successful", "کامیاب" }) Assert.Contains(text, all, StringComparison.Ordinal);
         Assert.Equal(paper.Width, page.Width);
 
         // A line from one edge to the other shows whether the paper size is the right one.

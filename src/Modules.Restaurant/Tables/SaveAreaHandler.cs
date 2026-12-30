@@ -16,7 +16,7 @@ internal sealed class SaveAreaHandler : IModuleCommandHandler<SaveArea, Guid>
         if (plan.Areas.Any(a => a.AreaId != area.AreaId && a.IsActive && area.IsActive && Names.AreSame(a.Name, area.Name)))
             throw new CommandRefusedException("restaurant.name-used", $"There is already an area with the name {area.Name}.");
         if (!area.IsActive && plan.Tables.Any(t => t.AreaId == area.AreaId && t.IsActive))
-            throw new CommandRefusedException("restaurant.area-in-use", $"{area.Name} still has tables. Please move or remove them first.");
+            throw new CommandRefusedException("restaurant.area-in-use", $"{area.Name} still has tables. Move or remove them first.");
         await TableStore.SaveAsync(area, context.Tables, cancel).ConfigureAwait(false);
         return area.AreaId;
     }

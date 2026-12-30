@@ -13,7 +13,7 @@ public sealed class ModuleHostTests
     {
         var fault = Assert.Throws<InvalidOperationException>(() => new ModuleHost([new FakeModule("shoes", null, new EngineVersionRange(from, to))]));
         Assert.Equal(
-            $"The module 'shoes' version 3 works with engine versions {from} to {to}, but this program has engine version 1. Please install versions that belong together.",
+            $"The module 'shoes' version 3 works with engine versions {from} to {to}, but this program has engine version 1. Install versions that belong together.",
             fault.Message);
     }
 

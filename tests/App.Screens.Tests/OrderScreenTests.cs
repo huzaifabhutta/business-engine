@@ -28,7 +28,7 @@ public sealed class OrderScreenTests(Browser browser)
         await tablet.PressAsync("Chicken Karahi");
         await tablet.ChooseAsync("Full");
         await tablet.ChooseAsync("Boneless");
-        await tablet.FillAsync("Wish for the kitchen", "Less spicy");
+        await tablet.FillAsync("Note for the kitchen", "Less spicy");
         await tablet.PictureAsync($"{device}-2-dish");
         await tablet.PressAsync("Add · Rs 2,050.50");
         await tablet.PressExactlyAsync("Tandoor");
@@ -42,7 +42,7 @@ public sealed class OrderScreenTests(Browser browser)
         await tablet.PressAsync("Roghni Naan");
         await tablet.PressAsync("Save order");
         await Assertions.Expect(tablet.Page.Locator(".lines .new")).ToHaveCountAsync(0);
-        await tablet.PressAsync("Move or join");
+        await tablet.PressAsync("Move or merge");
         await tablet.PictureAsync($"{device}-4-move");
         await tablet.Page.Locator(".table-choices").GetByText("7", new() { Exact = true }).ClickAsync();
         await tablet.SeesAsync("Table 7");
@@ -55,9 +55,9 @@ public sealed class OrderScreenTests(Browser browser)
         await tablet.PressAsync("Mint Margarita");
         await tablet.PressAsync("Save order");
         await tablet.SeesAsync("Order saved");
-        await tablet.PressAsync("Move or join");
+        await tablet.PressAsync("Move or merge");
         await tablet.PressAsync("Table 7");
-        await tablet.PressExactlyAsync("Join");
+        await tablet.PressExactlyAsync("Merge");
         await Assertions.Expect(tablet.Lines).ToHaveCountAsync(4);
         await tablet.SeesAsync("Table 7");
         await tablet.PictureAsync($"{device}-5-joined");
@@ -78,12 +78,12 @@ public sealed class OrderScreenTests(Browser browser)
         await using var node = await RestaurantNode.OpenAsync(browser);
         var tablet = await node.AddAsync("Sana", RestaurantNode.StaffPin);
         await tablet.PressTableAsync("1");
-        await Assertions.Expect(tablet.Page.GetByPlaceholder("Find a dish")).ToBeVisibleAsync();
+        await Assertions.Expect(tablet.Page.GetByPlaceholder("Search the menu")).ToBeVisibleAsync();
 
         // It does so when someone taps a table in the moment in which the language changes.
         await tablet.Page.EvaluateAsync("window.dispatchEvent(new HashChangeEvent('hashchange'))");
         await tablet.Page.WaitForTimeoutAsync(300);
-        await Assertions.Expect(tablet.Page.GetByPlaceholder("Find a dish")).ToBeVisibleAsync();
+        await Assertions.Expect(tablet.Page.GetByPlaceholder("Search the menu")).ToBeVisibleAsync();
     }
 
     [Fact]
@@ -91,9 +91,9 @@ public sealed class OrderScreenTests(Browser browser)
     {
         await using var node = await RestaurantNode.OpenAsync(browser);
         var tablet = await node.AddAsync("Sana", RestaurantNode.StaffPin);
-        await tablet.GoToAsync("Takeaway & phone");
+        await tablet.GoToAsync("Takeaway and phone");
         await tablet.PressAsync("New takeaway");
-        await tablet.FillAsync("Name to call", "Ahmed");
+        await tablet.FillAsync("Customer name", "Ahmed");
         await tablet.PressAsync("Continue");
         await OrderNaanAsync(tablet);
 
@@ -138,7 +138,7 @@ public sealed class OrderScreenTests(Browser browser)
         await tablet.Lines.Nth(0).ClickAsync();
         await tablet.PressExactlyAsync("One more");
         await tablet.PressExactlyAsync("One more");
-        await tablet.PressExactlyAsync("Change");
+        await tablet.PressExactlyAsync("Edit");
         await tablet.Lines.Nth(1).ClickAsync();
         await tablet.PressExactlyAsync("Remove");
         await tablet.PressAsync("Save order");
@@ -146,7 +146,7 @@ public sealed class OrderScreenTests(Browser browser)
         Assert.Equal((3m, 1), await ReadAsync());
 
         await tablet.PressAsync("Cancel order");
-        await tablet.FillAsync("Why is it cancelled?", "Guests left");
+        await tablet.FillAsync("Reason for cancellation", "Guests left");
         await tablet.Page.Locator("dialog button.danger").ClickAsync();
         await tablet.SeesAsync("Order cancelled");
         await Assertions.Expect(tablet.TableCard("5")).ToContainTextAsync("Free");
@@ -166,7 +166,7 @@ public sealed class OrderScreenTests(Browser browser)
         await tablet.PressAsync("Save order");
         await tablet.SeesAsync("Order saved");
         await Assertions.Expect(tablet.Page.Locator(".page-order")).ToBeVisibleAsync();
-        await Assertions.Expect(tablet.Page.Locator("nav [aria-current]")).ToHaveTextAsync("Takeaway & phone");
+        await Assertions.Expect(tablet.Page.Locator("nav [aria-current]")).ToHaveTextAsync("Takeaway and phone");
         await tablet.PressExactlyAsync("Back");
     }
 }

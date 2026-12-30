@@ -17,7 +17,7 @@ public sealed class OrderChangeTests
         await cashier.ChooseAsync("Mint Margarita");
         await cashier.PressAsync(DeskKey.Enter);
         await cashier.PressAsync(DeskKey.Up);
-        await cashier.GoToAsync("Wish for the kitchen");
+        await cashier.GoToAsync("Note for the kitchen");
         await cashier.TypeAsync("No ice");
         await cashier.PressAsync(DeskKey.Enter);
         await cashier.SeesAsync("2 · Mint Margarita · No ice · Rs 560 · Not saved");
@@ -25,7 +25,7 @@ public sealed class OrderChangeTests
         // Back to how it was is no change.
         await cashier.PressAsync(DeskKey.Enter);
         await cashier.TypeAsync("1");
-        await cashier.GoToAsync("Wish for the kitchen");
+        await cashier.GoToAsync("Note for the kitchen");
         await cashier.ReplaceAsync("");
         await cashier.PressAsync(DeskKey.Enter);
         await cashier.SeesAsync("(F5 Save order)");
@@ -33,7 +33,7 @@ public sealed class OrderChangeTests
         await cashier.ChooseAsync("Roghni Naan");
         await cashier.PressAsync(DeskKey.Delete);
         await cashier.PressAsync(DeskKey.F7);
-        await cashier.SeesAsync("! Please save the order first.");
+        await cashier.SeesAsync("! Save the order first.");
         await cashier.PressAsync(DeskKey.F5);
         await cashier.SeesAsync("* Order saved");
         var order = Assert.Single(await node.Counter.AskAsync(new ListOpenOrders()));
@@ -64,12 +64,12 @@ public sealed class OrderChangeTests
         await cashier.SeesAsync("* Moved to Table 9");
         await cashier.SeesAsync("== Table 9 ==");
         await cashier.PressAsync(DeskKey.F7, DeskKey.PageDown);
-        await cashier.SeesAsync("* Join with another order · Table 4 · Rs 90");
+        await cashier.SeesAsync("* Merge with another order · Table 4 · Rs 90");
         await cashier.PressAsync(DeskKey.Enter);
-        await cashier.SeesAsync("Everything goes to Table 4 as one order.");
+        await cashier.SeesAsync("All items move to Table 4 as one order.");
         await cashier.SeesAsync("1 × Mint Margarita");
         await cashier.PressAsync(DeskKey.Enter);
-        await cashier.SeesAsync("* Joined with Table 4");
+        await cashier.SeesAsync("* Merged with Table 4");
         await cashier.SeesAsync("== Table 4 ==");
         Assert.Equal(2, (await cashier.RowsAsync("Order")).Length);
         var order = Assert.Single(await node.Counter.AskAsync(new ListOpenOrders()));
@@ -94,7 +94,7 @@ public sealed class OrderChangeTests
         await cashier.GoToAsync("Order");
         await cashier.ChooseAsync("Roghni Naan");
         await cashier.PressAsync(DeskKey.Delete, DeskKey.F5);
-        await cashier.SeesAsync("== The kitchen already has this ==");
+        await cashier.SeesAsync("== Already sent to the kitchen ==");
         await cashier.TypeAsync("Wrong dish");
         await cashier.GoToAsync("Manager");
         await cashier.SeesAsync("* Hamza");
@@ -102,7 +102,7 @@ public sealed class OrderChangeTests
         await cashier.PressInVainAsync(DeskKey.Enter);
         await cashier.TypeAsync("99999999");
         await cashier.PressAsync(DeskKey.Enter);
-        await cashier.SeesAsync("! This PIN is not right.");
+        await cashier.SeesAsync("! Incorrect PIN.");
         await cashier.TypeAsync(Cashier.StaffPin);
         await cashier.PressAsync(DeskKey.Enter);
         await cashier.SeesAsync("* Order sent to the kitchen");

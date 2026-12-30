@@ -22,11 +22,11 @@ public sealed class JoinOnlineHandler(ISecretSource secrets, PinHasher hasher, S
         if (name.Length is < 3 or > 100 || name.Any(c => char.IsWhiteSpace(c) || char.IsControl(c)))
             throw new RefusedException("online.name-invalid", "The name must have 3 to 100 characters and no spaces.");
         if (await transaction.Online.FindAddressAsync(name, cancel).ConfigureAwait(false) is { } other && other != new OnlineAddress(context.BusinessId, other.SiteId, user))
-            throw new RefusedException("online.name-taken", "Please choose another name.");
+            throw new RefusedException("online.name-taken", "This name is not available. Enter another one.");
         if (Clean(command.Password) == name) throw new RefusedException("password.weak", "The password must not be the name.");
         var password = hasher.HashPassword(command.Password);
         var step = SecondStep.Find(box.Open(invitation.SealedSecret, user), command.SecondStep, now, lastStep: 0)
-            ?? throw new RefusedException("online.second-step-wrong", "The code of the app is not right. Please check the time of the phone.");
+            ?? throw new RefusedException("online.second-step-wrong", "The code of the app is not right. Check the time of the phone.");
 
         await transaction.Online.SaveAccountAsync(
             new OnlineAccount(user, context.SiteId, name, password, invitation.SealedSecret, step), cancel).ConfigureAwait(false);

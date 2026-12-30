@@ -67,7 +67,7 @@ public sealed class SupervisorTests
         using var stop = new CancellationTokenSource();
         var work = computer.Supervise().RunAsync(stop.Token);
         await InstalledPrograms.WaitAsync(() => computer.Log.Count > 1);
-        Assert.Contains("Please run the setup again.", computer.Log[0], StringComparison.Ordinal);
+        Assert.Contains("Run the setup again.", computer.Log[0], StringComparison.Ordinal);
         computer.Install("1.0.0", "run");
         await InstalledPrograms.WaitAsync(() => computer.Starts.Length > 0);
         await stop.CancelAsync();

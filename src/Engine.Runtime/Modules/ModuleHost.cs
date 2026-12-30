@@ -47,5 +47,5 @@ public sealed class ModuleHost
 
     /// <summary>Going on without the module would also skip its checks, so it is better to stop.</summary>
     private ModuleRegistration Find(string name) => _modules.GetValueOrDefault(name)
-        ?? throw new RefusedException("module.missing", $"This business uses the module '{name}', which this program does not have. Please update it.");
+        ?? throw new RefusedException("module.missing", $"This business uses the module '{name}', which this program does not have. Update it.");
 }

@@ -27,7 +27,7 @@ public sealed class EnterSettlementHandler : CommandHandler<EnterSettlement, int
         if (reference?.Length > StatementReader.LongestReference || reference?.Any(char.IsControl) == true)
             throw new RefusedException("settlement.reference-invalid", $"A reference has at most {StatementReader.LongestReference} characters.");
         var line = new StatementLine(command.Date, new Money(command.Amount), string.IsNullOrEmpty(reference) ? null : reference);
-        if (line.Amount == Money.Zero) throw new RefusedException("settlement.amount-missing", "Please enter an amount.");
+        if (line.Amount == Money.Zero) throw new RefusedException("settlement.amount-missing", "Enter an amount.");
 
         await transaction.Settlements.LockAsync(cancel).ConfigureAwait(false);
         var received = await transaction.Settlements.ReadReceivedAsync(command.Method, line.Date, line.Date, cancel).ConfigureAwait(false);

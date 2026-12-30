@@ -31,6 +31,6 @@ public sealed class OrderCheckTests(PostgresServer server)
     private sealed class AtMostOneNewLine : IOrderCheck
     {
         public ValueTask<string?> CheckAsync(OrderDraft order, OrderDraft? before, ModuleContext context, CancellationToken cancel) =>
-            new(order.Lines.Count - (before?.Lines.Count ?? 0) > 1 ? "Please add one by one." : null);
+            new(order.Lines.Count - (before?.Lines.Count ?? 0) > 1 ? "Add one by one." : null);
     }
 }

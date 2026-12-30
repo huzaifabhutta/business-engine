@@ -15,16 +15,16 @@ internal static class LineCheck
         if (prices is null)
             return line.VariantId is null && string.IsNullOrEmpty(chosen) ? null : $"{line.Name} is not on the menu.";
         if (!prices.IsShown) return $"{line.Name} is not on the menu at the moment.";
-        if (line.VariantId is not { } size) return $"Please choose a size for {line.Name}.";
+        if (line.VariantId is not { } size) return $"Select a size for {line.Name}.";
         if (!prices.Sizes.TryGetValue(size, out var price)) return $"{line.Name} is no longer sold in this size.";
 
         foreach (var extra in Split(chosen))
         {
-            if (!Guid.TryParse(extra, out var id) || !prices.Extras.TryGetValue(id, out var added)) return $"An extra of {line.Name} is not offered any more.";
+            if (!Guid.TryParse(extra, out var id) || !prices.Extras.TryGetValue(id, out var added)) return $"An extra of {line.Name} is no longer offered.";
             price += added;
         }
 
-        return line.UnitPrice == price ? null : $"The price of {line.Name} is now Rs {price:0.##}. Please add it again.";
+        return line.UnitPrice == price ? null : $"The price of {line.Name} is now Rs {price:0.##}. Add it again.";
     }
 
     private static IEnumerable<string> Split(string? extras) =>

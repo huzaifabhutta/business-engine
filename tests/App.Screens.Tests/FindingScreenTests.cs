@@ -40,30 +40,30 @@ public sealed class FindingScreenTests(Browser browser)
             return new FindingList(new(2026, 11, 30), new(2026, 12, 27), true, PeriodComparison.Compared, 1_204, 1_250_300, 1_010_000, Findings);
         });
 
-        await owner.GoToAsync("What works");
+        await owner.GoToAsync("Insights");
         var sections = owner.Page.Locator(".findings h1");
-        await Assertions.Expect(sections).ToHaveTextAsync(["This does not work", "This works", "Worth a look"]);
+        await Assertions.Expect(sections).ToHaveTextAsync(["Declined", "Improved", "For review"]);
         await Assertions.Expect(owner.Page.Locator(".figures dd")).ToHaveTextAsync(["Rs 1,250,300", "Rs 1,010,000"]);
         Assert.Equal(
             [
-                "Main kitchen has become slower.|An order usually takes 22.5 min, before 14 min", "Hardly anybody orders Fish Tikka.|On 0 of 1204 bills",
-                "Mutton Karahi earns little.|Its cost takes 62% of the price", "Fewer bills at this time: the night after Saturday, 00:00 to 02:00.|12 bills, before 41",
-                "You sold more than before.|Rs 1,250,300, before Rs 1,010,000", "Chicken Karahi, Full sells better.|On 240 bills, before on 150",
-                "Your best time: Friday, 20:00 to 22:00.|Rs 310,000.50 altogether", "چکن کڑاہی earns you the most.|Rs 210,000 left over after its cost",
-                "Monday is much quieter than your other days.|Rs 41,000 altogether, other weekdays Rs 92,000 on average",
-                "Hamza gives more discounts than the others. There can be a good reason. Just ask.|31 times. For as many bills, the others would have about 8.4.",
+                "Main kitchen: preparation time increased.|Median 22.5 min, previously 14 min", "Fish Tikka: very low sales.|On 0 of 1204 orders",
+                "Mutton Karahi: low margin.|Cost is 62% of the price", "Fewer orders: night after Saturday, 00:00 to 02:00.|12 orders, previously 41",
+                "Total sales increased.|Rs 1,250,300, previously Rs 1,010,000", "Chicken Karahi, Full: sales increased.|On 240 orders, previously 150",
+                "Highest sales: Friday, 20:00 to 22:00.|Total Rs 310,000.50", "چکن کڑاہی: highest gross profit.|Gross profit Rs 210,000",
+                "Monday: sales far below the other days.|Total Rs 41,000, average of the other weekdays Rs 92,000",
+                "Hamza: above-average discounts, for review.|31 times. Team average for as many orders: 8.4.",
             ],
             await ReadAsync(owner));
         await Readable.CheckAsync(owner, "what works");
         await owner.PictureAsync($"findings-{width}");
         await owner.PressExactlyAsync("اردو");
-        await Assertions.Expect(sections).ToHaveTextAsync(["یہ اچھا نہیں چل رہا", "یہ اچھا چل رہا ہے", "اس پر نظر ڈالیں"]);
+        await Assertions.Expect(sections).ToHaveTextAsync(["کمی", "بہتری", "جائزے کے لیے"]);
         await Readable.CheckAsync(owner, "what works in Urdu");
         await owner.PictureAsync($"findings-{width}-ur");
         await owner.PressExactlyAsync("English");
 
         // The report of the engine by item is hidden here, because the one by dish says the same.
-        foreach (var (words, report, title) in new[] { ("Chicken Karahi, Full", "restaurant.sales-by-dish", "Dishes"), ("become slower", "restaurant.kitchen-times", "How long the kitchens need") })
+        foreach (var (words, report, title) in new[] { ("Chicken Karahi, Full", "restaurant.sales-by-dish", "Item sales"), ("preparation time increased", "restaurant.kitchen-times", "Kitchen preparation time") })
         {
             await owner.Page.Locator(".findings a", new() { HasText = words }).ClickAsync();
             await Assertions.Expect(owner.Page.Locator("h1", new() { HasText = title })).ToBeVisibleAsync();
@@ -78,14 +78,14 @@ public sealed class FindingScreenTests(Browser browser)
     }
 
     [Theory]
-    [InlineData(PeriodComparison.TooFewSales, false, "There are too few sales", "Not all sales of these days have arrived")]
-    [InlineData(PeriodComparison.DaysDiffer, true, "one of the two has more days with sales", "Nothing stands out")]
+    [InlineData(PeriodComparison.TooFewSales, false, "Too few sales for a comparison", "Some sales of this period have not been received yet")]
+    [InlineData(PeriodComparison.DaysDiffer, true, "the number of days with sales differs", "No significant changes")]
     public async Task Without_a_comparison_the_page_says_why(PeriodComparison comparison, bool isComplete, string reason, string more)
     {
         await using var node = await RestaurantNode.OpenAsync(browser);
         var manager = await node.AddAsync("Hamza", RestaurantNode.StaffPin, 390, 844, "2");
         await AnswerAsync(manager, _ => new FindingList(new(2026, 12, 21), new(2026, 12, 27), isComplete, comparison, 12, 14_000, null, []));
-        await manager.GoToAsync("What works");
+        await manager.GoToAsync("Insights");
         await manager.SeesAsync(reason);
         await manager.SeesAsync(more);
         await Assertions.Expect(manager.Page.Locator(".figures dd")).ToHaveTextAsync(["Rs 14,000"]);
@@ -100,13 +100,13 @@ public sealed class FindingScreenTests(Browser browser)
         var owner = await node.AddAsync("Ayesha", RestaurantNode.OwnerPin, 390, 844, "2");
         var karahi = (await node.Node.Counter.AskAsync(new Engine.Contracts.Items.ListItems())).Single(i => i.Name == "Chicken Karahi").ItemId;
         var sizes = (await node.Node.Counter.AskAsync(new ReadMenu())).Dishes.Single(d => d.ItemId == karahi).Sizes;
-        var costs = owner.Page.GetByLabel("What it costs you");
+        var costs = owner.Page.GetByLabel("Cost");
 
         await OpenAsync();
         await Assertions.Expect(costs).ToHaveCountAsync(2);
         await costs.Nth(1).FillAsync("4oo");
         await owner.PressExactlyAsync("Save");
-        await owner.SeesAsync("Please type a price such as 950 or 950.50.");
+        await owner.SeesAsync("Enter a price such as 950 or 950.50.");
         await costs.Nth(1).FillAsync("1,040.50");
         await Readable.CheckAsync(owner, "cost of a dish");
         await owner.PictureAsync("findings-cost");

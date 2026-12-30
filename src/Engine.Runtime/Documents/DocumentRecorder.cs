@@ -31,7 +31,7 @@ public sealed class DocumentRecorder(INoticeReceiver notices)
         {
             var times = JsonSerializer.Serialize(new ClockDifference(latest.Value, document.CompletedAt), EngineJson.Options);
             await transaction.Events.AddAsync(new NewEvent(ClockBehind, 1, document.BusinessDate, times), cancel).ConfigureAwait(false);
-            notices.Receive(new EngineNotice(ClockBehind, "The clock of this computer is earlier than the last sale. Please check the date and time."));
+            notices.Receive(new EngineNotice(ClockBehind, "The clock of this computer is earlier than the last sale. Check the date and time."));
         }
 
         await transaction.Documents.AddAsync(document, cancel).ConfigureAwait(false);

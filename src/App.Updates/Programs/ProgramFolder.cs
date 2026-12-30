@@ -57,7 +57,7 @@ public sealed class ProgramFolder(string path)
             // Somebody changed it by hand. It is better to run than to explain.
         }
 
-        return ListVersions() is [var newest, ..] ? new ProgramState(newest) : throw new IOException($"No version of the program is in {path}. Please run the setup again.");
+        return ListVersions() is [var newest, ..] ? new ProgramState(newest) : throw new IOException($"No version of the program is in {path}. Run the setup again.");
     }
 
     /// <summary>The versions that are there.</summary>

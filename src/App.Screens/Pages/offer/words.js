@@ -5,58 +5,58 @@ const words = {
   "language": ["اردو", "English"],
   "title": ["Connect this device", "اس ڈیوائس کو جوڑیں"],
   "explain": [
-    "This is needed once for each device. Afterwards, nobody else in the Wi-Fi can read what it sends.",
-    "یہ ہر ڈیوائس پر صرف ایک بار کرنا ہے۔ اس کے بعد وائی فائی میں کوئی دوسرا نہیں پڑھ سکتا کہ یہ کیا بھیجتی ہے۔"],
-  "kind": ["Kind of device", "ڈیوائس کی قسم"],
+    "This is required once per device. It encrypts the connection, so that nobody else in the Wi-Fi can read the data.",
+    "یہ ہر ڈیوائس پر صرف ایک بار درکار ہے۔ اس سے رابطہ محفوظ ہو جاتا ہے، تاکہ وائی فائی میں کوئی دوسرا ڈیٹا نہ پڑھ سکے۔"],
+  "kind": ["Device type", "ڈیوائس کی قسم"],
   "kind.android": ["Android", "Android"],
   "kind.apple": ["iPad, iPhone", "iPad, iPhone"],
   "kind.windows": ["Windows", "Windows"],
   "compare": [
-    "Compare this code with the one on the main computer, where its address is. If they differ, stop here.",
-    "یہ کوڈ مرکزی کمپیوٹر پر پتے کے ساتھ لکھے کوڈ سے ملائیں۔ اگر فرق ہو تو یہیں رک جائیں۔"],
-  "get": ["Get the certificate", "سرٹیفکیٹ لیں"],
+    "Compare this code with the code on the main computer. If they differ, stop here and contact a manager.",
+    "یہ کوڈ مرکزی کمپیوٹر کے کوڈ سے ملائیں۔ فرق ہو تو یہیں رکیں اور مینیجر سے رابطہ کریں۔"],
+  "get": ["Download certificate", "سرٹیفکیٹ ڈاؤن لوڈ کریں"],
 
   "android.get": [
-    "Get the certificate. If the browser asks, keep the file.",
-    "سرٹیفکیٹ لیں۔ اگر براؤزر پوچھے تو فائل رکھ لیں۔"],
+    "Download the certificate. If the browser shows a warning, keep the file.",
+    "سرٹیفکیٹ ڈاؤن لوڈ کریں۔ براؤزر خبردار کرے تو فائل برقرار رکھیں۔"],
   "android.find": [
-    "Open the settings of the device, and search there for |CA certificate|. It is often under |Security › More security settings › Encryption & credentials › Install a certificate|.",
-    "ڈیوائس کی سیٹنگز کھولیں اور وہاں |CA certificate| تلاش کریں۔ یہ اکثر |Security › More security settings › Encryption & credentials › Install a certificate| میں ہوتا ہے۔"],
+    "Open the device settings and search for |CA certificate|. It is often under |Security › More security settings › Encryption & credentials › Install a certificate|.",
+    "ڈیوائس کی سیٹنگز کھولیں اور |CA certificate| تلاش کریں۔ یہ اکثر |Security › More security settings › Encryption & credentials › Install a certificate| میں ہوتا ہے۔"],
   "android.install": [
-    "Choose |CA certificate| and |Install anyway|, and then the file |main-computer.crt| among the downloads.",
-    "|CA certificate| اور پھر |Install anyway| چنیں، اور ڈاؤن لوڈز میں سے فائل |main-computer.crt| کھولیں۔"],
+    "Select |CA certificate| and |Install anyway|, then select the downloaded file |main-computer.crt|.",
+    "|CA certificate| اور پھر |Install anyway| منتخب کریں، اور ڈاؤن لوڈ شدہ فائل |main-computer.crt| منتخب کریں۔"],
   "android.note": [
-    "Android may then say that the network could be monitored. It says so about every certificate that a person installs. This one only works inside a building, not for banks or other pages.",
-    "اس کے بعد Android کہہ سکتا ہے کہ نیٹ ورک کی نگرانی ہو سکتی ہے۔ وہ ہر خود لگائے گئے سرٹیفکیٹ پر یہی کہتا ہے۔ یہ سرٹیفکیٹ صرف عمارت کے اندر کام کرتا ہے، بینک یا دوسرے صفحات کے لیے نہیں۔"],
+    "Android may then warn that the network could be monitored. This warning appears for every certificate that is installed manually. This certificate works only in local networks such as this one, not for banks or other websites.",
+    "اس کے بعد Android خبردار کر سکتا ہے کہ نیٹ ورک کی نگرانی ہو سکتی ہے۔ یہ انتباہ ہر دستی طور پر انسٹال کیے گئے سرٹیفکیٹ پر آتا ہے۔ یہ سرٹیفکیٹ صرف مقامی نیٹ ورک میں کارآمد ہے، بینک یا دوسری ویب سائٹس کے لیے نہیں۔"],
 
   "apple.get": [
-    "Open this page in |Safari|. Get the certificate, and press |Allow|.",
-    "یہ صفحہ |Safari| میں کھولیں۔ سرٹیفکیٹ لیں اور |Allow| دبائیں۔"],
+    "Open this page in |Safari|. Download the certificate and select |Allow|.",
+    "یہ صفحہ |Safari| میں کھولیں۔ سرٹیفکیٹ ڈاؤن لوڈ کریں اور |Allow| منتخب کریں۔"],
   "apple.install": [
-    "Open |Settings|, press |Profile Downloaded|, and then |Install|.",
-    "|Settings| کھولیں، |Profile Downloaded| دبائیں اور پھر |Install|۔"],
+    "Open |Settings|, select |Profile Downloaded|, then |Install|.",
+    "|Settings| کھولیں، |Profile Downloaded| اور پھر |Install| منتخب کریں۔"],
   "apple.trust": [
-    "Open |Settings › General › About › Certificate Trust Settings|, and switch on |{name}|.",
+    "Open |Settings › General › About › Certificate Trust Settings| and switch on |{name}|.",
     "|Settings › General › About › Certificate Trust Settings| کھولیں اور |{name}| آن کریں۔"],
 
   "windows.get": [
-    "Get the certificate, open the file, and press |Install Certificate|.",
-    "سرٹیفکیٹ لیں، فائل کھولیں اور |Install Certificate| دبائیں۔"],
+    "Download the certificate, open the file and select |Install Certificate|.",
+    "سرٹیفکیٹ ڈاؤن لوڈ کریں، فائل کھولیں اور |Install Certificate| منتخب کریں۔"],
   "windows.store": [
-    "Choose |Current User|, then |Place all certificates in the following store|, and with |Browse| the store |Trusted Root Certification Authorities|.",
-    "|Current User| چنیں، پھر |Place all certificates in the following store|، اور |Browse| سے |Trusted Root Certification Authorities| چنیں۔"],
+    "Select |Current User|, then |Place all certificates in the following store|, then |Browse| and |Trusted Root Certification Authorities|.",
+    "|Current User| منتخب کریں، پھر |Place all certificates in the following store|، پھر |Browse| اور |Trusted Root Certification Authorities|۔"],
   "windows.finish": [
-    "Press |Next| and |Finish|, and answer the question of Windows with |Yes|.",
-    "|Next| اور |Finish| دبائیں، اور Windows کے سوال کا جواب |Yes| دیں۔"],
+    "Select |Next| and |Finish|, then confirm the Windows message with |Yes|.",
+    "|Next| اور |Finish| منتخب کریں، پھر Windows کے پیغام کی |Yes| سے تصدیق کریں۔"],
 
-  "return": ["Come back to this page. It goes on by itself.", "اس صفحے پر واپس آئیں۔ یہ خود آگے بڑھ جائے گا۔"],
-  "not-yet": ["This device does not trust the certificate yet.", "یہ ڈیوائس ابھی سرٹیفکیٹ پر بھروسہ نہیں کرتی۔"],
+  "return": ["Return to this page. It continues automatically.", "اس صفحے پر واپس آئیں۔ یہ خود بخود آگے بڑھ جاتا ہے۔"],
+  "not-yet": ["The certificate is not installed on this device yet.", "اس ڈیوائس پر سرٹیفکیٹ ابھی انسٹال نہیں۔"],
   "stuck": [
-    "If this stays here after the last step, close the browser completely and open this page again.",
-    "اگر آخری قدم کے بعد بھی یہی لکھا رہے تو براؤزر مکمل بند کر کے یہ صفحہ دوبارہ کھولیں۔"],
+    "If this message remains after the last step, close the browser completely and open this page again.",
+    "آخری مرحلے کے بعد بھی یہ پیغام رہے تو براؤزر مکمل بند کر کے یہ صفحہ دوبارہ کھولیں۔"],
   "no-connection": [
-    "The main computer does not answer. Is this device in the same Wi-Fi?",
-    "مرکزی کمپیوٹر جواب نہیں دے رہا۔ کیا یہ ڈیوائس اسی وائی فائی میں ہے؟"],
+    "The main computer does not respond. Check that this device uses the same Wi-Fi.",
+    "مرکزی کمپیوٹر جواب نہیں دے رہا۔ چیک کریں کہ یہ ڈیوائس اسی وائی فائی پر ہے۔"],
 };
 
 let language = navigator.language?.startsWith("ur") ? "ur" : "en";

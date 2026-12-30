@@ -29,12 +29,12 @@ public sealed class GuestStaffTests(PostgresServer server, Browser browser) : IA
         var line = waiter.Page.Locator(".guest-line");
         await Assertions.Expect(line).ToBeHiddenAsync();
         await ali.OrderAsync(GuestPhone.Choice(_place.Diner.Naan, _place.Diner.Plain, 40, 3, "کم گھی"));
-        await Assertions.Expect(line).ToContainTextAsync("Orders to accept: 1");
+        await Assertions.Expect(line).ToContainTextAsync("Guest orders: 1");
         await zara.CallAsync(CallTopics.Bill);
-        foreach (var tab in new[] { "Takeaway & phone", "Kitchen", "Tables" })
+        foreach (var tab in new[] { "Takeaway and phone", "Kitchen", "Tables" })
         {
             await waiter.GoToAsync(tab);
-            await Assertions.Expect(line).ToContainTextAsync("Calls: 1");
+            await Assertions.Expect(line).ToContainTextAsync("Service calls: 1");
         }
 
         await waiter.PictureAsync("staff-1-line");
@@ -43,29 +43,29 @@ public sealed class GuestStaffTests(PostgresServer server, Browser browser) : IA
         await Assertions.Expect(order).ToContainTextAsync("3Naan");
         await Assertions.Expect(order).ToContainTextAsync("کم گھی");
         await Assertions.Expect(order).ToContainTextAsync("Rs 120");
-        await Assertions.Expect(call).ToContainTextAsync("Wants the bill");
+        await Assertions.Expect(call).ToContainTextAsync("Bill requested");
         await waiter.PictureAsync("staff-2-list");
 
-        await call.GetByRole(AriaRole.Button, new() { Name = "I am going" }).ClickAsync();
+        await call.GetByRole(AriaRole.Button, new() { Name = "Accept call" }).ClickAsync();
         await Assertions.Expect(call).ToHaveCountAsync(0);
         Assert.Empty(await _place.Site.AskAsync(new ListCalls()));
         await order.GetByRole(AriaRole.Button, new() { Name = "Accept" }).ClickAsync();
         await Assertions.Expect(waiter.Page.Locator("dialog")).ToHaveCountAsync(0);
         await Assertions.Expect(line).ToBeHiddenAsync();
-        await Assertions.Expect(waiter.TableCard("1")).ToContainTextAsync("Guest's phone");
+        await Assertions.Expect(waiter.TableCard("1")).ToContainTextAsync("Guest order");
         Assert.Single(await _place.Site.AskAsync(new ListOpenOrders()));
 
         // The next one is refused with a reason. What was typed stays while something else arrives.
         await zara.OrderAsync(GuestPhone.Choice(_place.Diner.Naan, _place.Diner.Plain, 40));
         await line.ClickAsync();
-        await call.GetByRole(AriaRole.Button, new() { Name = "Refuse" }).ClickAsync();
-        await waiter.FillAsync("Why?", "Nobody sits there");
+        await call.GetByRole(AriaRole.Button, new() { Name = "Decline" }).ClickAsync();
+        await waiter.FillAsync("Reason", "Nobody sits there");
         await ali.CallAsync(CallTopics.Staff);
-        await Assertions.Expect(order).ToContainTextAsync("Wants a waiter");
-        await Assertions.Expect(waiter.Page.GetByLabel("Why?")).ToHaveValueAsync("Nobody sits there");
-        await Assertions.Expect(waiter.Page.GetByLabel("Why?")).ToBeFocusedAsync();
+        await Assertions.Expect(order).ToContainTextAsync("Waiter requested");
+        await Assertions.Expect(waiter.Page.GetByLabel("Reason")).ToHaveValueAsync("Nobody sits there");
+        await Assertions.Expect(waiter.Page.GetByLabel("Reason")).ToBeFocusedAsync();
         await waiter.PictureAsync("staff-3-refuse");
-        await call.GetByRole(AriaRole.Button, new() { Name = "Refuse" }).ClickAsync();
+        await call.GetByRole(AriaRole.Button, new() { Name = "Decline" }).ClickAsync();
         await Assertions.Expect(call).ToHaveCountAsync(0);
         await Requests.HandoverSite.UntilAsync(
             async () => (await zara.StateAsync()).GetProperty("requests")[0].GetProperty("reason").GetString() == "Nobody sits there", 8, "The guest never read why.", 250);
@@ -77,13 +77,13 @@ public sealed class GuestStaffTests(PostgresServer server, Browser browser) : IA
         await using var owner = await _place.SignInAsync(browser, "Ayesha", StaffRole.Owner);
         await owner.Page.AddInitScriptAsync("window.printed = 0; window.print = () => { window.printed++; };");
         await owner.Page.ReloadAsync();
-        await owner.GoToAsync("Table plan");
-        await owner.PressAsync("Table codes");
+        await owner.GoToAsync("Floor plan");
+        await owner.PressAsync("Table QR codes");
         await owner.PictureAsync("staff-4-codes");
 
         // A new table has no code yet, and gets one with the first print.
         await _place.Site.SendAsync(new SaveTable(_place.Diner.One with { TableId = Guid.NewGuid(), Name = "3" }));
-        await owner.SeesAsync("Gets a code when you print it");
+        await owner.SeesAsync("The code is created when it is printed");
         await owner.PressAsync("Print all codes");
         var cards = owner.Page.Locator(".code-card");
         await Assertions.Expect(cards).ToHaveCountAsync(3);
@@ -112,12 +112,12 @@ public sealed class GuestStaffTests(PostgresServer server, Browser browser) : IA
         await phone.SeesAsync("Table 1");
 
         await owner.PressExactlyAsync("Back");
-        await owner.Page.Locator(".row", new() { HasText = "Table 1" }).GetByRole(AriaRole.Button, new() { Name = "New code" }).ClickAsync();
-        await owner.SeesAsync("opens nothing any more");
+        await owner.Page.Locator(".row", new() { HasText = "Table 1" }).GetByRole(AriaRole.Button, new() { Name = "Replace code" }).ClickAsync();
+        await owner.SeesAsync("stops working");
         await owner.Page.Locator("dialog .danger").ClickAsync();
         await Assertions.Expect(cards).ToHaveCountAsync(1);
         await Assertions.Expect(one).Not.ToHaveAttributeAsync("aria-label", link);
-        await phone.SeesAsync("This code is not in use any more.");
+        await phone.SeesAsync("This code is no longer valid.");
         await phone.Page.GotoAsync((await one.GetAttributeAsync("aria-label"))!);
         await phone.SeesAsync("Chicken Karahi");
     }
@@ -129,14 +129,14 @@ public sealed class GuestStaffTests(PostgresServer server, Browser browser) : IA
         await using var phone = await browser.OpenAsync(_place.Site.Cloud.Address, 360, 640);
         await phone.Page.GotoAsync($"/o#{_place.One}");
         await phone.SeesAsync("Chicken Karahi");
-        await owner.GoToAsync("Table plan");
-        await owner.PressAsync("Table codes");
-        await owner.PressAsync("Stop orders by phone");
+        await owner.GoToAsync("Floor plan");
+        await owner.PressAsync("Table QR codes");
+        await owner.PressAsync("Disable guest ordering");
         await owner.Page.Locator("dialog .danger").ClickAsync();
         await owner.SeesAsync("Guests scan the code on their table");
-        await phone.SeesAsync("This code is not in use any more.");
-        await owner.PressAsync("Use this");
-        await owner.SeesAsync("Has a code");
+        await phone.SeesAsync("This code is no longer valid.");
+        await owner.PressAsync("Enable guest ordering");
+        await owner.SeesAsync("Code active");
         await Requests.HandoverSite.UntilAsync(
             async () =>
             {
@@ -146,7 +146,7 @@ public sealed class GuestStaffTests(PostgresServer server, Browser browser) : IA
             8, "The paper on the table does not work any more.", 250);
 
         // A table with another name keeps its paper, and guests read the new name.
-        await owner.GoToAsync("Table plan");
+        await owner.GoToAsync("Floor plan");
         await owner.Page.Locator(".table", new() { HasText = "1" }).First.ClickAsync();
         await owner.FillAsync("Name", "Window");
         await owner.PressExactlyAsync("Save");

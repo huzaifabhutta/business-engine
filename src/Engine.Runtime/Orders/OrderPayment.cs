@@ -18,7 +18,7 @@ internal static class OrderPayment
         if (order.SaleId is not null || !(order.IsOpen || order.Status == FulfilmentStatus.HandedOver))
             throw new RefusedException("order.finished", "This order is already paid or cancelled.");
         if (!order.HasLines(sale.Lines))
-            throw new RefusedException("order.lines-differ", "The sale is not the same as the order. Please change the order first.");
+            throw new RefusedException("order.lines-differ", "The sale is not the same as the order. Change the order first.");
 
         _ = NewPayments(sale, order);
         return order;

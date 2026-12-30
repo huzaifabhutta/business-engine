@@ -41,7 +41,7 @@ public sealed class Authenticator(IEngineDatabase database, TimeProvider time)
                 var session = await transaction.Staff.FindSessionAsync(LongSecret.Hash(code), cancel).ConfigureAwait(false);
                 return session is not null && session.DeviceId == deviceId && session.EndsAt > time.GetUtcNow()
                     ? session.UserId
-                    : throw new RefusedException("staff.signed-out", "Please sign in again.");
+                    : throw new RefusedException("staff.signed-out", "Sign in again.");
             },
             cancel);
 

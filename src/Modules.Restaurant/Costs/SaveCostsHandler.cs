@@ -16,7 +16,7 @@ internal sealed class SaveCostsHandler : IModuleCommandHandler<SaveCosts, Guid>
         {
             if (size.Cost is { } cost) Prices.Check(cost);
             if (await MenuStore.FindOwnerAsync(size.SizeId, context.Tables, cancel).ConfigureAwait(false) != command.ItemId)
-                throw new CommandRefusedException("restaurant.size-of-other-dish", "This size belongs to another dish.");
+                throw new CommandRefusedException("restaurant.size-of-other-dish", "This size belongs to another item.");
             await CostStore.SaveAsync(size, context.Tables, cancel).ConfigureAwait(false);
         }
 

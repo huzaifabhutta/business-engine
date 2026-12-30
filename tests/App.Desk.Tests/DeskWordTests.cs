@@ -11,7 +11,7 @@ public sealed partial class DeskWordTests
     public void Every_word_exists_in_english_and_urdu_and_is_the_one_of_the_browser()
     {
         Assert.True(ScreenWords.All.Count > 400, $"Only {ScreenWords.All.Count} words were read from the pages.");
-        Assert.Equal(new ScreenWord("Sign out", "باہر نکلیں"), DeskWords.All["sign-out"]);
+        Assert.Equal(new ScreenWord("Sign out", "سائن آؤٹ"), DeskWords.All["sign-out"]);
         Assert.Equal(new ScreenWord("Tables", "میزیں"), DeskWords.All["tables"]);
         Assert.All(DeskWords.All.Where(w => w.Key is not ("language" or "role.Operator")), word =>
         {
@@ -49,9 +49,9 @@ public sealed partial class DeskWordTests
     public void A_word_of_the_engine_becomes_the_one_of_the_trade()
     {
         var words = new DeskWords();
-        Assert.Equal("Find a product", words["find-dish"]);
+        Assert.Equal("Add item", words["new-dish"]);
         words.Labels = new Dictionary<string, string> { ["Item"] = "Dish" };
-        Assert.Equal("Find a dish", words["find-dish"]);
+        Assert.Equal("Add dish", words["new-dish"]);
         Assert.Equal("Table 7", words["table", ("name", "7")]);
         Assert.Equal("Something new.", words.Explain("new.code", "Something new."));
     }

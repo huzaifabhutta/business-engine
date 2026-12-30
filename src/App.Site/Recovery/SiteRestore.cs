@@ -26,7 +26,7 @@ internal static class SiteRestore
         {
             await DecryptAsync(file, candidate.File, known, askForKey, key => { if (known is null) folder.SaveRecoveryKey(key); }, cancel).ConfigureAwait(false);
             if (await SqliteDatabase.FindDamageAsync(candidate.Source, cancel).ConfigureAwait(false) is { } damage)
-                throw new BackupException("backup.database-damaged", $"The database in this backup is damaged. Please use an older one. {damage}");
+                throw new BackupException("backup.database-damaged", $"The database in this backup is damaged. Use an older one. {damage}");
 
             // A new ID, because nobody knows which numbers were used after the backup was made.
             var ids = new SystemIdSource(options.Time);

@@ -51,9 +51,9 @@ public sealed class RestaurantModule : IModule
             "restaurant_extra_groups", "restaurant_places", "restaurant_place_groups", "restaurant_costs");
 
         registry.AddPermission(ManageMenu, "Change the menu and its prices", StaffRole.Owner);
-        registry.AddPermission(ManageTables, "Change areas, tables, kitchens and bars", StaffRole.Manager);
+        registry.AddPermission(ManageTables, "Change areas, tables and kitchen stations", StaffRole.Manager);
 
-        registry.AddPermission(ManageCosts, "See and change what dishes cost and earn", StaffRole.Owner);
+        registry.AddPermission(ManageCosts, "View and change item costs and profitability", StaffRole.Owner);
         registry.AddCommand(new SaveCostsHandler());
         registry.AddQuery(new ReadCostsHandler());
         registry.AddCommand(new SaveAreaHandler());
@@ -103,7 +103,6 @@ public sealed class RestaurantModule : IModule
     /// <summary>What guests and staff call the engine's things.</summary>
     private static (string Name, string English, string Urdu)[] Words =>
     [
-        ("Item", "Dish", "ڈش"),
         ("Operator", "Cashier", "کیشیئر"),
         ("Station", "Counter", "کاؤنٹر"),
         ("Site", "Branch", "برانچ"),

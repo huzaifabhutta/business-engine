@@ -29,9 +29,9 @@ public sealed class SiteInfoTests
     }
 
     [Theory]
-    [InlineData("ur", "ڈش", "کیشیئر")]
-    [InlineData("en", "Dish", "Cashier")]
-    [InlineData("xx", "Dish", "Cashier")]
+    [InlineData("ur", "آئٹم", "کیشیئر")]
+    [InlineData("en", "Item", "Cashier")]
+    [InlineData("xx", "Item", "Cashier")]
     public async Task Each_person_reads_the_words_of_the_trade_in_the_language_they_chose(string language, string dish, string cashier)
     {
         await using var node = await TestNode.OpenAsync([.. ShippedModules.All]);

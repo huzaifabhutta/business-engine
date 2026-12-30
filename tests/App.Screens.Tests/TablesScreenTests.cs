@@ -14,14 +14,14 @@ public sealed class TablesScreenTests(Browser browser)
         var (sana, hamza) = (await node.AddAsync("Sana", RestaurantNode.StaffPin, 390, 844), await node.AddAsync("Hamza", RestaurantNode.StaffPin));
         await sana.SeesAsync("12 free");
         await sana.PressExactlyAsync("My tables");
-        await sana.SeesAsync("None of the taken tables is yours.");
+        await sana.SeesAsync("You have no occupied tables.");
         await sana.PressExactlyAsync("All tables");
         await OrderAsync(sana, "3", "Save order", "Tandoor", "Roghni Naan");
         await OrderAsync(hamza, "5", "Save order", "Tandoor", "Roghni Naan");
         foreach (var tablet in new[] { sana, hamza })
         {
             await tablet.SeesAsync("10 free");
-            await tablet.SeesAsync("2 taken");
+            await tablet.SeesAsync("2 occupied");
         }
 
         await sana.PressExactlyAsync("My tables");
@@ -65,7 +65,7 @@ public sealed class TablesScreenTests(Browser browser)
 
         // Nobody says when the food was brought to the table.
         await waiter.Page.Clock.SetFixedTimeAsync(DateTime.UtcNow.AddMinutes(16));
-        await waiter.GoToAsync("Takeaway & phone");
+        await waiter.GoToAsync("Takeaway and phone");
         await waiter.GoToAsync("Tables");
         await Assertions.Expect(waiter.TableCard("3")).ToContainTextAsync("16 min");
         await Assertions.Expect(waiter.TableCard("3").Locator(".sign")).ToHaveCountAsync(0);
@@ -83,7 +83,7 @@ public sealed class TablesScreenTests(Browser browser)
         await using var node = await RestaurantNode.OpenAsync(browser);
         await node.OpenKitchensAsync();
         var waiter = await node.AddAsync("Sana", RestaurantNode.StaffPin);
-        await waiter.GoToAsync("Takeaway & phone");
+        await waiter.GoToAsync("Takeaway and phone");
         await waiter.PressExactlyAsync("New takeaway");
         await waiter.PressExactlyAsync("Continue");
         await AddAsync(waiter, "Send order", "Drinks", "Mint Margarita");

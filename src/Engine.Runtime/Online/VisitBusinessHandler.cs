@@ -15,7 +15,7 @@ public sealed class VisitBusinessHandler(ISecretSource secrets, TimeProvider tim
         VisitBusiness command, CommandContext context, IEngineTransaction transaction, CancellationToken cancel)
     {
         var (reason, now) = (command.Reason.Trim(), time.GetUtcNow());
-        if (reason.Length is < 5 or > 200) throw new RefusedException("support.reason-missing", "Please write why, in 5 to 200 characters. The owner reads it.");
+        if (reason.Length is < 5 or > 200) throw new RefusedException("support.reason-missing", "Write why, in 5 to 200 characters. The owner reads it.");
         var permission = await transaction.Online.FindPermissionAsync(now, cancel).ConfigureAwait(false);
         if (permission is null || permission.CodeHash != AllowSupportHandler.Hash(command.Code)) throw NotAllowed();
 

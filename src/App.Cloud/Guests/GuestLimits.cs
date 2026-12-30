@@ -43,7 +43,7 @@ internal sealed class GuestLimits : IDisposable
             if (forSpot.IsAcquired) return;
         }
 
-        throw new CommandRefusedException("request.too-many", "Too many requests. Please wait a minute.");
+        throw new CommandRefusedException("request.too-many", "Too many requests. Wait a minute.");
     }
 
     public void Dispose()

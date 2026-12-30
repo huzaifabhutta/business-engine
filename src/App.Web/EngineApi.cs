@@ -163,7 +163,7 @@ public sealed partial class EngineApi : IDisposable
     private void RefuseTooMany(HttpContext http)
     {
         using var permit = _strangers.AttemptAcquire(http);
-        if (!permit.IsAcquired) throw new CommandRefusedException("request.too-many", "Too many requests. Please wait a minute.");
+        if (!permit.IsAcquired) throw new CommandRefusedException("request.too-many", "Too many requests. Wait a minute.");
     }
 
     [LoggerMessage(LogLevel.Information, "{Operation} ended with {Outcome} after {Milliseconds} ms")]

@@ -15,7 +15,7 @@ internal static class RecoveryWords
         if (site.DoubtfulInvoices > 0)
         {
             lines.Add($"{site.DoubtfulInvoices} invoices may have been sent to the tax authority after the backup was made. A manager has to look them up. "
-                + "They are in the list of bills without a tax number.");
+                + "They are listed under Unconfirmed tax invoices.");
         }
 
         if (site.IsSendingToCloud)
@@ -53,7 +53,7 @@ internal static class RecoveryWords
         if (records.KeptOrders > 0)
             lines.Add($"{records.KeptOrders} open orders were changed on both computers. They stay as they are here. Compare them with the staff, because one may have been paid twice.");
         if (site.SettingsCount > 0)
-            lines.Add($"{site.SettingsCount} changes of the menu, prices or settings were made only at the old computer. They were not taken. Please enter them again here.");
+            lines.Add($"{site.SettingsCount} changes of the menu, prices or settings were made only at the old computer. They were not taken. Enter them again here.");
         lines.Add("Devices that were only approved at the old computer are blocked here.");
         return string.Join(Environment.NewLine, lines);
     }

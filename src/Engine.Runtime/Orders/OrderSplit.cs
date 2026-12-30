@@ -50,7 +50,7 @@ internal sealed record OrderSplit(IReadOnlyList<SaleLine> Staying, IReadOnlyList
             if (stays is null || stays.Quantity == line.Quantity) continue;
             var leaves = stays with { Quantity = line.Quantity - stays.Quantity };
             if (line.Discount != 0 || !AddsUp(PaymentKind.Cash) || !AddsUp(PaymentKind.Digital))
-                throw new RefusedException("order.split-inexact", $"{line.Name} cannot be divided exactly. Please move all of it, or none.");
+                throw new RefusedException("order.split-inexact", $"{line.Name} cannot be divided exactly. Move all of it, or none.");
 
             bool AddsUp(PaymentKind kind)
             {

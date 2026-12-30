@@ -16,7 +16,7 @@ public sealed class PayTroubleTests
         line.Lost = 3;
         await cashier.PressAsync(DeskKey.Enter);
         await cashier.SeesAsync("== Receipt LHR-2-000001 ==");
-        await cashier.SeesAsync("Change Rs 3.60");
+        await cashier.SeesAsync("Change due Rs 3.60");
         Assert.Single(await PayTests.SalesAsync(node));
     }
 
@@ -29,7 +29,7 @@ public sealed class PayTroubleTests
         await cashier.PressAsync(DeskKey.F5);
         line.Before = path => path.EndsWith("CompleteSale", StringComparison.Ordinal) ? Task.FromException(new HttpRequestException("No network.")) : Task.CompletedTask;
         await cashier.PressAsync(DeskKey.Enter);
-        await cashier.SeesAsync("! No connection. Nothing is lost.");
+        await cashier.SeesAsync("! No connection. Nothing was lost.");
         await cashier.SeesAsync("== Pay: Table 4 ==");
         Assert.Empty(await PayTests.SalesAsync(node));
         line.Before = null;
@@ -51,10 +51,10 @@ public sealed class PayTroubleTests
         await hamza.OpenTableAsync("4");
         await hamza.AddAsync("roghni");
         await hamza.PressAsync(DeskKey.F5);
-        await cashier.SeesAsync("! Someone changed this order.");
+        await cashier.SeesAsync("! This order was changed on another device.");
         await cashier.PressInVainAsync(DeskKey.Enter);
         goOn.SetResult();
-        await cashier.SeesAsync("Cash · with Rs 20.80 tax · Rs 150.80");
+        await cashier.SeesAsync("Cash · including Rs 20.80 tax · Rs 150.80");
 
         // The way of paying is chosen again, so nobody takes the old amount by mistake.
         await cashier.PressAsync(DeskKey.Enter);
@@ -65,7 +65,7 @@ public sealed class PayTroubleTests
         await hamza.PressAsync(DeskKey.F8);
         await hamza.TypeAsync("Guests left");
         await hamza.PressAsync(DeskKey.Enter);
-        await cashier.SeesAsync("! Someone else has paid, cancelled or joined this order.");
+        await cashier.SeesAsync("! This order was paid, cancelled or merged on another device.");
         await cashier.SeesAsync("== Tables ==");
     }
 
@@ -74,8 +74,8 @@ public sealed class PayTroubleTests
     {
         await using var node = await Cashier.OpenRestaurantAsync();
         await using var cashier = await PayTests.OpenBillAsync(await Cashier.SignInAsync(node, "Sana"), "naan");
-        await cashier.SeesAsync("Cash Rs 46.40 (with Rs 6.40 tax)");
-        await cashier.SeesAsync("Card or phone Rs 43.20 (with Rs 3.20 tax)");
+        await cashier.SeesAsync("Cash Rs 46.40 (including Rs 6.40 tax)");
+        await cashier.SeesAsync("Card or digital Rs 43.20 (including Rs 3.20 tax)");
         await cashier.SeesAsync("Payments are taken at the counter.");
         await cashier.PressInVainAsync(DeskKey.F5);
         await cashier.PressInVainAsync(DeskKey.Enter);
@@ -91,10 +91,10 @@ public sealed class PayTroubleTests
         await cashier.SeesAsync("Cash Rs 46.40");
         line.Lost = 3;
         await cashier.PressAsync(DeskKey.Enter);
-        await cashier.SeesAsync("! No connection. Nothing is lost.");
-        await cashier.SeesAsync("Total before tax Rs 90");
+        await cashier.SeesAsync("! No connection. Nothing was lost.");
+        await cashier.SeesAsync("Subtotal Rs 90");
         await cashier.PressAsync(DeskKey.Enter);
-        await cashier.SeesAsync("Cash · with Rs 6.40 tax · Rs 46.40");
+        await cashier.SeesAsync("Cash · including Rs 6.40 tax · Rs 46.40");
         await cashier.PressAsync(DeskKey.F1);
         await cashier.SeesAsync("4 · 2 orders · 0 min · Rs 130 · ✓");
         var orders = await node.Counter.AskAsync(new Engine.Contracts.Orders.ListOpenOrders());

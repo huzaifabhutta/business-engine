@@ -31,7 +31,7 @@ internal sealed partial class ModuleRegistration : IModuleRegistry
         {
             throw new InvalidOperationException(
                 $"The module '{Name}' version {module.Version} works with engine versions {module.Engine.From} to {module.Engine.To}, "
-                + $"but this program has engine version {EngineVersion.Current}. Please install versions that belong together.");
+                + $"but this program has engine version {EngineVersion.Current}. Install versions that belong together.");
         }
 
         Structure = new ModuleStructure(Name, _steps) { SettingsTables = _settings };

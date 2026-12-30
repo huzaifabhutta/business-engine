@@ -24,7 +24,7 @@ internal sealed class RecordsCopy(string data)
     public void PutBack()
     {
         using var claim = Claim();
-        if (!Directory.Exists(_folder)) throw new IOException($"The copy of the records in {_folder} is gone. Please ask for support.");
+        if (!Directory.Exists(_folder)) throw new IOException($"The copy of the records in {_folder} is gone. Ask for support.");
         foreach (var file in Files) File.Delete(Path.Combine(data, file));
         foreach (var file in Files.Where(f => File.Exists(Path.Combine(_folder, f)))) Copy(Path.Combine(_folder, file), Path.Combine(data, file));
     }

@@ -52,7 +52,7 @@ Test names say what must be true, in plain words, and contain no requirement cod
 | MOD-1 | A_module_that_is_switched_off_is_hidden_and_shows_its_old_data_when_it_is_on_again |
 | MOD-2 | A_structure_step_with_a_foreign_or_unprotected_table_is_refused, A_module_writes_together_with_the_sale_and_sees_only_its_own_business |
 | MOD-3 | A_module_that_is_switched_off_is_hidden_and_shows_its_old_data_when_it_is_on_again |
-| MOD-4 | A_missing_label_falls_back_to_english_and_then_to_the_engine_name, A_module_label_replaces_the_standard_one, Every_word_is_there_in_english_and_urdu, Each_person_reads_the_words_of_the_trade_in_the_language_they_chose |
+| MOD-4 | A_missing_label_falls_back_to_english_and_then_to_the_engine_name, A_module_label_replaces_the_standard_one, Every_word_is_there_in_english_and_urdu, No_text_uses_a_term_that_was_replaced, Each_person_reads_the_words_of_the_trade_in_the_language_they_chose |
 | MOD-5 | A_plain_item_can_still_be_sold_and_printed, Its_tables_start_with_its_name_and_starting_again_changes_nothing, Its_tables_show_only_the_chosen_business, It_uses_nothing_of_the_engine_but_the_contracts |
 | MOD-6 | A_module_for_another_engine_version_stops_the_start_with_a_clear_message |
 | MOD-7 | No_module_is_loaded_from_a_file |

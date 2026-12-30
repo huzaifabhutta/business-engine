@@ -826,7 +826,7 @@ public sealed record ListReports : IQuery<IReadOnlyList<ReportInfo>>;
 public sealed record ReportInfo(string Name);
 ```
 
-### What works and what does not
+### Insights
 
 The engine also says in a few sentences what the reports mean. It compares the last finished week, or the last 4, with as many weeks before. Each finding is a name, a figure, what it is compared with, and the report that shows more. The apps turn it into a sentence in the language of the person. Modules add sources of their own.
 

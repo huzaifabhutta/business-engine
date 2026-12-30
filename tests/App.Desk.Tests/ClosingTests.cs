@@ -19,11 +19,11 @@ public sealed partial class ClosingTests
         await cashier.PressInVainAsync(DeskKey.Enter);
         await cashier.TypeAsync("5,000");
         await cashier.PressAsync(DeskKey.Enter);
-        await cashier.SeesAsync("(F5 Enter opening cash)");
+        await cashier.SeesAsync("(F5 Opening float)");
         await cashier.PressAsync(DeskKey.F7);
         await cashier.TypeAsync("500");
         await cashier.PressInVainAsync(DeskKey.Enter);
-        await cashier.GoToAsync("Why?");
+        await cashier.GoToAsync("Reason");
         await cashier.TypeAsync("Gas");
         await cashier.PressAsync(DeskKey.Enter);
         await PayTests.OpenBillAsync(cashier, "karahi chicken");
@@ -32,7 +32,7 @@ public sealed partial class ClosingTests
         await cashier.PressAsync(DeskKey.F3);
 
         // 5,000 - 500 + 2,088. Neither the screen nor any answer contains it until the closing.
-        await cashier.SeesAsync("Not counted yet");
+        await cashier.SeesAsync("Not counted");
         await cashier.PressInVainAsync(DeskKey.F8);
         await cashier.PressAsync(DeskKey.Enter);
         foreach (var (note, pieces) in new[] { ("Rs 5,000 ×", "1"), ("Rs 500 ×", "3"), ("Rs 50 ×", "1"), ("Rs 2 ×", "4") })
@@ -41,9 +41,9 @@ public sealed partial class ClosingTests
             await cashier.TypeAsync(pieces);
         }
 
-        await cashier.SeesAsync("Counted altogether: [6558]");
+        await cashier.SeesAsync("Counted total: [6558]");
         await cashier.ReplaceAsync("four");
-        await cashier.SeesAsync("Counted altogether: []");
+        await cashier.SeesAsync("Counted total: []");
         await cashier.PressInVainAsync(DeskKey.Enter);
         await cashier.ReplaceAsync("4");
         await cashier.PressAsync(DeskKey.Enter);
@@ -56,14 +56,14 @@ public sealed partial class ClosingTests
         await cashier.PressAsync(DeskKey.F1, DeskKey.F12, DeskKey.F12, DeskKey.F3);
         await cashier.SeesAsync("Counted: Rs 6,558");
         await cashier.PressAsync(DeskKey.F8);
-        await cashier.SeesAsync("is closed for good");
+        await cashier.SeesAsync("will be closed permanently");
         await cashier.PressAsync(DeskKey.Enter);
-        await cashier.SeesAsync("Rs 30 missing");
+        await cashier.SeesAsync("Rs 30 short");
         await cashier.SeesAsync("Expected: Rs 6,588");
         Assert.Contains(line.Answers, answer => Expected().IsMatch(Chance().Replace(answer, string.Empty)));
         Assert.DoesNotContain("Reports of this day", await cashier.ReadAsync(), StringComparison.Ordinal);
         await cashier.PressAsync(DeskKey.F5);
-        await cashier.SeesAsync("Not counted yet");
+        await cashier.SeesAsync("Not counted");
         Assert.Empty((await node.Counter.AskAsync(new ReadOpenDay())).Holders);
     }
 
@@ -75,19 +75,19 @@ public sealed partial class ClosingTests
         await using var cashier = await Cashier.SignInAsync(node, "Hamza", station: "2", line: line);
         var day = (await node.Counter.AskAsync(new ReadOpenDay())).BusinessDate;
         await cashier.PressAsync(DeskKey.F3, DeskKey.Enter);
-        await cashier.GoToAsync("Counted altogether");
+        await cashier.GoToAsync("Counted total");
         await cashier.TypeAsync("0");
         await cashier.PressAsync(DeskKey.Enter, DeskKey.F8);
         line.Lost = 3;
         await cashier.PressAsync(DeskKey.Enter);
-        await cashier.SeesAsync("! No connection. Nothing is lost.");
+        await cashier.SeesAsync("! No connection. Nothing was lost.");
         await cashier.PressAsync(DeskKey.Enter);
-        await cashier.SeesAsync("Exactly right");
+        await cashier.SeesAsync("Balanced");
         Assert.Equal(day.AddDays(1), (await node.Counter.AskAsync(new ReadOpenDay())).BusinessDate);
 
         // The reports of the day that was closed, and not of the new one.
         await cashier.PressAsync(DeskKey.Enter);
-        await cashier.SeesAsync("== Sales of each day ==");
+        await cashier.SeesAsync("== Sales summary ==");
         await cashier.SeesAsync($"From: [{day:dd-MM-yyyy}]");
         await cashier.SeesAsync("* Yesterday");
     }
@@ -113,7 +113,7 @@ public sealed partial class ClosingTests
         await node.Counter.SendAsync(new MoveCash(node.Counter.Device, CashMoveKind.PaidIn, 100, "Change"));
         try
         {
-            await cashier.SeesAsync("Not counted yet");
+            await cashier.SeesAsync("Not counted");
         }
         finally
         {
@@ -135,7 +135,7 @@ public sealed partial class ClosingTests
         using var line = new BadLine();
         await using var cashier = await Cashier.SignInAsync(node, "Sana", station: "2", line: line);
         await cashier.PressAsync(DeskKey.F3);
-        await cashier.SeesAsync("Not counted yet");
+        await cashier.SeesAsync("Not counted");
 
         // Something happens elsewhere. What this computer reads about it is held back until the opening cash was entered.
         var (isHeld, goOn, held) = (new TaskCompletionSource(), new TaskCompletionSource(), 0);
@@ -150,7 +150,7 @@ public sealed partial class ClosingTests
         await cashier.PressAsync(DeskKey.F5);
         await cashier.TypeAsync("200");
         await cashier.PressAsync(DeskKey.Enter);
-        await cashier.SeesAsync("(F5 Enter opening cash)");
+        await cashier.SeesAsync("(F5 Opening float)");
         var canEnter = new List<bool>();
         await cashier.LookAsync(d =>
         {
@@ -173,18 +173,18 @@ public sealed partial class ClosingTests
         await first.PressAsync(DeskKey.F3, DeskKey.F5);
         await first.TypeAsync("200");
         await first.PressAsync(DeskKey.Enter);
-        await first.SeesAsync("(F5 Enter opening cash)");
+        await first.SeesAsync("(F5 Opening float)");
         await first.PressAsync(DeskKey.Enter);
-        await first.GoToAsync("Counted altogether");
+        await first.GoToAsync("Counted total");
         await first.TypeAsync("200");
         await first.PressAsync(DeskKey.Enter);
-        await first.SeesAsync("| F8 Close the day");
+        await first.SeesAsync("| F8 Close day");
 
         await second.PressAsync(DeskKey.F3, DeskKey.F5);
         await second.TypeAsync("100");
         await second.PressAsync(DeskKey.Enter);
-        await first.SeesAsync("| (F8 Close the day)");
-        Assert.Equal(2, (await first.RowsAsync("Drawer or person")).Length);
+        await first.SeesAsync("| (F8 Close day)");
+        Assert.Equal(2, (await first.RowsAsync("Drawer or employee")).Length);
         await first.PressInVainAsync(DeskKey.F8);
     }
 
@@ -195,12 +195,12 @@ public sealed partial class ClosingTests
         await using var node = await Cashier.OpenRestaurantAsync();
         await using var cashier = await Cashier.SignInAsync(node, "Sana", station: "2");
         await cashier.PressAsync(DeskKey.F3);
-        Assert.DoesNotContain("Open the drawer", await cashier.ReadAsync(), StringComparison.Ordinal);
+        Assert.DoesNotContain("Open drawer", await cashier.ReadAsync(), StringComparison.Ordinal);
         var device = (await node.Counter.AskAsync(new ListDevices())).Single(d => d.Name == "Counter PC").DeviceId;
         await node.Counter.SendAsync(new SavePrinters([new("Till", $"127.0.0.1:{printer.Port}", "80mm")], [], [new StationLink(device, "Till", false)]));
         await cashier.PressAsync(DeskKey.F1, DeskKey.F3);
-        await cashier.SeesAsync("Not counted yet");
-        Assert.DoesNotContain("Open the drawer", await cashier.ReadAsync(), StringComparison.Ordinal);
+        await cashier.SeesAsync("Not counted");
+        Assert.DoesNotContain("Open drawer", await cashier.ReadAsync(), StringComparison.Ordinal);
         await node.Counter.SendAsync(new SavePrinters([new("Till", $"127.0.0.1:{printer.Port}", "80mm")], [], [new StationLink(device, "Till", true)]));
         await cashier.PressAsync(DeskKey.F1, DeskKey.F3, DeskKey.Plus);
         await cashier.PressInVainAsync(DeskKey.Enter);

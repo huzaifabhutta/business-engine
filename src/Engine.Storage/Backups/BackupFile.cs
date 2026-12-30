@@ -62,7 +62,7 @@ public static class BackupFile
     public static async Task ReadAsync(Stream file, Stream content, RecoveryKey key, CancellationToken cancel)
     {
         var start = await TakeAsync(file, Mark.Length + SaltLength, cancel).ConfigureAwait(false);
-        if (!start.AsSpan(0, Mark.Length).SequenceEqual(Mark)) throw new BackupException("backup.no-backup", "This file is no backup of this program.");
+        if (!start.AsSpan(0, Mark.Length).SequenceEqual(Mark)) throw new BackupException("backup.no-backup", "This file is not a backup of this program.");
         using var cipher = key.CreateCipher(start[Mark.Length..]);
         for (var number = 0L; ; number++)
         {
@@ -91,7 +91,7 @@ public static class BackupFile
         if (file.ReadByte() >= 0) throw Changed();
     }
 
-    private static BackupException Changed() => new("backup.changed", "This backup is damaged. Please use another one.");
+    private static BackupException Changed() => new("backup.changed", "This backup is damaged. Use another one.");
 
     private static byte[] Nonce(long number)
     {
@@ -118,6 +118,6 @@ public static class BackupFile
     {
         var bytes = new byte[count];
         return await file.ReadAtLeastAsync(bytes, count, throwOnEndOfStream: false, cancel).ConfigureAwait(false) == count
-            ? bytes : throw new BackupException("backup.incomplete", "This backup is not complete. Please use another one.");
+            ? bytes : throw new BackupException("backup.incomplete", "This backup is not complete. Use another one.");
     }
 }

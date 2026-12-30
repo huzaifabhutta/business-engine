@@ -17,7 +17,7 @@ internal sealed class SaveSpotHandler : IModuleCommandHandler<SaveSpot, string>
     public async Task<string> HandleAsync(SaveSpot command, ModuleContext context, CancellationToken cancel)
     {
         var spot = command.Spot with { Name = command.Spot.Name.Trim() };
-        if (spot.Name.Length is 0 or > LongestName) throw new CommandRefusedException("selfordering.name-invalid", $"Please give a name of at most {LongestName} letters.");
+        if (spot.Name.Length is 0 or > LongestName) throw new CommandRefusedException("selfordering.name-invalid", $"Give a name of at most {LongestName} letters.");
         if (string.IsNullOrWhiteSpace(spot.Channel)) throw new CommandRefusedException("selfordering.channel-missing", "Orders from here need a channel.");
 
         // The key stays, so that a new name does not make the printed code worthless.

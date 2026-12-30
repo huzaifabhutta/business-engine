@@ -21,7 +21,7 @@ public sealed class SetUpTests
         var store = new MemoryStore();
         await using (var owner = await Cashier.StartAsync(node.Node.Address, store))
         {
-            await owner.SeesAsync("bring them back instead");
+            await owner.SeesAsync("restore them instead");
             await FillInAsync(owner);
             await owner.PressAsync(DeskKey.Enter);
             await owner.SeesAsync("Karachi Darbar · Nadia");
@@ -44,36 +44,36 @@ public sealed class SetUpTests
         await using var node = await TestNode.StartAsync([.. ShippedModules.All]);
         var line = new BadLine();
         await using var owner = await Cashier.StartAsync(node.Node.Address, line: line);
-        await owner.SeesAsync("Set up this computer");
+        await owner.SeesAsync("Business profile, step 1 of 4");
         await owner.PressInVainAsync(DeskKey.Enter);
         await FillInFirstStepAsync(owner, code: "A-1");
-        await owner.SeesAsync("! A code has 1 to 10 capital letters or digits.");
-        await owner.GoToAsync("Short code for bill numbers");
+        await owner.SeesAsync("! Enter a code of 1 to 10 capital letters or digits.");
+        await owner.GoToAsync("Branch code");
         await owner.ReplaceAsync("A1");
         await owner.PressAsync(DeskKey.Enter);
 
         // Nobody looked up the rates of this area, so the owner has to enter them.
-        await owner.SeesAsync("Tax: 2 of 4");
+        await owner.SeesAsync("Taxes, step 2 of 4");
         await owner.PressAsync(DeskKey.Right, DeskKey.Right, DeskKey.Right);
         await owner.PressInVainAsync(DeskKey.Enter);
-        await owner.GoToAsync("Tax for cash, in percent");
+        await owner.GoToAsync("Sales tax, cash (%)");
         await owner.TypeAsync("160");
-        await owner.GoToAsync("Tax for card, wallet and QR, in percent");
+        await owner.GoToAsync("Sales tax, card and digital (%)");
         await owner.TypeAsync("0");
         await owner.PressAsync(DeskKey.Enter);
-        await owner.SeesAsync("! A tax rate is a number from 0 to 100");
-        await owner.GoToAsync("Tax for cash, in percent");
+        await owner.SeesAsync("! Enter a tax rate from 0 to 100");
+        await owner.GoToAsync("Sales tax, cash (%)");
         await owner.ReplaceAsync("15.5");
         await owner.PressAsync(DeskKey.Enter);
 
         await FillInOwnerAsync(owner, "12");
-        await owner.SeesAsync("! A PIN has 4 to 8 digits.");
+        await owner.SeesAsync("! Enter a PIN of 4 to 8 digits.");
         await owner.GoToAsync("PIN");
         await owner.ReplaceAsync(Pin);
         await owner.PressAsync(DeskKey.Enter);
         await owner.TypeAsync("5938");
         await owner.PressAsync(DeskKey.Enter);
-        await owner.SeesAsync("! The two PINs are different.");
+        await owner.SeesAsync("! The PINs do not match.");
         Assert.Equal(0, line.Count("/SetUpSite"));
 
         // Going back keeps what was entered.
@@ -95,7 +95,7 @@ public sealed class SetUpTests
         await using var node = await TestNode.StartAsync([.. ShippedModules.All]);
         var line = new BadLine { Only = "/SetUpSite" };
         await using var owner = await Cashier.StartAsync(node.Node.Address, line: line);
-        await owner.SeesAsync("Set up this computer");
+        await owner.SeesAsync("Business profile, step 1 of 4");
         await FillInAsync(owner);
         line.Lost = 3;
         await owner.PressAsync(DeskKey.Enter);
@@ -132,7 +132,7 @@ public sealed class SetUpTests
         await first.SeesAsync("Karachi Darbar · Nadia");
         await second.PressAsync(DeskKey.Enter);
         await second.SeesAsync("! This computer is already set up.");
-        await second.SeesAsync("Name of this device");
+        await second.SeesAsync("Device name");
         Assert.Equal(1, await CountSettingsAsync(node));
     }
 
@@ -141,38 +141,38 @@ public sealed class SetUpTests
     {
         await using var node = await TestNode.StartAsync([.. ShippedModules.All]);
         await using var owner = await Cashier.StartAsync(node.Node.Address);
-        await owner.SeesAsync("Set up this computer");
+        await owner.SeesAsync("Business profile, step 1 of 4");
         await owner.PressAsync(DeskKey.F12);
-        await owner.SeesAsync("اس کمپیوٹر کو تیار کریں");
-        await owner.DoesNotSeeAsync("Branch");
+        await owner.SeesAsync("کاروبار کی تفصیل، مرحلہ 1 از 4");
+        await owner.DoesNotSeeAsync("Branch name");
     }
 
     private static async Task FillInAsync(Cashier owner)
     {
         await FillInFirstStepAsync(owner, code: "gul2");
-        await owner.SeesAsync("Tax: 2 of 4");
+        await owner.SeesAsync("Taxes, step 2 of 4");
         await owner.PressAsync(DeskKey.Enter);
         await FillInOwnerAsync(owner, Pin);
-        await owner.SeesAsync("The same PIN again");
+        await owner.SeesAsync("Confirm PIN");
         await owner.TypeAsync(Pin);
     }
 
     private static async Task FillInFirstStepAsync(Cashier owner, string code)
     {
-        await owner.SeesAsync("Name on the bills");
-        await owner.GoToAsync("Name on the bills");
+        await owner.SeesAsync("Business name");
+        await owner.GoToAsync("Business name");
         await owner.TypeAsync(" Karachi Darbar ");
-        await owner.GoToAsync("Address on the bills");
+        await owner.GoToAsync("Address");
         await owner.TypeAsync("Main Boulevard");
-        await owner.GoToAsync("Short code for bill numbers");
+        await owner.GoToAsync("Branch code");
         await owner.TypeAsync(code);
         await owner.PressAsync(DeskKey.Enter);
     }
 
     private static async Task FillInOwnerAsync(Cashier owner, string pin)
     {
-        await owner.SeesAsync("The owner: 3 of 4");
-        await owner.GoToAsync("Your name");
+        await owner.SeesAsync("Owner, step 3 of 4");
+        await owner.GoToAsync("Owner name");
         await owner.TypeAsync("Nadia");
         await owner.GoToAsync("PIN");
         await owner.TypeAsync(pin);

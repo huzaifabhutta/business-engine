@@ -47,7 +47,7 @@ public static class StatementReader
                 return new StatementGuess(number, cells, new StatementLayout(separator, null, null, null, DateOrder.DayFirst));
         }
 
-        throw new RefusedException("statement.unreadable", "No columns were found in this file. Please save it as CSV.");
+        throw new RefusedException("statement.unreadable", "No columns were found in this file. Save it as CSV.");
     }
 
     /// <summary>Reads all lines after the headings.</summary>
@@ -58,7 +58,7 @@ public static class StatementReader
     public static Statement Read(string text, StatementLayout layout, DateOnly today)
     {
         if (layout.DateColumn is not { } dateColumn || layout.AmountColumn is not { } amountColumn)
-            throw new RefusedException("statement.columns-missing", "Please choose the columns with the date and the amount.");
+            throw new RefusedException("statement.columns-missing", "Select the date column and the amount column.");
 
         var headings = Guess(text).HeadingLine;
         var (lines, problems, withoutAmount) = (new List<StatementLine>(), new List<ProblemLine>(), 0);

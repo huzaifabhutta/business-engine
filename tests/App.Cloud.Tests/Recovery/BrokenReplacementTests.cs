@@ -49,7 +49,7 @@ public sealed class BrokenReplacementTests(PostgresServer server) : ReplacementW
         await File.WriteAllTextAsync(Path.Combine(Folder, "replacement"), $"{code.Text.Reveal()}\n{node}", Cancel);
         File.Copy(Path.Combine(Folder, "site.db"), Path.Combine(Folder, "site.db.download"));
 
-        Assert.Contains("do the same again", (await Assert.ThrowsAsync<IOException>(() => SiteNode.StartAsync(options, Cancel))).Message, StringComparison.Ordinal);
+        Assert.Contains("Do the same again", (await Assert.ThrowsAsync<IOException>(() => SiteNode.StartAsync(options, Cancel))).Message, StringComparison.Ordinal);
         await Replacement(options, null).RunAsync(Cancel);
         await using var started = await SiteNode.StartAsync(options, Cancel);
         Assert.Null(started.Damage);

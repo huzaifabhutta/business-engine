@@ -57,7 +57,7 @@ internal sealed class AnswerPages(TimeProvider time)
         return kept is not null && (kept.SiteId, kept.DeviceId, kept.UserId) == (context.SiteId, context.DeviceId, context.UserId)
             && parts.Length == 2 && int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out var from) && from < kept.All.Length
                 ? Cut(parts[0], kept, from)
-                : throw new CommandRefusedException("page.expired", "This list is no longer kept. Please ask for it again.");
+                : throw new CommandRefusedException("page.expired", "This list is no longer kept. Ask for it again.");
     }
 
     private static Answer Cut(string id, Kept kept, int from)

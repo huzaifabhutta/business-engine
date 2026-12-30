@@ -22,14 +22,14 @@ public sealed class ProfileScreenTests(Browser browser)
         await owner.FillAsync("Address", "12 Main Boulevard, Lahore");
         await owner.FillAsync("Tax registration number", "1234567-8");
         await owner.PressExactlyAsync("Save");
-        await owner.SeesAsync("Saved. New receipts show it.");
+        await owner.SeesAsync("Saved. The changes appear on new receipts.");
         await Assertions.Expect(owner.Page.GetByLabel("Business name")).ToHaveValueAsync("Karachi Grill");
 
         await owner.PressAsync("Set new rates");
-        await owner.FillAsync("Paid in cash (%)", "100.5");
+        await owner.FillAsync("Cash payments (%)", "100.5");
         await SaveRatesAsync(owner);
         await Assertions.Expect(owner.Page.Locator("dialog")).ToBeVisibleAsync();
-        await owner.FillAsync("Paid in cash (%)", "15");
+        await owner.FillAsync("Cash payments (%)", "15");
         await owner.PictureAsync($"profile-rates-{width}");
         await SaveRatesAsync(owner);
         var rates = owner.Page.Locator(".rate");
@@ -45,7 +45,7 @@ public sealed class ProfileScreenTests(Browser browser)
         await owner.PictureAsync($"profile-ur-{width}");
 
         await CashScreenTests.PayInCashAsync(counter, "5", naan: 0);
-        await counter.GoToAsync("Bills");
+        await counter.GoToAsync("Orders");
         await ReceiptHasAsync(counter, "LHR-2-000002", "Karachi Grill", "15%");
         await ReceiptHasAsync(counter, "LHR-2-000001", "Sample Business", "16%");
     }
@@ -63,13 +63,13 @@ public sealed class ProfileScreenTests(Browser browser)
             await route.FulfillAsync(new() { Response = answer, Body = text.Replace("\"isManagedOnline\":false", "\"isManagedOnline\":true", StringComparison.Ordinal) });
         });
         await owner.OpenSetupAsync("Business profile");
-        await owner.SeesAsync("This is changed online now, not here.");
+        await owner.SeesAsync("This setting is managed online.");
         await Assertions.Expect(owner.Page.GetByLabel("Business name")).ToBeDisabledAsync();
         await Assertions.Expect(owner.Page.Locator(".setup button")).ToHaveCountAsync(0);
 
         // A PIN never leaves the site, so it is still set here.
         await owner.OpenSetupAsync("Employees");
-        await owner.SeesAsync("This is changed online now, not here.");
+        await owner.SeesAsync("This setting is managed online.");
         await Assertions.Expect(owner.Page.Locator(".setup button")).ToHaveCountAsync(3);
         await owner.PressAsync("New PIN: Sana");
     }
@@ -89,7 +89,7 @@ public sealed class ProfileScreenTests(Browser browser)
     private static async Task ReceiptHasAsync(Tablet counter, string number, params string[] words)
     {
         await counter.PressAsync(number);
-        await counter.PressExactlyAsync("Receipt again");
+        await counter.PressExactlyAsync("Reprint receipt");
         foreach (var word in words) await Assertions.Expect(PayScreenTests.Receipt(counter)).ToContainTextAsync(word);
         await counter.PressExactlyAsync("Done");
     }

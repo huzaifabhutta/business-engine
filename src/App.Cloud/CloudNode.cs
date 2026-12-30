@@ -116,7 +116,7 @@ public sealed partial class CloudNode : IAsyncDisposable
         {
             var version = ReadWord(http, "version");
             var file = options.Releases is { } shelf ? await shelf.FindFileAsync(sender.SiteId, ReadWord(http, "kind"), version, http.RequestAborted).ConfigureAwait(false) : null;
-            if (file is null) throw new RefusedException("update.not-offered", "This version is not offered to this site any more.");
+            if (file is null) throw new RefusedException("update.not-offered", "This version is no longer offered to this site.");
             LogUpdate(log, sender.SiteId, version);
             return Results.File(file, "application/zip", enableRangeProcessing: true);
         }));

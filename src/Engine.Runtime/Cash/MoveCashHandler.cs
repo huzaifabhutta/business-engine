@@ -21,7 +21,7 @@ public sealed class MoveCashHandler : CommandHandler<MoveCash, DateOnly>
     {
         if (command.Amount <= 0) throw new RefusedException("cash.amount-invalid", "The amount must be more than zero.");
         if (command.Kind != CashMoveKind.OpeningFloat && string.IsNullOrWhiteSpace(command.Reason))
-            throw new RefusedException("cash.reason-missing", "Please give a reason.");
+            throw new RefusedException("cash.reason-missing", "Give a reason.");
 
         var kind = command.Kind switch
         {

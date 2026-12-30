@@ -29,19 +29,19 @@ public sealed class GuestEveningTests(PostgresServer server, Browser browser)
 
         // Nothing is cooked before the staff have seen that somebody really sits there.
         await OrderAsync(ali, "Chicken Karahi", "Full");
-        await ali.SeesAsync("Waiting for the staff");
-        await Assertions.Expect(line).ToContainTextAsync("Orders to accept: 1");
+        await ali.SeesAsync("Waiting for confirmation");
+        await Assertions.Expect(line).ToContainTextAsync("Guest orders: 1");
         await Assertions.Expect(tickets).ToHaveCountAsync(0);
         Assert.Empty(await place.Site.AskAsync(new ListOpenOrders()));
         await AcceptAsync(waiter);
-        await ali.SeesAsync("Being prepared");
+        await ali.SeesAsync("In preparation");
         await Assertions.Expect(tickets).ToHaveCountAsync(1);
         await Assertions.Expect(tickets.First).ToContainTextAsync("Table 1");
         await Assertions.Expect(tickets.First).ToContainTextAsync("Chicken Karahi");
 
         // The second phone is new, so somebody looks at it too. Then both are on one bill, and each sees all of it.
         await OrderAsync(zara, "Naan");
-        await Assertions.Expect(line).ToContainTextAsync("Orders to accept: 1");
+        await Assertions.Expect(line).ToContainTextAsync("Guest orders: 1");
         await Assertions.Expect(tickets).ToHaveCountAsync(1);
         await AcceptAsync(waiter);
         await Assertions.Expect(tickets).ToHaveCountAsync(2);
@@ -61,38 +61,38 @@ public sealed class GuestEveningTests(PostgresServer server, Browser browser)
         await ali.PictureAsync("evening-guest-1");
         await kitchen.PictureAsync("evening-guest-2-kitchen");
 
-        await zara.PressExactlyAsync("Call");
-        await zara.PressAsync("Ask for the bill");
-        await Assertions.Expect(line).ToContainTextAsync("Calls: 1");
+        await zara.PressExactlyAsync("Service");
+        await zara.PressAsync("Request bill");
+        await Assertions.Expect(line).ToContainTextAsync("Service calls: 1");
         await line.ClickAsync();
-        await waiter.SeesAsync("Wants the bill");
-        await waiter.PressAsync("I am going");
-        await zara.SeesAsync("Somebody is coming.");
+        await waiter.SeesAsync("Bill requested");
+        await waiter.PressAsync("Accept call");
+        await zara.SeesAsync("A member of staff is on the way.");
 
         await Assertions.Expect(counter.TableCard("1")).ToContainTextAsync("Rs 1,880");
         await counter.PressTableAsync("1");
         await counter.PressExactlyAsync("Pay");
         await counter.PictureAsync("evening-guest-3-pay");
         await counter.Page.Locator(".pay-totals button").First.ClickAsync();
-        await counter.PressAsync("Take Rs");
+        await counter.PressAsync("Charge Rs");
 
         // 1,880 with the 16 % for cash.
         await Assertions.Expect(counter.Page.Locator(".receipt")).ToContainTextAsync("2180.80");
         Assert.Empty(await place.Site.AskAsync(new ListOpenOrders()));
         await zara.PressExactlyAsync("✕");
-        await zara.SeesAsync("Paid. Thank you!");
+        await zara.SeesAsync("Paid. Thank you.");
         await zara.PictureAsync("evening-guest-4-paid");
 
         // Whoever still has the page open at home cannot send anything to the kitchen.
         await OrderAsync(ali, "Naan");
-        await ali.SeesAsync("Waiting for the staff");
-        await Assertions.Expect(line).ToContainTextAsync("Orders to accept: 1");
+        await ali.SeesAsync("Waiting for confirmation");
+        await Assertions.Expect(line).ToContainTextAsync("Guest orders: 1");
         await Assertions.Expect(tickets).ToHaveCountAsync(3);
         Assert.Empty(await place.Site.AskAsync(new ListOpenOrders()));
         await line.ClickAsync();
-        await waiter.PressExactlyAsync("Refuse");
-        await waiter.FillAsync("Why?", "Nobody sits there");
-        await waiter.PressExactlyAsync("Refuse");
+        await waiter.PressExactlyAsync("Decline");
+        await waiter.FillAsync("Reason", "Nobody sits there");
+        await waiter.PressExactlyAsync("Decline");
         await ali.SeesAsync("Nobody sits there");
         await Assertions.Expect(tickets).ToHaveCountAsync(3);
     }
@@ -103,9 +103,9 @@ public sealed class GuestEveningTests(PostgresServer server, Browser browser)
         await phone.PressAsync(dish);
         if (size is not null) await phone.Page.Locator("dialog .segments label", new() { HasText = size }).ClickAsync();
         await phone.Page.Locator("dialog .main").ClickAsync();
-        await phone.PressAsync("Look at your order");
+        await phone.PressAsync("View order");
         await phone.PressAsync("Send order");
-        await phone.SeesAsync("Your order was sent.");
+        await phone.SeesAsync("Order sent.");
     }
 
     private static async Task AcceptAsync(Tablet waiter)

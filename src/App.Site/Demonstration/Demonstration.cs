@@ -147,7 +147,7 @@ internal static class Demonstration
         if (Directory.Exists(folder) && Directory.EnumerateFileSystemEntries(folder).Any())
         {
             if (!File.Exists(Path.Combine(folder, Marker)))
-                throw new IOException($"The folder {folder} holds something else. Please choose an empty one for the demonstration.");
+                throw new IOException($"The folder {folder} holds something else. Choose an empty one for the demonstration.");
 
             // Refused while another program is using it.
             DataFolder.Open(folder).Dispose();

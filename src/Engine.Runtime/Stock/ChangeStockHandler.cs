@@ -19,7 +19,7 @@ public sealed class ChangeStockHandler : CommandHandler<ChangeStock, decimal>
         ChangeStock command, SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel)
     {
         if (command.Change == 0) throw new RefusedException("stock.change-invalid", "The change must not be zero.");
-        if (string.IsNullOrWhiteSpace(command.Reason)) throw new RefusedException("stock.reason-missing", "Please give a reason.");
+        if (string.IsNullOrWhiteSpace(command.Reason)) throw new RefusedException("stock.reason-missing", "Give a reason.");
         if (await transaction.Items.FindAsync(command.ItemId, cancel).ConfigureAwait(false) is not { IsStockTracked: true })
             throw new RefusedException("stock.not-tracked", "No stock is kept of this item.");
 

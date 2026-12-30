@@ -35,7 +35,7 @@ public sealed class ReportScreenTests(Browser browser)
         });
         await owner.GoToAsync("Reports");
         await Assertions.Expect(owner.Page.Locator(".chart")).ToHaveCountAsync(0);
-        await owner.PressExactlyAsync("7 days");
+        await owner.PressExactlyAsync("Last 7 days");
 
         // The best day is chosen at first. The day without sales has its place too.
         var (bars, readout) = (owner.Page.Locator(".day"), owner.Page.Locator(".chart output"));
@@ -73,10 +73,10 @@ public sealed class ReportScreenTests(Browser browser)
         await using var node = await RestaurantNode.OpenAsync(browser);
         var owner = await node.AddAsync("Ayesha", RestaurantNode.OwnerPin, 390, 844, "2");
         await owner.GoToAsync("Reports");
-        await owner.Page.GetByLabel("Report", new() { Exact = true }).SelectOptionAsync("Ways of paying");
-        await Assertions.Expect(owner.Page.Locator("h1", new() { HasText = "Ways of paying" })).ToBeVisibleAsync();
+        await owner.Page.GetByLabel("Report", new() { Exact = true }).SelectOptionAsync("Payment methods");
+        await Assertions.Expect(owner.Page.Locator("h1", new() { HasText = "Payment methods" })).ToBeVisibleAsync();
         await Assertions.Expect(owner.Page.GetByLabel("Report", new() { Exact = true })).ToHaveValueAsync("Payments");
-        await Assertions.Expect(owner.Page.GetByRole(AriaRole.Button, new() { Name = "Ways of paying" })).ToHaveCountAsync(0);
+        await Assertions.Expect(owner.Page.GetByRole(AriaRole.Button, new() { Name = "Payment methods" })).ToHaveCountAsync(0);
     }
 
     [Fact]
@@ -88,7 +88,7 @@ public sealed class ReportScreenTests(Browser browser)
         var owner = await node.AddAsync("Ayesha", RestaurantNode.OwnerPin, 390, 844, "2");
         await owner.GoToAsync("Menu");
         await Assertions.Expect(owner.Page.Locator(".row")).ToHaveCountAsync(8);
-        await owner.Page.GetByPlaceholder("Find a").FillAsync("naan");
+        await owner.Page.GetByPlaceholder("Search the menu").FillAsync("naan");
         await Assertions.Expect(owner.Page.Locator(".row strong")).ToHaveTextAsync(["Naan", "Roghni Naan"]);
         await Assertions.Expect(owner.Page.Locator(".thumbnail img")).ToHaveCountAsync(0);
 
@@ -108,10 +108,10 @@ public sealed class ReportScreenTests(Browser browser)
         await Assertions.Expect(owner.Page.Locator(".thumbnail img")).ToHaveCountAsync(1);
         await Assertions.Expect(owner.Page.Locator(".row")).ToHaveCountAsync(2);
         await owner.PictureAsync("menu-390-found");
-        await owner.Page.GetByPlaceholder("Find a").FillAsync("butter");
+        await owner.Page.GetByPlaceholder("Search the menu").FillAsync("butter");
         await Assertions.Expect(owner.Page.Locator(".row strong")).ToHaveTextAsync(["Butter"]);
-        await owner.Page.GetByPlaceholder("Find a").FillAsync("pizza");
-        await owner.SeesAsync("Nothing on the menu is called that.");
+        await owner.Page.GetByPlaceholder("Search the menu").FillAsync("pizza");
+        await owner.SeesAsync("No item matches the search.");
     }
 
     /// <summary>The value of a name anywhere in what was sent.</summary>

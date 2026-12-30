@@ -22,8 +22,8 @@ public sealed class ImportSettlementsHandler : CommandHandler<ImportSettlements,
     {
         SettledMethods.Require(command.Method);
         var statement = StatementReader.Read(command.Text, command.Layout, moment.CalendarDate);
-        if (statement.Lines.Count > MostLines) throw new RefusedException("statement.too-long", $"A file can have at most {MostLines} lines. Please split it.");
-        if (statement.Lines.Count == 0) throw new RefusedException("statement.empty", "No line of this file could be read. Please check the columns.");
+        if (statement.Lines.Count > MostLines) throw new RefusedException("statement.too-long", $"A file can have at most {MostLines} lines. Split it.");
+        if (statement.Lines.Count == 0) throw new RefusedException("statement.empty", "No line of this file could be read. Check the columns.");
 
         await transaction.Settlements.LockAsync(cancel).ConfigureAwait(false);
         var added = await ReceivedLines.FindNewAsync(command.Method, statement.Lines, transaction, cancel).ConfigureAwait(false);

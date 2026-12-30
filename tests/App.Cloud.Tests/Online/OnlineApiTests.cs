@@ -113,7 +113,7 @@ public sealed class OnlineApiTests(PostgresServer server)
 
         owner.Site = second;
         using (var site = await owner.PostAsync("/v1/site?language=ur", null, "GET"))
-            Assert.Contains("ڈش", await site.Content.ReadAsStringAsync(Cancel), StringComparison.Ordinal);
+            Assert.Contains("آئٹم", await site.Content.ReadAsStringAsync(Cancel), StringComparison.Ordinal);
 
         // At the second site, someone else becomes the only owner.
         await using (var transaction = await cloud.Pair.CloudDatabase.BeginAsync(owner.Business, second, Cancel))

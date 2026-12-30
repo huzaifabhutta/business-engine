@@ -16,7 +16,7 @@ internal sealed class SavePlaceHandler : IModuleCommandHandler<SavePlace, Guid>
         if (place is { HasScreen: false, HasPrinter: false })
             throw new CommandRefusedException("restaurant.place-silent", "A place needs a screen or a printer. Otherwise nobody there sees an order.");
         if (!place.IsActive && place.GroupIds.Count > 0)
-            throw new CommandRefusedException("restaurant.place-in-use", "Please choose another place for these parts of the menu first.");
+            throw new CommandRefusedException("restaurant.place-in-use", "Assign its categories to another station first.");
 
         var groups = await MenuStore.ReadGroupsAsync(context.Tables, cancel).ConfigureAwait(false);
         if (place.GroupIds.Except(groups.Select(g => g.GroupId)).Any())

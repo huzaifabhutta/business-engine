@@ -24,32 +24,32 @@ public sealed class GuestTests
         await cashier.PressInVainAsync(DeskKey.ControlG);
         var (order, call) = (await RequestAsync(node, "1", 3, "کم گھی"), await CallAsync(node, "2", CallTopics.Bill));
         await ReceiveAsync(node, [order]);
-        await cashier.SeesAsync("[ControlG Orders to accept: 1]");
+        await cashier.SeesAsync("[ControlG Guest orders: 1]");
         await ReceiveAsync(node, [order], call);
         foreach (var screen in new[] { DeskKey.F2, DeskKey.F3, DeskKey.F4, DeskKey.F1 })
         {
             await cashier.PressForNewScreenAsync(screen);
-            await cashier.SeesAsync("[ControlG Orders to accept: 1 · Calls: 1]");
+            await cashier.SeesAsync("[ControlG Guest orders: 1 · Service calls: 1]");
         }
 
         // From the middle of another order, which stays as it is.
         await cashier.OpenTableAsync("5");
         await cashier.AddAsync("roghni");
         await cashier.PressAsync(DeskKey.ControlG);
-        await cashier.SeesAsync("== Guests with a phone ==");
-        await cashier.SeesAsync("* Table 2 · 0 min · Wants the bill");
+        await cashier.SeesAsync("== Guest requests ==");
+        await cashier.SeesAsync("* Table 2 · 0 min · Bill requested");
         await cashier.SeesAsync("- Table 1 · 3 × Naan · 0 min · Rs 120");
         await cashier.PressAsync(DeskKey.Enter);
         await cashier.SeesAsync("== Table 2 ==");
         await cashier.PressAsync(DeskKey.Enter);
-        await cashier.SeesAsync("[ControlG Orders to accept: 1]");
+        await cashier.SeesAsync("[ControlG Guest orders: 1]");
         Assert.Empty(await node.Counter.AskAsync(new ListCalls()));
 
         await cashier.PressAsync(DeskKey.Enter);
         await cashier.SeesAsync("== Table 1 ==");
         await cashier.SeesAsync("3 · Naan · کم گھی · Rs 120");
         await cashier.PressAsync(DeskKey.Enter);
-        await cashier.DoesNotSeeAsync("Orders to accept");
+        await cashier.DoesNotSeeAsync("Guest orders");
         Assert.True(Assert.Single(await node.Counter.AskAsync(new ListRequests())).IsAccepted);
         Assert.Null(await cashier.LookAsync(d => d.Dialog));
         await cashier.SeesAsync("== Table 5 ==");
@@ -58,7 +58,7 @@ public sealed class GuestTests
         // The cloud confirms it, and the table shows who ordered.
         await ReceiveAsync(node, [order with { IsAccepted = true }]);
         await cashier.PressAsync(DeskKey.F1);
-        await cashier.SeesAsync("Guest's phone · 0 min");
+        await cashier.SeesAsync("Guest order · 0 min");
     }
 
     [Fact]
@@ -68,18 +68,18 @@ public sealed class GuestTests
         await using var cashier = await Cashier.SignInAsync(node, "Sana");
         var order = await RequestAsync(node, "1", 1);
         await ReceiveAsync(node, [order]);
-        await cashier.SeesAsync("[ControlG Orders to accept: 1]");
+        await cashier.SeesAsync("[ControlG Guest orders: 1]");
         await cashier.PressAsync(DeskKey.ControlG);
         await cashier.SeesAsync("== Table 1 ==");
         await cashier.PressAsync(DeskKey.F8);
-        await cashier.SeesAsync("(Enter Refuse)");
+        await cashier.SeesAsync("(Enter Decline)");
         await cashier.PressInVainAsync(DeskKey.Enter);
         await cashier.TypeAsync("The kitchen is closed");
         await ReceiveAsync(node, [order], await CallAsync(node, "2", CallTopics.Staff));
-        await cashier.SeesAsync("Calls: 1");
+        await cashier.SeesAsync("Service calls: 1");
         await cashier.SeesAsync("[The kitchen is closed]");
         await cashier.PressAsync(DeskKey.Enter);
-        await cashier.SeesAsync("[ControlG Calls: 1]");
+        await cashier.SeesAsync("[ControlG Service calls: 1]");
         Assert.Null(await cashier.LookAsync(d => d.Dialog));
         Assert.False(Assert.Single(await node.Counter.AskAsync(new ListRequests())).IsAccepted);
         Assert.Equal("The kitchen is closed", await node.ReadTextAsync("SELECT reason FROM waiting_requests"));
@@ -93,28 +93,28 @@ public sealed class GuestTests
         await using var cashier = await Cashier.SignInAsync(node, "Sana", change: o => o with { Time = clock });
         var (first, second) = (await RequestAsync(node, "1", 1), await RequestAsync(node, "2", 2));
         await ReceiveAsync(node, [first, second]);
-        await cashier.SeesAsync("Orders to accept: 2");
+        await cashier.SeesAsync("Guest orders: 2");
         await cashier.PressAsync(DeskKey.ControlG);
         await cashier.ChooseAsync("Table 1");
 
         // A call comes in above it. What was chosen stays chosen.
         await ReceiveAsync(node, [first, second], await CallAsync(node, "3", CallTopics.Staff));
-        await cashier.SeesAsync("- Table 3 · 0 min · Wants a waiter");
+        await cashier.SeesAsync("- Table 3 · 0 min · Waiter requested");
         await cashier.PressAsync(DeskKey.Enter);
         await cashier.SeesAsync("== Table 1 ==");
         await ReceiveAsync(node, [first, second]);
         await node.Counter.SendAsync(new AnswerRequest(first.Content.OrderId, true, null));
-        await cashier.SeesAsync("[ControlG Orders to accept: 1]");
+        await cashier.SeesAsync("[ControlG Guest orders: 1]");
         await cashier.PressAsync(DeskKey.Enter);
-        await cashier.SeesAsync("! Somebody has already answered this order.");
-        await cashier.SeesAsync("== Guests with a phone ==");
+        await cashier.SeesAsync("! This order was already answered.");
+        await cashier.SeesAsync("== Guest requests ==");
         Assert.Null((await node.Counter.AskAsync(new ListRequests())).Single(r => r.Content.OrderId == second.Content.OrderId).IsAccepted);
 
         // How long somebody waits goes on. One that the cloud ended leaves the screen.
         clock.Ahead = TimeSpan.FromMinutes(3);
         await cashier.SeesAsync("2 × Naan · 3 min");
         await ReceiveAsync(node, [first]);
-        await cashier.SeesAsync("Everything is answered.");
+        await cashier.SeesAsync("No open requests.");
         await cashier.DoesNotSeeAsync("ControlG");
     }
 
@@ -124,9 +124,9 @@ public sealed class GuestTests
         await using var node = await Cashier.OpenRestaurantAsync();
         await using var cashier = await Cashier.SignInAsync(node, "Sana");
         await ReceiveAsync(node, [await RequestAsync(node, "1", 1)]);
-        await cashier.SeesAsync("Orders to accept: 1");
+        await cashier.SeesAsync("Guest orders: 1");
         await cashier.PressAsync(DeskKey.F12);
-        await cashier.SeesAsync("[ControlG قبول کرنے والے آرڈر: 1]");
+        await cashier.SeesAsync("[ControlG مہمانوں کے آرڈر: 1]");
         await cashier.PressAsync(DeskKey.F11);
         await cashier.DoesNotSeeAsync("ControlG");
         await cashier.PressInVainAsync(DeskKey.ControlG);

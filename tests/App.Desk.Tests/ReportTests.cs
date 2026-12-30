@@ -21,15 +21,15 @@ public sealed class ReportTests
         await cashier.PressAsync(DeskKey.F5, DeskKey.Enter);
         await cashier.SeesAsync("== Receipt LHR-2-000001 ==");
         await cashier.PressAsync(DeskKey.F4);
-        await cashier.SeesAsync("== Sales of each day ==");
+        await cashier.SeesAsync("== Sales summary ==");
         await cashier.SeesAsync("Rs 2,134.40");
         Assert.Equal(
-            ["Cash of each day", "Sales of each day", "Busy and quiet hours", "Ways of paying", "Tax", "Discounts, returns, cancellations", "Tables", "Waiters", "Dishes",
-             "How long the kitchens need", "Cancelled orders of each waiter"], await cashier.RowsAsync("Reports"));
+            ["Daily cash report", "Sales summary", "Sales by hour", "Payment methods", "Tax", "Discounts, refunds and voids", "Table sales", "Waiter sales", "Item sales",
+             "Kitchen preparation time", "Voids by waiter"], await cashier.RowsAsync("Reports"));
         foreach (var (report, expected) in new[]
         {
-            ("Ways of paying", "Cash · "), ("Tax", "16%"), ("Tables", "Eat in"), ("Waiters", "Hamza"), ("Dishes", "Chicken Karahi, Full"), ("Cash of each day", "Counter PC"),
-            ("Busy and quiet hours", $"{(await node.Counter.AskAsync(new ReadOpenDay())).BusinessDate.DayOfWeek}"),
+            ("Payment methods", "Cash · "), ("Tax", "16%"), ("Table sales", "Dine-in"), ("Waiter sales", "Hamza"), ("Item sales", "Chicken Karahi, Full"), ("Daily cash report", "Counter PC"),
+            ("Sales by hour", $"{(await node.Counter.AskAsync(new ReadOpenDay())).BusinessDate.DayOfWeek}"),
         })
         {
             await cashier.GoToAsync("Reports");
@@ -38,14 +38,14 @@ public sealed class ReportTests
             await cashier.SeesAsync(expected);
         }
 
-        await cashier.ChooseAsync("Dishes");
-        await cashier.SeesAsync("== Dishes ==");
+        await cashier.ChooseAsync("Item sales");
+        await cashier.SeesAsync("== Item sales ==");
         await cashier.SeesAsync(" = Total");
-        await cashier.GoToAsync("Day");
+        await cashier.GoToAsync("Date");
         await cashier.PressAsync(DeskKey.Right);
-        await cashier.SeesAsync("Nothing in this time.");
+        await cashier.SeesAsync("No data for this period.");
         await cashier.PressAsync(DeskKey.Right);
-        await cashier.SeesAsync("* 7 days");
+        await cashier.SeesAsync("* Last 7 days");
         var today = (await node.Counter.AskAsync(new ReadOpenDay())).BusinessDate;
         await cashier.SeesAsync($"From: [{today.AddDays(-6):dd-MM-yyyy}]");
         await cashier.SeesAsync("Chicken Karahi, Full");
@@ -72,7 +72,7 @@ public sealed class ReportTests
         await hamza.PressAsync(DeskKey.F1);
         await hamza.SeesAsync(" · 5 · Sana · ");
         await hamza.PressAsync(DeskKey.F4);
-        await hamza.ChooseAsync("Waiters");
+        await hamza.ChooseAsync("Waiter sales");
         await hamza.SeesAsync("Sana");
     }
 
@@ -97,11 +97,11 @@ public sealed class ReportTests
         await cashier.GoToAsync("From");
         var asked = line.Count("RunReport");
         await cashier.TypeAsync("31-2-2026");
-        await cashier.SeesAsync("Type a day such as 31-12-2026.");
-        await cashier.SeesAsync("* Other days");
+        await cashier.SeesAsync("Enter a date such as 31-12-2026.");
+        await cashier.SeesAsync("* Other dates");
         Assert.Equal(asked, line.Count("RunReport"));
         await cashier.ReplaceAsync("1/2/2026");
-        await cashier.SeesAsync("Nothing in this time.");
+        await cashier.SeesAsync("No data for this period.");
         Assert.True(line.Count("RunReport") > asked);
     }
 
@@ -115,7 +115,7 @@ public sealed class ReportTests
         await cashier.SeesAsync("== Receipt");
         await cashier.PressAsync(DeskKey.F4);
         await cashier.SeesAsync("Rs 46.40");
-        await cashier.GoToAsync("Day");
+        await cashier.GoToAsync("Date");
 
         // The report of yesterday is held back until the one of 7 days is there.
         var (goOn, asked) = (new TaskCompletionSource(), 0);
@@ -125,9 +125,9 @@ public sealed class ReportTests
         for (var i = 0; i < 400 && line.Answers.Count(a => a.Contains("\"columns\"", StringComparison.Ordinal)) < 2; i++) await Task.Delay(20, TestContext.Current.CancellationToken);
         goOn.SetResult();
         await cashier.PressAsync(DeskKey.Tab);
-        await cashier.SeesAsync("* 7 days");
+        await cashier.SeesAsync("* Last 7 days");
         await cashier.SeesAsync("Rs 46.40");
-        Assert.DoesNotContain("Nothing in this time.", await cashier.ReadAsync(), StringComparison.Ordinal);
+        Assert.DoesNotContain("No data for this period.", await cashier.ReadAsync(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -136,7 +136,7 @@ public sealed class ReportTests
         await using var node = await Cashier.OpenNodeAsync();
         await using var cashier = await Cashier.SignInAsync(node, "Hamza");
         await cashier.PressAsync(DeskKey.F4);
-        foreach (var report in new[] { "What was sold", "Stock", "Sales of each day" })
+        foreach (var report in new[] { "Sales by item", "Stock", "Sales summary" })
         {
             await cashier.GoToAsync("Reports");
             await cashier.ChooseAsync(report);
@@ -158,11 +158,11 @@ public sealed class ReportTests
         await cashier.PressAsync(DeskKey.F4);
         await cashier.SeesAsync("Rs 46.40");
         line.Before = path => path.EndsWith("RunReport", StringComparison.Ordinal) ? Task.FromException(new HttpRequestException("No network.")) : Task.CompletedTask;
-        await cashier.GoToAsync("Day");
+        await cashier.GoToAsync("Date");
         await cashier.PressAsync(DeskKey.Right);
         await cashier.SeesAsync("! No connection.");
         await cashier.DoesNotSeeAsync("Rs 46.40");
-        Assert.DoesNotContain("Nothing in this time.", await cashier.ReadAsync(), StringComparison.Ordinal);
+        Assert.DoesNotContain("No data for this period.", await cashier.ReadAsync(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -177,7 +177,7 @@ public sealed class ReportTests
         Assert.Empty(await cashier.RowsAsync("Reports"));
         line.Before = null;
         await node.Counter.SendAsync(new MoveCash(await cashier.LookAsync(d => d.Client.Identity.DeviceId), CashMoveKind.PaidIn, 100, "Change"));
-        await cashier.SeesAsync("== Sales of each day ==");
+        await cashier.SeesAsync("== Sales summary ==");
     }
 
     [Fact]
@@ -200,8 +200,8 @@ public sealed class ReportTests
         await using var cashier = await Cashier.SignInAsync(node, "Hamza");
         await cashier.PressAsync(DeskKey.F4);
         await cashier.GoToAsync("Reports");
-        await cashier.ChooseAsync("Dishes");
-        await cashier.SeesAsync("== Dishes ==");
+        await cashier.ChooseAsync("Item sales");
+        await cashier.SeesAsync("== Item sales ==");
         var table = await cashier.LookAsync(d => d.Screen.Parts.OfType<TablePart>().Single());
         Assert.Equal(230, table.Rows.Count);
         Assert.Contains("230", table.Totals);
