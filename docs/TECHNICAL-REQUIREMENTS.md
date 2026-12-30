@@ -161,6 +161,9 @@ The list of standard reports is in specification section 7.1.
 | RPT-8 | Permission and site limits apply to every report, including those from modules | Must | System |
 | RPT-9 | The engine returns typed columns and rows. Charts, PDF and Excel files are made in the app | Must | Build |
 | RPT-10 | A sale still meets PRF-1 while a report is running | Must | System |
+| RPT-11 | A sentence about what works or not is only given when the difference is clear and both periods are whole weeks with the same number of selling days. Otherwise the reason is given | Must | Unit |
+| RPT-12 | Each such sentence names its figures and the report that shows them, and both agree | Must | Storage |
+| RPT-13 | What goods cost, and the profit, can only be read and changed by an owner | Must | Storage |
 
 ## 12. Modules
 

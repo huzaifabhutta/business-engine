@@ -1,0 +1,84 @@
+# 030 What works and what does not
+
+Status: todo
+Depends on: 029
+Requirements: RPT-11, RPT-12, RPT-13
+Needs from owner: none
+
+## Problem
+
+The reports show tables, and the owner has to find out what they mean. Nobody compares this month with the last one, sees that a kitchen became slower, or notices a dish that nobody orders. Nothing says which dishes earn money, because the program does not know what a dish costs.
+
+## What to build
+
+- A page that says in plain sentences what works and what does not, in English and Urdu, with the figures behind each sentence
+- Reports by weekday and hour, of the time that kitchens need, and of the profit of each dish
+- What a dish costs, as one rough amount that the owner types. No recipes and no ingredient stock
+- A summary of the last week on the owner's phone
+
+**Not in this plan:** sending the summary as a message, because that needs the hosting of plan 024. Recipes and ingredient stock, which the owner has put aside.
+
+## Acceptance criteria
+
+- [ ] AC-1: A page says for the last 4 weeks or the last week what works and what does not, compared with the same time before, in English and Urdu
+- [ ] AC-2: Each sentence shows its figures and opens the report that they come from, and both agree
+- [ ] AC-3: With too few sales, or with days missing in one of the two periods, nothing is compared and the page says why
+- [ ] AC-4: Reports show sales by weekday and hour, and how long each kitchen usually needs
+- [ ] AC-5: Dishes that hardly anybody orders are named, but not those that are new on the menu
+- [ ] AC-6: An owner types what a dish costs, sees the profit of each dish, and is told which ones earn little. Nobody else can see this
+- [ ] AC-7: Someone with far more cancellations, discounts or returns than others is only named after enough bills, and in words that accuse nobody
+- [ ] AC-8: The owner's phone shows a summary of the last whole week for each branch
+- [ ] AC-9: Another kind of business gets the general sentences without any code of the restaurant
+
+## Design
+
+- **The engine judges, a module adds.** `Engine.Contracts.Findings` has `Finding` (a name, good, bad or a notice, whom or what it is about, a value and what it is compared with, and the report that shows more) and `IFindingSource`. The query `ReadFindings` asks the engine's own sources and those of the active modules, as `ListReports` does with reports.
+- **Figures are counted once.** One pass over the sales of each period gives `PeriodFigures`: bills, totals, items, hours and people. All sources read these, so nothing is read twice and the memory stays small.
+- **`Yardstick`** holds the two rules that decide whether a difference is worth a sentence, in whole numbers. It is in the contracts, so that modules judge like the engine. What counts are bills, not pieces, so one wedding with 200 naan is no trend.
+- **Whole weeks only**, 1 or 4, ending with the last finished day, so that both periods have the same weekdays. If they differ in the number of days with sales, nothing is compared, and the answer says so.
+- **The engine finds** changes of sales, items and hours, the busiest time, and people with unusually many exceptions. **The restaurant finds** slow kitchens, dishes that hardly anybody orders, waiters with many cancelled dishes, and dishes that earn little.
+- **New facts:** the time of a sale in `SaleRecord`, the names of items in `IReportReader`, the business day of a kitchen ticket, and the day on which a dish came onto the menu.
+- **Costs** have their own table and permission (owner). They are not part of the menu, which every waiter's tablet reads. Profit uses the cost of today, also for older sales.
+- **Pages:** `findings.js` for managers and owners, and a card on the owner's first page. The Windows app gets the new reports, but not the page.
+- **Not built:** messages, forecasts, advice about prices, thresholds that can be changed, comparisons between branches.
+
+## Tasks
+
+### T1 Sales by weekday and hour
+- [ ] T1.1: A report shows bills and total by weekday and hour in the time of the site, and agrees with the other reports
+- [ ] T1.2: Sales after midnight count for the evening before, and come after its other hours
+
+### T2 How long kitchens need
+- [ ] T2.1: A report shows for each kitchen how many orders it finished and how long it usually needed, by business day
+- [ ] T2.2: One order that was forgotten on the screen does not change that figure much, and minutes are never added up
+
+### T3 What is worth saying
+- [ ] T3.1: The engine compares whole weeks, and names sales, items and hours only if the difference is clear
+- [ ] T3.2: With too few sales or missing days nothing is compared, and the answer says why
+- [ ] T3.3: A person is only named with at least three times as many exceptions for the same number of bills
+- [ ] T3.4: Only people who may see reports get an answer, and only for their sites
+
+### T4 What a restaurant adds
+- [ ] T4.1: A kitchen that became slower or faster is named, and one that is much slower than the others
+- [ ] T4.2: Dishes that hardly anybody orders are named, but not those that are hidden or new
+- [ ] T4.3: A waiter whose orders are cancelled far more often is named, in the same way as T3.3
+
+### T5 What dishes cost
+- [ ] T5.1: Only an owner can see and change what a dish costs, for each size
+- [ ] T5.2: A report shows cost and profit of each dish, and says nothing about dishes without a cost
+- [ ] T5.3: The dish that earns most and those that earn little are named, only to an owner
+
+### T6 The page
+- [ ] T6.1: A page shows all sentences with their figures, good ones and bad ones apart, in both languages, on a phone and a PC
+- [ ] T6.2: A sentence opens its report for the same days, which shows the same figure
+- [ ] T6.3: An owner types the cost of a dish on the page of the menu
+
+### T7 The last week on the phone
+- [ ] T7.1: The first page of an owner shows for each branch the total of the last whole week and what matters most, and says if days are missing
+
+### T8 Eight weeks to try out
+- [ ] T8.1: The demonstration has enough weeks and invented changes to show each kind of sentence
+
+## Result
+
+_Not started._
