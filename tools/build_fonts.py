@@ -15,8 +15,8 @@ from fontTools.ttLib import TTFont
 from fontTools.varLib import instancer
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-BROWSER = ROOT / "src/App.Screens/Pages/shared/fonts"
-WINDOWS = ROOT / "src/App.Windows/Fonts"
+BROWSER = ROOT / "src/Shared/App.Screens/Pages/shared/fonts"
+WINDOWS = ROOT / "src/Apps/App.Windows/Fonts"
 LATIN = [*range(0x20, 0x7F), *range(0xA0, 0x180), *range(0x2010, 0x2027), 0x2032, 0x2033, 0x2039, 0x203A, 0x20AC, *range(0x2190, 0x2194), 0x2212]
 URDU = [0x20, *range(0x600, 0x700), *range(0x750, 0x780), *range(0x200C, 0x2010), *range(0xFB50, 0xFE00), *range(0xFE70, 0xFEFF)]
 

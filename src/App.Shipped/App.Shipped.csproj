@@ -1,8 +1,0 @@
-<Project Sdk="Microsoft.NET.Sdk">
-  <ItemGroup>
-    <ProjectReference Include="../App.DemoKit/App.DemoKit.csproj" />
-    <ProjectReference Include="../Demo.Restaurant/Demo.Restaurant.csproj" />
-    <ProjectReference Include="../Modules.Restaurant/Modules.Restaurant.csproj" />
-    <ProjectReference Include="../Modules.SelfOrdering/Modules.SelfOrdering.csproj" />
-  </ItemGroup>
-</Project>

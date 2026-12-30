@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- As in App.Desk, which it belongs to. -->
+    <IsRidAgnostic>false</IsRidAgnostic>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../Apps/App.Desk/App.Desk.csproj" />
+    <ProjectReference Include="../Restaurant/Screens.Restaurant/Screens.Restaurant.csproj" />
+  </ItemGroup>
+</Project>

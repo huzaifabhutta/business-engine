@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
-    <ProjectReference Include="../../src/App.Site/App.Site.csproj" />
+    <ProjectReference Include="../../src/Apps/App.Site/App.Site.csproj" />
     <ProjectReference Include="../Samples/Modules.Clothing.Sample/Modules.Clothing.Sample.csproj" />
   </ItemGroup>
   <ItemGroup>

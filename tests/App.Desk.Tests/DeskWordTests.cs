@@ -29,7 +29,7 @@ public sealed partial class DeskWordTests
     [Fact]
     public void Every_word_that_the_app_uses_exists()
     {
-        var used = new[] { "App.Desk", "Screens.Restaurant" }.SelectMany(p => Repository.Files($"src/{p}", "*.cs"))
+        var used = new[] { "Apps/App.Desk", "Businesses" }.SelectMany(p => Repository.Files($"src/{p}", "*.cs"))
             .SelectMany(f => Use().Matches(File.ReadAllText(f))).Select(m => m.Groups[1].Value).Distinct().ToArray();
         Assert.True(used.Length > 15);
         Assert.All(used, key => Assert.Contains(key, Words.All.Keys));

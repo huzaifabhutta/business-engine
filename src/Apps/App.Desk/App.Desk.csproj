@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- The site program is built once for each kind of computer. Without this, the Windows app would get it in two ways. -->
+    <IsRidAgnostic>false</IsRidAgnostic>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="../App.Site/App.Site.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Words/words.json" LogicalName="words.json" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The screens of every kind of business use the parts of this app. -->
+    <BusinessScreens Include="../../Businesses/*/Screens.*/*.csproj" />
+    <InternalsVisibleTo Include="@(BusinessScreens->'%(Filename)')" />
+    <InternalsVisibleTo Include="App.Desk.Tests" />
+  </ItemGroup>
+</Project>

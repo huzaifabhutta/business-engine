@@ -74,7 +74,7 @@ public sealed partial class PageFileTests
             Check(file, PageFiles.ReadText(file));
 
         // As it was written, because a tool made the files above from it.
-        var sources = Repository.Files("src/App.Screens/Web/src", "*.ts*").ToArray();
+        var sources = Repository.Files("src/Shared/App.Screens/Web/src", "*.ts*").ToArray();
         Assert.NotEmpty(sources);
         Assert.All(sources, file => Check(file, File.ReadAllText(file)));
 

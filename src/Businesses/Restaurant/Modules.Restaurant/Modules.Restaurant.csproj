@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../../../Engine.Contracts/Engine.Contracts.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Its pages for the applications. Their addresses begin with /screens/businesses/restaurant/. -->
+    <EmbeddedResource Include="Pages/**" LogicalName="Pages/%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Engine.Storage.Tests" />
+  </ItemGroup>
+</Project>

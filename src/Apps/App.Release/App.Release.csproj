@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- Used by us when we publish a version. It is never installed at a customer, because it signs. -->
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../Shared/App.Updates/App.Updates.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="App.Cloud.Tests" />
+    <InternalsVisibleTo Include="App.Updates.Tests" />
+  </ItemGroup>
+</Project>

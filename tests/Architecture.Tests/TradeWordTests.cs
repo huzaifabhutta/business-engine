@@ -16,22 +16,17 @@ public sealed partial class TradeWordTests
         ["guest"] = "Whoever orders on their own phone, in every kind of business.",
     };
 
-    /// <summary>The only places that name the kinds of business that are shipped.</summary>
-    private static readonly string[] ListsOfWhatIsShipped =
-        ["src/App.Shipped/ShippedModules.cs", "src/App.Shipped/App.Shipped.csproj", "src/App.Windows/ShippedScreens.cs", "src/App.Windows/App.Windows.csproj", "src/App.Desk/App.Desk.csproj"];
-
     [Fact]
-    public void No_file_of_the_applications_names_a_kind_of_business()
+    public void No_file_of_the_applications_and_of_what_they_share_names_a_kind_of_business()
     {
-        var files = Directory.GetDirectories(Path.Combine(Repository.Root, "src"), "App.*").SelectMany(FilesIn).ToArray();
+        var files = new[] { "Shared", "Apps" }.SelectMany(f => FilesIn(Path.Combine(Repository.Root, "src", f))).ToArray();
         Assert.True(files.Length > 200, $"Only {files.Length} files were searched.");
-        Assert.Empty(files.Except(ListsOfWhatIsShipped).SelectMany(file => TradeWordsIn(Repository.Read(file)).Select(word => $"{file}: {word}")));
+        Assert.Empty(files.SelectMany(file => TradeWordsIn(Repository.Read(file)).Select(word => $"{file}: {word}")));
     }
 
     [Fact]
     public void Every_exception_is_still_needed()
     {
-        Assert.All(ListsOfWhatIsShipped, file => Assert.NotEmpty(TradeWordsIn(Repository.Read(file))));
         Assert.All(Allowed.Keys, word => Assert.Contains(word, ArchitectureRules.WordsIn([word])));
     }
 

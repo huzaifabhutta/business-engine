@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="../../Shared/App.Screens/App.Screens.csproj" />
+    <ProjectReference Include="../../Shared/App.Updates/App.Updates.csproj" />
+    <ProjectReference Include="../../Shared/App.Web/App.Web.csproj" />
+    <ProjectReference Include="../../Engine.Sync/Engine.Sync.csproj" />
+    <ProjectReference Include="../../Businesses/App.Shipped/App.Shipped.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="App.Cloud.Tests" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../../../Shared/App.DemoKit/App.DemoKit.csproj" />
+    <ProjectReference Include="../../../Engine.Runtime/Engine.Runtime.csproj" />
+    <ProjectReference Include="../Modules.Restaurant/Modules.Restaurant.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="App.Site.Tests" />
+  </ItemGroup>
+</Project>

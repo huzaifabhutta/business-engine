@@ -37,7 +37,7 @@ public sealed partial class LookValueTests
     [Fact]
     public void The_windows_app_takes_every_colour_from_the_same_file()
     {
-        foreach (var file in Repository.Files("src/App.Windows", "*.cs").Where(f => !f.Contains("/obj/", StringComparison.Ordinal)))
+        foreach (var file in Repository.Files("src/Apps/App.Windows", "*.cs").Where(f => !f.Contains("/obj/", StringComparison.Ordinal)))
         {
             var text = File.ReadAllText(file);
             Assert.False(WindowsColour().IsMatch(text), $"{Path.GetFileName(file)}: {WindowsColour().Match(text).Value}");
@@ -67,7 +67,7 @@ public sealed partial class LookValueTests
     private static string ReadPage(string file) => PageFiles.ReadText(file);
 
     private static string[] NamesInWindows() =>
-        [.. NameInWindows().Matches(Repository.Read("src/App.Windows/Views/Look.cs")).Select(m => m.Groups[1].Value).Distinct(StringComparer.Ordinal)];
+        [.. NameInWindows().Matches(Repository.Read("src/Apps/App.Windows/Views/Look.cs")).Select(m => m.Groups[1].Value).Distinct(StringComparer.Ordinal)];
 
     [GeneratedRegex(@"/\*.*?\*/", RegexOptions.Singleline)]
     private static partial Regex Remark();

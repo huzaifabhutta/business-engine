@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- The only project that may use Windows features (PLT-2). It can also be built on a Mac. -->
+    <OutputType>WinExe</OutputType>
+    <AssemblyName>BusinessEngine</AssemblyName>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- Only for the generated code that calls functions of Windows. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../App.Desk/App.Desk.csproj" />
+    <ProjectReference Include="../../Businesses/Screens.Shipped/Screens.Shipped.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Both under the SIL Open Font License. The licences are beside the same fonts for the browser, inside the program. -->
+    <Resource Include="Fonts/*.ttf" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Starts and stops the service from the control panel. By Microsoft, MIT licence. -->
+    <PackageReference Include="System.ServiceProcess.ServiceController" />
+  </ItemGroup>
+</Project>

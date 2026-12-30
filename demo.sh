@@ -11,7 +11,7 @@ if [ ! -x "$dotnet" ]; then
 fi
 
 echo "Building..."
-"$dotnet" build src/App.Site -c Release -v quiet -clp:NoSummary
+"$dotnet" build src/Apps/App.Site -c Release -v quiet -clp:NoSummary
 
 # The browser opens as soon as the program answers.
 ( i=0; until curl -fs http://127.0.0.1:5080/ > /dev/null 2>&1 || [ $i -ge 240 ]; do i=$((i + 1)); sleep 0.5; done

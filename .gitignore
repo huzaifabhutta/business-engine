@@ -19,4 +19,4 @@ plans/PRODUCT-PLAN.md
 
 # The React pages: packages, and types that each build makes
 node_modules/
-src/App.Screens/Web/generated/
+src/Shared/App.Screens/Web/generated/

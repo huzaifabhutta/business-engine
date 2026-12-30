@@ -2,9 +2,9 @@
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <PackageReference Include="Microsoft.Playwright" />
-    <ProjectReference Include="../../src/App.Cloud/App.Cloud.csproj" />
-    <ProjectReference Include="../../src/App.Release/App.Release.csproj" />
-    <ProjectReference Include="../../src/App.Site/App.Site.csproj" />
+    <ProjectReference Include="../../src/Apps/App.Cloud/App.Cloud.csproj" />
+    <ProjectReference Include="../../src/Apps/App.Release/App.Release.csproj" />
+    <ProjectReference Include="../../src/Apps/App.Site/App.Site.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="../App.Screens.Tests/Browser.cs;../App.Screens.Tests/PageFiles.cs;../App.Screens.Tests/Readable.cs;../App.Screens.Tests/Tablet.cs;../App.Site.Tests/Screen.cs;../App.Site.Tests/ChangeListener.cs;../App.Site.Tests/RevealingConverter.cs" LinkBase="Shared" />

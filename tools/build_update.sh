@@ -12,5 +12,5 @@ version=$(sed -n 's/.*<Version>\(.*\)<\/Version>.*/\1/p' Directory.Build.props)
 python3 tools/check_packages.py --release
 tools/build_windows_app.sh
 for kind in x64 arm64; do
-  "$dotnet" run --project src/App.Release -- --pack "artifacts/windows-$kind/publish/App.Windows/release_win-$kind" "$version" "$kind" "$key" "$target"
+  "$dotnet" run --project src/Apps/App.Release -- --pack "artifacts/windows-$kind/publish/App.Windows/release_win-$kind" "$version" "$kind" "$key" "$target"
 done

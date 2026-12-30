@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Inside the program, so that a page can never be of another version than the engine. -->
+    <EmbeddedResource Include="Pages/**" LogicalName="Pages/%(RecursiveDir)%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <!-- The React pages. Node.js makes a few plain files of them here, and is not needed where the program runs. -->
+  <PropertyGroup>
+    <ReactSource>$(MSBuildThisFileDirectory)Web/</ReactSource>
+    <ReactTarget>$(ArtifactsPath)/web/$(Configuration.ToLowerInvariant())/</ReactTarget>
+  </PropertyGroup>
+  <ItemGroup>
+    <ReactInput Include="$(ReactSource)src/**;$(ReactSource)*.mjs;$(ReactSource)*.json;$(ReactSource).npmrc" />
+    <ReactInput Include="$(MSBuildThisFileDirectory)Pages/**/*.js;$(MSBuildThisFileDirectory)../../../docs/api/v1.json" />
+  </ItemGroup>
+  <Target Name="BuildReactPages" BeforeTargets="BeforeBuild" Condition="'$(DesignTimeBuild)' != 'true'" Inputs="@(ReactInput);$(MSBuildThisFileFullPath)" Outputs="$(ReactTarget)built.txt">
+    <Exec Command="node --version" IgnoreExitCode="true" StandardOutputImportance="low" StandardErrorImportance="low" CustomErrorRegularExpression="^$" IgnoreStandardErrorWarningFormat="true">
+      <Output TaskParameter="ExitCode" PropertyName="NodeExitCode" />
+    </Exec>
+    <Error Condition="'$(NodeExitCode)' != '0'" Code="REACT" Text="Node.js is missing. It is needed to build the pages, not to run the program. Install version 24 or later from https://nodejs.org (Windows: winget install OpenJS.NodeJS.LTS), then open a new window and build again." />
+    <Exec Command="node &quot;$(ReactSource)build.mjs&quot; &quot;$(ReactTarget)pages&quot;" />
+    <WriteLinesToFile File="$(ReactTarget)built.txt" Lines="$([System.DateTime]::UtcNow.ToString('O'))" Overwrite="true" />
+  </Target>
+  <Target Name="AddReactPages" AfterTargets="BuildReactPages" Condition="'$(DesignTimeBuild)' != 'true'">
+    <ItemGroup>
+      <ReactFile Include="$(ReactTarget)pages/**" />
+      <EmbeddedResource Include="@(ReactFile)" LogicalName="Pages/react/%(RecursiveDir)%(Filename)%(Extension)" WithCulture="false" />
+    </ItemGroup>
+  </Target>
+</Project>

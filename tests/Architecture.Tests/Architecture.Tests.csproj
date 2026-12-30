@@ -2,8 +2,8 @@
   <ItemGroup>
     <!-- New engine and module projects are checked without editing this file. -->
     <ProjectReference Include="../../src/Engine.*/*.csproj" />
-    <ProjectReference Include="../../src/Modules.*/*.csproj" />
-    <ProjectReference Include="../../src/Connectors.*/*.csproj" />
+    <ProjectReference Include="../../src/Businesses/*/Modules.*/*.csproj;../../src/Features/Modules.*/*.csproj" />
+    <ProjectReference Include="../../src/Connectors/*/*.csproj" />
     <ProjectReference Include="../Samples/Engine.BrokenSample/Engine.BrokenSample.csproj" />
   </ItemGroup>
 </Project>

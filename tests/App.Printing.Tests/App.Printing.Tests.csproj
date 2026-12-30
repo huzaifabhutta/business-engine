@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
-    <ProjectReference Include="../../src/App.Printing/App.Printing.csproj" />
+    <ProjectReference Include="../../src/Shared/App.Printing/App.Printing.csproj" />
     <ProjectReference Include="../../src/Engine.Runtime/Engine.Runtime.csproj" />
   </ItemGroup>
   <ItemGroup>

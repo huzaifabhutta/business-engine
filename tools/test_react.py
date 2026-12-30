@@ -12,14 +12,14 @@ from pathlib import Path
 import check_packages
 import check_windows_app
 
-ROOT = check_packages.WEB.parent.parent.parent
+ROOT = Path(__file__).resolve().parent.parent
 DOTNET = shutil.which("dotnet") or str(Path.home() / ".dotnet/dotnet")
 
 
 def build(target, path=None):
     """Only the step of the usual build that makes the React pages."""
     environment = {**os.environ, "DOTNET_CLI_TELEMETRY_OPTOUT": "1", "DOTNET_NOLOGO": "1", **({"PATH": path} if path is not None else {})}
-    return subprocess.run([DOTNET, "msbuild", "src/App.Screens", "-t:BuildReactPages", f"-p:ReactTarget={target}/", "-v:minimal", "-nologo", "-nodeReuse:false"],
+    return subprocess.run([DOTNET, "msbuild", "src/Shared/App.Screens", "-t:BuildReactPages", f"-p:ReactTarget={target}/", "-v:minimal", "-nologo", "-nodeReuse:false"],
                           cwd=ROOT, env=environment, capture_output=True, text=True, timeout=60)
 
 

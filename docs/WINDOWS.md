@@ -112,10 +112,10 @@ winget install OpenJS.NodeJS.LTS
 # Close PowerShell and open it again, then:
 git clone https://github.com/huzaifabhutta/business-engine.git
 cd business-engine
-dotnet run --project src/App.Windows -c Release -- --demo --address http://127.0.0.1:5090
+dotnet run --project src/Apps/App.Windows -c Release -- --demo --address http://127.0.0.1:5090
 ```
 
-Without `--demo --address …`, it opens your own restaurant, and runs its system inside the window if the program is not installed. `dotnet run --project src/App.Site -c Release -- --demo` starts only the pages for the browser, at <http://127.0.0.1:5080>.
+Without `--demo --address …`, it opens your own restaurant, and runs its system inside the window if the program is not installed. `dotnet run --project src/Apps/App.Site -c Release -- --demo` starts only the pages for the browser, at <http://127.0.0.1:5080>.
 
 ## About this Setup file
 

@@ -7,7 +7,7 @@ For us, not for customers.
 Every installed program holds a public key, and only installs updates that were signed with the private key that belongs to it.
 
 ```sh
-dotnet run --project src/App.Release -- --new-key ~/keys/update-private.pem ~/keys/update-public.pem
+dotnet run --project src/Apps/App.Release -- --new-key ~/keys/update-private.pem ~/keys/update-public.pem
 ```
 
 - Whoever has the private key can install programs at every customer. It never goes into the repository, to a server, or into a chat.

@@ -11,7 +11,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-WEB = Path(__file__).resolve().parent.parent / "src/App.Screens/Web"
+WEB = Path(__file__).resolve().parent.parent / "src/Shared/App.Screens/Web"
 # What is sold inside the program. These only ask that their text comes along.
 SOLD = {"MIT", "ISC", "0BSD", "BSD-2-Clause", "BSD-3-Clause", "Apache-2.0"}
 # Tools that build the pages and are not in the program.

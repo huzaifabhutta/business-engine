@@ -46,6 +46,15 @@ One engine holds the rules every business shares: items, billing, tax, payments,
 
 ## 3. Code structure
 
+| Folder in `src` | Contains | May name a kind of business |
+|---|---|---|
+| `Engine.*` | The engine | No |
+| `Shared` | Pages, building blocks, API, printing and updates for every application | No |
+| `Businesses` | One folder for each kind of business, and the two lists of those that are shipped | Yes |
+| `Features` | What several kinds of business can switch on, such as orders from guests | No |
+| `Connectors` | One for each tax authority | No |
+| `Apps` | What is started: the site, the cloud, the Windows app, and the tools that install and publish them | No |
+
 | Library | Contains | May depend on |
 |---|---|---|
 | `Engine.Core` | All rules and calculations. No database, network or clock access | Nothing |
@@ -61,6 +70,7 @@ One engine holds the rules every business shares: items, billing, tax, payments,
 | `App.Site` | The site node: a class for the Windows app to start, and a program or Windows service. | Everything above |
 | `App.DemoKit` | What a demonstration of any business needs: a clock that moves, and days that are played | Engine.Contracts |
 | `App.Shipped` | The list of the modules that are shipped, and which invented business the demonstration shows. Another kind of business is added here | Modules.\*, Demo.\* |
+| `Screens.Shipped` | The same list for the screens of the Windows app | Screens.\* |
 | `App.Desk` | The app for the main computer without its window: every screen, key and rule, so it is tested on any computer. It uses only the API, like a tablet. A kind of business fills its places (`DeskBusiness`) | App.Site and below |
 | `Screens.Restaurant`, `Demo.Restaurant` | One kind of business: its screens in the Windows app, and an invented one to show | App.Desk, App.DemoKit, its module |
 | `App.Windows`, `App.Cloud` | Screens, printing, charts, PDF and Excel files, start-up | Everything above |

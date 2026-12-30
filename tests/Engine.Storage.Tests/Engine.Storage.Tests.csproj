@@ -1,11 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
     <ProjectReference Include="../../src/Engine.Storage/Engine.Storage.csproj" />
-    <ProjectReference Include="../../src/Modules.Restaurant/Modules.Restaurant.csproj" />
-    <ProjectReference Include="../../src/Modules.SelfOrdering/Modules.SelfOrdering.csproj" />
+    <ProjectReference Include="../../src/Businesses/Restaurant/Modules.Restaurant/Modules.Restaurant.csproj" />
+    <ProjectReference Include="../../src/Features/Modules.SelfOrdering/Modules.SelfOrdering.csproj" />
     <ProjectReference Include="../Samples/Modules.Clothing.Sample/Modules.Clothing.Sample.csproj" />
     <!-- Started as separate programs. -->
-    <ProjectReference Include="../../src/App.Site/App.Site.csproj" ReferenceOutputAssembly="false" />
+    <ProjectReference Include="../../src/Apps/App.Site/App.Site.csproj" ReferenceOutputAssembly="false" />
     <ProjectReference Include="../Samples/SaleLoop.Sample/SaleLoop.Sample.csproj" ReferenceOutputAssembly="false" />
   </ItemGroup>
   <ItemGroup>

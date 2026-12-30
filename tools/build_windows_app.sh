@@ -9,7 +9,7 @@ for kind in x64 arm64; do
   folder=artifacts/windows-$kind/publish/App.Windows/release_win-$kind
   # What an earlier build left would be packed too.
   rm -rf "$folder"
-  "$dotnet" publish src/App.Windows -c Release -r "win-$kind" --self-contained --artifacts-path "artifacts/windows-$kind" \
+  "$dotnet" publish src/Apps/App.Windows -c Release -r "win-$kind" --self-contained --artifacts-path "artifacts/windows-$kind" \
     -p:PathMap="$PWD=/src" -p:PublishDocumentationFiles=false -p:PublishReferencesDocumentationFiles=false -v quiet -clp:NoSummary
   tools/sign.sh "$folder/BusinessEngine.exe"
   python3 tools/check_windows_app.py "$folder" "$kind"

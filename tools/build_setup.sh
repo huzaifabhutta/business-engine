@@ -23,7 +23,7 @@ target=$(cd "$target" && pwd)
 
 build() {
   kind=$1
-  "$dotnet" publish src/App.Launcher -c Release -r "win-$kind" --self-contained --artifacts-path "artifacts/launcher-$kind" \
+  "$dotnet" publish src/Apps/App.Launcher -c Release -r "win-$kind" --self-contained --artifacts-path "artifacts/launcher-$kind" \
     -p:UpdateKeyFile="$key" -p:DebugType=none -v quiet -clp:NoSummary
   stage=artifacts/setup-$kind
   rm -rf "$stage"; mkdir -p "$stage/versions"

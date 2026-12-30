@@ -1,8 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
-    <ProjectReference Include="../../src/App.Desk/App.Desk.csproj" />
-    <ProjectReference Include="../../src/Screens.Restaurant/Screens.Restaurant.csproj" />
+    <ProjectReference Include="../../src/Apps/App.Desk/App.Desk.csproj" />
+    <ProjectReference Include="../../src/Businesses/Restaurant/Screens.Restaurant/Screens.Restaurant.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="../App.Site.Tests/ChangeListener.cs;../App.Site.Tests/RevealingConverter.cs;../App.Site.Tests/Screen.cs;../App.Site.Tests/TestNode.cs" LinkBase="Shared" />
