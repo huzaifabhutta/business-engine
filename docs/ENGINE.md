@@ -929,19 +929,20 @@ public interface IFindingSource
 
 ## 11. Security and records
 
-| Action | Operator | Manager | Owner |
-|---|---|---|---|
-| Sell, take payment, count cash | Yes | Yes | Yes |
-| Discount above the set limit | No | Yes | Yes |
-| Return, or cancel after work has started | No | Yes | Yes |
-| Cancel an invoice that nobody paid | Yes, recorded | Yes, recorded | Yes, recorded |
-| Reprint a receipt from today | Yes, recorded | Yes, recorded | Yes, recorded |
-| Open the drawer without a sale | Yes, recorded | Yes, recorded | Yes, recorded |
-| Reprint an older receipt | No | Yes, recorded | Yes, recorded |
-| Decide about invoices without a tax number | No | Yes, recorded | Yes, recorded |
-| See reports | Own closing | Own site | All sites |
-| Change prices, staff, settings | No | No | Yes |
-| Delete a sale | No | No | No |
+| Action | Technician | Operator | Manager | Owner |
+|---|---|---|---|---|
+| Sell, take payment, count cash | No | Yes | Yes | Yes |
+| Discount above the set limit | No | No | Yes | Yes |
+| Return, or cancel after work has started | No | No | Yes | Yes |
+| Cancel an invoice that nobody paid | No | Yes, recorded | Yes, recorded | Yes, recorded |
+| Reprint a receipt from today | No | Yes, recorded | Yes, recorded | Yes, recorded |
+| Open the drawer without a sale | No | Yes, recorded | Yes, recorded | Yes, recorded |
+| Reprint an older receipt | No | No | Yes, recorded | Yes, recorded |
+| Decide about invoices without a tax number | No | No | Yes, recorded | Yes, recorded |
+| See reports | No | Own closing | Own site | All sites |
+| Change prices, staff, settings | No | No | No | Yes |
+| Delete a sale | No | No | No | No |
+| Devices, displays, printers and sharing | Yes | No | Yes | Yes |
 
 - The engine checks permissions, not the screen. A command or query that names no permission cannot be built.
 - **Discount limit:** a setting, 10% of the full price at first. Discounts on the bill, on a line and a price below the item's price count together. Above it, a manager approves the amount for one order with their own PIN, before the customer hears the total. The sale stays that of the operator, and both names stand in the report.
@@ -951,6 +952,7 @@ public interface IFindingSource
 - **Live updates** carry only the number and type of each event. A screen then asks for the content, so permissions are always checked.
 - **Devices:** each asks once and is approved by a manager. A blocked one is refused at once.
 - **Displays:** a manager can approve a device as a display, for example in a kitchen. It proves itself with its key alone, because nobody signs in there. It has only the permission `work.prepare`: see what has to be prepared, report what is done, and what is sold out. The records then name the display.
+- **Technicians** look after the computer of a site. They sign in only there, and see no sales, amounts, customers or reports.
 - **Leaving:** whoever is removed from the staff, or gets another role, is signed out at once. Their name stays known for old bills and reports.
 - **Business profile and tax rates** are changed by an owner, and each change is a new version of the settings. A new rate counts from a day on, today at the earliest. Bills keep the profile and the rate they were made with. The code of a site never changes, because it is part of its invoice numbers.
 - **PIN:** 4 to 8 digits. 5 wrong ones lock the person and the device for 5 minutes. A sign-in ends after 16 hours.

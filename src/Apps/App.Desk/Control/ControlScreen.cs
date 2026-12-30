@@ -21,7 +21,7 @@ internal sealed class ControlScreen : DeskScreen, IPictureScreen
 
     private readonly Desk _desk;
     private readonly ISiteControl _control;
-    private readonly bool _isManager;
+    private readonly bool _mayChange;
     private readonly ListPart _parts;
     private readonly ListPart _devices;
     private readonly ListPart _printers;
@@ -39,11 +39,11 @@ internal sealed class ControlScreen : DeskScreen, IPictureScreen
     /// <summary>Creates the screen.</summary>
     /// <param name="desk">The app.</param>
     /// <param name="control">Starts and stops the system.</param>
-    /// <param name="isManager">Whether a manager is signed in.</param>
+    /// <param name="mayChange">Whether the person who is signed in may change devices and sharing.</param>
     /// <param name="back">Where Escape leads, or null if the person is signed in and goes on with another page.</param>
-    public ControlScreen(Desk desk, ISiteControl control, bool isManager, Func<Task>? back)
+    public ControlScreen(Desk desk, ISiteControl control, bool mayChange, Func<Task>? back)
     {
-        (_desk, _control, _isManager, Back) = (desk, control, isManager, back);
+        (_desk, _control, _mayChange, Back) = (desk, control, mayChange, back);
         _parts = new ListPart(desk.Words["part.status"]) { Shape = ListShape.Wide };
         _devices = new ListPart(desk.Words["devices"], row =>
         {
@@ -102,7 +102,7 @@ internal sealed class ControlScreen : DeskScreen, IPictureScreen
         if (sharing.Address is { } address) facts.Add(new Fact(_desk.Words["devices.connect"], address, FactKind.Large));
         else facts.Add(new Fact(string.Empty, _desk.Words[sharing.IsOn ? "sharing.no-network" : "devices.only-here"], sharing.IsOn ? FactKind.Warning : FactKind.Plain));
         if (sharing.Fingerprint is { } fingerprint) facts.Add(new Fact(_desk.Words["devices.compare"], fingerprint));
-        if (sharing.Address is not null && _isManager) facts.Add(new Fact(string.Empty, _desk.Words["desk.control.private"], FactKind.Hint));
+        if (sharing.Address is not null && _mayChange) facts.Add(new Fact(string.Empty, _desk.Words["desk.control.private"], FactKind.Hint));
         if (sharing is { IsOn: false, CanChange: true }) facts.Add(new Fact(string.Empty, _desk.Words["sharing.explain"], FactKind.Hint));
     }
 
@@ -137,11 +137,18 @@ internal sealed class ControlScreen : DeskScreen, IPictureScreen
             var parts = await _desk.Client.ReadPartsAsync(_desk.Session).ConfigureAwait(true);
             if (turn < _answered) return;
             Show(parts);
-            if (_isManager) await ReadAllAsync(turn).ConfigureAwait(true);
+            if (_mayChange) await ReadAllAsync(turn).ConfigureAwait(true);
             else if (await _desk.Client.FindSharingAsync(_desk.Session).ConfigureAwait(true) is var sharing && turn >= _answered) _sharing = sharing;
         }
         catch (Exception problem) when (problem is SiteRefusedException or NoConnectionException or OperationCanceledException)
         {
+            // For example someone who was removed from the staff meanwhile.
+            if (problem is SiteRefusedException { Code: Desk.SignedOut })
+            {
+                _desk.Explain(problem);
+                return;
+            }
+
             if (turn >= _answered && !_isChanging)
             {
                 (_sharing, _isRead) = (null, false);

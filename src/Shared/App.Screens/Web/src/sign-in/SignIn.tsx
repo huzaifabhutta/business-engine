@@ -144,7 +144,8 @@ function People({ site, onChoose, whenOthers, whenLost }: PeopleProps) {
       <p className="place">{site.businessName}, {site.siteName}</p>
       <h1>{t("sign-in.who")}</h1>
       <div className="people">
-        {site.staff.map(user => <button key={user.userId} type="button" onClick={() => onChoose(user)}><strong>{user.name}</strong><small>{t(`role.${user.role}`)}</small></button>)}
+        {/* A technician has nothing to do here, only in the control panel of the main computer. */}
+        {site.staff.filter(user => user.role !== "Technician").map(user => <button key={user.userId} type="button" onClick={() => onChoose(user)}><strong>{user.name}</strong><small>{t(`role.${user.role}`)}</small></button>)}
       </div>
     </>
   );

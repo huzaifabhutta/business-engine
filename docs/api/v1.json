@@ -361,6 +361,7 @@
                             },
                             "role": {
                               "enum": [
+                                "Technician",
                                 "Operator",
                                 "Manager",
                                 "Owner"
@@ -5995,6 +5996,7 @@
                   },
                   "role": {
                     "enum": [
+                      "Technician",
                       "Operator",
                       "Manager",
                       "Owner"
@@ -6497,6 +6499,7 @@
                             },
                             "role": {
                               "enum": [
+                                "Technician",
                                 "Operator",
                                 "Manager",
                                 "Owner"
@@ -15992,6 +15995,7 @@
                               },
                               "role": {
                                 "enum": [
+                                  "Technician",
                                   "Operator",
                                   "Manager",
                                   "Owner"

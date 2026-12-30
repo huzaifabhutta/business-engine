@@ -55,6 +55,15 @@ public sealed class EmployeeScreenTests(Browser browser)
         await tablet.SignInAsync("Danish", "9034");
         await Assertions.Expect(tablet.Page.Locator("header nav a", new() { HasText = "Settings" })).ToHaveCountAsync(0);
 
+        // A technician works only at the main computer, so no tablet offers the name.
+        await tablet.PressAsync("Sign out");
+        await owner.PressAsync("Edit: Danish");
+        await owner.ChooseAsync("Technician");
+        await owner.PressExactlyAsync("Save");
+        await Assertions.Expect(row).ToContainTextAsync("Technician");
+        await tablet.SeesAsync("Select your account");
+        await Assertions.Expect(tablet.Page.GetByRole(AriaRole.Button, new() { Name = "Danish" })).ToHaveCountAsync(0);
+
         await owner.PressAsync("Edit: Danish");
         await owner.PressExactlyAsync("Remove employee");
         await owner.PressExactlyAsync("Remove employee");

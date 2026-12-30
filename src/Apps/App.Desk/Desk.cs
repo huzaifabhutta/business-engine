@@ -22,7 +22,7 @@ public sealed class Desk : Observable, IAsyncDisposable
 {
     private const string LanguageName = "language";
     private const string TimePassed = "time.passed";
-    private const string SignedOut = "staff.signed-out";
+    internal const string SignedOut = "staff.signed-out";
     private readonly DeskOptions _options;
     private readonly HttpClient _http;
     private readonly List<DeskScreen> _dialogs = [];
@@ -36,6 +36,7 @@ public sealed class Desk : Observable, IAsyncDisposable
     private bool _isConnected = true;
     private IReadOnlyList<Fact> _warnings = [];
     private DeskWork? _work;
+    private StaffInfo? _person;
 
     /// <summary>Creates the app. Nothing happens before <see cref="Start"/>.</summary>
     /// <param name="options">What it needs.</param>
@@ -74,7 +75,7 @@ public sealed class Desk : Observable, IAsyncDisposable
     public DeskAction? Guests { get; private set; }
 
     /// <summary>The name of the business and of the person who is signed in.</summary>
-    public string Heading => _work is null ? string.Empty : $"{_work.Site.BusinessName} · {_work.Person.Name}";
+    public string Heading { get; private set; } = string.Empty;
 
     /// <summary>Where one can go from everywhere.</summary>
     public IReadOnlyList<DeskAction> Navigation { get; private set; } = [];
@@ -91,6 +92,9 @@ public sealed class Desk : Observable, IAsyncDisposable
     internal ClientTimes Times => _options.Times;
 
     internal IDeskStore Store => _options.Store;
+
+    /// <summary>Whether this is the main computer, which has a control panel.</summary>
+    internal bool IsMainComputer => _options.Control is not null;
 
     /// <summary>The kinds of business that there are screens for.</summary>
     internal IReadOnlyList<DeskBusiness> Businesses => _options.Businesses;
@@ -266,6 +270,13 @@ public sealed class Desk : Observable, IAsyncDisposable
     internal async Task WorkAsync(SiteInfo site, StaffInfo person)
     {
         EndSession();
+        (_person, Heading) = (person, $"{site.BusinessName} · {person.Name}");
+        if (person.Role == StaffRole.Technician)
+        {
+            await LookAfterComputerAsync().ConfigureAwait(true);
+            return;
+        }
+
         var work = new DeskWork(this, site, person);
 
         // The new screen and its keys come together. Until then, the keys of the old one are the right ones.
@@ -281,7 +292,7 @@ public sealed class Desk : Observable, IAsyncDisposable
                 IsOpen = () => p.Owns?.Invoke(_screen) == true,
                 Counted = p.Counted,
             }),
-            .. ControlAction(person.Role is StaffRole.Manager or StaffRole.Owner, null),
+            .. ControlAction(person.Role != StaffRole.Operator, null),
             new(Words["desk.more"], DeskKey.F9, () => { _options.OpenPage(new Uri(_options.Address, "/office")); return Task.CompletedTask; }),
             new(Words["sign-out"], DeskKey.F11, SignOutAsync),
             new(Words["language"], DeskKey.F12, SwitchLanguageAsync),
@@ -292,6 +303,19 @@ public sealed class Desk : Observable, IAsyncDisposable
     }
 
     /// <summary>Asks again who waits, and says so above every screen.</summary>
+    /// <summary>A technician sees the control panel and nothing of the business. The site would refuse the rest as well.</summary>
+    private async Task LookAfterComputerAsync()
+    {
+        _work = null;
+        Navigation =
+        [
+            .. ControlAction(true, null), new(Words["sign-out"], DeskKey.F11, SignOutAsync), new(Words["language"], DeskKey.F12, SwitchLanguageAsync),
+        ];
+        await GoAsync(_options.Control is { } control
+            ? new ControlScreen(this, control, mayChange: true, null)
+            : new NoticeScreen(Words["desk.technician"], new Fact(string.Empty, Words["desk.technician-hint"]))).ConfigureAwait(true);
+    }
+
     internal async Task ReadGuestsAsync()
     {
         if (_work is not { } work) return;
@@ -303,14 +327,14 @@ public sealed class Desk : Observable, IAsyncDisposable
     {
         Words.Language = Words.IsRightToLeft ? "en" : "ur";
         _options.Store.Write(LanguageName, Words.Language);
-        if (_work is not { } work)
+        if (_person is not { } person)
         {
             Begin();
             return;
         }
 
         var site = await Client.ReadSiteAsync(Words.Language, _session.Token).ConfigureAwait(true);
-        await WorkAsync(Speak(site), work.Person).ConfigureAwait(true);
+        await WorkAsync(Speak(site), person).ConfigureAwait(true);
     }
 
     private async Task PrepareAsync()
@@ -349,8 +373,8 @@ public sealed class Desk : Observable, IAsyncDisposable
     private void Begin()
     {
         EndSession();
-        _work = null;
-        Navigation = [.. ControlAction(isManager: false, BeginAsync)];
+        (_work, _person, Heading) = (null, null, string.Empty);
+        Navigation = [.. ControlAction(mayChange: false, BeginAsync)];
         _warnings = [];
         Guests = null;
         IsConnected = true;
@@ -381,14 +405,14 @@ public sealed class Desk : Observable, IAsyncDisposable
     }
 
     /// <summary>The control panel, if this is the main computer.</summary>
-    private IEnumerable<DeskAction> ControlAction(bool isManager, Func<Task>? back)
+    private IEnumerable<DeskAction> ControlAction(bool mayChange, Func<Task>? back)
     {
         if (_options.Control is not { } control) yield break;
         yield return new DeskAction(Words["desk.control"], DeskKey.F10, () =>
         {
             // While nobody is signed in, what looks for the site would put its own screen in front again.
             if (_work is null) EndSession();
-            return GoAsync(new ControlScreen(this, control, isManager, back));
+            return GoAsync(new ControlScreen(this, control, mayChange, back));
         });
     }
 

@@ -141,6 +141,42 @@ public sealed class ControlTests : IDisposable
     }
 
     [Fact]
+    public async Task A_technician_reaches_only_the_control_panel_and_sees_no_sales()
+    {
+        await using var node = await OpenNodeAsync();
+        await AddTechnicianAsync(node);
+        await using var technician = await SignInAsync(node, "Usman");
+        await technician.SeesAsync("== Control panel ==");
+        await technician.SeesAsync("Tax connection");
+        await technician.SeesAsync("Counter code for payments: 1");
+        await technician.PressAsync(DeskKey.F5);
+        await technician.SeesAsync("Open this address on the tablet to connect it");
+        foreach (var key in new[] { DeskKey.F1, DeskKey.F2, DeskKey.F3, DeskKey.F4, DeskKey.F9, DeskKey.ControlR, DeskKey.ControlG }) await technician.PressInVainAsync(key);
+        Assert.Equal(["Control panel", "Sign out", "اردو"], await technician.LookAsync(d => d.Navigation.Select(a => a.Label).ToArray()));
+        await technician.PressAsync(DeskKey.F12);
+        await technician.SeesAsync("== کنٹرول پینل ==");
+        await technician.PressAsync(DeskKey.F12);
+        await technician.SeesAsync("== Control panel ==");
+
+        // Whoever is removed is signed out here as well, although nothing of the business is followed.
+        await node.Counter.SendAsync(new RemoveStaffMember(node.Staff[StaffRole.Technician]));
+        await technician.SeesAsync("Select your account");
+        Assert.DoesNotContain("Usman", await technician.ReadAsync(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_technician_is_not_offered_on_another_computer()
+    {
+        await using var node = await Cashier.OpenNodeAsync();
+        await AddTechnicianAsync(node);
+        await using var cashier = await Cashier.SignInAsync(node, "Hamza");
+        await cashier.PressAsync(DeskKey.F11);
+        await cashier.SeesAsync("Select your account");
+        await cashier.SeesAsync("Sana");
+        Assert.DoesNotContain("Usman", await cashier.ReadAsync(), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task The_system_is_stopped_and_started_while_nobody_is_signed_in()
     {
         await using var site = new OwnSite(Options(), new FakeService());
@@ -287,6 +323,12 @@ public sealed class ControlTests : IDisposable
     }
 
     private static Task<IReadOnlyList<App.Printing.DotImage>> PictureAsync(Cashier manager) => manager.LookAsync(d => ((ControlScreen)d.Screen).Picture);
+
+    private static async Task AddTechnicianAsync(TestNode node)
+    {
+        await node.Counter.SendAsync(new SaveStaffMember(node.Staff[StaffRole.Technician], "Usman", StaffRole.Technician));
+        await node.Counter.SendAsync(new SetPin(node.Staff[StaffRole.Technician], new SecretText(Cashier.StaffPin)));
+    }
 
     /// <summary>The second address of every computer stands for the network of the building.</summary>
     private static async Task<TestNode> OpenNodeAsync()

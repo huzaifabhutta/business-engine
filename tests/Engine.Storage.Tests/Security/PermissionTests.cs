@@ -38,6 +38,16 @@ public sealed class PermissionTests(PostgresServer server)
         Assert.Equal([typeof(SetUpSite), typeof(RequestDevice), typeof(ReceiveSettings), typeof(ContinueSite), typeof(RenewAccess), typeof(RecoverRecords), typeof(ReceiveRequests), typeof(StartTaxRequest), typeof(RecordTaxResult), typeof(RecordJobState)], open);
     }
 
+    /// <summary>A new command or query must not reach technicians by accident, because they may see nothing of the business.</summary>
+    [Fact]
+    public void A_technician_can_do_only_what_the_computer_and_its_devices_need()
+    {
+        var allowed = Commands.OfType<ISiteCommandHandler>().Select(h => (h.CommandType, h.Permission))
+            .Concat(EngineHandlers.CreateQueries().Select(h => (h.QueryType, h.Permission)))
+            .Where(n => RolePermissions.Has(StaffRole.Technician, n.Permission)).Select(n => n.Item1.Name).Order(StringComparer.Ordinal);
+        Assert.Equal(["ApproveDevice", "BlockDevice", "ListDevices", "ListReports", "SetPin", "SignIn", "SignOut"], allowed);
+    }
+
     [Theory]
     [OnEachDatabase]
     public async Task Someone_without_the_permission_is_refused_and_nothing_is_saved(DatabaseKind kind)

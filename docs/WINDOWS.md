@@ -49,6 +49,8 @@ Open **Business Engine**. It asks for the name, the address, the tax and your PI
 
 Then open **Settings** in the browser and sign in as the owner. **Employees** is where you add people with a role and a PIN. **Business profile** is where you correct what the receipts say and set new tax rates.
 
+Give whoever looks after the computer the role **Technician**. That person signs in only in the window of the main computer, and sees its status, devices and printers, but no sales.
+
 ## 5. A phone, tablet or kitchen screen
 
 They need no installation, only the same Wi-Fi.

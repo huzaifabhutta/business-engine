@@ -59,5 +59,5 @@ internal sealed class PeopleScreen : DeskScreen
         }
     }
 
-    private void Fill() => _people.Fill(_site.Staff.Select(s => new Row(s.Name) { Detail = _desk.Words[$"role.{s.Role}"], Subject = s }));
+    private void Fill() => _people.Fill(_site.Staff.Where(s => s.Role != StaffRole.Technician || _desk.IsMainComputer).Select(s => new Row(s.Name) { Detail = _desk.Words[$"role.{s.Role}"], Subject = s }));
 }

@@ -5,6 +5,7 @@ namespace Engine.Runtime.Security;
 /// <summary>What each role may do, as in specification section 11.</summary>
 public static class RolePermissions
 {
+    private static readonly string[] Technician = [EnginePermissions.Everyone, EnginePermissions.ManageDevices];
     private static readonly string[] Operator = [EnginePermissions.Everyone, EnginePermissions.Prepare, EnginePermissions.Sell];
 
     private static readonly string[] Manager =
@@ -21,6 +22,7 @@ public static class RolePermissions
     /// <returns>True when it is allowed.</returns>
     public static bool Has(StaffRole role, string permission) => (role switch
     {
+        StaffRole.Technician => Technician,
         StaffRole.Operator => Operator,
         StaffRole.Manager => Manager,
         StaffRole.Owner => Owner,

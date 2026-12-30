@@ -10,7 +10,7 @@ import { Sheet } from "../shared/Sheet";
 import { useAnswer } from "../shared/useAnswer";
 import { t } from "../shared/words";
 
-const roles: Role[] = ["Operator", "Manager", "Owner"];
+const roles: Role[] = ["Operator", "Manager", "Owner", "Technician"];
 
 interface EmployeesProps {
   /** The frame keeps it up to date, so it is read again after each change. */
