@@ -290,6 +290,7 @@ const words = {
   "column.Tax": ["Tax", "ٹیکس"],
   "column.Total": ["Total", "کل"],
   "column.Bills": ["Bills", "بل"],
+  "column.OnBills": ["On bills", "اتنے بلوں پر"],
   "column.Quantity": ["Quantity", "تعداد"],
   "column.Item": ["Name", "نام"],
   "column.PaymentMethod": ["Paid by", "ادائیگی"],

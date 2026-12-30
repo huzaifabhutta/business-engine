@@ -25,7 +25,8 @@ internal sealed class ReportCells(DeskWords words, IReadOnlyList<StaffInfo> staf
 
     private string? WriteTotal(ReportTable table, ReportColumn column, int index)
     {
-        if (column.Kind is not (ColumnKind.Money or ColumnKind.Quantity)) return null;
+        // One bill can have several items, so their numbers of bills say nothing together.
+        if (column.Kind is not (ColumnKind.Money or ColumnKind.Quantity) || column.Name == "OnBills") return null;
         var sum = table.Rows.Sum(r => Text(r[index]) is { } text ? Number(text) : 0);
         return column.Kind == ColumnKind.Money ? words.Rupees(sum) : DeskWords.Count(sum);
     }

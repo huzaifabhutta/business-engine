@@ -35,7 +35,7 @@ internal sealed class SalesByDishReport : IReport
 
         return new ReportTable(
             [
-                new("MenuGroup", ColumnKind.Text), new("Item", ColumnKind.Text), new("Bills", ColumnKind.Quantity), new("Quantity", ColumnKind.Quantity),
+                new("MenuGroup", ColumnKind.Text), new("Item", ColumnKind.Text), new("OnBills", ColumnKind.Quantity), new("Quantity", ColumnKind.Quantity),
                 new("Net", ColumnKind.Money), new("Tax", ColumnKind.Money), new("Total", ColumnKind.Money),
             ],
             [

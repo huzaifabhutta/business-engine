@@ -1,5 +1,8 @@
 using App.Desk.Parts;
+using App.Desk.Reports;
+using App.Desk.Words;
 using Engine.Contracts.Cash;
+using Engine.Contracts.Reports;
 using Engine.Contracts.Sales;
 using Engine.Runtime.Items;
 using Engine.Storage.Tests;
@@ -49,6 +52,14 @@ public sealed class ReportTests
         await cashier.SeesAsync("Chicken Karahi, Full");
         await cashier.SeesAsync($"From: [01-{today:MM-yyyy}]");
         await cashier.SeesAsync($"To: [{today:dd-MM-yyyy}]");
+    }
+
+    [Fact]
+    public void Numbers_of_bills_of_single_items_are_never_added_up()
+    {
+        var table = new ReportTable(
+            [new("Item", ColumnKind.Text), new("OnBills", ColumnKind.Quantity), new("Quantity", ColumnKind.Quantity)], [["Karahi", 2m, 2m], ["Naan", 1m, 3m]]);
+        Assert.Equal(["Total", "", "5"], new ReportCells(new DeskWords(), []).Write(table).Totals);
     }
 
     [Fact]

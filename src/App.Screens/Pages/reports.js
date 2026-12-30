@@ -99,8 +99,9 @@ export function reportsPage(site, hidden = []) {
   }
 }
 
-const isSummed = column => column.kind === "Money" || column.kind === "Quantity";
-const isNumber = column => isSummed(column) || column.kind === "Percent" || column.kind === "Minutes";
+// One bill can have several items, so their numbers of bills say nothing together.
+const isSummed = column => column.name !== "OnBills" && (column.kind === "Money" || column.kind === "Quantity");
+const isNumber = column => ["Money", "Quantity", "Percent", "Minutes"].includes(column.kind);
 const sumText = (values, kind) => kind === "Money" ? rupees(sum(values, kind)) : count(sum(values, kind) / 1000);
 
 // Counted in whole paisa or thousandths. A quantity can be below zero after returns.

@@ -48,7 +48,7 @@ public sealed class ReadFindingsTests(PostgresServer server)
             return finding.Name switch
             {
                 "SalesRose" => Sum("Total", _ => true),
-                "ItemRose" or "ItemFell" => Sum("Bills", r => (string)r[0]! == finding.Subject),
+                "ItemRose" or "ItemFell" => Sum("OnBills", r => (string)r[0]! == finding.Subject),
                 "BusiestTime" => Sum("Total", IsThen),
                 "TimeRose" or "TimeFell" => Sum("Bills", IsThen),
                 _ => Sum("Count", r => (string)r[0]! == "Operator" && (string)r[1]! == "Discount"),

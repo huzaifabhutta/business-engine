@@ -9,7 +9,7 @@ public sealed class SalesByItemReport : IReport
 {
     private static readonly ReportColumn[] Columns =
     [
-        new("Item", ColumnKind.Text), new("Bills", ColumnKind.Quantity), new("Quantity", ColumnKind.Quantity), new("Discount", ColumnKind.Money),
+        new("Item", ColumnKind.Text), new("OnBills", ColumnKind.Quantity), new("Quantity", ColumnKind.Quantity), new("Discount", ColumnKind.Money),
         new("Net", ColumnKind.Money), new("Tax", ColumnKind.Money), new("Total", ColumnKind.Money),
     ];
 

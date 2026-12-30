@@ -139,6 +139,10 @@ public sealed partial class CashScreenTests(Browser browser)
         await counter.PressExactlyAsync("7 days");
         await counter.PressExactlyAsync("Dishes");
         await Assertions.Expect(counter.Page.Locator(".report tfoot")).ToContainTextAsync("Rs 4,315.20");
+
+        // Two bills with karahi and one of them with naan are not three bills.
+        await Assertions.Expect(counter.Page.Locator(".report thead th").Nth(2)).ToHaveTextAsync("On bills");
+        Assert.Equal(["Total", "", "", "5"], (await counter.Page.Locator(".report tfoot td").AllInnerTextsAsync()).Take(4));
     }
 
     [Fact]
