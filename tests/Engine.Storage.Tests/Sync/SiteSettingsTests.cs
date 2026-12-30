@@ -145,6 +145,37 @@ public sealed class SiteSettingsTests(PostgresServer server)
         Assert.Equal(203, (await till.SendAsync(new CompleteSale(OrderTests.Sale(both, Till.Pay(PaymentMethod.Cash, 203))))).Total);
     }
 
+    [Fact]
+    public async Task A_room_arranged_online_is_the_same_at_the_site_and_guests_at_a_removed_table_stay()
+    {
+        await using var pair = await OpenManagedAsync();
+        var hall = new Area(Guid.NewGuid(), "Hall", 1, true);
+        Table[] tables = [.. Enumerable.Range(1, 3).Select(n => new Table(Guid.NewGuid(), hall.AreaId, $"{n}", 4, true))];
+        RoomPart[] parts = [new(Guid.NewGuid(), hall.AreaId, RoomPartKind.Kitchen, 826, 18, 110, 190), new(Guid.NewGuid(), hall.AreaId, RoomPartKind.Door, 16, 400, 62, 62)];
+        await pair.SendToCloudAsync(new SaveArea(hall));
+        await pair.SendToCloudAsync(new ArrangeArea(hall.AreaId, [tables[0] with { Place = new TablePlace(300, 300, TableShape.Round, false) }, .. tables[1..]], parts, []));
+        await pair.DownloadAsync();
+        await CheckSameAsync(pair);
+        var plan = await pair.Till.Site.AskAsync(new ListTables());
+        Assert.Equal((3, 2), (plan.Tables.Count(t => t.Place is not null), plan.Parts.Count));
+
+        // The owner does not know yet that guests sit there, because the site is offline.
+        var line = Till.Line(pair.Till.Large, 1);
+        var (group, size) = (new MenuGroup(Guid.NewGuid(), "Main", 1, true), new DishSize(Guid.NewGuid(), null, 1_800));
+        await pair.SendToCloudAsync(new SaveMenuGroup(group));
+        await pair.SendToCloudAsync(new SaveDish(new Dish(line.ItemId, group.GroupId, 1, true, [size])));
+        await pair.DownloadAsync();
+        var order = new OrderDraft(
+            Guid.NewGuid(), "dine-in", [line with { VariantId = size.SizeId, UnitPrice = 1_800 }], new Fulfilment(FulfilmentMethod.Immediate, null, null, null), [],
+            new Dictionary<string, string> { ["waiter"] = $"{pair.Till.Site.User}", ["table"] = $"{tables[2].TableId}" });
+        await pair.Till.SendAsync(new PlaceOrder(order));
+        await pair.SendToCloudAsync(new ArrangeArea(hall.AreaId, tables[..2], parts[..1], [tables[2].TableId]));
+        await pair.DownloadAsync();
+        await CheckSameAsync(pair);
+        Assert.Single((await pair.Till.Site.AskAsync(new ListTables())).Parts);
+        Assert.Equal(2, await pair.Till.SendAsync(new ChangeOrder(order with { Lines = [order.Lines[0] with { Quantity = 2 }] }, 1)));
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]

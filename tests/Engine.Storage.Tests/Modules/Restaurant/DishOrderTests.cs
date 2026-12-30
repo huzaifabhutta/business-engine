@@ -109,12 +109,10 @@ public sealed class DishOrderTests(PostgresServer server)
         Assert.Equal("Enter the name of the customer.", await diner.ReasonAsync(phone));
         await diner.Till.SendAsync(new PlaceOrder(phone with { Fulfilment = new Fulfilment(FulfilmentMethod.Delivery, diner.Till.Customer, "Street 5", null) }));
 
-        // Guests stay where they sit when their table is taken off the plan.
+        // Nobody takes the table away while guests sit there.
         await diner.Till.SendAsync(new PlaceOrder(order));
         diner.Site.Role = StaffRole.Manager;
-        await diner.Till.SendAsync(new SaveTable(diner.One with { IsActive = false }));
-        diner.Site.Role = StaffRole.Operator;
-        Assert.Equal(2, await diner.Till.SendAsync(new ChangeOrder(order, 1)));
+        Assert.Equal("restaurant.table-in-use", await diner.Till.RefusalAsync(new SaveTable(diner.One with { IsActive = false })));
     }
 
     [Theory]

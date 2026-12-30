@@ -62,6 +62,9 @@ internal static class MixedWork
         var butter = new Extra(Guid.NewGuid(), "Butter", 50, true, [group.GroupId]);
         await till.SendAsync(new SaveArea(area));
         await till.SendAsync(new SaveTable(table));
+        await till.SendAsync(new ArrangeArea(
+            area.AreaId, [table with { Place = new TablePlace(60, 90, TableShape.Round, false) }],
+            [new RoomPart(Guid.NewGuid(), area.AreaId, RoomPartKind.Kitchen, 826, 18, 110, 190)], []));
         await till.SendAsync(new SaveMenuGroup(group));
         await till.SendAsync(new SaveItem(item));
         await till.SendAsync(new DescribeItem(item.ItemId, "Cooked for you"));

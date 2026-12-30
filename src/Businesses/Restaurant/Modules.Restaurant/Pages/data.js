@@ -5,11 +5,13 @@ import { lineTotal } from "../../shared/amounts.js";
 
 export const data = { site: null, orders: [], areas: [], tables: [], groups: [], dishes: [], extras: [], places: [], soldOut: [], items: new Map() };
 
+const tableChanges = ["restaurant.save-area", "restaurant.save-table", "restaurant.arrange-area"];
+
 export async function refresh(type) {
   const everything = type === null;
   const work = [];
   if (everything || type.startsWith("order.")) work.push(readOrders());
-  if (everything || type === "restaurant.save-area" || type === "restaurant.save-table") work.push(readTables());
+  if (everything || tableChanges.includes(type)) work.push(readTables());
   if (everything || type === "item.saved" || /^restaurant\.save-(dish|extra|menu-group)$/.test(type)) work.push(readMenu());
   if (everything || type === "restaurant.save-place") work.push(readPlaces());
   if (everything || type === "item.availability") work.push(readSoldOut());

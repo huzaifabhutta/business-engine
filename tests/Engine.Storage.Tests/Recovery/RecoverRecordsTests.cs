@@ -36,7 +36,8 @@ public sealed class RecoverRecordsTests(PostgresServer server)
 
         // Settings belong to the new computer, work jobs were printed, and the health is that of another computer. What was sold out then may be here now.
         string[] left = ["site_settings", "items", "item_descriptions", "sold_out", "jobs", "site_health", "restaurant_menu_groups", "restaurant_dishes", "restaurant_sizes",
-            "restaurant_extras", "restaurant_extra_groups", "restaurant_areas", "restaurant_tables", "restaurant_places", "restaurant_place_groups", "restaurant_costs"];
+            "restaurant_extras", "restaurant_extra_groups", "restaurant_areas", "restaurant_tables", "restaurant_places", "restaurant_place_groups", "restaurant_costs",
+            "restaurant_room_parts"];
         foreach (var (table, rows) in old.Where(t => !left.Contains(t.Key)))
         {
             Assert.NotEmpty(rows);

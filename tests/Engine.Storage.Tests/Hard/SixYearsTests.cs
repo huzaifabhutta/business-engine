@@ -77,7 +77,7 @@ public sealed partial class SixYearsTests(PostgresServer server)
             [
                 "CloudTable.cs: {Name}", "CostStore.cs: restaurant_costs", "MenuStore.cs: restaurant_extra_groups", "PlaceStore.cs: restaurant_place_groups", "SentStore.cs: restaurant_sent",
                 "SettingsReplacer.cs: {table}", "SiteOutbox.cs: outbox", "SqlCallStore.cs: customer_calls", "SqlItemStore.cs: sold_out", "SqlOnlineStore.cs: online_invitations",
-                "SqlRecoveryStore.cs: {table}", "SqlWaitingStore.cs: waiting_requests",
+                "SqlRecoveryStore.cs: {table}", "SqlWaitingStore.cs: waiting_requests", "TableStore.cs: restaurant_room_parts",
             ],
             found);
     }

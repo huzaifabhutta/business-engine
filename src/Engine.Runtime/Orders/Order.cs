@@ -24,6 +24,10 @@ public sealed record Order(
     /// <summary>Whether its content can still change.</summary>
     public bool IsOpen => SaleId is null && Status is (FulfilmentStatus.Requested or FulfilmentStatus.Accepted or FulfilmentStatus.Ready);
 
+    /// <summary>What screens and modules see of it.</summary>
+    /// <returns>The order, without what only the engine needs.</returns>
+    public OrderInfo Describe() => new(Content, Status, CashHolderId, Version, PlacedAt);
+
     /// <summary>Whether a sale has exactly these lines. Only discounts may differ, because they can be given when paying.</summary>
     /// <param name="lines">The lines of the sale.</param>
     /// <returns>True when nothing was added, left out or changed.</returns>

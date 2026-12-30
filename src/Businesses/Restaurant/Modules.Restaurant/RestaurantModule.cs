@@ -46,9 +46,11 @@ public sealed class RestaurantModule : IModule
         registry.AddStructureStep("ticket-dates", TicketStore.Dates);
         registry.AddStructureStep("dish-dates", MenuStore.Dates);
         registry.AddStructureStep("costs", CostStore.Structure);
+        registry.AddStructureStep("rooms", TableStore.Rooms);
         registry.AddSettings(
             "restaurant_areas", "restaurant_tables", "restaurant_menu_groups", "restaurant_dishes", "restaurant_sizes", "restaurant_extras",
-            "restaurant_extra_groups", "restaurant_places", "restaurant_place_groups", "restaurant_costs");
+            "restaurant_extra_groups", "restaurant_places", "restaurant_place_groups", "restaurant_costs",
+            "restaurant_room_parts");
 
         registry.AddPermission(ManageMenu, "Change the menu and its prices", StaffRole.Owner);
         registry.AddPermission(ManageTables, "Change areas, tables and kitchen stations", StaffRole.Manager);
@@ -58,6 +60,7 @@ public sealed class RestaurantModule : IModule
         registry.AddQuery(new ReadCostsHandler());
         registry.AddCommand(new SaveAreaHandler());
         registry.AddCommand(new SaveTableHandler());
+        registry.AddCommand(new ArrangeAreaHandler());
         registry.AddCommand(new SaveMenuGroupHandler());
         registry.AddCommand(new SaveDishHandler());
         registry.AddCommand(new SaveExtraHandler());

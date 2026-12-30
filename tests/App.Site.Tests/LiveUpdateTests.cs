@@ -6,6 +6,8 @@ using Engine.Contracts.Events;
 using Engine.Contracts.Jobs;
 using Engine.Contracts.Orders;
 using Engine.Contracts.Security;
+using Modules.Restaurant;
+using Modules.Restaurant.Tables;
 
 namespace App.Site.Tests;
 
@@ -37,6 +39,27 @@ public sealed class LiveUpdateTests
 
         Assert.True(slowest < TimeSpan.FromSeconds(1), $"The slowest change took {slowest}.");
         Assert.Equal((10, 10), ((await tablet.AskAsync(new ListOpenOrders())).Count, (await tablet.AskAsync(new ListWaitingJobs("back"))).Count));
+    }
+
+    [Fact]
+    public async Task A_room_that_was_arranged_is_on_every_other_screen_within_a_second()
+    {
+        await using var node = await TestNode.OpenAsync(new RestaurantModule());
+        var tablet = await node.AddTabletAsync();
+        var hall = new Area(Guid.NewGuid(), "Hall", 1, true);
+        await node.Counter.SendAsync(new SaveArea(hall));
+        await using var atTablet = await ListenAsync(tablet);
+
+        var table = new Table(Guid.NewGuid(), hall.AreaId, "1", 4, true);
+        for (var step = 0; step < 10; step++)
+        {
+            table = table with { Place = new TablePlace(60 + (step * 12), 60, TableShape.Straight, step % 2 == 1) };
+            var started = Stopwatch.GetTimestamp();
+            await node.Counter.SendAsync(new ArrangeArea(hall.AreaId, [table], [], []));
+            Assert.Equal("restaurant.arrange-area", (await atTablet.NextChangeAsync()).Type);
+            Assert.Equal(table, Assert.Single((await tablet.AskAsync(new ListTables())).Tables));
+            Assert.InRange(Stopwatch.GetElapsedTime(started), TimeSpan.Zero, TimeSpan.FromSeconds(1));
+        }
     }
 
     [Fact]

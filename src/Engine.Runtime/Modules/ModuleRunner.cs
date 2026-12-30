@@ -18,11 +18,12 @@ internal static class ModuleRunner
     {
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancel);
         limit.CancelAfter(TimeLimit);
-        var tables = new TemporaryTables(transaction.OpenTables(module.Structure));
+        var turn = new ModuleTurn();
         var jobs = new JobList();
         T result;
         var context = new ModuleContext(
-            moment.Context.BusinessId, moment.Context.SiteId, moment.Operator.UserId, moment.Time, moment.BusinessDate, tables, jobs);
+            moment.Context.BusinessId, moment.Context.SiteId, moment.Operator.UserId, moment.Time, moment.BusinessDate,
+            new TemporaryTables(transaction.OpenTables(module.Structure), turn), new TemporaryOrders(transaction.Orders, turn), jobs);
         try
         {
             // On another thread, so that even a module that never gives way is noticed.
@@ -42,7 +43,7 @@ internal static class ModuleRunner
         finally
         {
             // Before the transaction ends. Otherwise a module that is still busy could write into the next one.
-            await tables.DisposeAsync().ConfigureAwait(false);
+            await turn.DisposeAsync().ConfigureAwait(false);
         }
 
         foreach (var job in jobs.Jobs) await JobRecorder.AddAsync(job, moment, transaction, cancel).ConfigureAwait(false);

@@ -6416,6 +6416,237 @@
         }
       }
     },
+    "/v1/commands/restaurant.ArrangeArea": {
+      "post": {
+        "operationId": "restaurant.ArrangeArea",
+        "tags": [
+          "commands"
+        ],
+        "parameters": [
+          {
+            "name": "X-Business-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Site-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Device-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Device-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Sign-In-Code",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-Command-Id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "areaId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "tables": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "tableId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "areaId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "seats": {
+                          "type": "integer"
+                        },
+                        "isActive": {
+                          "type": "boolean"
+                        },
+                        "place": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "x": {
+                              "type": "integer"
+                            },
+                            "y": {
+                              "type": "integer"
+                            },
+                            "shape": {
+                              "enum": [
+                                "Straight",
+                                "Round"
+                              ]
+                            },
+                            "isTurned": {
+                              "type": "boolean"
+                            }
+                          },
+                          "required": [
+                            "x",
+                            "y",
+                            "shape",
+                            "isTurned"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": [
+                        "tableId",
+                        "areaId",
+                        "name",
+                        "seats",
+                        "isActive"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "parts": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "partId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "areaId": {
+                          "type": "string",
+                          "format": "uuid"
+                        },
+                        "kind": {
+                          "enum": [
+                            "Wall",
+                            "Door",
+                            "Counter",
+                            "Kitchen"
+                          ]
+                        },
+                        "x": {
+                          "type": "integer"
+                        },
+                        "y": {
+                          "type": "integer"
+                        },
+                        "width": {
+                          "type": "integer"
+                        },
+                        "height": {
+                          "type": "integer"
+                        }
+                      },
+                      "required": [
+                        "partId",
+                        "areaId",
+                        "kind",
+                        "x",
+                        "y",
+                        "width",
+                        "height"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "removed": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid"
+                    }
+                  }
+                },
+                "required": [
+                  "areaId",
+                  "tables",
+                  "parts",
+                  "removed"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Done.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "result": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "next": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Refused, or failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/commands/restaurant.FinishKitchenTicket": {
       "post": {
         "operationId": "restaurant.FinishKitchenTicket",
@@ -7469,6 +7700,36 @@
                       },
                       "isActive": {
                         "type": "boolean"
+                      },
+                      "place": {
+                        "type": [
+                          "object",
+                          "null"
+                        ],
+                        "properties": {
+                          "x": {
+                            "type": "integer"
+                          },
+                          "y": {
+                            "type": "integer"
+                          },
+                          "shape": {
+                            "enum": [
+                              "Straight",
+                              "Round"
+                            ]
+                          },
+                          "isTurned": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": [
+                          "x",
+                          "y",
+                          "shape",
+                          "isTurned"
+                        ],
+                        "additionalProperties": false
                       }
                     },
                     "required": [
@@ -13390,6 +13651,36 @@
                               },
                               "isActive": {
                                 "type": "boolean"
+                              },
+                              "place": {
+                                "type": [
+                                  "object",
+                                  "null"
+                                ],
+                                "properties": {
+                                  "x": {
+                                    "type": "integer"
+                                  },
+                                  "y": {
+                                    "type": "integer"
+                                  },
+                                  "shape": {
+                                    "enum": [
+                                      "Straight",
+                                      "Round"
+                                    ]
+                                  },
+                                  "isTurned": {
+                                    "type": "boolean"
+                                  }
+                                },
+                                "required": [
+                                  "x",
+                                  "y",
+                                  "shape",
+                                  "isTurned"
+                                ],
+                                "additionalProperties": false
                               }
                             },
                             "required": [
@@ -13398,6 +13689,52 @@
                               "name",
                               "seats",
                               "isActive"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "parts": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "partId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "areaId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "kind": {
+                                "enum": [
+                                  "Wall",
+                                  "Door",
+                                  "Counter",
+                                  "Kitchen"
+                                ]
+                              },
+                              "x": {
+                                "type": "integer"
+                              },
+                              "y": {
+                                "type": "integer"
+                              },
+                              "width": {
+                                "type": "integer"
+                              },
+                              "height": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "partId",
+                              "areaId",
+                              "kind",
+                              "x",
+                              "y",
+                              "width",
+                              "height"
                             ],
                             "additionalProperties": false
                           }

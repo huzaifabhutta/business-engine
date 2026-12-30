@@ -413,6 +413,7 @@ A business switches on the modules it needs, in any combination:
 - **Say what customers can choose from**, with variants, options and prices. Without that, a business offers its items as they are.
 - **Say where an order from the internet belongs**, for example to an open order. Then a customer whom the staff accepted for that order adds to it without waiting again. The first request of everybody always waits.
 - **Say which work was started**, so that nobody takes it off an order without a reason and permission.
+- **See the open orders of its site**, for example before it takes away something that one of them uses.
 - **React to engine events**, in the same transaction. Events that a reaction causes itself are recorded, but start no further reactions.
 - **Send engine commands**, such as placing an order.
 - **Store its own tables**, linked to engine records by ID, and add commands and queries for them.

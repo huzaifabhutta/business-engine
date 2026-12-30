@@ -5,25 +5,38 @@ namespace Modules.Restaurant.Tables;
 
 internal sealed class SaveTableHandler : IModuleCommandHandler<SaveTable, Guid>
 {
-    private const int MostSeats = 500;
-
     public string Permission => RestaurantModule.ManageTables;
 
     public bool ChangesSettings => true;
 
     public async Task<Guid> HandleAsync(SaveTable command, ModuleContext context, CancellationToken cancel)
     {
-        var table = command.Table with { Name = Names.Clean(command.Table.Name) };
-        if (table.Seats is < 1 or > MostSeats)
-            throw new CommandRefusedException("restaurant.seats-invalid", $"A table has 1 to {MostSeats} seats.");
-        var plan = await TableStore.ReadAsync(context.Tables, cancel).ConfigureAwait(false);
+        var table = TableRules.Clean(command.Table);
+        var plan = await TableStore.ReadSavedAsync(context.Tables, cancel).ConfigureAwait(false);
         if (table.IsActive && !plan.Areas.Any(a => a.AreaId == table.AreaId && a.IsActive))
             throw new CommandRefusedException("restaurant.area-unknown", "This area does not exist.");
 
-        // Waiters call a table by its name only, so it must be the only one in the whole restaurant.
-        if (plan.Tables.Any(t => t.TableId != table.TableId && t.IsActive && table.IsActive && Names.AreSame(t.Name, table.Name)))
-            throw new CommandRefusedException("restaurant.name-used", $"There is already a table with the name {table.Name}.");
-        await TableStore.SaveAsync(table, context.Tables, cancel).ConfigureAwait(false);
+        Table[] others = [.. plan.Tables.Where(t => t.TableId != table.TableId)];
+        if (table.IsActive) TableRules.CheckNames([.. others, table]);
+        else await TableRules.CheckUnusedAsync([table], context, cancel).ConfigureAwait(false);
+        await TableStore.SaveAsync(FindPlace(table, others, plan), context.Tables, cancel).ConfigureAwait(false);
         return table.TableId;
+    }
+
+    /// <summary>Whoever only changes a name or the seats does not want to move the table, unless it no longer fits there.</summary>
+    private static Table FindPlace(Table table, Table[] others, TablePlan plan)
+    {
+        if (!table.IsActive) return table;
+        Table[] neighbours = [.. others.Where(t => t.IsActive && t.AreaId == table.AreaId)];
+        RoomPart[] parts = [.. plan.Parts.Where(p => p.AreaId == table.AreaId)];
+        if (table.Place is not null)
+        {
+            TableRules.CheckRoom([.. neighbours, table], parts);
+            return table;
+        }
+
+        var before = plan.Tables.FirstOrDefault(t => t.TableId == table.TableId && t.AreaId == table.AreaId && t.IsActive);
+        var same = table with { Place = before?.Place };
+        return Room.FindProblem([.. neighbours, same], parts) is null ? same : table;
     }
 }

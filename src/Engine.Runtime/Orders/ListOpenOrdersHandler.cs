@@ -17,6 +17,6 @@ public sealed class ListOpenOrdersHandler : QueryHandler<ListOpenOrders, IReadOn
         ListOpenOrders query, SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel) =>
         [
             .. (await transaction.Orders.ReadOpenAsync(cancel).ConfigureAwait(false))
-                .Select(o => new OrderInfo(o.Content, o.Status, o.CashHolderId, o.Version, o.PlacedAt)),
+                .Select(o => o.Describe()),
         ];
 }

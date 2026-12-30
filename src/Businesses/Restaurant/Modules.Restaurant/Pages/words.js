@@ -217,6 +217,12 @@ addWords({
   "refused:restaurant.name-invalid": ["Enter a name of up to 60 characters.", "زیادہ سے زیادہ 60 حروف کا نام درج کریں۔"],
   "refused:restaurant.place-silent": ["Select a screen or a printer for this station.", "اس اسٹیشن کے لیے اسکرین یا پرنٹر منتخب کریں۔"],
   "refused:restaurant.place-in-use": ["Assign its categories to another station first.", "پہلے اس کے زمرے دوسرے اسٹیشن کو دیں۔"],
+  "refused:restaurant.table-in-use": ["This table has an open order. Finish or move the order first.", "اس میز کا آرڈر ابھی کھلا ہے۔ پہلے آرڈر مکمل کریں یا دوسری میز پر منتقل کریں۔"],
+  "refused:restaurant.room-overlap": ["Two of them are too close to each other. Move one of them.", "دو چیزیں ایک دوسرے کے بہت قریب ہیں۔ ایک کو تھوڑا ہٹائیں۔"],
+  "refused:restaurant.room-outside": ["Something is outside the room. Move it inside.", "کوئی چیز کمرے سے باہر ہے۔ اسے اندر لائیں۔"],
+  "refused:restaurant.room-changed": ["Someone else changed this room in the meantime. Open it again.", "اس دوران کسی اور نے یہ کمرہ بدل دیا ہے۔ اسے دوبارہ کھولیں۔"],
+  "refused:restaurant.room-repeated": ["The same table was sent twice. Open the room again.", "ایک ہی میز دو بار بھیجی گئی ہے۔ کمرہ دوبارہ کھولیں۔"],
+  "refused:restaurant.room-part-invalid": ["This wall, door or counter is not possible.", "یہ دیوار، دروازہ یا کاؤنٹر ممکن نہیں ہے۔"],
   "refused:restaurant.area-in-use": ["This area still has tables. Move or remove them first.", "اس ایریا میں ابھی میزیں ہیں۔ پہلے انہیں منتقل کریں یا ہٹائیں۔"],
 });
 

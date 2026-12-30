@@ -1,9 +1,11 @@
 using System.Data.Common;
 using System.Diagnostics;
 using Engine.Contracts.Commands;
+using Engine.Contracts.Orders;
 using Engine.Contracts.Reports;
 using Engine.Contracts.Sales;
 using Engine.Contracts.Security;
+using Engine.Storage.Tests.Orders;
 using Engine.Storage.Tests.Sales;
 
 namespace Engine.Storage.Tests.Modules;
@@ -34,6 +36,24 @@ public sealed class ModuleLimitTests(PostgresServer server)
 
         isBroken = false;
         Assert.Equal("LHR-1-000001", (await SellAsync(till)).InvoiceNumber);
+    }
+
+    [Theory]
+    [OnEachDatabase]
+    public async Task A_module_sees_the_open_orders_of_its_site_only_during_its_turn(DatabaseKind kind)
+    {
+        var seen = new List<int>();
+        IOpenOrders? kept = null;
+        await using var till = await OpenAsync(kind, FakeModule.OnSale(async (context, cancel) =>
+        {
+            kept = context.Orders;
+            seen.Add((await context.Orders.ReadAsync(cancel)).Count);
+        }));
+        await SellAsync(till);
+        await till.SendAsync(new PlaceOrder(OrderTests.Draft(till)));
+        await SellAsync(till);
+        Assert.Equal([0, 1], seen);
+        await Assert.ThrowsAsync<ObjectDisposedException>(() => kept!.ReadAsync(TestContext.Current.CancellationToken));
     }
 
     /// <summary>All cases run at once, because each one only waits for the time limit.</summary>

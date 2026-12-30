@@ -60,7 +60,7 @@ internal sealed class FloorData
     {
         var work = new List<Task>();
         if (type is null || type.StartsWith("order.", StringComparison.Ordinal)) work.Add(ReadOrdersAsync());
-        if (type is null or "restaurant.save-area" or "restaurant.save-table") work.Add(_tables.ReadAsync());
+        if (type is null or "restaurant.save-area" or "restaurant.save-table" or "restaurant.arrange-area") work.Add(_tables.ReadAsync());
         if (type is null or "item.saved" or "restaurant.save-dish" or "restaurant.save-extra" or "restaurant.save-menu-group") work.Add(_menu.ReadAsync());
         if (type is null or "restaurant.save-place") work.Add(_places.ReadAsync());
         if (type is null or "item.availability") work.Add(_soldOut.ReadAsync());
