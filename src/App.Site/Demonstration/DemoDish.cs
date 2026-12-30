@@ -12,4 +12,13 @@ internal sealed record DemoDish(string Name, params (string? Name, decimal Price
         : this(name, (null, price))
     {
     }
+
+    /// <summary>How often guests chose it before the change, compared with 100 for most dishes.</summary>
+    public int Early { get; init; } = 100;
+
+    /// <summary>How often they choose it now.</summary>
+    public int Late { get; init; } = 100;
+
+    /// <summary>How much of its price goes into it.</summary>
+    public int CostPercent { get; init; } = 38;
 }

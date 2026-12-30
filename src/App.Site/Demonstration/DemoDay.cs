@@ -3,6 +3,7 @@ using Engine.Contracts.Orders;
 using Engine.Contracts.Receipts;
 using Engine.Contracts.Returns;
 using Engine.Contracts.Sales;
+using Engine.Runtime.Settings;
 using Modules.Restaurant.Kitchen;
 using Modules.Restaurant.Orders;
 using Modules.Restaurant.Tables;
@@ -10,7 +11,7 @@ using Modules.Restaurant.Tables;
 namespace App.Site.Demonstration;
 
 /// <summary>Plays one day of the invented restaurant: guests come, eat and pay, a few things go wrong, and the cash is counted.</summary>
-internal sealed class DemoDay(DemoRestaurant restaurant, DemoClock clock, DateOnly date, TimeSpan offset)
+internal sealed class DemoDay(DemoRestaurant restaurant, DemoStory story, DemoClock clock, DateOnly date, TimeSpan offset)
 {
     // The same numbers each time, so a demonstration can be prepared and shown again.
 #pragma warning disable CA5394 // Nothing here is secret.
@@ -26,15 +27,13 @@ internal sealed class DemoDay(DemoRestaurant restaurant, DemoClock clock, DateOn
     public async Task PlayAsync(DateTimeOffset? until, CancellationToken cancel)
     {
         Plan(At(12, 0), OpenAsync);
-        var guests = date.DayOfWeek is DayOfWeek.Friday or DayOfWeek.Saturday or DayOfWeek.Sunday ? _random.Next(48, 62) : _random.Next(28, 42);
-        for (var i = 0; i < guests; i++)
-        {
-            // A third comes for lunch, and the others in the evening.
-            var time = _random.Next(3) == 0 ? At(12, 30).AddMinutes(_random.Next(170)) : At(19, 0).AddMinutes(_random.Next(255));
-            Plan(time, OrderAsync);
-        }
+        var (lunch, evening) = story.CountGuests(date);
+        for (var i = Vary(lunch); i > 0; i--) Plan(At(12, 30).AddMinutes(_random.Next(170)), OrderAsync);
+        for (var i = Vary(evening); i > 0; i--) Plan(At(19, 0).AddMinutes(_random.Next(255)), OrderAsync);
+        for (var i = 0; i < story.CountOfficeLunches(date); i++) Plan(At(12, 5).AddMinutes(i), stop => OrderAsync(isTakenAway: true, stop));
 
-        if (_random.Next(2) == 0) Plan(At(21, 40), CancelAsync);
+        if (_random.Next(4) == 0) Plan(At(13, 45), stop => CancelAsync(null, stop));
+        Plan(At(21, 20), stop => CancelAsync(restaurant.CarelessWaiter, stop));
         if (_random.Next(3) == 0) Plan(At(22, 20), ReturnAsync);
 
         while (_plan.TryDequeue(out var step, out var when))
@@ -79,15 +78,20 @@ internal sealed class DemoDay(DemoRestaurant restaurant, DemoClock clock, DateOn
         _cash += kind == CashMoveKind.PaidOut ? -amount : amount;
     }
 
-    private async Task OrderAsync(CancellationToken cancel)
+    /// <summary>No two days are the same.</summary>
+    private int Vary(int guests) => guests + _random.Next(-(guests / 8), (guests / 8) + 1);
+
+    private Task OrderAsync(CancellationToken cancel) => OrderAsync(isTakenAway: false, cancel);
+
+    private async Task OrderAsync(bool isTakenAway, CancellationToken cancel)
     {
         var free = restaurant.Tables.Where(t => !_taken.Contains(t.TableId)).ToArray();
-        var table = free.Length > 0 && _random.Next(100) < 75 ? free[_random.Next(free.Length)] : null;
+        var table = !isTakenAway && free.Length > 0 && _random.Next(100) < 75 ? free[_random.Next(free.Length)] : null;
         var waiter = restaurant.Waiters[_random.Next(restaurant.Waiters.Count)];
-        var order = CreateOrder(table, waiter.UserId);
+        var (order, places) = CreateOrder(table, waiter.UserId);
         if (table is not null) _taken.Add(table.TableId);
         await restaurant.SendAsync(new PlaceOrder(order), waiter, cancel).ConfigureAwait(false);
-        Plan(clock.Now.AddMinutes(_random.Next(12, 20)), FinishTicketsAsync);
+        PlanKitchen(order.OrderId, places);
 
         var isMore = table is not null && _random.Next(3) == 0;
         if (isMore)
@@ -95,15 +99,16 @@ internal sealed class DemoDay(DemoRestaurant restaurant, DemoClock clock, DateOn
             Plan(clock.Now.AddMinutes(_random.Next(8, 25)), async stop =>
             {
                 if (await FindAsync(order.OrderId, stop).ConfigureAwait(false) is not { } now) return;
-                await restaurant.SendAsync(new ChangeOrder(now.Content with { Lines = [.. now.Content.Lines, Choose()] }, now.Version), waiter, stop).ConfigureAwait(false);
-                Plan(clock.Now.AddMinutes(12), FinishTicketsAsync);
+                var (line, place) = Choose();
+                await restaurant.SendAsync(new ChangeOrder(now.Content with { Lines = [.. now.Content.Lines, line] }, now.Version), waiter, stop).ConfigureAwait(false);
+                PlanKitchen(order.OrderId, [place]);
             });
         }
 
-        Plan(clock.Now.AddMinutes(table is null ? _random.Next(15, 35) : _random.Next(40, 80)), stop => PayAsync(order.OrderId, stop));
+        Plan(clock.Now.AddMinutes(table is null ? _random.Next(30, 45) : _random.Next(40, 80)), stop => PayAsync(order.OrderId, stop));
     }
 
-    private OrderDraft CreateOrder(Table? table, Guid waiter)
+    private (OrderDraft Order, IEnumerable<string> Places) CreateOrder(Table? table, Guid waiter)
     {
         var attributes = new Dictionary<string, string> { [OrderAttributes.Waiter] = $"{waiter}" };
         var fulfilment = new Fulfilment(FulfilmentMethod.Immediate, null, null, null);
@@ -119,25 +124,37 @@ internal sealed class DemoDay(DemoRestaurant restaurant, DemoClock clock, DateOn
             attributes[OrderAttributes.Customer] = $"{name}, {phone}";
         }
 
-        SaleLine[] lines = [.. Enumerable.Range(0, table is null ? _random.Next(1, 4) : _random.Next(2, 6)).Select(_ => Choose()).DistinctBy(l => l.VariantId)];
-        return new OrderDraft(Guid.NewGuid(), channel, lines, fulfilment, [], attributes);
+        var chosen = Enumerable.Range(0, table is null ? _random.Next(1, 4) : _random.Next(2, 6)).Select(_ => Choose()).DistinctBy(c => c.Line.VariantId).ToArray();
+        return (new OrderDraft(Guid.NewGuid(), channel, [.. chosen.Select(c => c.Line)], fulfilment, [], attributes), chosen.Select(c => c.Place).Distinct());
     }
 
-    private SaleLine Choose()
+    private (SaleLine Line, string Place) Choose()
     {
+        var isLate = story.IsLate(date);
+        int WeightOf(DemoChoice choice) => isLate ? choice.Dish.Late : choice.Dish.Early;
         var group = restaurant.Menu[_random.Next(restaurant.Menu.Count)];
-        var line = group[_random.Next(group.Length)](1);
-        return line.UnitPrice <= 150 ? line with { Quantity = _random.Next(2, 7) } : line;
+        var rest = _random.Next(group.Sum(WeightOf));
+        var chosen = group.First(choice => (rest -= WeightOf(choice)) < 0);
+        var line = chosen.Order(1);
+        return (line.UnitPrice <= 150 ? line with { Quantity = _random.Next(2, 7) } : line, chosen.Place);
     }
 
-    private async Task FinishTicketsAsync(CancellationToken cancel)
+    private void PlanKitchen(Guid orderId, IEnumerable<string> places)
     {
-        foreach (var place in restaurant.Places)
+        foreach (var name in places)
         {
-            var tickets = await restaurant.AskAsync(new ListKitchenTickets(place.PlaceId), cancel).ConfigureAwait(false);
-            foreach (var ticket in tickets.Where(t => t.DoneAt is null && t.SentAt <= clock.Now.AddMinutes(-10)))
-                await restaurant.SendAsync(new FinishKitchenTicket(ticket.Number, true), restaurant.Waiters[0], cancel).ConfigureAwait(false);
+            var (fewest, most) = story.FindMinutes(name, date);
+            var sentAt = clock.Now;
+            Plan(sentAt.AddMinutes(_random.Next(fewest, most + 1)), stop => FinishTicketsAsync(orderId, name, sentAt, stop));
         }
+    }
+
+    private async Task FinishTicketsAsync(Guid orderId, string placeName, DateTimeOffset sentUntil, CancellationToken cancel)
+    {
+        var place = restaurant.Places.Single(p => p.Name == placeName);
+        var tickets = await restaurant.AskAsync(new ListKitchenTickets(place.PlaceId), cancel).ConfigureAwait(false);
+        foreach (var ticket in tickets.Where(t => t.DoneAt is null && t.OrderId == orderId && t.SentAt <= sentUntil))
+            await restaurant.SendAsync(new FinishKitchenTicket(ticket.Number, true), restaurant.Waiters[0], cancel).ConfigureAwait(false);
     }
 
     private async Task PayAsync(Guid orderId, CancellationToken cancel)
@@ -155,21 +172,25 @@ internal sealed class DemoDay(DemoRestaurant restaurant, DemoClock clock, DateOn
         }
 
         var sale = new SaleDraft(Guid.NewGuid(), orderId, order.Content.Lines, 0, payments);
-        await restaurant.SendAsync(new CompleteSale(sale), restaurant.Cashier, cancel).ConfigureAwait(false);
-        await restaurant.SendAsync(new IssueReceipt(sale.SaleId, ReceiptMedium.Paper), restaurant.Cashier, cancel).ConfigureAwait(false);
-        if (_random.Next(60) == 0) await restaurant.SendAsync(new IssueReceipt(sale.SaleId, ReceiptMedium.Paper), restaurant.Cashier, cancel).ConfigureAwait(false);
+        var (cashier, billsPerCopy) = clock.Now < At(17, 0) ? (restaurant.SecondCashier, 8) : (restaurant.Cashier, 70);
+        await restaurant.SendAsync(new CompleteSale(sale), cashier, cancel).ConfigureAwait(false);
+        await restaurant.SendAsync(new IssueReceipt(sale.SaleId, ReceiptMedium.Paper), cashier, cancel).ConfigureAwait(false);
+        if (_random.Next(billsPerCopy) == 0) await restaurant.SendAsync(new IssueReceipt(sale.SaleId, ReceiptMedium.Paper), cashier, cancel).ConfigureAwait(false);
         _cash += payments.Where(p => p.Method == PaymentMethod.Cash).Sum(p => p.Amount);
         Release(order);
     }
 
-    private async Task CancelAsync(CancellationToken cancel)
+    private async Task CancelAsync(StaffMember? waiter, CancellationToken cancel)
     {
         var open = await restaurant.AskAsync(new ListOpenOrders(), cancel).ConfigureAwait(false);
-        if (open.Count == 0) return;
-        var order = open[^1];
+        if (open.LastOrDefault(o => waiter is null || o.Content.Attributes?.GetValueOrDefault(OrderAttributes.Waiter) == $"{waiter.UserId}") is not { } order) return;
         await restaurant.SendAsync(
             new ChangeFulfilment(order.Content.OrderId, FulfilmentStatus.Cancelled, null, "The guests could not wait"), restaurant.Manager, cancel).ConfigureAwait(false);
         Release(order);
+
+        // The kitchens see that it is cancelled, and clear it away.
+        var cancelledAt = clock.Now;
+        foreach (var place in restaurant.Places) Plan(cancelledAt.AddMinutes(2), stop => FinishTicketsAsync(order.Content.OrderId, place.Name, cancelledAt, stop));
     }
 
     private async Task ReturnAsync(CancellationToken cancel)

@@ -49,6 +49,11 @@ public sealed class ProtectionTests(PostgresServer server)
         var opened = new SqliteDatabase(database.AppConnection, Guid.NewGuid(), TimeProvider.System, new SystemIdSource(TimeProvider.System));
         await opened.PrepareAsync([], CancellationToken.None);
         Assert.Equal(("wal", "2"), await opened.ReadSafetySettingsAsync(CancellationToken.None));
+
+        // The same connection is used again and must not keep the setting of who had it before.
+        var invented = new SqliteDatabase(database.AppConnection, Guid.NewGuid(), TimeProvider.System, new SystemIdSource(TimeProvider.System)) { WaitsForDisk = false };
+        Assert.Equal(("wal", "0"), await invented.ReadSafetySettingsAsync(CancellationToken.None));
+        Assert.Equal(("wal", "2"), await opened.ReadSafetySettingsAsync(CancellationToken.None));
     }
 
     private const string InsertDocument =

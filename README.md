@@ -8,7 +8,7 @@ Software for running a business in Pakistan. A restaurant is the first kind of b
 ./demo.sh
 ```
 
-This builds the program, makes an invented restaurant with two weeks of sales, and opens it in the browser. The first start takes about a minute. Stop it with Ctrl+C.
+This builds the program, makes an invented restaurant with eight weeks of sales, and opens it in the browser. The first start takes about a minute. Stop it with Ctrl+C.
 
 1. Give the browser any name and press **Ask for approval**. The demonstration lets it in by itself.
 2. Choose a person. The PIN of everyone is **2468**.

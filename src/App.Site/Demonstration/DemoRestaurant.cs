@@ -8,6 +8,7 @@ using Engine.Core.Billing;
 using Engine.Core.Taxes;
 using Engine.Runtime.Items;
 using Engine.Runtime.Settings;
+using Modules.Restaurant.Costs;
 using Modules.Restaurant.Kitchen;
 using Modules.Restaurant.Menu;
 using Modules.Restaurant.Tables;
@@ -17,6 +18,8 @@ namespace App.Site.Demonstration;
 /// <summary>An invented restaurant: its staff, tables and menu. Everything is entered with the same commands that the screens send.</summary>
 internal sealed class DemoRestaurant(SiteNode node, DemoClock clock)
 {
+    private SiteNode _node = node;
+
     /// <summary>The PIN of everyone in the demonstration.</summary>
     public const string Pin = "2468";
 
@@ -35,15 +38,20 @@ internal sealed class DemoRestaurant(SiteNode node, DemoClock clock)
 
     public StaffMember Cashier { get; } = new(Guid.NewGuid(), "Sana", StaffRole.Operator);
 
-    public IReadOnlyList<StaffMember> Waiters { get; } =
-        [new(Guid.NewGuid(), "Imran", StaffRole.Operator), new(Guid.NewGuid(), "Adeel", StaffRole.Operator), new(Guid.NewGuid(), "Kiran", StaffRole.Operator)];
+    /// <summary>At the counter for lunch. This one gives out the same receipt again far more often than the other.</summary>
+    public StaffMember SecondCashier { get; } = new(Guid.NewGuid(), "Nadia", StaffRole.Operator);
+
+    /// <summary>The waiter whose orders are cancelled far more often than those of the others.</summary>
+    public StaffMember CarelessWaiter { get; } = new(Guid.NewGuid(), "Adeel", StaffRole.Operator);
+
+    public IReadOnlyList<StaffMember> Waiters => field ??= [new(Guid.NewGuid(), "Imran", StaffRole.Operator), CarelessWaiter, new(Guid.NewGuid(), "Kiran", StaffRole.Operator)];
 
     public IReadOnlyList<Table> Tables { get; private set; } = [];
 
     public IReadOnlyList<Place> Places { get; private set; } = [];
 
     /// <summary>Everything that can be ordered, once for each time that its part of the menu is likely to be chosen.</summary>
-    public IReadOnlyList<Func<decimal, SaleLine>[]> Menu { get; private set; } = [];
+    public IReadOnlyList<DemoChoice[]> Menu { get; private set; } = [];
 
     public IReadOnlyList<(Guid Id, string Name, string Phone)> Contacts { get; } =
         [.. Callers.Select((name, i) => (Guid.NewGuid(), name, $"0300 000000{i + 1}"))];
@@ -64,14 +72,18 @@ internal sealed class DemoRestaurant(SiteNode node, DemoClock clock)
             new("DEMO", "standard", PaymentKind.Cash, new TaxRate(16), new DateOnly(2020, 1, 1), null),
             new("DEMO", "standard", PaymentKind.Digital, new TaxRate(8), new DateOnly(2020, 1, 1), null),
         ],
-        Staff = [Owner, Manager, Cashier, .. Waiters],
+        Staff = [Owner, Manager, Cashier, SecondCashier, .. Waiters],
     };
 
     public Task<TResult> SendAsync<TResult>(ICommand<TResult> command, StaffMember person, CancellationToken cancel) =>
-        node.Engine.ExecuteAsync(command, new CommandContext(Guid.NewGuid(), Business, Site, _counter, person.UserId, clock.Now), cancel);
+        _node.Engine.ExecuteAsync(command, new CommandContext(Guid.NewGuid(), Business, Site, _counter, person.UserId, clock.Now), cancel);
 
     public Task<TResult> AskAsync<TResult>(IQuery<TResult> query, CancellationToken cancel) =>
-        node.Queries.AskAsync(query, new QueryContext(Business, Site, _counter, Owner.UserId), cancel);
+        _node.Queries.AskAsync(query, new QueryContext(Business, Site, _counter, Owner.UserId), cancel);
+
+    /// <summary>Goes on with the same records after the program was started again.</summary>
+    /// <param name="started">The program that runs now.</param>
+    public void GoOnWith(SiteNode started) => _node = started;
 
     public async Task SetUpAsync(CancellationToken cancel)
     {
@@ -100,11 +112,12 @@ internal sealed class DemoRestaurant(SiteNode node, DemoClock clock)
     private async Task AddMenuAsync(CancellationToken cancel)
     {
         var groups = new Dictionary<string, Guid>();
-        var menu = new List<Func<decimal, SaleLine>[]>();
+        var menu = new List<DemoChoice[]>();
         foreach (var (name, weight, dishes) in DemoMenu.Groups)
         {
             groups[name] = await SendAsync(new SaveMenuGroup(new MenuGroup(Guid.NewGuid(), name, groups.Count + 1, true)), Owner, cancel).ConfigureAwait(false);
-            var choices = new List<Func<decimal, SaleLine>>();
+            var place = DemoMenu.Places.Single(p => p.Groups.Contains(name)).Name;
+            var choices = new List<DemoChoice>();
             foreach (var dish in dishes)
             {
                 var code = $"{groups.Count}{Array.IndexOf(dishes, dish) + 1:00}";
@@ -114,7 +127,8 @@ internal sealed class DemoRestaurant(SiteNode node, DemoClock clock)
                 DishSize[] sizes = [.. dish.Sizes.Select(s => new DishSize(Guid.NewGuid(), s.Name, s.Price))];
                 await SendAsync(new SaveItem(item), Owner, cancel).ConfigureAwait(false);
                 await SendAsync(new SaveDish(new Dish(item.ItemId, groups[name], choices.Count + 1, true, sizes)), Owner, cancel).ConfigureAwait(false);
-                choices.AddRange(sizes.Select(size => (Func<decimal, SaleLine>)(quantity => new SaleLine(
+                await SendAsync(new SaveCosts(item.ItemId, [.. sizes.Select(s => new SizeCost(s.SizeId, s.Price * dish.CostPercent / 100))]), Owner, cancel).ConfigureAwait(false);
+                choices.AddRange(sizes.Select(size => new DemoChoice(dish, place, quantity => new SaleLine(
                     Guid.NewGuid(), item.ItemId, size.SizeId, null, size.Name is null ? dish.Name : $"{dish.Name}, {size.Name}", quantity, size.Price, 0,
                     "standard"))));
             }

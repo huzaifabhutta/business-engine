@@ -71,6 +71,9 @@ public sealed partial class SiteNode : IAsyncDisposable
     /// <summary>The printers of this computer, or null if the database is damaged.</summary>
     internal SitePrinting? Printing { get; private init; }
 
+    /// <summary>The backups of each night, or null if the database is damaged.</summary>
+    internal BackupFolder? Backups { get; private init; }
+
     /// <summary>Where it listens.</summary>
     public Uri Address => new(_web.Urls.First());
 
@@ -108,7 +111,7 @@ public sealed partial class SiteNode : IAsyncDisposable
             }
 
             var modules = new ModuleHost(options.Modules);
-            var database = new SqliteDatabase(source, nodeId, options.Time, ids);
+            var database = new SqliteDatabase(source, nodeId, options.Time, ids) { WaitsForDisk = options.WaitsForDisk };
             await database.PrepareAsync(modules.Structures, cancel).ConfigureAwait(false);
 
             web = CreateWeb(options, folder, errors);
@@ -156,7 +159,7 @@ public sealed partial class SiteNode : IAsyncDisposable
             var download = options is { EndsWithInput: true, Programs: not null, Cloud: not null } && key is not null
                 ? new UpdateDownload(database, options, nodeId, key, web.Services.GetRequiredService<ILogger<UpdateDownload>>()) : null;
             IAsyncDisposable?[] background = [updates, download, health, backup, taxes, printing, sending];
-            return new SiteNode(folder, source, web, sharing, api, queries, [.. background.OfType<IAsyncDisposable>()]) { Printing = printing, UpdateReady = updates?.Ready };
+            return new SiteNode(folder, source, web, sharing, api, queries, [.. background.OfType<IAsyncDisposable>()]) { Printing = printing, Backups = backups, UpdateReady = updates?.Ready };
         }
         catch (IOException problem) when (problem.InnerException is AddressInUseException)
         {

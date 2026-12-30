@@ -1,6 +1,6 @@
 namespace App.Site.Demonstration;
 
-/// <summary>A clock that the demonstration moves, so that two weeks of sales take a few seconds.</summary>
+/// <summary>A clock that the demonstration moves, so that eight weeks of sales take a few seconds.</summary>
 internal sealed class DemoClock(DateTimeOffset now) : TimeProvider
 {
     /// <summary>The time that everything in the program sees.</summary>

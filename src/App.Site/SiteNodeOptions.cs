@@ -41,7 +41,7 @@ public sealed record SiteNodeOptions(string DataFolder)
         --recover adds what the old computer had not sent before it was replaced. It needs the data folder of that computer, for example from its
           disk, or a backup from it. The program must be stopped. The old files are not changed, and doing it twice does no harm.
         --renew-access gives an owner a new PIN, and connects the browser of this computer as a counter. The program must be stopped.
-        --demo makes an invented restaurant with two weeks of sales, in a folder of its own.
+        --demo makes an invented restaurant with eight weeks of sales, in a folder of its own.
 
         Only this computer can connect, until a manager shares it over Wi-Fi in the control panel of the Windows app. An address such as
         http://0.0.0.0:5080 shares it from the start. What other devices send is always encrypted.
@@ -142,6 +142,9 @@ public sealed record SiteNodeOptions(string DataFolder)
 
     /// <summary>Whether to start only once and without the outside world, to see whether this version works with the records.</summary>
     internal bool IsTrial { get; init; }
+
+    /// <summary>Whether every sale waits until the disk has it. Only the invented weeks of a demonstration do not, while they are made.</summary>
+    internal bool WaitsForDisk { get; init; } = true;
 
     /// <summary>Whether to show an invented restaurant.</summary>
     public bool IsDemonstration { get; init; }

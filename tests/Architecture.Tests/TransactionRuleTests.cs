@@ -17,6 +17,14 @@ public sealed class TransactionRuleTests
         Assert.Equal(["CommandEngine.cs"], users.Select(Path.GetFileName));
     }
 
+    /// <summary>A real sale must survive a power cut.</summary>
+    [Fact]
+    public void Only_the_invented_weeks_of_the_demonstration_do_not_wait_for_the_disk()
+    {
+        var users = Repository.Files("src", "*.cs").Where(f => File.ReadAllText(f).Contains("WaitsForDisk = false", StringComparison.Ordinal));
+        Assert.Equal(["Demonstration.cs"], users.Select(Path.GetFileName));
+    }
+
     [Theory]
     [MemberData(nameof(LibrariesInsideTransactions))]
     public void Nothing_inside_a_transaction_uses_the_network(string file) =>

@@ -21,6 +21,11 @@ public sealed class SqliteDatabase(string connectionString, Guid nodeId, TimePro
     // Connections are used again, so one that was only for reading must be opened up first.
     private const string Safety = "PRAGMA query_only = OFF; PRAGMA journal_mode = WAL; PRAGMA synchronous = FULL; PRAGMA foreign_keys = ON;";
 
+    /// <summary>
+    /// Whether every commit waits until the disk has it. Only for invented records that are made again if the power fails, this may be off.
+    /// </summary>
+    public bool WaitsForDisk { get; init; } = true;
+
     /// <summary>The tables that are copied to the cloud, in the order of a complete copy. Known after preparing.</summary>
     internal IReadOnlyList<string> SyncedTables { get; private set; } = [];
 
@@ -190,7 +195,7 @@ public sealed class SqliteDatabase(string connectionString, Guid nodeId, TimePro
     {
         var connection = new SqliteConnection(connectionString);
         await connection.OpenAsync(cancel).ConfigureAwait(false);
-        await new SqlSession(connection, null).ExecuteAsync(Safety, cancel).ConfigureAwait(false);
+        await new SqlSession(connection, null).ExecuteAsync(WaitsForDisk ? Safety : Safety.Replace("synchronous = FULL", "synchronous = OFF", StringComparison.Ordinal), cancel).ConfigureAwait(false);
         return connection;
     }
 }

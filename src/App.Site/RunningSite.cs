@@ -19,7 +19,7 @@ internal sealed class RunningSite : IAsyncDisposable
     /// <exception cref="IOException">It cannot start here. The message says why.</exception>
     public static async Task<RunningSite> StartAsync(SiteNodeOptions options, Action<string> report, CancellationToken cancel)
     {
-        var demo = options.IsDemonstration ? await Demonstration.Demonstration.PrepareAsync(options, report, cancel).ConfigureAwait(false) : null;
+        var demo = options.IsDemonstration ? await Demonstration.Demonstration.PrepareAsync(options, report, cancel: cancel).ConfigureAwait(false) : null;
         var site = new RunningSite(await SiteNode.StartAsync(options, cancel).ConfigureAwait(false));
         if (site.Node.Damage is { } damage) report($"The database is damaged, so nothing can be sold. The address below shows what to do. {damage}");
         report($"Ready at {site.Node.Address}");
