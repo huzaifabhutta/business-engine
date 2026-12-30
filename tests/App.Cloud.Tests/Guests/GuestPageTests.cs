@@ -108,7 +108,7 @@ public sealed partial class GuestPageTests(PostgresServer server, Browser browse
         await phone.Page.ReloadAsync();
         await phone.SeesAsync("مینو");
 
-        var words = await phone.Page.EvaluateAsync<Dictionary<string, string[]>>("async () => (await import('/screens/guest/words.js')).allWords()");
+        var words = await phone.Page.EvaluateAsync<Dictionary<string, string[]>>("async () => (await import('/screens/apps/guest/words.js')).allWords()");
         Assert.All(Enum.GetNames<FulfilmentStatus>(), status => Assert.Contains($"status.{status}", words.Keys));
         Assert.All(words.Where(w => w.Key != "other-language"), word =>
         {

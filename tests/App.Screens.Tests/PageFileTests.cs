@@ -15,7 +15,7 @@ public sealed partial class PageFileTests
         using var http = new HttpClient { BaseAddress = node.Node.Address };
         foreach (var file in ScreenPages.Files)
         {
-            var path = file == "index.html" ? "/" : $"/screens/{file}";
+            var path = file == "apps/pos/index.html" ? "/" : $"/screens/{file}";
             using var answer = await http.GetAsync(path, TestContext.Current.CancellationToken);
             Assert.Equal(HttpStatusCode.OK, answer.StatusCode);
             Assert.Contains("default-src 'self'", answer.Headers.GetValues("Content-Security-Policy").Single(), StringComparison.Ordinal);
@@ -61,8 +61,8 @@ public sealed partial class PageFileTests
     }
 
     [Theory]
-    [InlineData("index.html")]
-    [InlineData("owner.html")]
+    [InlineData("apps/pos/index.html")]
+    [InlineData("apps/owner/index.html")]
     public async Task Scripts_of_a_first_page_stay_small_enough_for_weak_wifi(string start)
     {
         await using var node = await App.Site.Tests.TestNode.StartAsync();
@@ -78,7 +78,7 @@ public sealed partial class PageFileTests
             size += answer.Content.Headers.ContentLength!.Value;
         }
 
-        Assert.Equal(start == "index.html", all.Contains("react/library.js"));
+        Assert.Equal(start == "apps/pos/index.html", all.Contains("react/library.js"));
         Assert.InRange(size, 50_000, 150_000);
 
         // Only what has to be there before anything is shown. What a page loads when it is opened is not in it.
@@ -100,23 +100,23 @@ public sealed partial class PageFileTests
         await using var node = await App.Site.Tests.TestNode.StartAsync();
         using var http = new HttpClient { BaseAddress = node.Node.Address };
         http.DefaultRequestHeaders.AcceptEncoding.ParseAdd(accepted);
-        using var answer = await http.GetAsync("/screens/words.js", TestContext.Current.CancellationToken);
+        using var answer = await http.GetAsync("/screens/shared/words.js", TestContext.Current.CancellationToken);
         Assert.Equal(expected, answer.Content.Headers.ContentEncoding.SingleOrDefault());
         Assert.Equal("Accept-Encoding", Assert.Single(answer.Headers.Vary));
         var sent = await answer.Content.ReadAsStreamAsync(TestContext.Current.CancellationToken);
         using var opened = new MemoryStream();
         await (expected switch { "br" => new BrotliStream(sent, CompressionMode.Decompress), "gzip" => new GZipStream(sent, CompressionMode.Decompress), _ => sent }).CopyToAsync(opened, TestContext.Current.CancellationToken);
-        Assert.Equal(ScreenPages.Read("words.js"), opened.ToArray());
+        Assert.Equal(ScreenPages.Read("shared/words.js"), opened.ToArray());
 
         // Fonts are packed already.
-        using var font = await http.GetAsync("/screens/fonts/archivo.woff2", TestContext.Current.CancellationToken);
+        using var font = await http.GetAsync("/screens/shared/fonts/archivo.woff2", TestContext.Current.CancellationToken);
         Assert.Empty(font.Content.Headers.ContentEncoding);
     }
 
     [Fact]
     public void Pages_that_must_stay_plain_never_need_react()
     {
-        foreach (var file in ScreenPages.OfferFiles.Concat(ScreenPages.Files.Where(f => f.StartsWith("guest", StringComparison.Ordinal) || f.StartsWith("offer", StringComparison.Ordinal))).Where(f => f.EndsWith(".js", StringComparison.Ordinal)))
+        foreach (var file in ScreenPages.OfferFiles.Concat(ScreenPages.Files.Where(f => f.StartsWith("apps/guest", StringComparison.Ordinal) || f.StartsWith("apps/offer", StringComparison.Ordinal))).Where(f => f.EndsWith(".js", StringComparison.Ordinal)))
             Assert.DoesNotContain("react/", System.Text.Encoding.UTF8.GetString(ScreenPages.Read(file)), StringComparison.Ordinal);
     }
 

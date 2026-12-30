@@ -62,7 +62,7 @@ public sealed class PayScreenTests(Browser browser)
         Assert.True(await counter.Page.EvaluateAsync<bool>(
             """
             async () => {
-              const { shareEqually } = await import("/screens/amounts.js");
+              const { shareEqually } = await import("/screens/shared/amounts.js");
               for (let total = 1; total < 3000; total += 7) for (let count = 1; count <= 20; count++) {
                 const parts = shareEqually(total, count);
                 if (parts.length !== count || parts.reduce((a, b) => a + b) !== total || Math.max(...parts) - Math.min(...parts) > 1) return false;

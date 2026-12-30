@@ -11,7 +11,7 @@ public static class ScreenWords
 
     /// <summary>The words by their name, in English and Urdu.</summary>
     public static IReadOnlyDictionary<string, ScreenWord> All { get; } =
-        new[] { ("words.js", "const words = {"), ("restaurant/words.js", "addWords({") }.SelectMany(f => Read(f.Item1, f.Item2))
+        new[] { ("shared/words.js", "const words = {"), ("businesses/restaurant/words.js", "addWords({") }.SelectMany(f => Read(f.Item1, f.Item2))
             .ToFrozenDictionary(StringComparer.Ordinal);
 
     // The words stand in the page as they would in a JSON file, only with remarks between them.

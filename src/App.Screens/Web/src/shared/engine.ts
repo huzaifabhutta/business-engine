@@ -1,7 +1,7 @@
 // The engine with types. It is the same connection and the same session as that of the other pages.
 
-import * as api from "../../../Pages/api.js";
-import { currentLanguage } from "../../../Pages/words.js";
+import * as api from "../../../Pages/shared/api.js";
+import { currentLanguage } from "../../../Pages/shared/words.js";
 import type { Commands, Queries, Site } from "../../generated/engine";
 
 export type { Site };

@@ -1,7 +1,7 @@
 // The printers of the site: which there are, and what comes out where.
 
 import { type ChangeEvent, useRef, useState } from "react";
-import { readPrinters } from "../../../Pages/printers.js";
+import { readPrinters } from "../../../Pages/shared/printers.js";
 import { useChanges } from "../shared/bridge";
 import { type Answer, ask, type Command, send } from "../shared/engine";
 import { ActionButton, Check, Field, Form, SendButton } from "../shared/Form";

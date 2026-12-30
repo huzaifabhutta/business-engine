@@ -90,7 +90,7 @@ public sealed class SharingScreenTests(Browser browser)
     {
         await using var restaurant = await RestaurantNode.OpenAsync(browser, isFilled: false);
         var tablet = await restaurant.AddUnknownAsync();
-        var words = await tablet.Page.EvaluateAsync<Dictionary<string, string[]>>("async () => (await import('/screens/offer/words.js')).allWords()");
+        var words = await tablet.Page.EvaluateAsync<Dictionary<string, string[]>>("async () => (await import('/screens/apps/offer/words.js')).allWords()");
         Assert.All(words.Where(w => w.Key != "language" && !w.Key.StartsWith("kind.", StringComparison.Ordinal)), word =>
         {
             Assert.Equal(2, word.Value.Length);

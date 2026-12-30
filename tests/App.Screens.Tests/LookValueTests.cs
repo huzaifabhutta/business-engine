@@ -6,7 +6,7 @@ namespace App.Screens.Tests;
 /// <summary>Colours and sizes are written down once, for the browser and for Windows.</summary>
 public sealed partial class LookValueTests
 {
-    private static readonly string[] Styles = [.. ScreenPages.Files.Where(f => f.EndsWith(".css", StringComparison.Ordinal) && f != "look.css")];
+    private static readonly string[] Styles = [.. ScreenPages.Files.Where(f => f.EndsWith(".css", StringComparison.Ordinal) && f != "shared/look.css")];
 
     [Fact]
     public void No_other_style_sheet_has_a_colour_or_a_font_of_its_own() => Assert.All(Styles, file =>

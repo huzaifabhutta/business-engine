@@ -16,7 +16,7 @@ public sealed partial class WordTests(Browser browser)
         await using var node = await RestaurantNode.OpenAsync(browser, isFilled: false);
         var tablet = await node.AddUnknownAsync();
         var words = await tablet.Page.EvaluateAsync<Dictionary<string, string[]>>(
-            "async () => { await import('/screens/restaurant/words.js'); return (await import('/screens/words.js')).allWords(); }");
+            "async () => { await import('/screens/businesses/restaurant/words.js'); return (await import('/screens/shared/words.js')).allWords(); }");
 
         Assert.True(words.Count > 100);
         Assert.All(typeof(TaxReasons).GetFields().Select(f => (string)f.GetValue(null)!), reason => Assert.Contains($"tax:{reason}", words.Keys));

@@ -1,6 +1,6 @@
 // How dates and names are written, the same as on the other pages.
 
-import * as parts from "../../../Pages/parts.js";
+import * as parts from "../../../Pages/shared/parts.js";
 
 /** From 2026-12-28, as the engine writes it, to 28-12-2026. */
 export const dayText: (day: string) => string = parts.dayText;

@@ -10,7 +10,7 @@ public static partial class ScreenLook
 {
     /// <summary>Everything in <c>look.css</c> by its name, without the two dashes.</summary>
     public static IReadOnlyDictionary<string, string> Values { get; } =
-        Value().Matches(Encoding.UTF8.GetString(ScreenPages.Read("look.css"))).ToFrozenDictionary(m => m.Groups[1].Value, m => m.Groups[2].Value, StringComparer.Ordinal);
+        Value().Matches(Encoding.UTF8.GetString(ScreenPages.Read("shared/look.css"))).ToFrozenDictionary(m => m.Groups[1].Value, m => m.Groups[2].Value, StringComparer.Ordinal);
 
     /// <summary>Reads a colour.</summary>
     /// <param name="name">Its name, such as <c>ink</c>.</param>

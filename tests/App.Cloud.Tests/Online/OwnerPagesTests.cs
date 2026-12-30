@@ -243,7 +243,7 @@ public sealed partial class OwnerPagesTests(PostgresServer server, Browser brows
             await CheckAsync(phone, $"owner-urdu-{picture}");
         }
 
-        var words = await phone.Page.EvaluateAsync<Dictionary<string, string[]>>("async () => (await import('/screens/words.js')).allWords()");
+        var words = await phone.Page.EvaluateAsync<Dictionary<string, string[]>>("async () => (await import('/screens/shared/words.js')).allWords()");
         Assert.Contains("night:Silent", words);
         foreach (var state in Enum.GetNames<NightState>().Where(n => n != "Complete")) Assert.Contains($"night:{state}-explain", words);
         Assert.All(words.Where(w => w.Key != "language" && !w.Key.StartsWith("role.Operator", StringComparison.Ordinal)), word =>

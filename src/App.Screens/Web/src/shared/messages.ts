@@ -1,6 +1,6 @@
 // The one short message at the edge of the screen, for old and new pages.
 
-import { say as show } from "../../../Pages/dom.js";
+import { say as show } from "../../../Pages/shared/dom.js";
 import { explain } from "./words";
 
 export const say = (text: string): void => show(text, "good");

@@ -26,7 +26,10 @@ public static class ScreenPages
     private static readonly FileExtensionContentTypeProvider Types = new();
 
     /// <summary>All that a tablet gets before it is encrypted, besides the page itself.</summary>
-    public static IReadOnlyList<string> OfferFiles { get; } = ["dom.js", "fonts/archivo.woff2", "fonts/nastaliq.woff2", "icon.svg", "look.css", "offer/main.js", "offer/style.css", "offer/words.js", "style.css"];
+    public static IReadOnlyList<string> OfferFiles { get; } = [
+        "apps/offer/main.js", "apps/offer/style.css", "apps/offer/words.js", "shared/dom.js", "shared/fonts/archivo.woff2", "shared/fonts/nastaliq.woff2", "shared/icon.svg", "shared/look.css",
+        "shared/style.css",
+    ];
 
     /// <summary>The names of all files.</summary>
     public static IReadOnlyList<string> Files { get; } =
@@ -37,7 +40,7 @@ public static class ScreenPages
     /// <param name="findSite">Finds the site of this computer, or null if it is not set up. A new device needs its IDs before it can ask for anything.</param>
     public static void Map(IEndpointRouteBuilder routes, Func<CancellationToken, Task<StartInfo?>> findSite)
     {
-        MapFiles(routes, "index.html");
+        MapFiles(routes, "apps/pos/index.html");
         routes.MapGet("/screens/start.json", async (HttpContext http) =>
         {
             http.Response.Headers.CacheControl = "no-store";
@@ -52,7 +55,7 @@ public static class ScreenPages
     /// <param name="certificate">What the tablet installs.</param>
     public static void MapOffer(IEndpointRouteBuilder routes, OfferInfo offer, byte[] certificate)
     {
-        MapFile(routes, "offer.html", "/", OfferPolicy);
+        MapFile(routes, "apps/offer/index.html", "/", OfferPolicy);
         foreach (var file in OfferFiles) MapFile(routes, file, $"/screens/{file}");
         routes.MapGet("/screens/offer.json", (HttpContext http) =>
         {
@@ -71,7 +74,7 @@ public static class ScreenPages
     /// <param name="damage">What to show.</param>
     public static void MapDamaged(IEndpointRouteBuilder routes, DamageInfo damage)
     {
-        MapFiles(routes, "index.html");
+        MapFiles(routes, "apps/pos/index.html");
         routes.Map("/{**path}", async (HttpContext http) =>
         {
             http.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
@@ -84,11 +87,11 @@ public static class ScreenPages
 
     /// <summary>Adds the pages for owners, who can be anywhere.</summary>
     /// <param name="routes">The web program.</param>
-    public static void MapForOwners(IEndpointRouteBuilder routes) => MapFiles(routes, "owner.html");
+    public static void MapForOwners(IEndpointRouteBuilder routes) => MapFiles(routes, "apps/owner/index.html");
 
     /// <summary>Adds the page behind the codes that guests scan. Its files are among those that every program with pages has.</summary>
     /// <param name="routes">The web program.</param>
-    public static void MapForGuests(IEndpointRouteBuilder routes) => MapFile(routes, "guest.html", GuestAddress);
+    public static void MapForGuests(IEndpointRouteBuilder routes) => MapFile(routes, "apps/guest/index.html", GuestAddress);
 
     private static void MapFiles(IEndpointRouteBuilder routes, string start)
     {
