@@ -136,6 +136,8 @@ public sealed class OwnSiteTests : IDisposable
         {
         }
 
+        // On a busy computer, the first site can leave its log behind, and the database would repair itself from it.
+        foreach (var log in new[] { "site.db-wal", "site.db-shm" }) File.Delete(Path.Combine(_folder.FullName, log));
         await File.WriteAllTextAsync(Path.Combine(_folder.FullName, "site.db"), "This is no database.", Cancel);
         await using var site = new OwnSite(Options(port) with { Program = "BusinessEngine", Cloud = new Uri("https://cloud.example") }, new FakeService());
         await using var cashier = await StartAsync(site);

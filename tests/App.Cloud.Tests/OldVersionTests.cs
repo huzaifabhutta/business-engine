@@ -99,7 +99,7 @@ public sealed class OldVersionTests(PostgresServer server)
         var day = new DateOnly(2026, 12, 28);
         // Older sites did not say on which day something was cooked.
         var knowsCooking = sample.Structure.Any(l => l.StartsWith("restaurant_tickets:", StringComparison.Ordinal) && l.Contains("business_date", StringComparison.Ordinal));
-        foreach (var report in MixedWork.Reports.Concat(knowsCooking ? [MixedWork.KitchenTimes] : []))
+        foreach (var report in MixedWork.Reports.Concat(knowsCooking ? MixedWork.KitchenReports : []))
         {
             var answer = await queries.AskAsync(
                 new RunReport(report, [sample.SiteId], day, day), new QueryContext(sample.BusinessId, sample.SiteId, sample.DeviceId, sample.UserId), Cancel);

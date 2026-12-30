@@ -105,6 +105,33 @@ internal static class TicketStore
         return all.ToLookup(t => (t.PlaceId, t.Name), t => t.Minutes);
     }
 
+    /// <summary>Counts for each waiter how many orders went to a kitchen, and how many of them had something cancelled afterwards.</summary>
+    /// <returns>The waiters with the most orders first. Orders without a waiter, such as those of guests at their phones, are left out.</returns>
+    public static async Task<IReadOnlyList<WaiterOrders>> CountByWaiterAsync(ReportRequest request, IModuleTables tables, CancellationToken cancel)
+    {
+        var all = new List<(string Waiter, TicketKind Kind, int Orders)>();
+        foreach (var site in request.SiteIds.Distinct())
+        {
+            // However often guests change their minds about one order, it counts once.
+            all.AddRange(await tables.QueryAsync(
+                """
+                SELECT waiter_id, kind, COUNT(DISTINCT order_id) AS order_count FROM restaurant_tickets
+                WHERE business_id = @business AND site_id = @where AND waiter_id IS NOT NULL AND business_date >= @from AND business_date <= @to
+                GROUP BY waiter_id, kind
+                """,
+                r => (r.Text("waiter_id"), Enum.Parse<TicketKind>(r.Text("kind")), (int)r.Number("order_count")),
+                cancel, ("where", site), ("from", request.From), ("to", request.To)).ConfigureAwait(false));
+        }
+
+        return
+        [
+            .. all.GroupBy(o => Guid.Parse(o.Waiter)).Select(o => new WaiterOrders(o.Key, SumOf(o, TicketKind.New), SumOf(o, TicketKind.Cancelled)))
+                .OrderByDescending(o => o.Sent).ThenBy(o => o.WaiterId),
+        ];
+
+        static int SumOf(IEnumerable<(string Waiter, TicketKind Kind, int Orders)> orders, TicketKind kind) => orders.Where(o => o.Kind == kind).Sum(o => o.Orders);
+    }
+
     private static decimal MinutesBetween(DateTimeOffset sent, DateTimeOffset done) => (done - sent).Ticks / (decimal)TimeSpan.TicksPerMinute;
 
     private static KitchenTicket Read(IModuleRow row) => new(

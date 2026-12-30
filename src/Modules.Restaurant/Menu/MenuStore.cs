@@ -60,7 +60,7 @@ internal static class MenuStore
         --@ open restaurant_extra_groups
         """;
 
-    /// <summary>Added later. Nobody knows since when the dishes from before are on the menu, but it is a while.</summary>
+    /// <summary>Added later: since when guests can order a dish without a break. Nobody knows this for the dishes from before, but it is a while.</summary>
     public const string Dates = "ALTER TABLE restaurant_dishes ADD COLUMN added_on TEXT NULL;";
 
     public static Task<IReadOnlyList<MenuGroup>> ReadGroupsAsync(IModuleTables tables, CancellationToken cancel) => tables.QueryAsync(
@@ -88,6 +88,15 @@ internal static class MenuStore
                 r.Id("extra_id"), r.Text("name"), Prices.FromPaisa(r.Number("price_paisa")), r.Number("is_active") == 1, [.. groups[r.Id("extra_id")]]),
             cancel).ConfigureAwait(false);
     }
+
+    /// <summary>Finds the dishes that guests can order now and could already order before a day.</summary>
+    public static Task<IReadOnlyList<Guid>> ReadDishesSinceAsync(DateOnly day, IModuleTables tables, CancellationToken cancel) => tables.QueryAsync(
+        """
+        SELECT d.item_id FROM restaurant_dishes d
+        JOIN restaurant_menu_groups g ON g.business_id = d.business_id AND g.group_id = d.group_id
+        WHERE d.business_id = @business AND d.is_active = 1 AND g.is_active = 1 AND (d.added_on IS NULL OR d.added_on < @day)
+        """,
+        r => r.Id("item_id"), cancel, ("day", day));
 
     /// <summary>Finds what a dish costs now, or null if the item is not on the menu.</summary>
     public static async Task<DishPrices?> FindPricesAsync(Guid itemId, IModuleTables tables, CancellationToken cancel)
@@ -124,19 +133,34 @@ internal static class MenuStore
         return owners.Count == 0 ? null : owners[0];
     }
 
-    public static Task SaveAsync(MenuGroup group, IModuleTables tables, CancellationToken cancel) => tables.ExecuteAsync(
-        """
-        INSERT INTO restaurant_menu_groups (business_id, group_id, name, position, is_active) VALUES (@business, @group, @name, @position, @active)
-        ON CONFLICT (business_id, group_id) DO UPDATE SET name = excluded.name, position = excluded.position, is_active = excluded.is_active
-        """,
-        cancel, ("group", group.GroupId), ("name", group.Name), ("position", (long)group.Position), ("active", group.IsActive ? 1L : 0L));
+    public static async Task SaveAsync(MenuGroup group, DateOnly today, IModuleTables tables, CancellationToken cancel)
+    {
+        // A part of the menu that comes back, for example each Ramadan, is as new as its first time.
+        if (group.IsActive)
+        {
+            await tables.ExecuteAsync(
+                """
+                UPDATE restaurant_dishes SET added_on = @today WHERE business_id = @business AND group_id = @group
+                  AND EXISTS (SELECT 1 FROM restaurant_menu_groups g WHERE g.business_id = @business AND g.group_id = @group AND g.is_active = 0)
+                """,
+                cancel, ("group", group.GroupId), ("today", today)).ConfigureAwait(false);
+        }
+
+        await tables.ExecuteAsync(
+            """
+            INSERT INTO restaurant_menu_groups (business_id, group_id, name, position, is_active) VALUES (@business, @group, @name, @position, @active)
+            ON CONFLICT (business_id, group_id) DO UPDATE SET name = excluded.name, position = excluded.position, is_active = excluded.is_active
+            """,
+            cancel, ("group", group.GroupId), ("name", group.Name), ("position", (long)group.Position), ("active", group.IsActive ? 1L : 0L)).ConfigureAwait(false);
+    }
 
     public static async Task SaveAsync(Dish dish, DateOnly today, IModuleTables tables, CancellationToken cancel)
     {
         await tables.ExecuteAsync(
             """
             INSERT INTO restaurant_dishes (business_id, item_id, group_id, position, is_active, added_on) VALUES (@business, @item, @group, @position, @active, @today)
-            ON CONFLICT (business_id, item_id) DO UPDATE SET group_id = excluded.group_id, position = excluded.position, is_active = excluded.is_active
+            ON CONFLICT (business_id, item_id) DO UPDATE SET group_id = excluded.group_id, position = excluded.position, is_active = excluded.is_active,
+              added_on = CASE WHEN restaurant_dishes.is_active = 0 AND excluded.is_active = 1 THEN excluded.added_on ELSE restaurant_dishes.added_on END
             """,
             cancel, ("item", dish.ItemId), ("group", dish.GroupId), ("position", (long)dish.Position), ("active", dish.IsActive ? 1L : 0L), ("today", today)).ConfigureAwait(false);
         await tables.ExecuteAsync(

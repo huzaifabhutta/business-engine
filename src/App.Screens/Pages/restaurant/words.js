@@ -100,6 +100,7 @@ addWords({
   "report.restaurant.sales-by-table": ["Tables", "میزیں"],
   "report.restaurant.sales-by-waiter": ["Waiters", "ویٹر"],
   "report.restaurant.kitchen-times": ["How long the kitchens need", "کچن کو کتنا وقت لگتا ہے"],
+  "report.restaurant.cancelled-by-waiter": ["Cancelled orders of each waiter", "ہر ویٹر کے منسوخ آرڈر"],
   "column.Place": ["Kitchen or bar", "کچن یا بار"],
   "column.Finished": ["Orders done", "مکمل آرڈر"],
   "column.Usually": ["Usually", "عموماً"],
@@ -109,6 +110,8 @@ addWords({
   "column.Channel": ["Kind of order", "آرڈر کی قسم"],
   "column.Table": ["Table", "میز"],
   "column.Waiter": ["Waiter", "ویٹر"],
+  "column.SentOrders": ["Orders", "آرڈر"],
+  "column.CancelledOrders": ["With something cancelled", "جن میں کچھ منسوخ ہوا"],
 
   "kitchen": ["Kitchen", "کچن"],
   "no-places": ["No kitchen or bar has a screen yet. A manager can add one under Table plan.", "ابھی کسی کچن یا بار کی سکرین نہیں۔ مینیجر اسے میزوں کے نقشے میں شامل کر سکتا ہے۔"],

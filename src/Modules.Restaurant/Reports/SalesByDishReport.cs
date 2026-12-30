@@ -8,7 +8,9 @@ namespace Modules.Restaurant.Reports;
 /// <summary>What was sold of each dish and size, with the part of the menu that it belongs to now. The best sellers come first.</summary>
 internal sealed class SalesByDishReport : IReport
 {
-    public string Name => "restaurant.sales-by-dish";
+    public const string ReportName = "restaurant.sales-by-dish";
+
+    public string Name => ReportName;
 
     public string RequiredPermission => EnginePermissions.ViewReports;
 

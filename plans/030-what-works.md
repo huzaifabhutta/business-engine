@@ -59,9 +59,9 @@ The reports show tables, and the owner has to find out what they mean. Nobody co
 - [x] T3.4: Only people who may see reports get an answer, and only for their sites
 
 ### T4 What a restaurant adds
-- [ ] T4.1: A kitchen that became slower or faster is named, and one that is much slower than the others
-- [ ] T4.2: Dishes that hardly anybody orders are named, but not those that are hidden or new
-- [ ] T4.3: A waiter whose orders are cancelled far more often is named, in the same way as T3.3
+- [x] T4.1: A kitchen that became slower or faster is named, and one that is much slower than the others
+- [x] T4.2: Dishes that hardly anybody orders are named, but not those that are hidden or new
+- [x] T4.3: A waiter whose orders are cancelled far more often is named, in the same way as T3.3
 
 ### T5 What dishes cost
 - [ ] T5.1: Only an owner can see and change what a dish costs, for each size

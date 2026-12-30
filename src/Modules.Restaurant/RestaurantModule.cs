@@ -1,5 +1,6 @@
 using Engine.Contracts.Modules;
 using Engine.Contracts.Security;
+using Modules.Restaurant.Findings;
 using Modules.Restaurant.Kitchen;
 using Modules.Restaurant.Menu;
 using Modules.Restaurant.Orders;
@@ -77,6 +78,10 @@ public sealed class RestaurantModule : IModule
         registry.AddReport(SalesByOrderReport.ByWaiter);
         registry.AddReport(new SalesByDishReport());
         registry.AddReport(new KitchenTimesReport());
+        registry.AddReport(new CancelledByWaiterReport());
+        registry.AddFindings(new KitchenFindings());
+        registry.AddFindings(new DishFindings());
+        registry.AddFindings(new WaiterFindings());
 
         foreach (var (name, english, urdu) in Words)
         {

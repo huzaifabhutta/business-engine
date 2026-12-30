@@ -21,7 +21,7 @@ public sealed class ReportTests
         await cashier.SeesAsync("Rs 2,134.40");
         Assert.Equal(
             ["Cash of each day", "Sales of each day", "Busy and quiet hours", "Ways of paying", "Tax", "Discounts, returns, cancellations", "Tables", "Waiters", "Dishes",
-             "How long the kitchens need"], await cashier.RowsAsync("Reports"));
+             "How long the kitchens need", "Cancelled orders of each waiter"], await cashier.RowsAsync("Reports"));
         foreach (var (report, expected) in new[]
         {
             ("Ways of paying", "Cash · "), ("Tax", "16%"), ("Tables", "Eat in"), ("Waiters", "Hamza"), ("Dishes", "Chicken Karahi, Full"), ("Cash of each day", "Counter PC"),
