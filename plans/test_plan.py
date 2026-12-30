@@ -53,34 +53,29 @@ def plans(status="doing", text=TEXT):
 
 
 class CommitRules(unittest.TestCase):
-    def refused(self, message, staged=(), **kwargs):
-        return subject.commit_problem(message, plans(**kwargs), list(staged))
+    def refused(self, message, *staged):
+        return subject.commit_problem(message, list(staged))
 
-    def test_a_finished_task_can_be_committed(self):
-        self.assertIsNone(self.refused("001-T1: Add something", ["src/a.cs"]))
+    def test_a_title_that_says_what_changed_is_accepted(self):
+        self.assertIsNone(self.refused("Add employees on the branch computer\n\nMore words.", "src/a.cs"))
+        self.assertIsNone(self.refused("Describe Windows set-up", "docs/a.md"))
 
-    def test_an_open_task_is_refused_and_named(self):
-        self.assertIn("T2.2", self.refused("001-T2: Add something"))
+    def test_numbers_of_plans_and_tasks_are_refused(self):
+        for title in ("001-T1: Add something new", "001: Close plan now", "Finish T2 of the team", "Close plan 031 at last", "Tick AC-3 for employees"):
+            self.assertIn("without the number", self.refused(title), title)
 
-    def test_unknown_tasks_and_plans_are_refused(self):
-        self.assertIsNotNone(self.refused("001-T9: Add something"))
-        self.assertIsNotNone(self.refused("009-T1: Add something"))
+    def test_titles_that_say_nothing_are_refused(self):
+        for title in ("", "stuff", "Update files", "fix the bill total", "Add employees to it.", "Add a " + "x" * 80):
+            self.assertIsNotNone(self.refused(title), title)
 
-    def test_a_task_needs_a_plan_in_progress_with_a_design(self):
-        self.assertIsNotNone(self.refused("001-T1: Add something", status="todo"))
-        self.assertIsNotNone(self.refused("001-T1: Add something", text=TEXT.replace("A design.", "")))
-
-    def test_code_cannot_hide_behind_docs_or_process(self):
-        self.assertIsNotNone(self.refused("docs: Update", ["src/a.cs"]))
-        self.assertIsNone(self.refused("docs: Update", ["docs/a.md"]))
+    def test_plans_are_never_committed(self):
+        for name in ("plans/031-team.md", "plans/PRODUCT-PLAN.md"):
+            self.assertIn("stay on this computer", self.refused("Describe the next steps", name))
+        self.assertIsNone(self.refused("Explain how plans work", "plans/README.md", "plans/plan.py"))
 
     def test_a_fix_needs_a_test(self):
-        self.assertIsNotNone(self.refused("fix: Repair it", ["src/a.cs"]))
-        self.assertIsNone(self.refused("fix: Repair it", ["src/a.cs", "tests/a.cs"]))
-
-    def test_other_messages_are_refused(self):
-        for message in ("", "stuff", "001-T1: lower case", "001-T1: X" + "x" * 80):
-            self.assertIsNotNone(self.refused(message), message)
+        self.assertIsNotNone(self.refused("Fix the total of a bill", "src/a.cs"))
+        self.assertIsNone(self.refused("Fix the total of a bill", "src/a.cs", "tests/a.cs"))
 
 
 class TestNames(unittest.TestCase):

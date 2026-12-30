@@ -39,7 +39,7 @@ Answer these for each task. If an answer is bad, change the design first.
 2. See them fail for the right reason. Then write the code.
 3. Review the full diff as if someone else wrote it, using section 4.
 4. Tick a task AC only after it was checked.
-5. Commit: `NNN-Tn: What was done`. The hooks run the checks.
+5. Commit. The title says in plain words what changed for the people who use or read it, such as `Add employees on the branch computer`. No numbers of plans or tasks. A sentence or two below it says why, if that is not obvious. The hooks run the checks.
 
 ## 4. Review before each commit
 
@@ -58,11 +58,11 @@ Answer these for each task. If an answer is bad, change the design first.
 
 1. Check each plan AC for real, tick it, and write the command and outcome under `## Result`. Name requirements checked by hand as `Checked by hand: ABC-1`.
 2. `python3 plans/plan.py done NNN`. It runs the full checks, slow tests included.
-3. Commit: `NNN: Close plan`.
-4. Tell the owner in a few plain lines what now works and what could not be checked. Continue with the next plan without asking.
+3. Tell the owner in a few plain lines what now works and what could not be checked. Continue with the next plan without asking.
 
 ## Never
 
+- Commit a plan. Files `plans/NNN-*.md` and `plans/PRODUCT-PLAN.md` stay on this computer, and `.gitignore` leaves them out.
 - Use `--no-verify`, skip or delete a failing test, or loosen an AC, a target or a check to get through.
 - Tick something that was not checked.
 - Push, publish, buy, or contact a real tax authority or outside service.

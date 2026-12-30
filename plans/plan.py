@@ -132,31 +132,21 @@ def untested(ids, plans):
     return sorted(missing, key=lambda i: (i[:3], int(i[4:])))
 
 
-def commit_problem(message, plans, staged):
-    header = message.splitlines()[0] if message.strip() else ""
-    if len(header) > 72:
+def commit_problem(message, staged):
+    """The history is read by people who do not know the plans, so a title says what changed, and plans stay on this computer."""
+    title = message.splitlines()[0] if message.strip() else ""
+    if any(re.match(r"plans/(\d{3}-.+|PRODUCT-PLAN)\.md$", f) for f in staged):
+        return "plans stay on this computer and are not committed"
+    if len(title) > 72:
         return "the first line is longer than 72 characters"
-    code = [f for f in staged if f.startswith(("src/", "tests/"))]
-    if match := re.match(r"(\d{3})-T(\d+): [A-Z]", header):
-        plan = plans.get(match[1])
-        task = next((t for t in plan.tasks() if t.number == int(match[2])), None) if plan else None
-        if not task:
-            return f"plan {match[1]} has no task T{match[2]}"
-        if plan.status != "doing":
-            return f"plan {plan.id} is {plan.status}, not doing"
-        if not plan.section("Design"):
-            return f"plan {plan.id} has no design"
-        if not task.finished():
-            return f"T{task.number} has unticked criteria: " + "; ".join(task.open)
-        return None
-    if match := re.match(r"(\d{3}): Close plan", header):
-        plan = plans.get(match[1])
-        return None if plan and plan.status == "done" else f"plan {match[1]} is not done"
-    if re.match(r"fix: [A-Z]", header):
-        return None if any(f.startswith("tests/") for f in staged) else "a fix needs a test that failed before it"
-    if re.match(r"(docs|process): [A-Z]", header):
-        return "code must be committed under a task, such as 002-T1: ..." if code else None
-    return "start with 'NNN-Tn: ', 'NNN: Close plan', 'fix: ', 'docs: ' or 'process: ', then a capital letter"
+    if re.search(r"\b\d{3}(-T\d+)?:|\bT\d+(\.\d+)?\b|\bAC-\d+|\bplan \d{3}\b", title, re.I):
+        return "say what changed, without the number of a plan or task"
+    if not re.match(r"[A-Z][a-z]+( \S+){2,}$", title) or title.endswith("."):
+        return "say what changed in one sentence of at least three words, such as 'Add employees on the branch computer', without a full stop"
+    has = lambda folder: any(f.startswith(folder) for f in staged)
+    if title.startswith("Fix ") and has("src/") and not has("tests/"):
+        return "a fix needs a test that failed before it"
+    return None
 
 
 def blockers(plan, plans):
@@ -194,8 +184,8 @@ def main(args):
         print(f"{len(must) - len(missing)} of {len(must)} Must requirements are tested or checked by hand. Missing:")
         print("  " + ", ".join(missing))
     elif command == "commit-msg" and len(args) == 2:
-        staged = subprocess.run(["git", "diff", "--cached", "--name-only"], cwd=ROOT, capture_output=True, text=True, check=True)
-        if problem := commit_problem(pathlib.Path(args[1]).read_text(), plans, staged.stdout.split()):
+        staged = subprocess.run(["git", "diff", "--cached", "--name-only", "--diff-filter=ACMR"], cwd=ROOT, capture_output=True, text=True, check=True)
+        if problem := commit_problem(pathlib.Path(args[1]).read_text(), staged.stdout.split()):
             print(f"COMMIT BLOCKED: {problem}")
             return 1
     elif command == "check":

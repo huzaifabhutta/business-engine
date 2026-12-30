@@ -12,3 +12,7 @@ __pycache__/
 *.db-*
 *.pfx
 .tools/
+
+# Plans stay on the computer where they are written
+plans/[0-9][0-9][0-9]-*.md
+plans/PRODUCT-PLAN.md

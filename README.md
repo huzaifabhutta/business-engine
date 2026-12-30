@@ -39,7 +39,7 @@ This makes `artifacts/setup/BusinessEngine-Setup-VERSION-x64.exe`, the one file 
 ## For developers
 
 - `docs/ENGINE.md`: what the engine does. `docs/TECHNICAL-REQUIREMENTS.md`: how well. `docs/CONVENTIONS.md`: how the code is written.
-- `plans/`: what is built next, one plan after another.
+- `plans/`: how work is planned and checked. Newer plans are not part of the repository.
 - `./check.sh` runs every quick check, and `./check.sh --full` runs all of them. Both need Google Chrome for the tests of the screens.
 
 ## The copy in the cloud

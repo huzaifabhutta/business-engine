@@ -16,14 +16,9 @@ python3 plans/plan.py check       check that the plans are complete and consiste
 
 ## Tasks and commits
 
-A plan is divided into small tasks with their own ACs **when it starts**, not earlier, so the tasks can use what the previous plans taught us. Each finished task is one commit:
+A plan is divided into small tasks with their own ACs **when it starts**, not earlier, so the tasks can use what the previous plans taught us. Each finished task is one commit.
 
-| First line of the commit | For |
-|---|---|
-| `002-T1: Add the money type` | A finished task |
-| `002: Close plan` | A plan that is done |
-| `fix: ...` | A bug, together with a test that failed before |
-| `docs: ...`, `process: ...` | Changes without code |
+**Plans stay on the computer where they are written.** Git ignores new ones, and the hook refuses them. The title of a commit says what changed, for somebody who does not know the plans: `Add employees on the branch computer`, not a number. A commit that begins with `Fix` also needs a test that failed before.
 
 The hooks in `.githooks` run `./check.sh` and refuse anything else. After cloning, switch them on with `git config core.hooksPath .githooks`.
 
