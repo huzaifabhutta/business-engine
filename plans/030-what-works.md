@@ -1,6 +1,6 @@
 # 030 What works and what does not
 
-Status: doing
+Status: done
 Depends on: 029
 Requirements: RPT-11, RPT-12, RPT-13
 Needs from owner: none
@@ -20,15 +20,15 @@ The reports show tables, and the owner has to find out what they mean. Nobody co
 
 ## Acceptance criteria
 
-- [ ] AC-1: A page says for the last 4 weeks or the last week what works and what does not, compared with the same time before, in English and Urdu
-- [ ] AC-2: Each sentence shows its figures and opens the report that they come from, and both agree
-- [ ] AC-3: With too few sales, or with days missing in one of the two periods, nothing is compared and the page says why
-- [ ] AC-4: Reports show sales by weekday and hour, and how long each kitchen usually needs
-- [ ] AC-5: Dishes that hardly anybody orders are named, but not those that are new on the menu
-- [ ] AC-6: An owner types what a dish costs, sees the profit of each dish, and is told which ones earn little. Nobody else can see this
-- [ ] AC-7: Someone with far more cancellations, discounts or returns than others is only named after enough bills, and in words that accuse nobody
-- [ ] AC-8: The owner's phone shows a summary of the last whole week for each branch
-- [ ] AC-9: Another kind of business gets the general sentences without any code of the restaurant
+- [x] AC-1: A page says for the last 4 weeks or the last week what works and what does not, compared with the same time before, in English and Urdu
+- [x] AC-2: Each sentence shows its figures and opens the report that they come from, and both agree
+- [x] AC-3: With too few sales, or with days missing in one of the two periods, nothing is compared and the page says why
+- [x] AC-4: Reports show sales by weekday and hour, and how long each kitchen usually needs
+- [x] AC-5: Dishes that hardly anybody orders are named, but not those that are new on the menu
+- [x] AC-6: An owner types what a dish costs, sees the profit of each dish, and is told which ones earn little. Nobody else can see this
+- [x] AC-7: Someone with far more cancellations, discounts or returns than others is only named after enough bills, and in words that accuse nobody
+- [x] AC-8: The owner's phone shows a summary of the last whole week for each branch
+- [x] AC-9: Another kind of business gets the general sentences without any code of the restaurant
 
 ## Design
 
@@ -81,4 +81,22 @@ The reports show tables, and the owner has to find out what they mean. Nobody co
 
 ## Result
 
-_Not started._
+Done on 2026-12-30. All nine criteria are measured by tests. The page, the cost of a dish and the last week on the phone are also tested in a real browser, and their pictures were looked at by eye.
+
+- **Every sentence agrees with its report.** A test compares each of the 22 sentences of the demonstration with the report that it opens. All were also opened by hand in Chrome.
+- **The demonstration** now has eight weeks with changes that were planted on purpose. For eight different start days, each kind of sentence appeared. It takes about 20 seconds, although it has four times as many days.
+- **Mistakes made on purpose** were noticed: a wrong report behind a sentence, a missing sentence, a week that ends before its Sunday is over, a report of the wrong branch, and several in the rules.
+
+Real mistakes found on the way, with their own tests:
+
+- The screen of a kitchen read all tickets there ever were, and became slower every day
+- The number of bills in the reports by dish was added up, which counted a bill once for each of its dishes
+- The check before each commit looked at the format while the tests ran, so good changes were refused when the computer was busy
+
+**Limits:**
+
+- How long a kitchen needs, and whose orders are cancelled, is only known where the kitchen has a screen and marks orders as done. With only a printer, these sentences do not appear.
+- A time of the day in a sentence is two hours long, and the report shows each hour, so two lines have to be added. For a quiet weekday, it is all its hours. A dish that was never ordered is not in the report at all.
+- The cost of a dish is what the owner types. Extras have no cost, and older sales use the cost of today.
+- The rules were chosen with care, but no real restaurant has tried them. No Urdu speaker has read the words.
+- The test `The_cash_is_shown_although_a_newer_answer_is_still_on_its_way` of the Windows app failed once on a very busy computer, and then not in 50 more tries. The reason is not known.
