@@ -26,7 +26,9 @@ coverage() {
     python3 tools/check_coverage.py "$logs/coverage-report"
 }
 
+# This uses every core. Beside it, tests would reach their time limit only because they had to wait.
 run format "$dotnet" format --verify-no-changes --no-restore
+wait
 # The time limits are requirement QLT-5. With all programs at once, each one mostly waits for the others.
 if [ "$1" = "--full" ]; then
   run tests "$dotnet" test --no-build --max-parallel-test-modules 4 --timeout 10m
