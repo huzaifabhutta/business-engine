@@ -1,5 +1,6 @@
 using Engine.Contracts.Catalog;
 using Engine.Contracts.Events;
+using Engine.Contracts.Findings;
 using Engine.Contracts.Orders;
 using Engine.Contracts.Receipts;
 using Engine.Contracts.Reports;
@@ -152,6 +153,9 @@ public sealed class ActiveModules
 
         return notes;
     }
+
+    /// <summary>What looks for findings, with the own tables of its module.</summary>
+    internal IEnumerable<(IFindingSource Source, ModuleStructure Structure)> FindingSources => _modules.SelectMany(m => m.FindingSources.Select(s => (s, m.Structure)));
 
     internal (IReport Report, ModuleStructure Structure)? FindReport(string name) =>
         _modules.Where(m => m.Reports.ContainsKey(name)).Select(m => ((IReport, ModuleStructure)?)(m.Reports[name], m.Structure)).FirstOrDefault();

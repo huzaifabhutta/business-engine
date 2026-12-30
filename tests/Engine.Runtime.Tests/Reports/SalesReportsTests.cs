@@ -71,7 +71,7 @@ public sealed class SalesReportsTests
     {
         var renamed = Document([Line() with { Name = "New name" }], [Paid(232)]);
         var row = Assert.Single(Run(new SalesByItemReport(), [Sale(), renamed]).Rows);
-        Assert.Equal(("New name", 4m, 464m), ((string)row[0]!, (decimal)row[1]!, (decimal)row[5]!));
+        Assert.Equal(("New name", 2m, 4m, 464m), ((string)row[0]!, (decimal)row[1]!, (decimal)row[2]!, (decimal)row[6]!));
     }
 
     [Fact]

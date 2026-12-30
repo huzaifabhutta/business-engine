@@ -23,7 +23,7 @@ public sealed class ReportSpeedTests(PostgresServer server)
         var (closing, closed) = await MeasureAsync(() => till.SendAsync(new CloseDay(Month.Last, [new(till.Site.Site, 1_392_000)])));
         Assert.Equal(0, Assert.Single(closed.Holders).Difference);
         var (report, table) = await MeasureAsync(() => till.Site.AskAsync(Report(till, "SalesByItem")));
-        Assert.Equal(60_000 * 696m, table.Rows.Sum(r => (decimal)r[5]!));
+        Assert.Equal(60_000 * 696m, table.Rows.Sum(r => (decimal)r[6]!));
         var slowest = 0.0;
         foreach (var name in new[] { "DailyClosing", "SalesSummary", "SalesByHour", "Payments", "Tax", "Exceptions", "Stock" })
             slowest = Math.Max(slowest, (await MeasureAsync(() => till.Site.AskAsync(Report(till, name)))).Seconds);

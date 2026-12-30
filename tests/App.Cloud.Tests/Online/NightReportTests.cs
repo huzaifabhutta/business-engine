@@ -90,5 +90,35 @@ public sealed class NightReportTests(PostgresServer server)
         Assert.Equal("Differences", await ReadAsync());
     }
 
+    [Fact]
+    public async Task Findings_end_with_the_last_day_that_arrived_and_say_if_a_chosen_day_did_not()
+    {
+        await using var cloud = await OnlineCloud.StartAsync(server);
+        using var owner = await cloud.JoinAsync();
+        var pair = cloud.Pair;
+        using var connection = new Engine.Sync.CloudConnection(cloud.Node.Address, pair.Sender);
+        var sender = SyncSenderTests.Sender(pair, connection);
+        await cloud.AddSiteAsync(owner.Business, "Another site");
+        var other = (await owner.AskAsync("ReadNight", new { date = Today })).GetProperty("sites")[0];
+        Assert.Equal("Another site", other.GetProperty("name").GetString());
+        Assert.Equal("2026-12-27 False", await ReadAsync(site: other.GetProperty("siteId").GetGuid()));
+        await SyncSenderTests.SellAsync(pair);
+        await sender.SendAllAsync(sayHello: true, Cancel);
+        Assert.Equal("2026-12-27 True", await ReadAsync());
+
+        // On the next day, the evening before is missing until the site is heard again.
+        cloud.Time.Now += TimeSpan.FromHours(24);
+        Assert.Equal("2026-12-27 True", await ReadAsync());
+        Assert.Equal("2026-12-28 False", await ReadAsync(Today));
+        await sender.SendAllAsync(sayHello: true, Cancel);
+        Assert.Equal("2026-12-28 True", await ReadAsync());
+
+        async Task<string> ReadAsync(DateOnly? to = null, Guid? site = null)
+        {
+            var list = await owner.AskAsync("ReadFindings", new { siteId = site ?? pair.Till.Site.Site, weeks = 1, to });
+            return $"{list.GetProperty("to").GetString()} {list.GetProperty("isComplete").GetBoolean()}";
+        }
+    }
+
     private static decimal Amount(JsonElement of, string name) => decimal.Parse(of.GetProperty(name).GetString()!, CultureInfo.InvariantCulture);
 }

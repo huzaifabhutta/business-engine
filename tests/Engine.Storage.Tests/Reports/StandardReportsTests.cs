@@ -25,7 +25,7 @@ public sealed class StandardReportsTests(PostgresServer server)
     {
         ["DailyClosing"] = ["2026-12-28|SITE|Counter|5000|4292|0|0|0|9292|9290|-2"],
         ["SalesSummary"] = ["2026-12-28|SITE|4292|0|200|3700|592|4292"],
-        ["SalesByItem"] = ["Large|2|179.47|3320.53|531.28|3851.81", "Small|8|20.53|379.47|60.72|440.19"],
+        ["SalesByItem"] = ["Large|2|2|179.47|3320.53|531.28|3851.81", "Small|2|8|20.53|379.47|60.72|440.19"],
         ["SalesByHour"] = ["Monday|15:00|2|4292"],
         ["Payments"] = ["PaymentMethod.Cash|4292|0|4292"],
         ["Tax"] = ["16|3700|592|4292|0"],

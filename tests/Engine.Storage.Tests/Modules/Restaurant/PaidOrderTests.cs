@@ -88,8 +88,8 @@ public sealed class PaidOrderTests(PostgresServer server)
         Assert.Equal([("dine-in", "1", 2m, 4_454.40m), ("dine-in", "2", 1m, 1_102.00m), (null, null, 1m, 46.40m)],
             tables.Rows.Select(r => ((string?)r[0], (string?)r[1], (decimal)r[2]!, (decimal)r[5]!)));
         Assert.Equal([(waiter, 3m, 5_556.40m), (null, 1m, 46.40m)], waiters.Rows.Select(r => ((Guid?)r[0], (decimal)r[1]!, (decimal)r[4]!)));
-        Assert.Equal([("Main", "Karahi, Full", 2m, 4_315.20m), ("Main", "Chicken Karahi", 1m, 1_102.00m), ("Bread", "Naan", 4m, 185.60m)],
-            dishes.Rows.Select(r => ((string)r[0]!, (string)r[1]!, (decimal)r[2]!, (decimal)r[5]!)));
+        Assert.Equal([("Main", "Karahi, Full", 2m, 2m, 4_315.20m), ("Main", "Chicken Karahi", 1m, 1m, 1_102.00m), ("Bread", "Naan", 2m, 4m, 185.60m)],
+            dishes.Rows.Select(r => ((string)r[0]!, (string)r[1]!, (decimal)r[2]!, (decimal)r[3]!, (decimal)r[6]!)));
         Assert.Equal(ColumnKind.Person, waiters.Columns[0].Kind);
 
         var total = Sum(all);

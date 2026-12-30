@@ -68,7 +68,7 @@ public sealed class ApiAnswerTests
         var second = await ReadAsync(await node.Counter.SendAsync(HttpMethod.Get, $"/v1/pages/{first.GetProperty("next")}"));
         Assert.Equal("200 50", $"{Rows(first).Length} {Rows(second).Length}");
         Assert.Equal(first.GetProperty("result").GetProperty("columns").GetRawText(), second.GetProperty("result").GetProperty("columns").GetRawText());
-        Assert.Equal(29_000m, Rows(first).Concat(Rows(second)).Sum(r => decimal.Parse(r[5].GetString()!, System.Globalization.CultureInfo.InvariantCulture)));
+        Assert.Equal(29_000m, Rows(first).Concat(Rows(second)).Sum(r => decimal.Parse(r[6].GetString()!, System.Globalization.CultureInfo.InvariantCulture)));
 
         static JsonElement[] Rows(JsonElement answer) => [.. answer.GetProperty("result").GetProperty("rows").EnumerateArray()];
     }

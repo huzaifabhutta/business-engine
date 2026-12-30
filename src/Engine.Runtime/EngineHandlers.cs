@@ -7,6 +7,7 @@ using Engine.Runtime.Commands;
 using Engine.Runtime.Customers;
 using Engine.Runtime.Devices;
 using Engine.Runtime.Documents;
+using Engine.Runtime.Findings;
 using Engine.Runtime.Health;
 using Engine.Runtime.Items;
 using Engine.Runtime.Items.Presentation;
@@ -87,7 +88,7 @@ public static class EngineHandlers
     public static IReadOnlyList<IQueryHandler> CreateQueries() =>
     [
         new ReadClosingHandler(), new ListDevicesHandler(),
-        new RunReportHandler(), new ListReportsHandler(), new PriceSaleHandler(), new PriceReturnHandler(), new ListSalesHandler(), new ReadOpenDayHandler(),
+        new RunReportHandler(), new ListReportsHandler(), new ReadFindingsHandler(), new PriceSaleHandler(), new PriceReturnHandler(), new ListSalesHandler(), new ReadOpenDayHandler(),
         new FindItemsHandler(), new ListItemsHandler(), new ListSoldOutHandler(), new ReadItemDescriptionHandler(), new FindContactsHandler(), new ListOpenOrdersHandler(), new ListRequestsHandler(), new ListCallsHandler(), new ListWaitingJobsHandler(), new ListChangesHandler(),
         new ReadSyncStateHandler(), new ReadHealthHandler(), new ReadTaxResultHandler(), new ReadTaxBacklogHandler(),
     ];

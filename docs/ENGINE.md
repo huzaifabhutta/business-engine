@@ -650,6 +650,7 @@ public interface IModuleRegistry
     void AddLabel(string engineName, string language, string label);
     void AddReceiptNotes(IReceiptNoteSource source);
     void AddReport(IReport report);
+    void AddFindings(IFindingSource source);
 }
 
 public enum AttributeKind { Text, Number, Date, YesNo, Choice }
@@ -818,6 +819,40 @@ public interface IReport
 public sealed record ListReports : IQuery<IReadOnlyList<ReportInfo>>;
 
 public sealed record ReportInfo(string Name);
+```
+
+### What works and what does not
+
+The engine also says in a few sentences what the reports mean. It compares the last finished week, or the last 4, with as many weeks before. Each finding is a name, a figure, what it is compared with, and the report that shows more. The apps turn it into a sentence in the language of the person. Modules add sources of their own.
+
+- **Rather nothing than something wrong.** `Yardstick` decides for the engine and all modules whether a difference is large enough and more than chance. It counts bills, not pieces.
+- **Only what can be compared is compared.** Both periods have the same weekdays, and must have sales on as many days. Otherwise the answer says why nothing is compared.
+- **A person is only named as someone to ask about,** and only with at least three times as many exceptions as the others for the same number of bills.
+
+```csharp
+/// <summary>To is the last day, which must be over. Null is the last day whose records are all here.</summary>
+public sealed record ReadFindings(Guid SiteId, int Weeks, DateOnly? To) : IQuery<FindingList>;
+
+public sealed record FindingList(
+    DateOnly From, DateOnly To, bool IsComplete, PeriodComparison Comparison, int Bills, decimal Total, decimal? EarlierTotal,
+    IReadOnlyList<Finding> Findings);
+
+public enum PeriodComparison { Compared, TooFewSales, DaysDiffer }
+
+public enum FindingTone { Good, Bad, Notice }
+
+public sealed record Finding(string Name, FindingTone Tone, string? Subject, ColumnKind Kind, decimal Value, decimal? Compared, string Report);
+
+/// <summary>The sales of both periods are counted once for all sources.</summary>
+public sealed record FindingBasis(
+    ReportRequest Period, PeriodFigures Figures, ReportRequest? EarlierPeriod, PeriodFigures? EarlierFigures,
+    IReadOnlyDictionary<Guid, string> Items, IReadOnlyDictionary<Guid, string> People);
+
+public interface IFindingSource
+{
+    string RequiredPermission { get; }
+    Task<IReadOnlyList<Finding>> FindAsync(FindingBasis basis, IReportReader reader, CancellationToken cancel);
+}
 ```
 
 ## 11. Security and records

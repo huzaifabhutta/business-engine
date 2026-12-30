@@ -1,6 +1,7 @@
 using Engine.Contracts.Catalog;
 using Engine.Contracts.Commands;
 using Engine.Contracts.Events;
+using Engine.Contracts.Findings;
 using Engine.Contracts.Orders;
 using Engine.Contracts.Queries;
 using Engine.Contracts.Receipts;
@@ -94,4 +95,8 @@ public interface IModuleRegistry
     /// <summary>Adds a report to the list of reports.</summary>
     /// <param name="report">The report.</param>
     void AddReport(IReport report);
+
+    /// <summary>Adds a source of findings, for the page that says what works and what does not.</summary>
+    /// <param name="source">The source.</param>
+    void AddFindings(IFindingSource source);
 }

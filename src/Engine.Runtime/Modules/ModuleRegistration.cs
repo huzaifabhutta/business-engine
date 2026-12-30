@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 using Engine.Contracts.Catalog;
 using Engine.Contracts.Commands;
 using Engine.Contracts.Events;
+using Engine.Contracts.Findings;
 using Engine.Contracts.Modules;
 using Engine.Contracts.Orders;
 using Engine.Contracts.Queries;
@@ -66,6 +67,9 @@ internal sealed partial class ModuleRegistration : IModuleRegistry
 
     public Dictionary<string, IReport> Reports { get; } = [];
 
+    /// <summary>What looks for findings.</summary>
+    public List<IFindingSource> FindingSources { get; } = [];
+
     public List<ICommandHandler> Commands { get; } = [];
 
     public List<IQueryHandler> Queries { get; } = [];
@@ -111,6 +115,8 @@ internal sealed partial class ModuleRegistration : IModuleRegistry
     public void AddReceiptNotes(IReceiptNoteSource source) => NoteSources.Add(source);
 
     public void AddReport(IReport report) => Reports.Add(OwnName(report.Name), report);
+
+    public void AddFindings(IFindingSource source) => FindingSources.Add(source);
 
     /// <summary>With the module's name in front, two modules can never add the same.</summary>
     private string OwnName(string name) => name.StartsWith($"{Name}.", StringComparison.Ordinal)

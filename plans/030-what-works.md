@@ -37,7 +37,7 @@ The reports show tables, and the owner has to find out what they mean. Nobody co
 - **`Yardstick`** holds the two rules that decide whether a difference is worth a sentence, in whole numbers. It is in the contracts, so that modules judge like the engine. What counts are bills, not pieces, so one wedding with 200 naan is no trend.
 - **Whole weeks only**, 1 or 4, ending with the last finished day, so that both periods have the same weekdays. If they differ in the number of days with sales, nothing is compared, and the answer says so.
 - **The engine finds** changes of sales, items and hours, the busiest time, and people with unusually many exceptions. **The restaurant finds** slow kitchens, dishes that hardly anybody orders, waiters with many cancelled dishes, and dishes that earn little.
-- **New facts:** the time of a sale in `SaleRecord`, the names of items in `IReportReader`, the business day of a kitchen ticket, and the day on which a dish came onto the menu.
+- **New facts:** the time of a sale in `SaleRecord`, the number of bills in the reports by item, the business day of a kitchen ticket, and the day on which a dish came onto the menu.
 - **Costs** have their own table and permission (owner). They are not part of the menu, which every waiter's tablet reads. Profit uses the cost of today, also for older sales.
 - **Pages:** `findings.js` for managers and owners, and a card on the owner's first page. The Windows app gets the new reports, but not the page.
 - **Not built:** messages, forecasts, advice about prices, thresholds that can be changed, comparisons between branches.
@@ -53,10 +53,10 @@ The reports show tables, and the owner has to find out what they mean. Nobody co
 - [x] T2.2: One order that was forgotten on the screen does not change that figure much, and minutes are never added up
 
 ### T3 What is worth saying
-- [ ] T3.1: The engine compares whole weeks, and names sales, items and hours only if the difference is clear
-- [ ] T3.2: With too few sales or missing days nothing is compared, and the answer says why
-- [ ] T3.3: A person is only named with at least three times as many exceptions for the same number of bills
-- [ ] T3.4: Only people who may see reports get an answer, and only for their sites
+- [x] T3.1: The engine compares whole weeks, and names sales, items and hours only if the difference is clear
+- [x] T3.2: With too few sales or missing days nothing is compared, and the answer says why
+- [x] T3.3: A person is only named with at least three times as many exceptions for the same number of bills
+- [x] T3.4: Only people who may see reports get an answer, and only for their sites
 
 ### T4 What a restaurant adds
 - [ ] T4.1: A kitchen that became slower or faster is named, and one that is much slower than the others
