@@ -30,7 +30,7 @@ Without a certificate that Windows trusts, it warns people who open a downloaded
 
 - It puts the program into `Program Files\Business Engine`: a small launcher, and each version in a folder of its own.
 - It makes the service **Business Engine**, which starts with the computer and after a crash. The service has few rights. People at the computer may start and stop it.
-- It lets the ports 5080 and 5443 through the firewall, and 5090 and 5453 for the invented restaurant, only in networks that Windows calls private. Nothing listens there before a manager shares the program. Everything goes over 5443, which is encrypted. 5080 only offers the certificate that a new device needs.
+- It lets the ports 5080 and 5443 through the firewall, 5081 and 5444 for the test database of a live restaurant, and 5090 and 5453 for the invented restaurant, only in networks that Windows calls private. Nothing listens there before a manager shares the program. Everything goes over 5443, which is encrypted. 5080 only offers the certificate that a new device needs.
 - The records are in `ProgramData\BusinessEngine`. Only the service and managers of the computer can open the folder.
 - Over an older version, it first tries the new one with a copy of the records in reserve, and goes back if that does not start.
 - Removing the program never deletes records or backups.

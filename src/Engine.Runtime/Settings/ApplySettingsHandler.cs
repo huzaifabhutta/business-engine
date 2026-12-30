@@ -33,7 +33,7 @@ public sealed class ApplySettingsHandler(ModuleHost modules) : CommandHandler<Ap
 
         // Otherwise they would be saved without having any effect.
         if (await transaction.Tax.HasConnectionAsync(cancel).ConfigureAwait(false)
-            && (command.Settings.Mode != moment.Settings.Mode || command.Settings.Submission?.IsSameAs(moment.Settings.Submission) != true))
+            && (command.Settings.Mode != moment.Settings.Mode || !(command.Settings.Submission?.IsSameAs(moment.Settings.Submission) ?? moment.Settings.Submission is null)))
         {
             throw new RefusedException("settings.tax-connection-separate", "The connection to the tax authority is entered at the site itself.");
         }

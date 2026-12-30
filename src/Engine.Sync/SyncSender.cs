@@ -85,9 +85,10 @@ public sealed class SyncSender(
                 else await PauseAsync(change, cancel).ConfigureAwait(false);
             }
         }
-        catch (OperationCanceledException) when (cancel.IsCancellationRequested)
+        catch (Exception) when (cancel.IsCancellationRequested)
         {
             // The program stops. What was not confirmed is sent again at the next start.
+            // Something else can go wrong in the same moment, and must not keep the rest from stopping.
         }
     }
 

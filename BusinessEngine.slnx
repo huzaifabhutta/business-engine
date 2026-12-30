@@ -41,6 +41,7 @@
     <Project Path="tests/App.Desk.Tests/App.Desk.Tests.csproj" />
     <Project Path="tests/App.Printing.Tests/App.Printing.Tests.csproj" />
     <Project Path="tests/App.Screens.Tests/App.Screens.Tests.csproj" />
+    <Project Path="tests/App.Site.Live.Tests/App.Site.Live.Tests.csproj" />
     <Project Path="tests/App.Site.Printing.Tests/App.Site.Printing.Tests.csproj" />
     <Project Path="tests/App.Site.Tests/App.Site.Tests.csproj" />
     <Project Path="tests/App.Updates.Tests/App.Updates.Tests.csproj" />

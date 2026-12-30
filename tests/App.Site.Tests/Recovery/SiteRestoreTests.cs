@@ -18,7 +18,7 @@ public sealed class SiteRestoreTests
     {
         await using var node = await TestNode.OpenAsync();
         List<string> invoices = [await SellAsync(node), await SellAsync(node)];
-        var backup = await BackUpAsync(node);
+        var backup = await SiteWork.BackUpAsync(node);
         invoices.Add(await SellAsync(node));
         var folders = new List<string>();
         for (var i = 0; i < 2; i++)
@@ -50,7 +50,7 @@ public sealed class SiteRestoreTests
     {
         await using var node = await TestNode.OpenAsync();
         await SellAsync(node);
-        var backup = await BackUpAsync(node);
+        var backup = await SiteWork.BackUpAsync(node);
         var paper = await File.ReadAllTextAsync(Path.Combine(node.Folder, "recovery-key"), Cancel);
         var other = Directory.CreateTempSubdirectory("engine-restore");
         var options = node.Options() with { DataFolder = other.FullName };
@@ -71,7 +71,7 @@ public sealed class SiteRestoreTests
     {
         await using var node = await TestNode.OpenAsync();
         var invoice = await SellAsync(node);
-        var good = await File.ReadAllBytesAsync(await BackUpAsync(node), Cancel);
+        var good = await File.ReadAllBytesAsync(await SiteWork.BackUpAsync(node), Cancel);
         var cut = await WriteAsync(node, "cut", good[..^30]);
         var newer = await WriteAsync(node, "newer", await SealAsync(node, "INSERT INTO structure_steps VALUES ('engine', 9999, 'x', 'x')"));
         var empty = await WriteAsync(node, "empty", await SealAsync(node, "DROP TRIGGER site_settings_refuse_delete; DELETE FROM site_settings"));
@@ -96,7 +96,7 @@ public sealed class SiteRestoreTests
     {
         await using var node = await TestNode.OpenAsync();
         var invoice = await SellAsync(node);
-        var backup = await BackUpAsync(node);
+        var backup = await SiteWork.BackUpAsync(node);
         await node.RestartAsync(async () =>
         {
             await File.WriteAllTextAsync(Path.Combine(node.Folder, "being-replaced"), string.Empty, Cancel);
@@ -113,19 +113,19 @@ public sealed class SiteRestoreTests
     {
         await using var node = await TestNode.OpenAsync();
         await SellAsync(node);
-        var backup = await BackUpAsync(node);
+        var backup = await SiteWork.BackUpAsync(node);
         await node.Node.DisposeAsync();
         File.Delete(Path.Combine(node.Folder, "recovery-key"));
         using var program = Process.Start(new ProcessStartInfo(
             DotnetProgram.Path, [Path.Combine(AppContext.BaseDirectory, "App.Site.dll"), "--restore", backup, "--data", node.Folder])
         { RedirectStandardOutput = true, RedirectStandardInput = true, RedirectStandardError = true })!;
-        await program.StandardInput.WriteLineAsync(Key.Text.Reveal());
+        await program.StandardInput.WriteLineAsync(SiteWork.Key.Text.Reveal());
         var said = await program.StandardOutput.ReadToEndAsync(Cancel);
         await program.WaitForExitAsync(Cancel);
         Assert.Equal((0, string.Empty), (program.ExitCode, await program.StandardError.ReadToEndAsync(Cancel)));
         Assert.StartsWith("Recovery key: The backup was restored. It holds everything until", said, StringComparison.Ordinal);
         Assert.Contains($"{node.Folder}{Path.DirectorySeparatorChar}before-", said, StringComparison.Ordinal);
-        Assert.DoesNotContain(Key.Text.Reveal(), said, StringComparison.Ordinal);
+        Assert.DoesNotContain(SiteWork.Key.Text.Reveal(), said, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -137,21 +137,10 @@ public sealed class SiteRestoreTests
         Assert.DoesNotContain("before are in", said, StringComparison.Ordinal);
     }
 
-    private static readonly RecoveryKey Key = RecoveryKey.Create(new SystemSecretSource());
 
     internal static async Task<string> SellAsync(TestNode node) => (await node.Counter.SendAsync(ApiAnswerTests.Sell(node, 1))).InvoiceNumber;
 
     private static async Task<DateOnly> DayAsync(TestNode node) => (await node.Counter.AskAsync(new ReadOpenDay())).BusinessDate;
-
-    /// <summary>Makes a backup now, as the program does at night.</summary>
-    internal static async Task<string> BackUpAsync(TestNode node)
-    {
-        await File.WriteAllTextAsync(Path.Combine(node.Folder, "recovery-key"), Key.Text.Reveal(), Cancel);
-        var maker = new BackupMaker(
-            $"Data Source={Path.Combine(node.Folder, "site.db")}", Path.Combine(node.Folder, "test.copy"), new BackupFolder(Path.Combine(node.Folder, "backups")),
-            Key, new SystemSecretSource(), _ => null);
-        return (await maker.MakeAsync(DateTimeOffset.UtcNow, Cancel)).File;
-    }
 
     private static Task<RestoredSite> RunAsync(TestNode node, string file) =>
         SiteRestore.RunAsync(node.Options(), file, () => throw new InvalidOperationException("The key was there."), Cancel);
@@ -172,7 +161,7 @@ public sealed class SiteRestoreTests
 
         if (change is null) await DamagedFile.MakeAsync(copy);
         using var file = new MemoryStream();
-        await using (var content = File.OpenRead(copy)) await BackupFile.WriteAsync(content, file, Key, new SystemSecretSource(), Cancel);
+        await using (var content = File.OpenRead(copy)) await BackupFile.WriteAsync(content, file, SiteWork.Key, new SystemSecretSource(), Cancel);
         File.Delete(copy);
         return file.ToArray();
     }

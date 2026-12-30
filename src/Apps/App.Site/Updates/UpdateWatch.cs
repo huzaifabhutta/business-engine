@@ -57,9 +57,10 @@ internal sealed partial class UpdateWatch : IAsyncDisposable
             LogReady(_log);
             _ready.SetResult();
         }
-        catch (OperationCanceledException) when (_stop.IsCancellationRequested)
+        catch (Exception) when (_stop.IsCancellationRequested)
         {
             // The program stops. It looks again at the next start.
+            // Something else can go wrong in the same moment, and must not keep the rest from stopping.
         }
     }
 

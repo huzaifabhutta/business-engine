@@ -1,5 +1,5 @@
 using App.Site.Recovery;
-using App.Site.Tests.Recovery;
+using App.Site.Tests;
 using App.Site.Tests.Taxes;
 using Engine.Contracts.Cash;
 using Engine.Contracts.Reports;
@@ -10,7 +10,7 @@ using Engine.Runtime.Settings;
 using Engine.Storage.Backups;
 using Engine.Storage.Tests;
 
-namespace App.Site.Tests.Live;
+namespace App.Site.Live.Tests;
 
 /// <summary>What was only tried out never counts as real, in whatever way somebody tries to bring the two together.</summary>
 public sealed class ApartTests
@@ -35,7 +35,7 @@ public sealed class ApartTests
     {
         await using var service = await PunjabSimulator.StartAsync();
         await using var node = await GoingLiveTests.OpenAsync(service);
-        await TaxSendingTests.WaitAsync(node, (await GoingLiveTests.SellAsync(node)).SaleId, TaxStatus.Issued);
+        await SiteWork.WaitAsync(node, (await GoingLiveTests.SellAsync(node)).SaleId, TaxStatus.Issued);
         await GoingLiveTests.CloseAsync(node);
         await GoLiveAsync(node);
 
@@ -77,10 +77,10 @@ public sealed class ApartTests
         await GoingLiveTests.SellAsync(node);
         await GoingLiveTests.CloseAsync(node);
         var tested = Path.Combine(node.Folder, "kept.backup");
-        File.Copy(await SiteRestoreTests.BackUpAsync(node), tested);
+        File.Copy(await SiteWork.BackUpAsync(node), tested);
         await GoLiveAsync(node);
         await GoingLiveTests.SellAsync(node);
-        var real = await SiteRestoreTests.BackUpAsync(node);
+        var real = await SiteWork.BackUpAsync(node);
 
         await node.RestartAsync(async () =>
         {

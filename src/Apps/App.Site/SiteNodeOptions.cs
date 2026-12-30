@@ -113,6 +113,32 @@ public sealed record SiteNodeOptions(string DataFolder)
     /// <summary>How often to look at the computer.</summary>
     internal HealthTimes HealthTimes { get; init; } = new();
 
+    /// <summary>The folder of the real records, if this is the test database beside them.</summary>
+    internal DataFolder? Real { get; init; }
+
+    /// <summary>Where the test database listens, for the port of the real one.</summary>
+    internal Func<int, int> TestPort { get; init; } = port => port + 1;
+
+    /// <summary>The options of the test database beside a real one. It knows neither the cloud nor the tax authority.</summary>
+    /// <param name="real">The folder of the real records.</param>
+    /// <param name="port">Where the real one listens.</param>
+    internal SiteNodeOptions ForTests(DataFolder real, int port)
+    {
+        var address = BindingAddress.Parse(Address);
+        return this with
+        {
+            DataFolder = real.Test,
+            Real = real,
+            Address = $"{address.Scheme}://{address.Host}:{TestPort(port)}",
+            Cloud = null,
+            Connectors = [],
+            BackupFolder = null,
+            EndsWithInput = false,
+            Programs = null,
+            IsDemonstration = false,
+        };
+    }
+
     /// <summary>Finds the addresses of this computer in the networks of the building, the most useful one first.</summary>
     internal Func<IReadOnlyList<string>> ReadNetworks { get; init; } = NetworkAddress.ReadShared;
 

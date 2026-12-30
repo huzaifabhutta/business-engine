@@ -17,7 +17,7 @@ public sealed class DamagedSiteTests
     {
         await using var node = await TestNode.OpenAsync();
         await SiteRestoreTests.SellAsync(node);
-        var backup = await SiteRestoreTests.BackUpAsync(node);
+        var backup = await SiteWork.BackUpAsync(node);
         await node.RestartAsync(() => DamagedFile.MakeAsync(DatabaseOf(node)));
 
         Assert.NotNull(node.Node.Damage);
@@ -45,7 +45,7 @@ public sealed class DamagedSiteTests
     {
         await using var node = await TestNode.OpenAsync();
         var invoice = await SiteRestoreTests.SellAsync(node);
-        var backup = await SiteRestoreTests.BackUpAsync(node);
+        var backup = await SiteWork.BackUpAsync(node);
         byte[] before = [];
         await node.RestartAsync(async () =>
         {
@@ -70,7 +70,7 @@ public sealed class DamagedSiteTests
     public async Task A_database_that_is_gone_is_no_new_site_if_there_are_backups(bool isEmpty)
     {
         await using var node = await TestNode.OpenAsync();
-        await SiteRestoreTests.BackUpAsync(node);
+        await SiteWork.BackUpAsync(node);
         await node.RestartAsync(async () =>
         {
             foreach (var file in Directory.GetFiles(node.Folder, "site.db*")) File.Delete(file);

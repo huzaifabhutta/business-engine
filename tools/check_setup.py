@@ -16,7 +16,7 @@ WANTED = {
     "the start with the computer": r"start= auto",
     "the start after a crash": r'sc\.exe" failure',
     "the right to start and stop it": r"\(A;;CCLCSWRPWPLOCRRC;;;IU\)",
-    "the ports in the firewall, only for private networks": r"add rule .*localport=5080,5443,5090,5453 profile=private,domain",
+    "the ports in the firewall, only for private networks": r"add rule .*localport=5080,5443,5081,5444,5090,5453 profile=private,domain",
     "closed records": r'BusinessEngine" /inheritance:r',
     "the trial of the new version": r'--use \$\{VERSION\}',
     "the start menu": r'CreateShortcut "\$SMPROGRAMS',

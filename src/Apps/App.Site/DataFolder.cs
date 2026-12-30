@@ -138,15 +138,33 @@ internal sealed class DataFolder : IDisposable
     public void BeginLive(CandidateFile real, Guid nodeId, DateTimeOffset now)
     {
         // Such as after a backup of the time of testing was restored.
-        if (Directory.Exists(TestFolder)) Directory.Move(TestFolder, FindFreeName(now));
+        if (Directory.Exists(Test)) Directory.Move(Test, FindFreeName(now));
         real.Keep();
         SafeFile.Write(LiveMarker, $"{nodeId}");
     }
 
     /// <summary>Whether this site went live here, so that its test records are in a folder of their own.</summary>
-    public bool WentLive => Directory.Exists(TestFolder);
+    public bool WentLive => Directory.Exists(Test);
 
-    private string TestFolder => Path.Combine(_path, TestName);
+    /// <summary>The folder with the records of the time of testing. It is a complete folder of its own.</summary>
+    public string Test => Path.Combine(_path, TestName);
+
+    /// <summary>Whether a folder has a complete database.</summary>
+    /// <param name="path">The folder. Nobody has to use it.</param>
+    public static bool HasSite(string path) => File.Exists(Path.Combine(path, "site.db")) && !File.Exists(Path.Combine(path, "being-replaced"));
+
+    /// <summary>Whether a manager opened the test database beside the real one.</summary>
+    public bool IsTestOpen
+    {
+        get => File.Exists(TestOpenFile);
+        set
+        {
+            if (value) SafeFile.Write(TestOpenFile, "The test database is open beside the real one. Without this file, it is closed.");
+            else File.Delete(TestOpenFile);
+        }
+    }
+
+    private string TestOpenFile => Path.Combine(_path, "test-open");
 
     private string RealFile => Path.Combine(_path, "site.db.real");
 
@@ -173,10 +191,10 @@ internal sealed class DataFolder : IDisposable
         // While the real one waits, everything else is from the time of testing.
         if (File.Exists(RealFile))
         {
-            Directory.CreateDirectory(TestFolder);
-            if (Directory.Exists(Backups)) Directory.Move(Backups, Path.Combine(TestFolder, "backups"));
+            Directory.CreateDirectory(Test);
+            if (Directory.Exists(Backups)) Directory.Move(Backups, Path.Combine(Test, "backups"));
             foreach (var file in new[] { NodeIdFile, $"{Database}-wal", $"{Database}-shm", Database }.Where(File.Exists))
-                File.Move(file, Path.Combine(TestFolder, Path.GetFileName(file)));
+                File.Move(file, Path.Combine(Test, Path.GetFileName(file)));
             File.Move(RealFile, Database);
         }
 
@@ -241,6 +259,12 @@ internal sealed class DataFolder : IDisposable
     /// <param name="now">The time.</param>
     /// <exception cref="IOException">The file cannot be read or written at the moment.</exception>
     public SiteAuthority ReadAuthority(DateTimeOffset now)
+    {
+        // The test database asks too, and tablets should have to trust only one.
+        lock (_secrets) return FindOrCreateAuthority(now);
+    }
+
+    private SiteAuthority FindOrCreateAuthority(DateTimeOffset now)
     {
         if (File.Exists(AuthorityFile))
         {

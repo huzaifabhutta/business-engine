@@ -120,6 +120,9 @@ public sealed class ControlTests : IDisposable
             return true;
         });
         goOn.SetResult();
+
+        // The screen is drawn again soon, and then the old answer had its chance too.
+        for (var i = 0; await manager.LookAsync(_ => seen.Count) == 0 && i < 400; i++) await Task.Delay(20, TestContext.Current.CancellationToken);
         await Task.Delay(500, TestContext.Current.CancellationToken);
         var shown = await manager.LookAsync(_ => seen.ToArray());
         Assert.NotEmpty(shown);

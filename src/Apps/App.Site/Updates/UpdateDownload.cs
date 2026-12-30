@@ -118,9 +118,10 @@ internal sealed partial class UpdateDownload : IAsyncDisposable
                 await Task.Delay(pause * RandomNumberGenerator.GetInt32(50, 101) / 100, _stop.Token).ConfigureAwait(false);
             }
         }
-        catch (OperationCanceledException) when (_stop.IsCancellationRequested)
+        catch (Exception) when (_stop.IsCancellationRequested)
         {
             // The program stops. What was downloaded stays.
+            // Something else can go wrong in the same moment, and must not keep the rest from stopping.
         }
     }
 

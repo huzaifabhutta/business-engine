@@ -36,6 +36,9 @@ public static class EnginePermissions
     /// <summary>Enter the numbers and codes for the tax authority while the site is testing, and see whether its program answers.</summary>
     public const string ConnectTax = "tax.connect";
 
+    /// <summary>Open the test database beside the real one, and make it again.</summary>
+    public const string OpenTestDatabase = "testing.open";
+
     /// <summary>See the reports of the own site.</summary>
     public const string ViewReports = "reports.view";
 

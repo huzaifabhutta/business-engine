@@ -1,4 +1,5 @@
 using System.Net;
+using App.Site.Tests;
 using App.Site.Tests.Taxes;
 using Engine.Contracts.Cash;
 using Engine.Contracts.Sales;
@@ -6,7 +7,7 @@ using Engine.Contracts.Security;
 using Engine.Contracts.Settings;
 using Engine.Contracts.Tax;
 
-namespace App.Site.Tests.Live;
+namespace App.Site.Live.Tests;
 
 /// <summary>A site that has practised begins with real sales.</summary>
 public sealed class GoingLiveTests

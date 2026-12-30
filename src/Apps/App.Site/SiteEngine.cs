@@ -1,5 +1,6 @@
 using App.Site.Backups;
 using App.Site.Logs;
+using App.Site.Practice;
 using App.Site.Printing;
 using App.Site.Sharing;
 using Engine.Contracts.Tax;
@@ -25,15 +26,17 @@ internal static class SiteEngine
     /// <param name="sharing">Lets other devices connect, or null for the same reason.</param>
     /// <param name="wish">Takes the wish for a backup, or null for the same reason.</param>
     /// <param name="live">Begins the real records, or null for the same reason.</param>
+    /// <param name="test">The test database beside a real one, or null for the same reason.</param>
     /// <returns>The engine.</returns>
-    public static CommandEngine Create(SqliteDatabase database, SiteNodeOptions options, ModuleHost modules, LoggedNotices notices, SitePrinting? printing = null, SiteSharing? sharing = null, BackupWish? wish = null, ILiveStart? live = null) =>
+    public static CommandEngine Create(SqliteDatabase database, SiteNodeOptions options, ModuleHost modules, LoggedNotices notices, SitePrinting? printing = null, SiteSharing? sharing = null, BackupWish? wish = null, ILiveStart? live = null, TestDatabase? test = null) =>
         new(database, options.Time, modules,
         [
             .. CreateHandlers(new SystemIdSource(options.Time), notices, modules, options.Time, options.Connectors, options.PinRounds, live)
                 .Select(h => h is SetUpSiteHandler setUp ? new OnlySiteHandler(setUp, database) : h),
             .. printing is null ? [] : CreatePrinterHandlers(printing, options.Spooler is not null),
-            .. sharing is null ? Array.Empty<ICommandHandler>() : [new ShareOverNetworkHandler(sharing)],
+            .. sharing is null ? Array.Empty<ICommandHandler>() : [new ShareOverNetworkHandler(sharing, test)],
             .. wish is null ? Array.Empty<ICommandHandler>() : [new MakeBackupHandler(wish)],
+            .. test is null ? Array.Empty<ICommandHandler>() : [new OpenTestDatabaseHandler(test)],
         ]);
 
     /// <summary>What this program does besides the engine. The engine checks who may do it, and knows nothing about printers.</summary>

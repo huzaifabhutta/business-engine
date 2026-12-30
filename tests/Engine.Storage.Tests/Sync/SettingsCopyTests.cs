@@ -2,6 +2,7 @@ using Engine.Contracts.Cash;
 using Engine.Contracts.Sales;
 using Engine.Contracts.Security;
 using Engine.Contracts.Settings;
+using Engine.Contracts.Tax;
 using Engine.Core.Taxes;
 using Engine.Runtime.Settings;
 using Engine.Storage.Schema;
@@ -50,6 +51,25 @@ public sealed class SettingsCopyTests(PostgresServer server)
             Assert.True(await CountAsync(till.Site, table) > 0, table);
         string[] left = [.. SettingsCopy.Left.Keys.Except(["tax_connections", "structure_steps"]), "restaurant_invoiced", "restaurant_paid", "restaurant_sent", "restaurant_tickets"];
         foreach (var table in left) Assert.Equal((table, 0), (table, await CountAsync(copy, table)));
+    }
+
+    [Fact]
+    public async Task A_test_database_beside_a_real_one_has_no_numbers_and_sells_without_waiting_for_any()
+    {
+        await using var till = await OpenAsync();
+        await using var real = await CopyAsync(till);
+        await using var copy = await CreateEmptyAsync(till);
+        await FillAsync(real, copy, TaxSubmission.ForTestsAlone);
+        var settings = await SettingsAsync(copy);
+        Assert.Equal((OperatingMode.Test, null), (settings.Mode, settings.Submission));
+        Assert.Equal(0, await copy.Raw.ReadAsync<int>("SELECT COUNT(*) FROM tax_connections WHERE submission_json LIKE '%00001%'"));
+        var draft = till.Example(Till.Pay(PaymentMethod.Cash, 2_204));
+        await copy.SendAsync(new CompleteSale(draft));
+        Assert.Equal(TaxStatus.NotRequired, (await copy.AskAsync(new ReadTaxResult(draft.SaleId))).Status);
+
+        // The name of the business can still be changed for practising.
+        await copy.SendAsync(new ApplySettings(settings with { SiteName = "Canal Road" }));
+        Assert.Equal("900001", (await SettingsAsync(real)).Submission!.Registrations["1"]);
     }
 
     [Fact]
@@ -111,7 +131,7 @@ public sealed class SettingsCopyTests(PostgresServer server)
 
     private static Task FillAsync(Till till, TestSite copy) => FillAsync(till.Site, copy);
 
-    private static Task FillAsync(TestSite from, TestSite to) => SettingsCopy.CopyAsync((SqliteDatabase)from.Database, (SqliteDatabase)to.Database, Real, from.User, from.Time.Now, Cancel);
+    private static Task FillAsync(TestSite from, TestSite to, TaxSubmission? connection = null) => SettingsCopy.CopyAsync((SqliteDatabase)from.Database, (SqliteDatabase)to.Database, connection ?? Real, from.User, from.Time.Now, Cancel);
 
     private static async Task<TestSite> CopyAsync(Till till)
     {

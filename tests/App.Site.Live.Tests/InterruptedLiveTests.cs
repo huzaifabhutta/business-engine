@@ -1,8 +1,9 @@
+using App.Site.Tests;
 using App.Site.Tests.Taxes;
 using Engine.Contracts.Security;
 using Engine.Contracts.Tax;
 
-namespace App.Site.Tests.Live;
+namespace App.Site.Live.Tests;
 
 /// <summary>The power fails while a site goes live. Whatever was done until then, the next start is either still testing or completely live.</summary>
 public sealed class InterruptedLiveTests
@@ -69,55 +70,7 @@ public sealed class InterruptedLiveTests
         Assert.Equal("0", await node.ReadTextAsync("SELECT CAST(COUNT(*) AS TEXT) FROM documents"));
     }
 
-    [Fact]
-    public async Task If_the_files_cannot_be_moved_the_program_ends_and_the_site_is_live_once_they_can()
-    {
-        await using var service = await PunjabSimulator.StartAsync();
-        await using var node = await OpenAsync(service);
-        var blocked = Path.Combine(node.Folder, "test");
-        await node.RestartAsync(async () =>
-        {
-            await using (var site = await RunningSite.StartAsync(node.Options(), _ => { }, Cancel))
-            {
-                var ended = site.WaitForStopAsync();
-                using var counter = await SignInAsync(node, site.Node);
-                await File.WriteAllTextAsync(blocked, "This is no folder.", Cancel);
-                await counter.SendAsync(GoingLiveTests.Command);
-                await Assert.ThrowsAnyAsync<IOException>(() => ended.WaitAsync(TimeSpan.FromSeconds(10), Cancel));
-                Assert.True(site.HasFailed);
-            }
-
-            await Assert.ThrowsAnyAsync<IOException>(() => RunningSite.StartAsync(node.Options(), _ => { }, Cancel));
-            File.Delete(blocked);
-        });
-
-        await node.Counter.SignInAsync(node.Staff[StaffRole.Owner], TestNode.OwnerPin);
-        Assert.False((await node.Counter.AskAsync(new ReadTaxConnection())).IsTest);
-    }
-
-    [Fact]
-    public async Task Whoever_waits_for_the_end_of_the_program_goes_on_waiting_when_the_site_goes_live()
-    {
-        await using var service = await PunjabSimulator.StartAsync();
-        await using var node = await OpenAsync(service);
-        await node.RestartAsync(async () =>
-        {
-            Task<bool> ended;
-            await using (var site = await RunningSite.StartAsync(node.Options(), _ => { }, Cancel))
-            {
-                (ended, var before) = (site.WaitForStopAsync(), site.Node);
-                using var counter = await SignInAsync(node, site.Node);
-                await counter.SendAsync(GoingLiveTests.Command);
-                for (var i = 0; ReferenceEquals(before, site.Node) && i < 500; i++) await Task.Delay(20, Cancel);
-                Assert.NotSame(before, site.Node);
-                Assert.False(ended.IsCompleted, "The service of Windows would end, although the site is live now.");
-            }
-
-            Assert.False(await ended.WaitAsync(TimeSpan.FromSeconds(10), Cancel));
-        });
-    }
-
-    private static async Task<TestNode> OpenAsync(PunjabSimulator service)
+    internal static async Task<TestNode> OpenAsync(PunjabSimulator service)
     {
         var node = await GoingLiveTests.OpenAsync(service);
         await GoingLiveTests.SellAsync(node);
@@ -136,7 +89,7 @@ public sealed class InterruptedLiveTests
         Assert.True(site.LiveReady.IsCompleted);
     }
 
-    private static async Task<Screen> SignInAsync(TestNode node, SiteNode site)
+    internal static async Task<Screen> SignInAsync(TestNode node, SiteNode site)
     {
         var counter = new Screen(site.Address, node.Business, node.Site) { Device = node.Counter.Device, Key = node.Counter.Key };
         await counter.SignInAsync(node.Staff[StaffRole.Owner], TestNode.OwnerPin);

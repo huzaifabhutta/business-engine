@@ -57,6 +57,6 @@ internal sealed class SqlSettingsStore(SqlScope scope) : ISettingsStore
         var read = JsonSerializer.Deserialize<SiteSettings>(settings, EngineJson.Options)!;
         if (connection is null) return read;
         var submission = JsonSerializer.Deserialize<TaxSubmission>(connection, EngineJson.Options)!;
-        return read with { Mode = submission.Mode, Submission = submission };
+        return read with { Mode = submission.Mode, Submission = submission.IsEmpty ? null : submission };
     }
 }

@@ -25,8 +25,8 @@ public sealed class TaxTroubleTests
         Assert.True(Stopwatch.GetElapsedTime(started) < TimeSpan.FromSeconds(10), $"{Stopwatch.GetElapsedTime(started)}");
 
         service.Next = PunjabSimulator.Behaviour.Accept;
-        await TaxSendingTests.WaitAsync(node, sale, TaxStatus.Uncertain);
-        await TaxSendingTests.WaitAsync(node, await TaxSendingTests.SellAsync(node), TaxStatus.Issued);
+        await SiteWork.WaitAsync(node, sale, TaxStatus.Uncertain);
+        await SiteWork.WaitAsync(node, await TaxSendingTests.SellAsync(node), TaxStatus.Issued);
         Assert.Equal(["LHR-1-000001", "LHR-1-000002"], service.Received.Select(TaxSendingTests.NumberOf));
     }
 
@@ -43,7 +43,7 @@ public sealed class TaxTroubleTests
         await node.RestartAsync();
         service.Next = behaviour;
 
-        Assert.Equal(new TaxResult(status, null, null, message), await TaxSendingTests.WaitAsync(node, await TaxSendingTests.SellAsync(node), status));
+        Assert.Equal(new TaxResult(status, null, null, message), await SiteWork.WaitAsync(node, await TaxSendingTests.SellAsync(node), status));
         await Task.Delay(500, Cancel);
         Assert.Single(service.Received);
     }

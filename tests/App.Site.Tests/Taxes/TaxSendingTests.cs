@@ -10,8 +10,6 @@ namespace App.Site.Tests.Taxes;
 
 public sealed class TaxSendingTests
 {
-    private static CancellationToken Cancel => TestContext.Current.CancellationToken;
-
     [Fact]
     public async Task A_sale_gets_its_number_by_itself_and_soon()
     {
@@ -21,7 +19,7 @@ public sealed class TaxSendingTests
         await node.RestartAsync();
         var started = Stopwatch.GetTimestamp();
         var sale = await SellAsync(node);
-        var result = await WaitAsync(node, sale, TaxStatus.Issued);
+        var result = await SiteWork.WaitAsync(node, sale, TaxStatus.Issued);
 
         // Woken by the sale. By itself it would only look again after a minute.
         Assert.True(Stopwatch.GetElapsedTime(started) < TimeSpan.FromSeconds(4), $"{Stopwatch.GetElapsedTime(started)}");
@@ -38,13 +36,13 @@ public sealed class TaxSendingTests
         await using (var off = await PunjabSimulator.StartAsync()) address = off.Address;
         await using var node = await TestNode.OpenAsync(address);
         List<Guid> sales = [await SellAsync(node), await SellAsync(node), await SellAsync(node)];
-        Assert.Equal(TaxReasons.ServiceOff, (await WaitAsync(node, sales[0], TaxStatus.Pending, TaxReasons.ServiceOff)).Message);
+        Assert.Equal(TaxReasons.ServiceOff, (await SiteWork.WaitAsync(node, sales[0], TaxStatus.Pending, TaxReasons.ServiceOff)).Message);
 
         PunjabSimulator? service = null;
         await node.RestartAsync(async () => service = await PunjabSimulator.StartAsync(address));
         await using var _ = service!;
 
-        await WaitAsync(node, sales[^1], TaxStatus.Issued);
+        await SiteWork.WaitAsync(node, sales[^1], TaxStatus.Issued);
         Assert.Equal(["LHR-1-000001", "LHR-1-000002", "LHR-1-000003"], service!.Received.Select(NumberOf));
     }
 
@@ -55,8 +53,8 @@ public sealed class TaxSendingTests
         await using var node = await TestNode.OpenAsync(service.Address);
         service.Next = PunjabSimulator.Behaviour.HangUp;
         var (found, missing) = (await SellAsync(node), await SellAsync(node));
-        await WaitAsync(node, found, TaxStatus.Uncertain);
-        await WaitAsync(node, missing, TaxStatus.Uncertain);
+        await SiteWork.WaitAsync(node, found, TaxStatus.Uncertain);
+        await SiteWork.WaitAsync(node, missing, TaxStatus.Uncertain);
         Assert.Equal([found, missing], (await node.Counter.AskAsync(new ReadTaxBacklog())).Invoices.Select(i => i.DocumentId));
 
         service.Next = PunjabSimulator.Behaviour.Accept;
@@ -65,7 +63,7 @@ public sealed class TaxSendingTests
         Assert.EndsWith("9000052011142444901", entered.QrContent, StringComparison.Ordinal);
         await node.Counter.SendAsync(new SendInvoiceAgain(missing));
 
-        await WaitAsync(node, missing, TaxStatus.Issued);
+        await SiteWork.WaitAsync(node, missing, TaxStatus.Issued);
         Assert.Empty((await node.Counter.AskAsync(new ReadTaxBacklog())).Invoices);
         Assert.Equal(["LHR-1-000001", "LHR-1-000002", "LHR-1-000002"], service.Received.Select(NumberOf));
     }
@@ -91,17 +89,6 @@ public sealed class TaxSendingTests
         var sale = new SaleDraft(Guid.NewGuid(), null, [line], 0, [new Payment(PaymentMethod.Cash, Money.Round(116m).Amount, null)]);
         await node.Counter.SendAsync(new CompleteSale(sale));
         return sale.SaleId;
-    }
-
-    internal static async Task<TaxResult> WaitAsync(TestNode node, Guid sale, TaxStatus status, string? reason = null)
-    {
-        for (var i = 0; ; i++)
-        {
-            var result = await node.Counter.AskAsync(new ReadTaxResult(sale));
-            if (result.Status == status && (reason is null || result.Message == reason)) return result;
-            Assert.True(i < 500, $"It is still {result}.");
-            await Task.Delay(20, Cancel);
-        }
     }
 
     internal static string? NumberOf(string invoice)

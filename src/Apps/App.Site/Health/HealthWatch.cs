@@ -74,9 +74,10 @@ internal sealed partial class HealthWatch : IAsyncDisposable
                 await Task.Delay(times.Pause, _stop.Token).ConfigureAwait(false);
             }
         }
-        catch (OperationCanceledException) when (_stop.IsCancellationRequested)
+        catch (Exception) when (_stop.IsCancellationRequested)
         {
             // The program stops.
+            // Something else can go wrong in the same moment, and must not keep the rest from stopping.
         }
     }
 

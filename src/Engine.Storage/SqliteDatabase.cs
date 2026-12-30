@@ -27,6 +27,16 @@ public sealed class SqliteDatabase(string connectionString, Guid nodeId, TimePro
     /// </summary>
     public bool WaitsForDisk { get; init; } = true;
 
+    /// <summary>
+    /// SQLite counts the memory that it uses, and all threads wait in line for that one counter. Nothing here reads it. It can only be
+    /// switched off before the first database is opened.
+    /// </summary>
+    static SqliteDatabase()
+    {
+        SQLitePCL.Batteries_V2.Init();
+        _ = SQLitePCL.raw.sqlite3_config(SQLitePCL.raw.SQLITE_CONFIG_MEMSTATUS, 0);
+    }
+
     /// <summary>The tables that are copied to the cloud, in the order of a complete copy. Known after preparing.</summary>
     internal IReadOnlyList<string> SyncedTables { get; private set; } = [];
 

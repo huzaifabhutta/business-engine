@@ -92,9 +92,10 @@ internal sealed partial class NightlyBackup : IAsyncDisposable
                 await MakeAsync(async (backups, now) => await FindZoneAsync(_stop.Token).ConfigureAwait(false) is { } zone && IsDue(backups, now, zone), _stop.Token).ConfigureAwait(false);
             }
         }
-        catch (OperationCanceledException) when (_stop.IsCancellationRequested)
+        catch (Exception) when (_stop.IsCancellationRequested)
         {
             // The program stops. A backup that was not finished is made at the next start.
+            // Something else can go wrong in the same moment, and must not keep the rest from stopping.
         }
     }
 

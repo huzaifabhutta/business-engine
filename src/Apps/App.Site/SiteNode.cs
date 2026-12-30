@@ -5,6 +5,7 @@ using App.Site.Backups;
 using App.Site.Health;
 using App.Site.Live;
 using App.Site.Logs;
+using App.Site.Practice;
 using App.Site.Printing;
 using App.Site.Sharing;
 using App.Site.Sharing.Encryption;
@@ -127,8 +128,9 @@ public sealed partial class SiteNode : IAsyncDisposable
             var shared = sharing;
             var wish = new BackupWish();
             var live = new LiveStart(database, folder, options, modules);
-            var commands = SiteEngine.Create(database, options, modules, notices, printing, sharing, wish, live);
-            var queries = new QueryEngine(database, options.Time, modules, [.. EngineHandlers.CreateQueries(options.Connectors), new ReadPrintersHandler(printing), new ListLocalPrintersHandler(options.Spooler), new ReadSharingHandler(sharing), new ReadSupportReportHandler(folder.Database, folder.Logs, options)]);
+            var test = new TestDatabase(database, folder, options, web.Services.GetRequiredService<ILogger<TestDatabase>>());
+            var commands = SiteEngine.Create(database, options, modules, notices, printing, sharing, wish, options.Real is null ? live : null, test);
+            var queries = new QueryEngine(database, options.Time, modules, [.. EngineHandlers.CreateQueries(options.Connectors), new ReadPrintersHandler(printing), new ListLocalPrintersHandler(options.Spooler), new ReadSharingHandler(sharing), new ReadTestDatabaseHandler(test), new ReadSupportReportHandler(folder.Database, folder.Logs, options)]);
             var api = new EngineApi(commands, queries, database, modules, options.Time, web.Services.GetRequiredService<ILogger<EngineApi>>(),
                 carriedOut: printing.Note);
             if (!options.IsTrial)
@@ -154,7 +156,7 @@ public sealed partial class SiteNode : IAsyncDisposable
 
             var sending = options.Cloud is { } cloud && key is not null
                 ? new CloudSending(database, api.Engine, api.NextChangeAsync, cloud, nodeId, key, options.Time, web.Services.GetRequiredService<ILogger<CloudSending>>()) : null;
-            var taxes = new TaxSending(
+            var taxes = options.Real is not null ? null : new TaxSending(
                 database, api.Engine, api.NextChangeAsync, options.Connectors, nodeId, ids, options.TaxTimes, web.Services.GetRequiredService<ILogger<TaxSending>>());
             var secrets = new SystemSecretSource();
             backup = new NightlyBackup(
@@ -169,7 +171,8 @@ public sealed partial class SiteNode : IAsyncDisposable
                 ? new UpdateWatch(new UpdateFolder(options.DataFolder), database, backup, options, web.Services.GetRequiredService<ILogger<UpdateWatch>>()) : null;
             var download = options is { EndsWithInput: true, Programs: not null, Cloud: not null } && key is not null
                 ? new UpdateDownload(database, options, nodeId, key, web.Services.GetRequiredService<ILogger<UpdateDownload>>()) : null;
-            IAsyncDisposable?[] background = [updates, download, health, backup, taxes, printing, sending];
+            if (options.Real is null) test.Start(new Uri(web.Urls.First()).Port);
+            IAsyncDisposable?[] background = [test, updates, download, health, backup, taxes, printing, sending];
             return new SiteNode(folder, source, web, sharing, api, queries, [.. background.OfType<IAsyncDisposable>()]) { Printing = printing, Backups = backups, UpdateReady = updates?.Ready, LiveReady = live.Ready };
         }
         catch (IOException problem) when (problem.InnerException is AddressInUseException)
@@ -228,12 +231,32 @@ public sealed partial class SiteNode : IAsyncDisposable
 
     private async Task EndAsync()
     {
-        foreach (var work in _background) await work.DisposeAsync().ConfigureAwait(false);
-        await _web.StopAsync().ConfigureAwait(false);
-        await _web.DisposeAsync().ConfigureAwait(false);
-        _api?.Dispose();
+        try
+        {
+            await EndFromAsync(0).ConfigureAwait(false);
+            await _web.StopAsync().ConfigureAwait(false);
+        }
+        finally
+        {
+            // Whatever went wrong, the next start needs the address and the folder.
+            await _web.DisposeAsync().ConfigureAwait(false);
+            _api?.Dispose();
+            Close(_source, _folder);
+        }
+    }
 
-        Close(_source, _folder);
+    /// <summary>Ends one after the other, also if one of them fails.</summary>
+    private async Task EndFromAsync(int first)
+    {
+        if (first == _background.Count) return;
+        try
+        {
+            await _background[first].DisposeAsync().ConfigureAwait(false);
+        }
+        finally
+        {
+            await EndFromAsync(first + 1).ConfigureAwait(false);
+        }
     }
 
     /// <summary>Checks the database before anything uses it. A file that is gone although there are backups is damage too, not a new site.</summary>
@@ -257,8 +280,8 @@ public sealed partial class SiteNode : IAsyncDisposable
         return OperationList.Create(
             new CommandEngine(
                 null!, TimeProvider.System, modules,
-                SiteEngine.CreateHandlers(new SystemIdSource(TimeProvider.System), new LoggedNotices(null), modules, TimeProvider.System, []).Concat(SiteEngine.CreatePrinterHandlers(null!, false)).Append(new ShareOverNetworkHandler(null!)).Append(new MakeBackupHandler(null!))).Handlers,
-            new QueryEngine(null!, TimeProvider.System, modules, [.. EngineHandlers.CreateQueries(), new ReadPrintersHandler(null!), new ListLocalPrintersHandler(null), new ReadSharingHandler(null!), new ReadSupportReportHandler(null!, null!, new SiteNodeOptions("."))]), null!);
+                SiteEngine.CreateHandlers(new SystemIdSource(TimeProvider.System), new LoggedNotices(null), modules, TimeProvider.System, []).Concat(SiteEngine.CreatePrinterHandlers(null!, false)).Append(new ShareOverNetworkHandler(null!)).Append(new MakeBackupHandler(null!)).Append(new OpenTestDatabaseHandler(null!))).Handlers,
+            new QueryEngine(null!, TimeProvider.System, modules, [.. EngineHandlers.CreateQueries(), new ReadPrintersHandler(null!), new ListLocalPrintersHandler(null), new ReadSharingHandler(null!), new ReadTestDatabaseHandler(null!), new ReadSupportReportHandler(null!, null!, new SiteNodeOptions("."))]), null!);
     }
 
     private static WebApplication CreateWeb(SiteNodeOptions options, DataFolder folder, ErrorCounter errors)

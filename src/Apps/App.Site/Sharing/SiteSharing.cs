@@ -30,8 +30,10 @@ internal sealed partial class SiteSharing : IAsyncDisposable
     public SiteSharing(DataFolder folder, SiteNodeOptions options, ILogger<SiteSharing> log)
     {
         (_folder, _options, _log) = (folder, options, log);
-        _canChange = options.IsOnlyForThisComputer;
-        _isOn = !_canChange || folder.IsShared;
+
+        // The test database is shared together with the real one.
+        _canChange = options.IsOnlyForThisComputer && options.Real is null;
+        _isOn = !options.IsOnlyForThisComputer || (options.Real ?? folder).IsShared;
     }
 
     /// <summary>How it is now.</summary>
@@ -58,6 +60,13 @@ internal sealed partial class SiteSharing : IAsyncDisposable
     public void Save(bool isOn)
     {
         _folder.IsShared = isOn;
+        Follow(isOn);
+    }
+
+    /// <summary>Opens or closes the addresses without writing it down.</summary>
+    /// <param name="isOn">Whether others may connect.</param>
+    public void Follow(bool isOn)
+    {
         _isOn = isOn;
         Volatile.Read(ref _changed).TrySetResult();
     }
@@ -102,7 +111,7 @@ internal sealed partial class SiteSharing : IAsyncDisposable
             WebApplication[] doors = [];
             try
             {
-                doors = create(address, _authority ??= _folder.ReadAuthority(_options.Time.GetUtcNow()));
+                doors = create(address, _authority ??= (_options.Real ?? _folder).ReadAuthority(_options.Time.GetUtcNow()));
                 foreach (var door in doors) await door.StartAsync(_stop.Token).ConfigureAwait(false);
                 _doors.Add(address, doors);
                 LogOpened(_log, address.Open, address.Encrypted);

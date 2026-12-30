@@ -103,16 +103,20 @@ public static class SettingsCopy
             async session =>
             {
                 foreach (var part in parts) await WriteAsync(session, part, cancel).ConfigureAwait(false);
-                await session.ExecuteAsync(
-                    """
-                    INSERT INTO tax_connections (business_id, site_id, version, submission_json, user_id, saved_at)
-                    VALUES (@business, @site, @version, @submission, @user, @at)
-                    """,
-                    cancel, ("business", site.BusinessId), ("site", site.SiteId), ("version", version + 1),
-                    ("submission", JsonSerializer.Serialize(connection, EngineJson.Options)), ("user", userId), ("at", SqlText.From(now))).ConfigureAwait(false);
+                await ConnectAsync(session, site, version + 1, connection, userId, now, cancel).ConfigureAwait(false);
             },
             cancel).ConfigureAwait(false);
     }
+
+    private static async Task ConnectAsync(
+        SqlSession session, (Guid BusinessId, Guid SiteId) site, long version, TaxSubmission connection, Guid userId, DateTimeOffset now, CancellationToken cancel) =>
+        await session.ExecuteAsync(
+            """
+            INSERT INTO tax_connections (business_id, site_id, version, submission_json, user_id, saved_at)
+            VALUES (@business, @site, @version, @submission, @user, @at)
+            """,
+            cancel, ("business", site.BusinessId), ("site", site.SiteId), ("version", version),
+            ("submission", JsonSerializer.Serialize(connection, EngineJson.Options)), ("user", userId), ("at", SqlText.From(now))).ConfigureAwait(false);
 
     private static async Task<Part> ReadAsync(SqlSession session, string table, CancellationToken cancel)
     {

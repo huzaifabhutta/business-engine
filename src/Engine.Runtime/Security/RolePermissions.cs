@@ -11,7 +11,8 @@ public static class RolePermissions
     private static readonly string[] Manager =
     [
         .. Operator, EnginePermissions.LargeDiscount, EnginePermissions.Return, EnginePermissions.CancelStarted, EnginePermissions.OldReceipts,
-        EnginePermissions.ChangeStock, EnginePermissions.ManageDevices, EnginePermissions.ManageTax, EnginePermissions.ConnectTax, EnginePermissions.ViewReports,
+        EnginePermissions.ChangeStock, EnginePermissions.ManageDevices, EnginePermissions.ManageTax, EnginePermissions.ConnectTax, EnginePermissions.OpenTestDatabase,
+        EnginePermissions.ViewReports,
     ];
 
     private static readonly string[] Owner = [.. Manager, EnginePermissions.ViewAllSites, EnginePermissions.ManageSettlements, EnginePermissions.ChangeSettings];

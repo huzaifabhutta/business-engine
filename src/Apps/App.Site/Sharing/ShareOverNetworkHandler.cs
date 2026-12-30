@@ -1,3 +1,4 @@
+using App.Site.Practice;
 using Engine.Contracts.Security;
 using Engine.Core.Refusals;
 using Engine.Runtime.Commands;
@@ -8,7 +9,8 @@ namespace App.Site.Sharing;
 
 /// <summary>Carries out <see cref="ShareOverNetwork"/>.</summary>
 /// <param name="sharing">Opens and closes the addresses.</param>
-internal sealed class ShareOverNetworkHandler(SiteSharing sharing) : CommandHandler<ShareOverNetwork, bool>
+/// <param name="test">The test database, which is shared too, or null.</param>
+internal sealed class ShareOverNetworkHandler(SiteSharing sharing, TestDatabase? test = null) : CommandHandler<ShareOverNetwork, bool>
 {
     /// <inheritdoc/>
     public override string Permission => EnginePermissions.ManageDevices;
@@ -24,6 +26,7 @@ internal sealed class ShareOverNetworkHandler(SiteSharing sharing) : CommandHand
 
         // The file comes last. If it cannot be written, nothing was changed.
         sharing.Save(command.IsOn);
+        test?.Share(command.IsOn);
         return true;
     }
 }

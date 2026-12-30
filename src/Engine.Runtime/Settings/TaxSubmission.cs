@@ -13,6 +13,12 @@ public sealed record TaxSubmission(
     /// <summary>The numbers that were used while the site was testing. Its test records are in another database, so it is written down here.</summary>
     public IReadOnlyList<string> Tested { get; init; } = [];
 
+    /// <summary>For a test database whose invoices go nowhere. Its receipts say that they are a test, and need no number.</summary>
+    public static TaxSubmission ForTestsAlone { get; } = new(OperatingMode.Test, new Dictionary<string, string>(), new Dictionary<string, string>());
+
+    /// <summary>Whether nothing was entered for testing, so that no invoice waits for a number.</summary>
+    public bool IsEmpty => Mode == OperatingMode.Test && Registrations.Count == 0 && Classifications.Count == 0;
+
     /// <summary>Compares every number and code.</summary>
     /// <param name="other">Another connection, or null.</param>
     /// <returns>True if invoices would go out in the same way.</returns>

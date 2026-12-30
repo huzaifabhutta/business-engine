@@ -52,9 +52,10 @@ public sealed class RequestReceiver(
                 }
             }
         }
-        catch (OperationCanceledException) when (cancel.IsCancellationRequested)
+        catch (Exception) when (cancel.IsCancellationRequested)
         {
             // The program stops. The cloud still has everything.
+            // Something else can go wrong in the same moment, and must not keep the rest from stopping.
         }
     }
 
