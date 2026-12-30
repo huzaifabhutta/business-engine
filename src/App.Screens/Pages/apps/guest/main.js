@@ -2,19 +2,19 @@
 
 import { rupees } from "../../shared/amounts.js";
 import { h, openSheet, show, turnTo } from "../../shared/dom.js";
-import { ask, code } from "./api.js";
+import { ask, code, NoConnection } from "./api.js";
 import { isSending, openCart, readCart, send } from "./cart.js";
-import { menuPage } from "./menu.js";
+import { catalogPage } from "./catalog.js";
 import { openOrder, refreshOrder } from "./order.js";
 import { say } from "./parts.js";
 import { callButtons, tablePage } from "./table.js";
-import { explain, isChosen, other, speak, spoken, t } from "./words.js";
+import { adaptWords, explain, isChosen, other, speak, spoken, t } from "./words.js";
 
 const AskEvery = 4_000;
-const MenuEvery = 5 * 60_000;
+const CatalogEvery = 5 * 60_000;
 
 const app = document.getElementById("app");
-let [menu, menuTime, state, view] = [null, 0, null, "menu"];
+let [offer, catalogTime, state, view] = [null, 0, null, "catalog"];
 let [page, bar, tabs, banner, calls] = [];
 let drawCounts = () => {};
 let isOffline = false;
@@ -28,7 +28,7 @@ async function start() {
   if (!code()) return stopWith(t("scan"));
   show(app, h("p", { class: "guest-alone", role: "status" }, t("loading")));
   try {
-    await loadMenu();
+    await loadCatalog();
     openCart();
     received(await ask("state"));
   } catch (problem) {
@@ -41,11 +41,14 @@ async function start() {
 
 const stopWith = (text, ...more) => show(app, h("div", { class: "guest-alone" }, h("p", { role: "alert" }, text), more));
 
-async function loadMenu() {
-  menu = await ask("menu");
-  menuTime = Date.now();
-  if (!isChosen()) speak(menu.language === "ur" ? "ur" : "en");
-  document.title = menu.business;
+async function loadCatalog() {
+  offer = await ask("catalog");
+
+  // A kind of business can have its own words.
+  if (offer.kind) adaptWords((await import(`/screens/businesses/${offer.kind}/guest.js`).catch(() => { throw new NoConnection(); })).words);
+  catalogTime = Date.now();
+  if (!isChosen()) speak(offer.language === "ur" ? "ur" : "en");
+  document.title = offer.business;
 }
 
 function frame() {
@@ -55,7 +58,7 @@ function frame() {
   banner = h("p", { class: "offline", role: "alert", hidden: true });
   show(app,
     h("header", { class: "guest-head" },
-      h("div", {}, h("h1", { dir: "auto" }, menu.business), h("span", { class: "badge", dir: "auto" }, menu.spot)),
+      h("div", {}, h("h1", { dir: "auto" }, offer.business), h("span", { class: "badge", dir: "auto" }, offer.spot)),
       h("button", { type: "button", class: "quiet", lang: other(), onclick: () => { speak(other(), { isChoice: true }); frame(); } }, t("other-language"))),
     banner, page, h("footer", { class: "guest-foot" }, bar, tabs));
   drawPage();
@@ -63,21 +66,21 @@ function frame() {
 }
 
 function drawPage() {
-  page = turnTo(page, view === "menu" ? "guest-menu" : "guest-table");
-  drawCounts = view === "menu" ? menuPage(page, menu, drawFoot) : () => {};
-  if (view !== "menu") tablePage(page, state, received);
+  page = turnTo(page, view === "catalog" ? "guest-catalog" : "guest-table");
+  drawCounts = view === "catalog" ? catalogPage(page, offer, drawFoot) : () => {};
+  if (view !== "catalog") tablePage(page, state, received);
 }
 
 function drawFoot() {
-  const lines = readCart(menu);
+  const lines = readCart(offer);
   const [pieces, paisa] = [lines.reduce((sum, l) => sum + l.line.quantity, 0), lines.reduce((sum, l) => sum + l.paisa, 0)];
   show(bar, isSending() ? h("p", { class: "guest-sending", role: "status" }, t("sending"))
-    : lines.length > 0 && h("button", { type: "button", class: "main wide", onclick: () => openOrder(() => menu, () => state.isOpen, drawFoot, submit) },
+    : lines.length > 0 && h("button", { type: "button", class: "main wide", onclick: () => openOrder(() => offer, () => state.isOpen, drawFoot, submit) },
       h("span", { class: "guest-pieces" }, pieces), h("span", {}, t("review")), h("span", {}, rupees(paisa))));
   drawCounts();
   const waits = state.requests.some(r => r.state === "Requested");
   show(tabs,
-    tab("menu", t("menu")), tab("table", t("table"), waits),
+    tab("catalog", t("catalog")), tab("table", t("table"), waits),
     h("button", { type: "button", onclick: openCalls }, t("call"), state.calls.some(c => !c.isAnswered) && h("span", { class: "guest-dot" })));
   banner.hidden = state.isOpen && !isOffline;
   banner.textContent = t(isOffline ? "no-connection" : "closed");
@@ -126,10 +129,10 @@ async function submit() {
     drawPage();
     say(t(next.requests.some(r => r.state === "Requested") && !next.orders.some(o => !o.isPaid && o.status !== "Cancelled") ? "sent-first" : "sent"));
   } catch (problem) {
-    // The menu of now shows what is different.
+    // The offer of now shows what is different.
     say(explain(problem), "bad");
-    await loadMenu().catch(() => {});
-    if (view === "menu") drawPage();
+    await loadCatalog().catch(() => {});
+    if (view === "catalog") drawPage();
     drawFoot();
   }
 }
@@ -144,10 +147,10 @@ async function follow() {
   isAsking = true;
   try {
     if (isSending()) await submit();
-    if (Date.now() - menuTime > MenuEvery) {
-      const known = JSON.stringify(menu);
-      await loadMenu();
-      if (view === "menu" && JSON.stringify(menu) !== known) drawPage();
+    if (Date.now() - catalogTime > CatalogEvery) {
+      const known = JSON.stringify(offer);
+      await loadCatalog();
+      if (view === "catalog" && JSON.stringify(offer) !== known) drawPage();
     }
 
     received(await ask("state"));

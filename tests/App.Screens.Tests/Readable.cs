@@ -60,7 +60,7 @@ internal static class Readable
           }
 
           // Nobody looks for an entry or an amount that is out of sight. A strip of categories may be moved, as it is cut visibly.
-          for (const e of top.querySelectorAll("header nav, .notes, .ticket-head, .pay-foot")) {
+          for (const e of top.querySelectorAll("header nav, .notes, .basket-head, .pay-foot")) {
             if (isSeen(e) && (e.scrollHeight > e.clientHeight + 2 || e.scrollWidth > e.clientWidth + 2)) found.push(`Part of it is out of sight: ${name(e)}`);
           }
 

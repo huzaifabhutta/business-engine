@@ -37,10 +37,10 @@ export const orderPage = {
 
     const search = h("input", { type: "search", placeholder: t("find-dish"), "aria-label": t("find-dish"), autocomplete: "off", oninput: () => renderDishes() });
     const groups = h("div", { class: "groups" });
-    const dishes = h("div", { class: "dishes" });
-    const ticket = h("section", { class: "ticket", "aria-live": "polite" });
-    const toggle = h("button", { type: "button", class: "toggle main", onclick: () => { page.classList.toggle("ticket-open"); renderTicket(); } });
-    show(page, h("section", { class: "menu-side" }, search, groups, dishes), ticket, toggle);
+    const dishes = h("div", { class: "sale-items" });
+    const ticket = h("section", { class: "basket", "aria-live": "polite" });
+    const toggle = h("button", { type: "button", class: "toggle main", onclick: () => { page.classList.toggle("basket-open"); renderTicket(); } });
+    show(page, h("section", { class: "choice-side" }, search, groups, dishes), ticket, toggle);
     renderMenu();
     renderTicket();
 
@@ -70,11 +70,11 @@ export const orderPage = {
       const all = data.dishes.filter(isShown);
       const found = words.length ? all.filter(d => words.every(w => `${d.code} ${d.name}`.toLowerCase().includes(w))) : all.filter(d => d.groupId === lastGroup);
       groups.classList.toggle("searching", words.length > 0);
-      badges = new Map(found.map(dish => [dish.itemId, h("b", { class: "dish-count" })]));
+      badges = new Map(found.map(dish => [dish.itemId, h("b", { class: "sale-item-count" })]));
       renderBadges();
       show(dishes, found.map(dish => {
         const isGone = dish.sizes.every(size => isSoldOut(dish, size));
-        return h("button", { type: "button", class: "dish", disabled: isGone, onclick: () => choose(dish) },
+        return h("button", { type: "button", class: "sale-item", disabled: isGone, onclick: () => choose(dish) },
           h("strong", {}, dish.name), h("span", {}, isGone ? t("sold-out") : priceOf(dish)), badges.get(dish.itemId));
       }),
       found.length === 0 && h("p", { class: "empty" }, all.length ? t("nothing-found") : [t("empty-menu"), " ", api.person().role === "Owner" && t("empty-menu-owner")]));
@@ -127,7 +127,7 @@ export const orderPage = {
       const waiter = nameOf(attributesOf(draft).waiter);
       const content = findOrder(draft.orderId)?.content ?? draft;
       show(ticket,
-        h("div", { class: "ticket-head" },
+        h("div", { class: "basket-head" },
           h("button", { type: "button", class: "quiet round", "aria-label": t("back"), onclick: () => goBack() }, "←"),
           h("div", {}, h("h1", {}, table ? t("table", { name: table.name }) : customer ?? t(content.channel)),
             h("small", {}, [waiter && t("served-by", { name: waiter }), content.fulfilment.address].filter(part => part).join(" · ")))),
@@ -142,7 +142,7 @@ export const orderPage = {
             h("button", { type: "button", "aria-label": `${t("less")}: ${line.name}`, onclick: () => stepLine(line, -1) }, "−"),
             h("button", { type: "button", "aria-label": `${t("more")}: ${line.name}`, onclick: () => stepLine(line, 1) }, "+"))))),
         lines.length === 0 && h("p", { class: "empty" }, t("order-empty")),
-        h("div", { class: "ticket-foot" },
+        h("div", { class: "basket-foot" },
           h("p", { class: "total" }, h("span", {}, t("total")), h("strong", {}, rupees(totalOf(lines)))),
           h("div", { class: draft.isNew ? "alone" : "pair" },
             h("button", { type: "button", class: hasChanges(draft) || draft.isNew ? "main" : null, disabled: lines.length === 0 || !hasChanges(draft), onclick: action(saveOrder, problem) },
@@ -151,7 +151,7 @@ export const orderPage = {
           !draft.isNew && h("div", { class: "pair" },
             h("button", { type: "button", onclick: moveOrJoin }, t("move")),
             h("button", { type: "button", onclick: cancelOrder }, t("cancel-order")))));
-      show(toggle, page.classList.contains("ticket-open") ? t("show-menu") : `${t("show-order")} · ${rupees(totalOf(lines))}`);
+      show(toggle, page.classList.contains("basket-open") ? t("show-menu") : `${t("show-order")} · ${rupees(totalOf(lines))}`);
       renderBadges();
     }
 

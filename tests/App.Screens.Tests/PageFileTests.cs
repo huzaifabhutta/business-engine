@@ -3,6 +3,7 @@ using System.Net;
 using System.Text.RegularExpressions;
 using Architecture.Tests;
 using Engine.Runtime.Items;
+using Modules.Restaurant;
 
 namespace App.Screens.Tests;
 
@@ -11,11 +12,11 @@ public sealed partial class PageFileTests
     [Fact]
     public async Task Pages_are_sent_with_rules_that_keep_other_code_out_and_only_when_they_changed()
     {
-        await using var node = await App.Site.Tests.TestNode.StartAsync();
+        await using var node = await App.Site.Tests.TestNode.StartAsync(new RestaurantModule());
         using var http = new HttpClient { BaseAddress = node.Node.Address };
-        string[] starts = ["/", .. ScreenApplication.OfSite.SelectMany(BusinessPages.AddressesOf)];
+        string[] starts = ["/", .. ScreenApplication.OfSite.SelectMany(a => BusinessPages.AddressesOf(a, [PageFiles.Restaurant]))];
         Assert.Equal(["/", "/pos", "/staff", "/waiter", "/display", "/kitchen", "/office"], starts);
-        foreach (var path in ScreenPages.Files.Where(f => !f.EndsWith("/index.html", StringComparison.Ordinal)).Select(f => $"/screens/{f}").Concat(starts))
+        foreach (var path in PageFiles.All.Where(f => !f.EndsWith("/index.html", StringComparison.Ordinal)).Select(f => $"/screens/{f}").Concat(starts))
         {
             using var answer = await http.GetAsync(path, TestContext.Current.CancellationToken);
             Assert.Equal(HttpStatusCode.OK, answer.StatusCode);
@@ -26,6 +27,25 @@ public sealed partial class PageFileTests
             again.Headers.IfNoneMatch.Add(answer.Headers.ETag!);
             using var unchanged = await http.SendAsync(again, TestContext.Current.CancellationToken);
             Assert.Equal(HttpStatusCode.NotModified, unchanged.StatusCode);
+        }
+    }
+
+    [Fact]
+    public async Task A_site_without_a_restaurant_has_neither_its_pages_nor_its_addresses()
+    {
+        await using var node = await App.Site.Tests.TestNode.StartAsync();
+        using var http = new HttpClient { BaseAddress = node.Node.Address };
+        Assert.Equal("{}", await http.GetStringAsync("/screens/businesses.json", TestContext.Current.CancellationToken));
+        foreach (var path in PageFiles.Restaurant.Files.Select(f => $"/screens/{PageFiles.Restaurant.Folder}{f}").Concat(["/waiter", "/kitchen"]))
+        {
+            using var answer = await http.GetAsync(path, TestContext.Current.CancellationToken);
+            Assert.Equal((path, HttpStatusCode.NotFound), (path, answer.StatusCode));
+        }
+
+        foreach (var path in ScreenApplication.OfSite.Select(a => $"/{a.Name}"))
+        {
+            using var answer = await http.GetAsync(path, TestContext.Current.CancellationToken);
+            Assert.Equal((path, HttpStatusCode.OK), (path, answer.StatusCode));
         }
     }
 
@@ -50,8 +70,8 @@ public sealed partial class PageFileTests
     public void Pages_never_turn_text_into_html_and_load_nothing_from_elsewhere()
     {
         // React itself is one file, and names addresses in its messages. What our own code does with it is searched here, and a browser shows that nothing is loaded.
-        foreach (var file in ScreenPages.Files.Where(f => f != "react/library.js" && (f.EndsWith(".js", StringComparison.Ordinal) || f.EndsWith(".html", StringComparison.Ordinal))))
-            Check(file, System.Text.Encoding.UTF8.GetString(ScreenPages.Read(file)));
+        foreach (var file in PageFiles.All.Where(f => f != "react/library.js" && (f.EndsWith(".js", StringComparison.Ordinal) || f.EndsWith(".html", StringComparison.Ordinal))))
+            Check(file, PageFiles.ReadText(file));
 
         // As it was written, because a tool made the files above from it.
         var sources = Repository.Files("src/App.Screens/Web/src", "*.ts*").ToArray();
@@ -64,10 +84,10 @@ public sealed partial class PageFileTests
     [Fact]
     public void Shared_pages_know_no_application_and_no_business_and_these_do_not_know_each_other()
     {
-        foreach (var file in ScreenPages.Files.Where(f => f.EndsWith(".js", StringComparison.Ordinal)))
+        foreach (var file in PageFiles.All.Where(f => f.EndsWith(".js", StringComparison.Ordinal)))
         {
             var part = file.Split('/')[0] is "apps" or "businesses" ? string.Join('/', file.Split('/')[..2]) + '/' : null;
-            foreach (Match found in AnyImport().Matches(System.Text.Encoding.UTF8.GetString(ScreenPages.Read(file))))
+            foreach (Match found in AnyImport().Matches(PageFiles.ReadText(file)))
             {
                 var used = Resolve(file, found.Groups[1].Value);
                 Assert.True(
@@ -86,14 +106,14 @@ public sealed partial class PageFileTests
     [InlineData("apps/owner/index.html")]
     public async Task Scripts_of_a_first_page_stay_small_enough_for_weak_wifi(string start)
     {
-        await using var node = await App.Site.Tests.TestNode.StartAsync();
+        await using var node = await App.Site.Tests.TestNode.StartAsync(new RestaurantModule());
         using var http = new HttpClient { BaseAddress = node.Node.Address };
         http.DefaultRequestHeaders.AcceptEncoding.ParseAdd("gzip, deflate, br");
         var all = new HashSet<string>(StringComparer.Ordinal);
         Follow(start);
 
         // The business adds its own file for this application.
-        if ($"businesses/restaurant/{start.Split('/')[1]}.js" is var own && ScreenPages.Files.Contains(own)) Follow(own);
+        if ($"businesses/restaurant/{start.Split('/')[1]}.js" is var own && PageFiles.All.Contains(own)) Follow(own);
         var size = 0L;
         foreach (var file in all.Where(f => f.EndsWith(".js", StringComparison.Ordinal)))
         {
@@ -109,7 +129,7 @@ public sealed partial class PageFileTests
         void Follow(string file)
         {
             if (!all.Add(file)) return;
-            foreach (Match found in Import().Matches(System.Text.Encoding.UTF8.GetString(ScreenPages.Read(file))))
+            foreach (Match found in Import().Matches(PageFiles.ReadText(file)))
                 Follow(Resolve(file, found.Groups[1].Value));
         }
     }
@@ -132,7 +152,7 @@ public sealed partial class PageFileTests
         var sent = await answer.Content.ReadAsStreamAsync(TestContext.Current.CancellationToken);
         using var opened = new MemoryStream();
         await (expected switch { "br" => new BrotliStream(sent, CompressionMode.Decompress), "gzip" => new GZipStream(sent, CompressionMode.Decompress), _ => sent }).CopyToAsync(opened, TestContext.Current.CancellationToken);
-        Assert.Equal(ScreenPages.Read("shared/words.js"), opened.ToArray());
+        Assert.Equal(PageFiles.Read("shared/words.js"), opened.ToArray());
 
         // Fonts are packed already.
         using var font = await http.GetAsync("/screens/shared/fonts/archivo.woff2", TestContext.Current.CancellationToken);
@@ -142,8 +162,8 @@ public sealed partial class PageFileTests
     [Fact]
     public void Pages_that_must_stay_plain_never_need_react()
     {
-        foreach (var file in ScreenPages.OfferFiles.Concat(ScreenPages.Files.Where(f => f.StartsWith("apps/guest", StringComparison.Ordinal) || f.StartsWith("apps/offer", StringComparison.Ordinal))).Where(f => f.EndsWith(".js", StringComparison.Ordinal)))
-            Assert.DoesNotContain("react/", System.Text.Encoding.UTF8.GetString(ScreenPages.Read(file)), StringComparison.Ordinal);
+        foreach (var file in ScreenPages.OfferFiles.Concat(PageFiles.All.Where(f => f.StartsWith("apps/guest", StringComparison.Ordinal) || f.StartsWith("apps/offer", StringComparison.Ordinal))).Where(f => f.EndsWith(".js", StringComparison.Ordinal)))
+            Assert.DoesNotContain("react/", PageFiles.ReadText(file), StringComparison.Ordinal);
     }
 
     private static async Task<string> ReadStartAsync(App.Site.Tests.TestNode node)

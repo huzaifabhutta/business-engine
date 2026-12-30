@@ -1,6 +1,7 @@
 using System.Net.Http.Json;
 using System.Text.Json;
 using App.Screens;
+using App.Screens.Tests;
 using Engine.Contracts.Commands;
 using Engine.Contracts.Security;
 using Engine.Core.Amounts;
@@ -46,7 +47,7 @@ public sealed class OnlineApiTests(PostgresServer server)
 
         // The pages are the same for everyone, and have nothing of a business in them.
         var pages = ScreenPages.Files.Where(f => !f.EndsWith("/index.html", StringComparison.Ordinal)).Select(f => $"/screens/{f}")
-            .Concat(["/", "/screens/businesses.json", ScreenPages.OfficeAddress, ScreenPages.GuestAddress, ScreenPages.OldGuestAddress]).ToHashSet();
+            .Concat(PageFiles.Restaurant.Files.Select(f => $"/screens/{PageFiles.Restaurant.Folder}{f}")).Concat(["/", "/screens/businesses.json", ScreenPages.OfficeAddress, ScreenPages.GuestAddress, ScreenPages.OldGuestAddress]).ToHashSet();
         var addresses = cloud.Node.Addresses.Where(a => !pages.Contains(a.RoutePattern.RawText!)).ToArray();
         Assert.Equal(pages.Count, cloud.Node.Addresses.Count - addresses.Length);
 

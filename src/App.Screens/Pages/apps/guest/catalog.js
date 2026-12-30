@@ -1,4 +1,4 @@
-// What the guest can choose from, like a printed menu: the name on one side and the price on the other.
+// What the guest can choose from, like a printed offer: the name on one side and the price on the other.
 
 import { rupees, toPaisa } from "../../shared/amounts.js";
 import { h, openSheet, show } from "../../shared/dom.js";
@@ -8,15 +8,15 @@ import { t } from "./words.js";
 
 const LongestNote = 200;
 
-// Gives what shows again how many of each dish the guest has chosen.
-export function menuPage(page, menu, changed) {
-  const { groups, entries } = menu.catalog;
+// Gives what shows again how many of each item the guest has chosen.
+export function catalogPage(page, offer, changed) {
+  const { groups, entries } = offer.catalog;
   const sections = groups.map(g => ({ id: g.groupId, name: g.name, entries: entries.filter(e => e.groupId === g.groupId) }));
   const rest = entries.filter(e => !groups.some(g => g.groupId === e.groupId));
   if (rest.length) sections.push({ id: "other", name: groups.length ? t("other") : null, entries: rest });
 
   const search = h("input", { type: "search", placeholder: t("find"), "aria-label": t("find"), autocomplete: "off", oninput: () => draw() });
-  const chips = h("nav", { class: "guest-groups", "aria-label": t("menu") }, sections.filter(s => s.name).map(s =>
+  const chips = h("nav", { class: "guest-groups", "aria-label": t("catalog") }, sections.filter(s => s.name).map(s =>
     h("button", { type: "button", dir: "auto", "data-group": s.id, onclick: () => {
       search.value = "";
       draw();
@@ -33,7 +33,7 @@ export function menuPage(page, menu, changed) {
   page.addEventListener("touchmove", letGo, { passive: true });
   page.addEventListener("scroll", mark, { passive: true });
   const hasPictures = entries.some(e => e.pictureKey);
-  const list = h("div", { class: hasPictures ? "guest-menu with-pictures" : "guest-menu" });
+  const list = h("div", { class: hasPictures ? "guest-catalog with-pictures" : "guest-catalog" });
   show(page, chips, h("div", { class: "guest-search" }, search), list);
   draw();
   return drawCounts;
@@ -64,19 +64,19 @@ export function menuPage(page, menu, changed) {
     const shown = sections.map(s => ({ ...s, entries: s.entries.filter(e => e.name.toLowerCase().includes(wanted)) })).filter(s => s.entries.length);
     counts = new Map(entries.map(e => [e.itemId, h("b", { class: "guest-count" })]));
     show(list, shown.length
-      ? shown.map(s => h("section", { id: `group-${s.id}` }, s.name && h("h2", {}, h("bdi", {}, s.name)), h("ul", {}, s.entries.map(e => h("li", {}, dish(e))))))
+      ? shown.map(s => h("section", { id: `group-${s.id}` }, s.name && h("h2", {}, h("bdi", {}, s.name)), h("ul", {}, s.entries.map(e => h("li", {}, item(e))))))
       : h("p", { class: "empty" }, t("nothing-found")));
     drawCounts();
     mark();
   }
 
-  function dish(entry) {
+  function item(entry) {
     const open = entry.variants.filter(v => !v.isSoldOut);
     const prices = (open.length ? open : entry.variants).map(v => toPaisa(v.price));
     const [lowest, highest] = [Math.min(...prices), Math.max(...prices)];
-    const price = h("span", { class: "guest-dish-price" }, open.length === 0 ? t("sold-out") : lowest === highest ? rupees(lowest) : t("from", { price: rupees(lowest) }));
-    return h("button", { type: "button", class: "guest-dish", disabled: open.length === 0, onclick: () => choose(entry, open, changed) },
-      h("span", { class: "guest-dish-text" }, h("span", { class: "guest-dish-name" }, counts.get(entry.itemId), h("bdi", {}, entry.name)), entry.description && h("small", {}, h("bdi", {}, entry.description)), hasPictures && price),
+    const price = h("span", { class: "guest-item-price" }, open.length === 0 ? t("sold-out") : lowest === highest ? rupees(lowest) : t("from", { price: rupees(lowest) }));
+    return h("button", { type: "button", class: "guest-item", disabled: open.length === 0, onclick: () => choose(entry, open, changed) },
+      h("span", { class: "guest-item-text" }, h("span", { class: "guest-item-name" }, counts.get(entry.itemId), h("bdi", {}, entry.name)), entry.description && h("small", {}, h("bdi", {}, entry.description)), hasPictures && price),
       hasPictures ? picture(entry, null) : price);
   }
 }
@@ -93,7 +93,7 @@ function choose(entry, variants, changed) {
     const options = () => entry.options.filter(o => chosen.has(o.optionId));
     drawFoot();
     return [
-      picture(entry, "guest-dish-large"),
+      picture(entry, "guest-item-large"),
       entry.description && h("p", {}, h("bdi", {}, entry.description)),
       entry.variants.length > 1 && h("fieldset", {}, h("legend", {}, t("size")), h("div", { class: "segments" }, entry.variants.map(v => h("label", {},
         h("input", { type: "radio", name: "size", checked: v === variant, disabled: v.isSoldOut, onchange: () => { variant = v; drawFoot(); } }),
@@ -112,7 +112,7 @@ function choose(entry, variants, changed) {
           addToCart(entry, variant, options(), quantity, note.value.trim() || null);
           close();
           changed();
-          say(t("added", { dish: entry.name }));
+          say(t("added", { item: entry.name }));
         } }, h("span", {}, t("add")), h("span", {}, rupees(priceOf(variant, options()) * quantity))));
     }
   });

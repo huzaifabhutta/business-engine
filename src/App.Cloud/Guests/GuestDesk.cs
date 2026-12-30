@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using App.Cloud.Requests;
+using App.Screens;
 using Engine.Contracts.Catalog;
 using Engine.Contracts.Commands;
 using Engine.Contracts.Orders;
@@ -23,12 +24,13 @@ namespace App.Cloud.Guests;
 /// <param name="time">The clock.</param>
 /// <param name="modules">The modules of the program.</param>
 /// <param name="requests">Brings orders and calls to the sites.</param>
-internal sealed class GuestDesk(IEngineDatabase database, TimeProvider time, ModuleHost modules, RequestDesk requests) : IDisposable
+/// <param name="businesses">The kinds of business that have pages.</param>
+internal sealed class GuestDesk(IEngineDatabase database, TimeProvider time, ModuleHost modules, RequestDesk requests, IReadOnlyList<BusinessPages> businesses) : IDisposable
 {
     private const int ShortestSecret = 32;
     private const int LongestSecret = 100;
 
-    /// <summary>A guest orders for the table where they sit, or takes it along at once.</summary>
+    /// <summary>A guest orders for the place where they are, or takes it along at once.</summary>
     private static readonly Fulfilment AtOnce = new(FulfilmentMethod.Immediate, null, null, null);
 
     private readonly PublicQueries _queries = new(database, time, modules);
@@ -37,11 +39,12 @@ internal sealed class GuestDesk(IEngineDatabase database, TimeProvider time, Mod
     private readonly SenderReader _senders = new(database, time);
     private readonly GuestLimits _limits = new();
 
-    public async Task<GuestMenu> ReadMenuAsync(GuestQuestion question, CancellationToken cancel)
+    public async Task<GuestCatalog> ReadCatalogAsync(GuestQuestion question, CancellationToken cancel)
     {
         var guest = await OpenAsync(question.Code, question.Phone, GuestAction.Look, cancel).ConfigureAwait(false);
         var site = await _sites.ReadAsync(guest.BusinessId, guest.SiteId, Guid.Empty, null, null, cancel).ConfigureAwait(false);
-        return new GuestMenu(site.BusinessName, guest.Spot.Name, site.Language, await _catalog.ReadAsync(guest.BusinessId, guest.SiteId, cancel).ConfigureAwait(false));
+        var kind = businesses.FirstOrDefault(b => b.Applications.ContainsKey("guest") && site.Modules.Contains(b.Name))?.Name;
+        return new GuestCatalog(site.BusinessName, guest.Spot.Name, site.Language, kind, await _catalog.ReadAsync(guest.BusinessId, guest.SiteId, cancel).ConfigureAwait(false));
     }
 
     public async Task<GuestState> ReadStateAsync(GuestQuestion question, CancellationToken cancel) =>

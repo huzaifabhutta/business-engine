@@ -1,5 +1,6 @@
 // The kitchen and the bar.
 
+import "./icons.js";
 import "./words.js";
 import { data, refresh, refreshKitchen } from "./data.js";
 import { kitchenPage } from "./kitchen.js";

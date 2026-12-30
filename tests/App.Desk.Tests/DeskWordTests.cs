@@ -2,18 +2,21 @@ using System.Text.RegularExpressions;
 using App.Desk.Words;
 using App.Screens;
 using Architecture.Tests;
+using Screens.Restaurant;
 
 namespace App.Desk.Tests;
 
 public sealed partial class DeskWordTests
 {
+    private static DeskWords Words { get; } = new([new RestaurantScreens()]);
+
     [Fact]
     public void Every_word_exists_in_english_and_urdu_and_is_the_one_of_the_browser()
     {
         Assert.True(ScreenWords.All.Count > 400, $"Only {ScreenWords.All.Count} words were read from the pages.");
-        Assert.Equal(new ScreenWord("Sign out", "سائن آؤٹ"), DeskWords.All["sign-out"]);
-        Assert.Equal(new ScreenWord("Tables", "میزیں"), DeskWords.All["tables"]);
-        Assert.All(DeskWords.All.Where(w => w.Key is not ("language" or "role.Operator")), word =>
+        Assert.Equal(new ScreenWord("Sign out", "سائن آؤٹ"), Words.All["sign-out"]);
+        Assert.Equal(new ScreenWord("Tables", "میزیں"), Words.All["tables"]);
+        Assert.All(Words.All.Where(w => w.Key is not ("language" or "role.Operator")), word =>
         {
             Assert.NotEmpty(word.Value.English);
             Assert.Matches(@"\p{IsArabic}", word.Value.Urdu);
@@ -26,10 +29,10 @@ public sealed partial class DeskWordTests
     [Fact]
     public void Every_word_that_the_app_uses_exists()
     {
-        var used = Directory.GetFiles(Path.Combine(Repository.Root, "src", "App.Desk"), "*.cs", SearchOption.AllDirectories)
+        var used = new[] { "App.Desk", "Screens.Restaurant" }.SelectMany(p => Repository.Files($"src/{p}", "*.cs"))
             .SelectMany(f => Use().Matches(File.ReadAllText(f))).Select(m => m.Groups[1].Value).Distinct().ToArray();
         Assert.True(used.Length > 15);
-        Assert.All(used, key => Assert.Contains(key, DeskWords.All.Keys));
+        Assert.All(used, key => Assert.Contains(key, Words.All.Keys));
     }
 
     [Theory]
@@ -41,14 +44,14 @@ public sealed partial class DeskWordTests
     public void Amounts_look_as_in_the_browser_and_read_from_left_to_right_between_urdu_words(string amount, string expected)
     {
         var number = decimal.Parse(amount, System.Globalization.CultureInfo.InvariantCulture);
-        Assert.Equal(expected, new DeskWords().Rupees(number));
-        Assert.Equal($"\u2066{expected}\u2069", new DeskWords { Language = "ur" }.Rupees(number));
+        Assert.Equal(expected, new DeskWords([new RestaurantScreens()]).Rupees(number));
+        Assert.Equal($"\u2066{expected}\u2069", new DeskWords([]) { Language = "ur" }.Rupees(number));
     }
 
     [Fact]
     public void A_word_of_the_engine_becomes_the_one_of_the_trade()
     {
-        var words = new DeskWords();
+        var words = new DeskWords([new RestaurantScreens()]);
         Assert.Equal("Add item", words["new-dish"]);
         words.Labels = new Dictionary<string, string> { ["Item"] = "Dish" };
         Assert.Equal("Add dish", words["new-dish"]);

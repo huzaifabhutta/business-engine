@@ -53,7 +53,7 @@ internal static class RecoveryWords
         if (records.KeptOrders > 0)
             lines.Add($"{records.KeptOrders} open orders were changed on both computers. They stay as they are here. Compare them with the staff, because one may have been paid twice.");
         if (site.SettingsCount > 0)
-            lines.Add($"{site.SettingsCount} changes of the menu, prices or settings were made only at the old computer. They were not taken. Enter them again here.");
+            lines.Add($"{site.SettingsCount} changes of items, prices or settings were made only at the old computer. They were not taken. Enter them again here.");
         lines.Add("Devices that were only approved at the old computer are blocked here.");
         return string.Join(Environment.NewLine, lines);
     }

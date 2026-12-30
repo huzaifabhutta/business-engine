@@ -43,7 +43,7 @@ public sealed class SiteRecoveryTests
         Assert.Equal(2, quiet.Split('\n').Length);
 
         var all = RecoveryWords.Describe(new RecoveredSite(new RecoveredRecords(12, 3, ["LHR-1-000007"], 1, 2), 4));
-        foreach (var part in new[] { "12 sales", "3 of them belong to days that are already closed", "twice: LHR-1-000007", "1 days were closed", "2 open orders", "4 changes of the menu" })
+        foreach (var part in new[] { "12 sales", "3 of them belong to days that are already closed", "twice: LHR-1-000007", "1 days were closed", "2 open orders", "4 changes of items" })
             Assert.Contains(part, all, StringComparison.Ordinal);
         Assert.Equal("D:\\Old", SiteNodeOptions.Read(["--recover", "D:\\Old"])!.RecoverySource);
     }

@@ -1,4 +1,4 @@
-import { addWords } from "../../shared/words.js";
+import { adaptWords, addWords } from "../../shared/words.js";
 
 addWords({
   "app.waiter": ["Waiter", "ویٹر"],
@@ -9,6 +9,7 @@ addWords({
   "plan": ["Floor plan", "فلور پلان"],
 
   "table": ["Table {name}", "میز {name}"],
+  "table-number": ["Table number", "میز کا نمبر"],
   "seats": ["{count} seats", "{count} نشستیں"],
   "free": ["Free", "خالی"],
   "all-tables": ["All tables", "تمام میزیں"],
@@ -217,4 +218,16 @@ addWords({
   "refused:restaurant.place-silent": ["Select a screen or a printer for this station.", "اس اسٹیشن کے لیے اسکرین یا پرنٹر منتخب کریں۔"],
   "refused:restaurant.place-in-use": ["Assign its categories to another station first.", "پہلے اس کے زمرے دوسرے اسٹیشن کو دیں۔"],
   "refused:restaurant.area-in-use": ["This area still has tables. Move or remove them first.", "اس ایریا میں ابھی میزیں ہیں۔ پہلے انہیں منتقل کریں یا ہٹائیں۔"],
+});
+
+// Said in another way than in other kinds of business.
+adaptWords({
+  "printer.Interrupted.do": ["Check the last print. Order tickets are printed again, marked REPRINT. If nothing is printed, a manager can print a test page under Settings. Receipts can be reprinted under Orders.", "آخری پرنٹ چیک کریں۔ آرڈر ٹکٹ REPRINT کے نشان کے ساتھ دوبارہ پرنٹ ہوتے ہیں۔ کچھ پرنٹ نہ ہو تو مینیجر ترتیبات میں ٹیسٹ پیج پرنٹ کرے۔ رسید آرڈر کے صفحے سے دوبارہ پرنٹ ہو سکتی ہے۔"],
+  "role.Owner.explain": ["Also menu, employees and settings", "مینو، ملازمین اور ترتیبات بھی"],
+  "printers.name-hint": ["Example: Kitchen or Counter", "مثال: کچن یا کاؤنٹر"],
+  "printers.work": ["Order tickets", "آرڈر ٹکٹ"],
+  "guests.why-example": ["Example: the kitchen is closed", "مثال: کچن بند ہے"],
+  "call.staff": ["Waiter requested", "ویٹر کی درخواست"],
+  "for-guests": ["Guest menu", "مہمانوں کا مینو"],
+  "description-example": ["Example: freshly cooked, about 20 minutes", "مثال: تازہ تیار، تقریباً 20 منٹ"],
 });

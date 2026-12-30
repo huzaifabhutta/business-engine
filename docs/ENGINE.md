@@ -54,7 +54,7 @@ One engine holds the rules every business shares: items, billing, tax, payments,
 | `Engine.Storage` | Saving and loading, for SQLite and PostgreSQL | Runtime, Core, Contracts |
 | `Engine.Tax` | One tax connector per authority | Core, Contracts |
 | `Engine.Sync` | Site-to-cloud exchange | Storage, Contracts |
-| `Modules.Restaurant`, `Modules.Delivery`, ... | One library per business type, sales channel or service | Contracts |
+| `Modules.Restaurant`, `Modules.Delivery`, ... | One library per business type, sales channel or service, with its pages for browsers | Contracts |
 | `App.Web` | The API, the same for site and cloud, and live updates | Runtime, Core, Contracts |
 | `App.Screens` | The pages for browsers. They use only the API, like any other device | Nothing |
 | `App.Printing` | Draws receipts and jobs for each paper size, and speaks the language of the printers | Contracts |

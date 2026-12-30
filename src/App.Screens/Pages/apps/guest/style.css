@@ -1,4 +1,4 @@
-/* For guests: a printed menu on a small phone, held in one hand. Everything that is pressed often is at the bottom. */
+/* For guests: a printed list on a small phone, held in one hand. Everything that is pressed often is at the bottom. */
 body.guest { background: var(--sheet); overflow-wrap: anywhere; --block: var(--under); }
 body.guest #app { max-width: 40rem; margin-inline: auto; }
 .guest-alone { margin: auto; padding: 32px; font-size: 18px; font-weight: 700; display: grid; gap: 20px; }
@@ -17,23 +17,23 @@ body.guest .page { padding: 0; gap: 0; }
 .guest-count { display: inline-grid; place-items: center; min-width: 28px; height: 28px; margin-inline-end: 8px; padding: 0 6px; background: var(--ink); color: var(--on-dark); font-weight: 800; line-height: 1; }
 .guest-search { padding: 8px 16px 0; }
 .guest-search input { padding-inline: 0 !important; }
-.guest-menu section { scroll-margin-top: 48px; padding: 24px 0 0; gap: 0; }
-.guest-menu h2 { padding: 12px 16px; font-size: 24px; background: var(--ink); color: var(--on-dark); }
-.guest-menu ul, .guest-lines, .guest-card ul { list-style: none; }
-.guest-menu li { padding-inline: 16px; border-bottom: 2px solid var(--under); }
-.guest-dish { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; width: 100%; min-height: 60px; padding: 14px 0; background: none; }
-.guest-dish-name { font-size: 17px; }
-.guest-dish-price { flex: none; font-size: 17px; font-weight: 800; }
-.guest-dish:disabled { opacity: 1; }
-.guest-dish:disabled span { color: var(--soft-ink); font-weight: 500; }
-.guest-dish-text { display: grid; gap: 2px; min-width: 0; }
-.guest-dish-text small { font-weight: 500; }
-/* As soon as one dish has a picture, every price stands below its name, so that they still form one column. */
-.with-pictures .guest-dish { align-items: center; }
-.guest-dish img { flex: none; width: 104px; height: 78px; object-fit: cover; background: var(--under); }
-.guest-dish:disabled img { filter: grayscale(1); opacity: .5; }
-.guest-dish-large { width: 100%; aspect-ratio: 4 / 3; max-height: 27vh; object-fit: cover; background: var(--under); }
-.guest-menu > :last-child { padding-bottom: 24px; }
+.guest-catalog section { scroll-margin-top: 48px; padding: 24px 0 0; gap: 0; }
+.guest-catalog h2 { padding: 12px 16px; font-size: 24px; background: var(--ink); color: var(--on-dark); }
+.guest-catalog ul, .guest-lines, .guest-card ul { list-style: none; }
+.guest-catalog li { padding-inline: 16px; border-bottom: 2px solid var(--under); }
+.guest-item { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; width: 100%; min-height: 60px; padding: 14px 0; background: none; }
+.guest-item-name { font-size: 17px; }
+.guest-item-price { flex: none; font-size: 17px; font-weight: 800; }
+.guest-item:disabled { opacity: 1; }
+.guest-item:disabled span { color: var(--soft-ink); font-weight: 500; }
+.guest-item-text { display: grid; gap: 2px; min-width: 0; }
+.guest-item-text small { font-weight: 500; }
+/* As soon as one item has a picture, every price stands below its name, so that they still form one column. */
+.with-pictures .guest-item { align-items: center; }
+.guest-item img { flex: none; width: 104px; height: 78px; object-fit: cover; background: var(--under); }
+.guest-item:disabled img { filter: grayscale(1); opacity: .5; }
+.guest-item-large { width: 100%; aspect-ratio: 4 / 3; max-height: 27vh; object-fit: cover; background: var(--under); }
+.guest-catalog > :last-child { padding-bottom: 24px; }
 
 .guest-foot { background: var(--sheet); padding-bottom: env(safe-area-inset-bottom); }
 .wide { width: 100%; }

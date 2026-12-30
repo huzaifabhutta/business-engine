@@ -25,14 +25,17 @@ const localName = (address?: string) => address?.startsWith(local) ? address.sli
 // The other pages remember the newest list, to know where a receipt comes out.
 const read = (): Promise<Known> => readPrinters();
 
-export function Printers({ findPlaces }: { findPlaces: () => string[] }) {
+/** What gets its work on paper, and which changes say that it is something else now. */
+export interface Printing { places: () => string[]; changes: string[] }
+
+export function Printers({ printing }: { printing: Printing }) {
   const [found, readAgain] = useAnswer(async () => {
     const [known, devices, localNames] = await Promise.all([read(), ask("ListDevices"), ask("ListLocalPrinters")]);
     return { known, devices, localNames };
   });
   const [open, setOpen] = useState<{ printer?: Printer } | null>(null);
   useChanges(async change => {
-    if (change === null || change.startsWith("device.") || change === "restaurant.save-place") await readAgain();
+    if (change === null || change.startsWith("device.") || printing.changes.includes(change)) await readAgain();
   });
 
   // One after the other, because each one changes the whole list.
@@ -54,7 +57,7 @@ export function Printers({ findPlaces }: { findPlaces: () => string[] }) {
       <p className="hint">{t("printers.explain")}</p>
       <div className="rows">{found?.known.printers.map(printer => <PrinterRow key={printer.name} printer={printer} onEdit={() => setOpen({ printer })} />)}</div>
       <div className="actions"><button type="button" disabled={!found} onClick={() => setOpen({})}>{t("printers.add")}</button></div>
-      <div className="fields">{found && found.known.printers.length > 0 && <Destinations known={found.known} places={findPlaces()} save={save} />}
+      <div className="fields">{found && found.known.printers.length > 0 && <Destinations known={found.known} places={printing.places()} save={save} />}
         {found && found.known.printers.length > 0 && <Receipts known={found.known} devices={found.devices} save={save} />}</div>
       {open && found && <PrinterSheet printer={open.printer} localNames={found.localNames} save={save} onClose={() => setOpen(null)} />}
     </section>

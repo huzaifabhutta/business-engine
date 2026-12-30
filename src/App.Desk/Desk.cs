@@ -46,6 +46,7 @@ public sealed class Desk : Observable, IAsyncDisposable
 
         _http = new HttpClient(options.CreateNetwork()) { BaseAddress = options.Address, Timeout = Timeout.InfiniteTimeSpan };
         Client = new DeskClient(_http, options.Store, new SystemIdSource(options.Time), new SystemSecretSource(), options.Times);
+        Words = new DeskWords(options.Businesses);
         Words.Language = options.Store.Read(LanguageName) ?? "en";
         _screen = new NoticeScreen(string.Empty);
     }
@@ -81,7 +82,7 @@ public sealed class Desk : Observable, IAsyncDisposable
     /// <summary>Whether everything reads from right to left.</summary>
     public bool IsRightToLeft => Words.IsRightToLeft;
 
-    internal DeskWords Words { get; } = new();
+    internal DeskWords Words { get; }
 
     internal DeskClient Client { get; }
 

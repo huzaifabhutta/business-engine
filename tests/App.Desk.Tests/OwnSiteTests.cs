@@ -34,7 +34,7 @@ public sealed class OwnSiteTests : IDisposable
         var isOver = false;
         await cashier.LeaveAsync(() => isOver = true);
         await cashier.LeaveAsync(() => isOver = true);
-        await cashier.SeesAsync("Tablets, kitchen screens and printers stop until");
+        await cashier.SeesAsync("Tablets, displays and printers stop until");
         Assert.False(isOver);
         await cashier.PressAsync(DeskKey.Escape);
         Assert.Null(await cashier.LookAsync(d => d.Dialog));

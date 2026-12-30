@@ -26,7 +26,7 @@ internal sealed class GuestPhone(Uri cloud, string code) : IDisposable
         price,
     };
 
-    public Task<JsonElement> MenuAsync() => AskAsync("menu", new { code = Code, phone = Secret });
+    public Task<JsonElement> CatalogAsync() => AskAsync("catalog", new { code = Code, phone = Secret });
 
     public Task<JsonElement> StateAsync() => AskAsync("state", new { code = Code, phone = Secret });
 

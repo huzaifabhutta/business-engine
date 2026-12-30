@@ -66,14 +66,14 @@ export const payPage = {
     function render() {
       const { lines, advances } = order.content;
       show(page,
-        h("section", { class: "ticket" },
-          h("div", { class: "ticket-head" },
+        h("section", { class: "basket" },
+          h("div", { class: "basket-head" },
             h("button", { type: "button", class: "quiet round", "aria-label": t("back"), onclick: () => { location.hash = `#/order/${orderId}`; } }, "←"),
             h("h1", {}, titleOf(order))),
           h("ul", { class: "lines plain-lines" }, lines.map(line => h("li", {},
             h("span", { class: "line-count" }, count(line.quantity)), h("span", { class: "line-name" }, line.name),
             h("span", { class: "line-total" }, rupees(lineTotal(line)))))),
-          h("div", { class: "ticket-foot" },
+          h("div", { class: "basket-foot" },
             h("p", { class: "total" }, h("span", {}, t("total")), h("strong", {}, rupees(lines.reduce((sum, l) => sum + lineTotal(l), 0)))),
             advances.length === 0 && canDivide(lines) && h("button", { type: "button", onclick: () => openSplit(order) }, t("pay.by-dish")))),
         paymentPanel({ lines, advances, canTake: data.site.isStation, problem, finish: async (payments, change) => {

@@ -32,7 +32,7 @@ public sealed class ReadableTests(Browser browser)
 
         await owner.GoToAsync(pages[0]);
         await owner.PressTableAsync("1");
-        await Assertions.Expect(owner.Page.Locator(".dish").First).ToBeVisibleAsync(new() { Timeout = 5000 });
+        await Assertions.Expect(owner.Page.Locator(".sale-item").First).ToBeVisibleAsync(new() { Timeout = 5000 });
         await Readable.CheckAsync(owner, "order", $"look-{language}-order");
 
         // On a phone, the order opens over the menu. The pointer stays on the button, as the last touch does there.

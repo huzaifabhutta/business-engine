@@ -81,7 +81,7 @@ public sealed class ReportTests
     {
         var table = new ReportTable(
             [new("Item", ColumnKind.Text), new("OnBills", ColumnKind.Quantity), new("Quantity", ColumnKind.Quantity)], [["Karahi", 2m, 2m], ["Naan", 1m, 3m]]);
-        Assert.Equal(["Total", "", "5"], new ReportCells(new DeskWords(), []).Write(table).Totals);
+        Assert.Equal(["Total", "", "5"], new ReportCells(new DeskWords([]), []).Write(table).Totals);
     }
 
     [Fact]

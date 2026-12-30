@@ -1,6 +1,7 @@
 // Which applications there are, where they are, and which page belongs to which.
 
 import * as api from "./api.js";
+import { h } from "./dom.js";
 
 const isLeading = role => role === "Manager" || role === "Owner";
 
@@ -26,16 +27,24 @@ async function findBusiness(site) {
 }
 
 // What a kind of business can add. Whatever it leaves out is empty.
-const nothing = { pages: [], setup: [], home: null, refresh: async () => {}, printing: () => [], placeOf: () => null };
+const nothing = { pages: [], setup: [], home: null, refresh: async () => {}, printing: { places: () => [], changes: [] }, placeOf: () => null };
 
 /** Loads what the active business adds to this application. */
 export async function openBusiness(name, site) {
   const business = await findBusiness(site);
   running = { name, pages: new Set(), site, business };
   if (!(name in business.applications)) return nothing;
+  if (business.hasStyle) await addStyle(`/screens/businesses/${business.name}/style.css`);
   const file = await import(`/screens/businesses/${business.name}/${name}.js`).catch(() => { throw new api.NoConnection(); });
   return { ...nothing, ...file.open(site) };
 }
+
+// Nothing is shown before it is there. Otherwise a page would jump.
+const addStyle = address => new Promise((goOn, stop) => {
+  if (document.querySelector(`link[href="${address}"]`)) return goOn();
+  const link = h("link", { rel: "stylesheet", href: address, onload: goOn, onerror: () => { link.remove(); stop(new api.NoConnection()); } });
+  document.head.append(link);
+});
 
 /** The pages that this application has itself. */
 export const setPages = names => { running.pages = new Set(names); };

@@ -254,7 +254,7 @@ public sealed class KitchenScreenTests(Browser browser)
         {
             await waiter.PressTableAsync(table);
             await waiter.PressExactlyAsync("Tandoor");
-            foreach (var dish in dishes) await waiter.Page.Locator(".dish", new() { Has = waiter.Page.GetByText(dish, new() { Exact = true }) }).ClickAsync();
+            foreach (var dish in dishes) await waiter.Page.Locator(".sale-item", new() { Has = waiter.Page.GetByText(dish, new() { Exact = true }) }).ClickAsync();
             await waiter.PressAsync("Send order");
             await waiter.PressExactlyAsync("Back");
         }

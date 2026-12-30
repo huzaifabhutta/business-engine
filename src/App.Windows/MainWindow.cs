@@ -70,7 +70,7 @@ internal sealed class MainWindow : Window
     {
         base.OnPreviewKeyDown(e);
 
-        // Windows calls F10 a key of its own, because it opens menus in other programs.
+        // Windows calls F10 a key of its own, because other programs use it to reach their commands.
         var pressed = e.Key == Key.System ? e.SystemKey : e.Key;
         if (_isEnding || Keys.Find(pressed, e.KeyboardDevice.Modifiers) is not { } key) return;
 

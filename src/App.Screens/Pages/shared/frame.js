@@ -21,7 +21,7 @@ export function createFrame({ place, person, tools, leave, alerts, page }) {
   return {
     element,
 
-    // The page of the open tab can be another one than the open page, such as the tables for an order.
+    // The page of the open tab can be another one than the open page, such as the overview for an order.
     showPages(pages, current) {
       const shown = pages.filter(p => p.title);
       const first = shown.length > MostOnPhone ? shown.slice(0, MostOnPhone - 1) : shown;

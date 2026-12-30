@@ -6,5 +6,6 @@ namespace App.Cloud.Guests;
 /// <param name="Business">The name of the business.</param>
 /// <param name="Spot">Where the guest is.</param>
 /// <param name="Language">The language of the business.</param>
+/// <param name="Kind">The kind of business whose words the page uses, or null for the usual ones.</param>
 /// <param name="Catalog">Everything that is offered.</param>
-internal sealed record GuestMenu(string Business, string Spot, string Language, CatalogContent Catalog);
+internal sealed record GuestCatalog(string Business, string Spot, string Language, string? Kind, CatalogContent Catalog);

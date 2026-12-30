@@ -42,10 +42,10 @@ export function changeQuantity(line, by) {
   save();
 }
 
-// Each line with what the menu says about it now.
-export function readCart(menu) {
+// Each line with what the offer says about it now.
+export function readCart(offer) {
   return lines.map(line => {
-    const entry = menu.catalog.entries.find(e => e.itemId === line.itemId);
+    const entry = offer.catalog.entries.find(e => e.itemId === line.itemId);
     const variant = entry?.variants.find(v => v.variantId === line.variantId);
     const options = line.optionIds.map(id => entry?.options.find(o => o.optionId === id));
     if (!variant || variant.isSoldOut || options.some(o => !o)) return { line, name: line.name, isGone: true, paisa: 0 };
@@ -55,8 +55,8 @@ export function readCart(menu) {
 }
 
 // The guest has seen the prices of now, because they stand beside the button.
-export function prepare(menu) {
-  const read = readCart(menu);
+export function prepare(offer) {
+  const read = readCart(offer);
   for (const { line, price } of read) line.price = fromPaisa(price);
   sending = {
     attempt: crypto.randomUUID?.() ?? createId(),

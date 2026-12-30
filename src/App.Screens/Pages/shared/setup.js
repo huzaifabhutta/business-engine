@@ -1,11 +1,11 @@
-// The pages behind "Settings". The menu has one entry for all of them, and each shows the way to the others.
+// The pages behind "Settings". The navigation has one entry for all of them, and each shows the way to the others.
 
 import { h } from "./dom.js";
 import { t } from "./words.js";
 
 const Entry = "settings";
 
-/** Puts pages behind one entry of the menu. "pages" are those that this person may open. */
+/** Puts pages behind one entry of the navigation. "pages" are those that this person may open. */
 export function behindSettings(pages) {
   return pages.map(page => ({
     ...page,

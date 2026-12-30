@@ -131,9 +131,10 @@ public sealed partial class CloudNode : IAsyncDisposable
             using var stop = CancellationTokenSource.CreateLinkedTokenSource(http.RequestAborted, web.Lifetime.ApplicationStopping);
             return Results.Bytes(SyncMessage.Pack(await requests.AnswerAsync(sender, question, stop.Token).ConfigureAwait(false)), "application/gzip");
         }));
-        var guests = new GuestDesk(database, options.Time, new ModuleHost(options.Modules), requests);
+        var pages = BusinessPages.Find(options.Modules.Select(m => (m.Name, m.GetType().Assembly)));
+        var guests = new GuestDesk(database, options.Time, new ModuleHost(options.Modules), requests, pages);
         new GuestApi(guests, log).Map(web);
-        ScreenPages.MapForOwners(web);
+        ScreenPages.MapForOwners(web, pages);
         ScreenPages.MapForGuests(web);
         await web.StartAsync(cancel).ConfigureAwait(false);
         return new CloudNode(web, api, database, requests, guests);

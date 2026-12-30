@@ -16,17 +16,17 @@ public sealed class OrderEaseTests(Browser browser)
         var waiter = await node.AddAsync("Sana", RestaurantNode.StaffPin, width, height);
         await waiter.PressTableAsync("4");
         await waiter.PressExactlyAsync("Tandoor");
-        var naan = waiter.Page.Locator(".dish", new() { HasText = "Roghni Naan" });
-        await Assertions.Expect(naan.Locator(".dish-count")).ToBeHiddenAsync();
+        var naan = waiter.Page.Locator(".sale-item", new() { HasText = "Roghni Naan" });
+        await Assertions.Expect(naan.Locator(".sale-item-count")).ToBeHiddenAsync();
         await naan.ClickAsync();
-        await Assertions.Expect(naan.Locator(".dish-count")).ToHaveTextAsync("1");
+        await Assertions.Expect(naan.Locator(".sale-item-count")).ToHaveTextAsync("1");
         await ShowOrderAsync(waiter);
         await waiter.PressExactlyAsync("One more: Roghni Naan");
         await waiter.PressExactlyAsync("One more: Roghni Naan");
         await waiter.PressExactlyAsync("One less: Roghni Naan");
         await Assertions.Expect(waiter.Lines).ToHaveCountAsync(1);
         await Assertions.Expect(waiter.Page.Locator(".line-count")).ToHaveTextAsync("2");
-        await Assertions.Expect(waiter.Page.Locator(".ticket .total strong")).ToHaveTextAsync("Rs 180");
+        await Assertions.Expect(waiter.Page.Locator(".basket .total strong")).ToHaveTextAsync("Rs 180");
         await waiter.PictureAsync($"ease-{width}-order");
 
         // The last one less takes the dish away.
@@ -34,7 +34,7 @@ public sealed class OrderEaseTests(Browser browser)
         await waiter.PressExactlyAsync("One less: Roghni Naan");
         await Assertions.Expect(waiter.Lines).ToHaveCountAsync(0);
         await ShowOrderAsync(waiter, "Add items");
-        await Assertions.Expect(naan.Locator(".dish-count")).ToBeHiddenAsync();
+        await Assertions.Expect(naan.Locator(".sale-item-count")).ToBeHiddenAsync();
         await naan.ClickAsync();
         await ShowOrderAsync(waiter);
         await waiter.PressAsync("Save order");
@@ -44,7 +44,7 @@ public sealed class OrderEaseTests(Browser browser)
         await Assertions.Expect(waiter.Page.GetByRole(AriaRole.Button, new() { Name = "One less: Roghni Naan" })).ToHaveCountAsync(0);
         await ShowOrderAsync(waiter, "Add items");
         await naan.ClickAsync();
-        await Assertions.Expect(naan.Locator(".dish-count")).ToHaveTextAsync("2");
+        await Assertions.Expect(naan.Locator(".sale-item-count")).ToHaveTextAsync("2");
         Assert.Equal(1, Assert.Single(Assert.Single(await node.Node.Counter.AskAsync(new ListOpenOrders())).Content.Lines).Quantity);
     }
 
@@ -74,7 +74,7 @@ public sealed class OrderEaseTests(Browser browser)
               if (!message) return ["The message is gone."];
               [message.lang, message.textContent] = [language, words];
               const m = message.getBoundingClientRect();
-              return [...document.querySelectorAll(".ticket button, .toggle")].filter(b => b.checkVisibility()).filter(b => {
+              return [...document.querySelectorAll(".basket button, .toggle")].filter(b => b.checkVisibility()).filter(b => {
                 const r = b.getBoundingClientRect();
                 return r.left < m.right && m.left < r.right && r.top < m.bottom && m.top < r.bottom;
               }).map(b => b.textContent);

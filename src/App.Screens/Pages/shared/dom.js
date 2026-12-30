@@ -34,18 +34,18 @@ export function add(parent, children) {
 // So a place under a finger is not drawn again until the finger is gone.
 let pressed = null;
 const waiting = new Map();
-const patient = [];
+const later = [];
 
 function release() {
   pressed = null;
   const places = [...waiting];
   waiting.clear();
   for (const [place, children] of places) show(place, ...children);
-  for (const goOn of patient.splice(0)) goOn();
+  for (const goOn of later.splice(0)) goOn();
 }
 
 // Whoever draws everything new, and goes on working with it, has to wait until it can really hang there.
-export const untilReleased = () => pressed ? new Promise(goOn => patient.push(goOn)) : Promise.resolve();
+export const untilReleased = () => pressed ? new Promise(goOn => later.push(goOn)) : Promise.resolve();
 
 // After a touch, the browser reports the click a moment later than the lifted finger.
 const releaseSoon = () => { const lifted = pressed; setTimeout(() => { if (pressed === lifted) release(); }, 100); };

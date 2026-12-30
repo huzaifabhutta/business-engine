@@ -2,9 +2,9 @@ using App.Desk.Connection;
 using App.Desk.Parts;
 using App.Desk.Words;
 using Engine.Contracts.Calls;
+using Engine.Contracts.Catalog;
 using Engine.Contracts.Commands;
 using Engine.Contracts.Orders;
-using Modules.Restaurant.Orders;
 
 namespace App.Desk.Guests;
 
@@ -93,7 +93,7 @@ internal sealed class GuestDesk
         lines.Fill(request.Content.Lines.Select(l => new Row(l.Name)
         {
             Count = DeskWords.Count(l.Quantity),
-            Detail = l.Attributes?.GetValueOrDefault(LineAttributes.Note),
+            Detail = l.Attributes?.GetValueOrDefault(ChoiceAttributes.Note),
             Value = Words.Rupees(LineTotals.TotalOf(l)),
             Subject = l,
         }));

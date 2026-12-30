@@ -62,6 +62,9 @@ public sealed record SiteNodeOptions(string DataFolder)
     /// <summary>Which applications the browser of a device can open here.</summary>
     public IReadOnlyList<ScreenApplication> Applications { get; init; } = ScreenApplication.OfSite;
 
+    /// <summary>What the kinds of business add to these applications.</summary>
+    internal IReadOnlyList<BusinessPages> Pages => BusinessPages.Find(Modules.Select(m => (m.Name, m.GetType().Assembly)));
+
     /// <summary>Where a copy of all records is sent, or null for nowhere.</summary>
     public Uri? Cloud { get; init; }
 

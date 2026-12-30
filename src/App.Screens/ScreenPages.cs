@@ -15,8 +15,6 @@ public static class ScreenPages
     /// <summary>This page also tries whether the encrypted address opens already.</summary>
     private const string OfferPolicy = $"{Policy}; connect-src 'self' https:";
 
-    private const string Folder = "Pages/";
-
     /// <summary>Where the page for guests is. The code follows after a #, so it is short, and never part of a visited address.</summary>
     public const string GuestAddress = "/order";
 
@@ -31,24 +29,27 @@ public static class ScreenPages
 
     private static readonly FileExtensionContentTypeProvider Types = new();
 
+    private static readonly EmbeddedPages Embedded = new(Assembly.GetExecutingAssembly());
+
     /// <summary>All that a tablet gets before it is encrypted, besides the page itself.</summary>
     public static IReadOnlyList<string> OfferFiles { get; } = [
         "apps/offer/main.js", "apps/offer/style.css", "apps/offer/words.js", "shared/dom.js", "shared/fonts/archivo.woff2", "shared/fonts/nastaliq.woff2", "shared/icon.svg", "shared/look.css",
         "shared/style.css",
     ];
 
-    /// <summary>The names of all files.</summary>
-    public static IReadOnlyList<string> Files { get; } =
-        [.. Assembly.GetExecutingAssembly().GetManifestResourceNames().Select(n => n.Replace('\\', '/')[Folder.Length..]).Order(StringComparer.Ordinal)];
+    /// <summary>The names of all files that are the same for every kind of business.</summary>
+    public static IReadOnlyList<string> Files => Embedded.Files;
 
     /// <summary>Adds the pages for the devices of a site.</summary>
     /// <param name="routes">The web program.</param>
     /// <param name="findSite">Finds the site of this computer, or null if it is not set up. A new device needs its IDs before it can ask for anything.</param>
     /// <param name="applications">Which applications there are. The files of any other one are not sent.</param>
-    public static void Map(IEndpointRouteBuilder routes, Func<CancellationToken, Task<StartInfo?>> findSite, IReadOnlyList<ScreenApplication> applications)
+    /// <param name="businesses">The pages of the kinds of business.</param>
+    public static void Map(
+        IEndpointRouteBuilder routes, Func<CancellationToken, Task<StartInfo?>> findSite, IReadOnlyList<ScreenApplication> applications, IReadOnlyList<BusinessPages> businesses)
     {
-        MapSite(routes, applications);
-        MapBusinesses(routes);
+        MapSite(routes, applications, businesses);
+        MapBusinesses(routes, businesses);
         routes.MapGet("/screens/start.json", async (HttpContext http) =>
         {
             http.Response.Headers.CacheControl = "no-store";
@@ -80,9 +81,10 @@ public static class ScreenPages
     /// <summary>Answers everything with the damage, so that nobody sells and every page shows what to do.</summary>
     /// <param name="routes">The web program.</param>
     /// <param name="damage">What to show.</param>
-    public static void MapDamaged(IEndpointRouteBuilder routes, DamageInfo damage)
+    /// <param name="businesses">The pages of the kinds of business.</param>
+    public static void MapDamaged(IEndpointRouteBuilder routes, DamageInfo damage, IReadOnlyList<BusinessPages> businesses)
     {
-        MapSite(routes, ScreenApplication.OfSite);
+        MapSite(routes, ScreenApplication.OfSite, businesses);
         routes.Map("/{**path}", async (HttpContext http) =>
         {
             http.Response.StatusCode = StatusCodes.Status503ServiceUnavailable;
@@ -95,11 +97,12 @@ public static class ScreenPages
 
     /// <summary>Adds the pages for owners, who can be anywhere.</summary>
     /// <param name="routes">The web program.</param>
-    public static void MapForOwners(IEndpointRouteBuilder routes)
+    /// <param name="businesses">The pages of the kinds of business.</param>
+    public static void MapForOwners(IEndpointRouteBuilder routes, IReadOnlyList<BusinessPages> businesses)
     {
         foreach (var file in Files.Where(f => !IsStart(f))) MapFile(routes, file, $"/screens/{file}");
         MapFile(routes, "apps/owner/index.html", OfficeAddress);
-        MapBusinesses(routes);
+        MapBusinesses(routes, businesses);
 
         // The browser keeps what follows the #, so a link to a page still leads there.
         routes.MapGet("/", () => Results.Redirect(OfficeAddress));
@@ -113,29 +116,36 @@ public static class ScreenPages
         routes.MapGet(OldGuestAddress, () => Results.Redirect(GuestAddress));
     }
 
-    private static void MapSite(IEndpointRouteBuilder routes, IReadOnlyList<ScreenApplication> applications)
+    private static void MapSite(IEndpointRouteBuilder routes, IReadOnlyList<ScreenApplication> applications, IReadOnlyList<BusinessPages> businesses)
     {
         MapFile(routes, "apps/entrance/index.html", "/");
         foreach (var application in applications)
-            foreach (var address in BusinessPages.AddressesOf(application)) MapFile(routes, $"apps/{application.Name}/index.html", address);
+            foreach (var address in BusinessPages.AddressesOf(application, businesses)) MapFile(routes, $"apps/{application.Name}/index.html", address);
 
         var missing = ScreenApplication.OfSite.Except(applications).Select(a => $"apps/{a.Name}/").ToArray();
         foreach (var file in Files.Where(f => !IsStart(f) && !missing.Any(m => f.StartsWith(m, StringComparison.Ordinal)))) MapFile(routes, file, $"/screens/{file}");
     }
 
-    /// <summary>Tells the applications which kinds of business have pages for them.</summary>
-    private static void MapBusinesses(IEndpointRouteBuilder routes) => routes.MapGet("/screens/businesses.json", (HttpContext http) =>
+    /// <summary>Tells the applications which kinds of business have pages for them, and sends these pages.</summary>
+    private static void MapBusinesses(IEndpointRouteBuilder routes, IReadOnlyList<BusinessPages> businesses)
     {
-        http.Response.Headers.CacheControl = "no-store";
-        return http.Response.WriteAsJsonAsync(BusinessPages.All, http.RequestAborted);
-    });
+        routes.MapGet("/screens/businesses.json", (HttpContext http) =>
+        {
+            http.Response.Headers.CacheControl = "no-store";
+            return http.Response.WriteAsJsonAsync(businesses.ToDictionary(b => b.Name, b => new { b.Applications, b.Pages, b.HasStyle }), http.RequestAborted);
+        });
+        foreach (var business in businesses)
+            foreach (var file in business.Files) MapFile(routes, file, business.Read(file), $"/screens/{business.Folder}{file}");
+    }
 
     /// <summary>The first page of an application has an address of its own.</summary>
     private static bool IsStart(string file) => file.EndsWith("/index.html", StringComparison.Ordinal);
 
-    private static void MapFile(IEndpointRouteBuilder routes, string file, string address, string policy = Policy)
+    private static void MapFile(IEndpointRouteBuilder routes, string file, string address, string policy = Policy) => MapFile(routes, file, Read(file), address, policy);
+
+    private static void MapFile(IEndpointRouteBuilder routes, string file, byte[] bytes, string address, string policy = Policy)
     {
-        var content = new PackedFile(Read(file), Types.TryGetContentType(file, out var known) ? known : "application/octet-stream");
+        var content = new PackedFile(bytes, Types.TryGetContentType(file, out var known) ? known : "application/octet-stream");
         routes.MapGet(address, (HttpContext http) =>
         {
             http.Response.Headers.ContentSecurityPolicy = policy;
@@ -151,13 +161,5 @@ public static class ScreenPages
     /// <summary>Reads one file.</summary>
     /// <param name="file">One of <see cref="Files"/>.</param>
     /// <returns>What is in it.</returns>
-    public static byte[] Read(string file)
-    {
-        var assembly = Assembly.GetExecutingAssembly();
-        var name = assembly.GetManifestResourceNames().Single(n => n.Replace('\\', '/') == Folder + file);
-        using var stream = assembly.GetManifestResourceStream(name)!;
-        using var copy = new MemoryStream();
-        stream.CopyTo(copy);
-        return copy.ToArray();
-    }
+    public static byte[] Read(string file) => Embedded.Read(file);
 }

@@ -9,7 +9,7 @@ public sealed partial class WordingTests
 {
     private static readonly string[] Lists =
     [
-        "App.Screens/Pages/shared/words.js", "App.Screens/Pages/businesses/restaurant/words.js", "App.Screens/Pages/apps/owner/words.js",
+        "App.Screens/Pages/shared/words.js", "Modules.Restaurant/Pages/words.js", "Modules.Restaurant/Pages/guest.js", "App.Screens/Pages/apps/owner/words.js",
         "App.Screens/Pages/apps/guest/words.js", "App.Screens/Pages/apps/offer/words.js", "App.Desk/Words/words.json",
     ];
 

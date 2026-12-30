@@ -13,5 +13,5 @@ export const explain = (problem: unknown): string => words.explain(problem);
 /** From English to Urdu, or back. The device remembers it. */
 export { changeLanguage } from "../../../Pages/shared/language.js";
 
-/** The words of this kind of business, such as "Cashier". */
+/** The words of this kind of business, such as the one for an employee. */
 export const takeWordsOf = (site: Site): void => words.speak(words.currentLanguage(), site.labels);

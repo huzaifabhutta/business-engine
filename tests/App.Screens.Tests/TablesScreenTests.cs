@@ -137,7 +137,7 @@ public sealed class TablesScreenTests(Browser browser)
     /// <summary>Presses parts of the menu and dishes, sends the order and goes back.</summary>
     private static async Task AddAsync(Tablet waiter, string send, params string[] presses)
     {
-        foreach (var words in presses) await waiter.Page.Locator(".groups button, .dish", new() { HasText = words }).Last.ClickAsync();
+        foreach (var words in presses) await waiter.Page.Locator(".groups button, .sale-item", new() { HasText = words }).Last.ClickAsync();
         await OrderEaseTests.ShowOrderAsync(waiter);
         await waiter.PressAsync(send);
         await waiter.PressExactlyAsync("Back");

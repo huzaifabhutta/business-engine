@@ -27,7 +27,7 @@ public enum DeskKey
     /// <summary>To the one on the other side.</summary>
     Right,
 
-    /// <summary>To the group before, such as another part of the menu.</summary>
+    /// <summary>To the group before, such as another category.</summary>
     PageUp,
 
     /// <summary>To the next group.</summary>

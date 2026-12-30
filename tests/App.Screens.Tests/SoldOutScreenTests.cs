@@ -75,5 +75,5 @@ public sealed class SoldOutScreenTests(Browser browser)
 
     private static ILocator First(Tablet tablet) => tablet.Page.Locator("[data-dish]").First;
 
-    private static ILocator Dish(Tablet tablet, string name) => tablet.Page.Locator(".dish", new() { HasText = name });
+    private static ILocator Dish(Tablet tablet, string name) => tablet.Page.Locator(".sale-item", new() { HasText = name });
 }

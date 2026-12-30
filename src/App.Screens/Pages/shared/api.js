@@ -42,7 +42,7 @@ export const onSignedOut = run => { whenSignedOut = run; };
 /** For pages without "listen": runs after each change that this browser made itself. */
 export const onChanged = run => { whenChanged = run; };
 
-/** Where guests find the menu, or null. An owner who came in over the internet is there already. */
+/** Where guests order, or null. An owner who came in over the internet is there already. */
 export const onlineAddress = () => identity?.deviceId ? online : location.origin;
 
 export async function findSite() {

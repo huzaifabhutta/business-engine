@@ -7,7 +7,7 @@ import { Sheet } from "../shared/Sheet";
 import { shortCode } from "../shared/text";
 import { useAnswer } from "../shared/useAnswer";
 import { t } from "../shared/words";
-import { Printers } from "./Printers";
+import { Printers, type Printing } from "./Printers";
 
 type Device = Answer<"ListDevices">[number];
 type Sharing = Answer<"ReadSharing">;
@@ -18,8 +18,8 @@ const order = { Waiting: 0, Approved: 1, Blocked: 2 };
 // Whoever switches it off on a tablet would lock themselves out, so the button is only on the main computer.
 const isMainComputer = ["127.0.0.1", "localhost", "[::1]"].includes(location.hostname);
 
-/** "findPlaces" gives the names of what gets its work on paper, such as a kitchen. */
-export function DevicesPage({ findPlaces }: { findPlaces: () => string[] }) {
+/** "printing" says what gets its work on paper in this kind of business. */
+export function DevicesPage({ printing }: { printing: Printing }) {
   const [known, readAgain] = useAnswer(async () => {
     const [devices, sharing] = await Promise.all([ask("ListDevices"), ask("ReadSharing")]);
     return { sharing, devices: devices.sort((a, b) => order[a.state] - order[b.state] || a.name.localeCompare(b.name)) };
@@ -37,7 +37,7 @@ export function DevicesPage({ findPlaces }: { findPlaces: () => string[] }) {
           ))}
         </div>
       </section>
-      <Printers findPlaces={findPlaces} />
+      <Printers printing={printing} />
       {open?.what === "approve" && <ApproveSheet device={open.device} onClose={close} whenChanged={readAgain} />}
       {open?.what === "block" && <BlockSheet device={open.device} onClose={close} whenChanged={readAgain} />}
     </>

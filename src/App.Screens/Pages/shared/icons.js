@@ -7,15 +7,10 @@ const drawings = {
   display: "M3 5h18v11H3zM9 20h6M12 16v4",
   office: "M4 20V10M10 20V4M16 20v-8M21 20H3",
   applications: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z",
-  tables: "M4 9h16M6 9v10M18 9v10M9 5h6v4H9z",
-  others: "M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2",
-  kitchen: "M5 10h14v7a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3zM2.5 12.5H5M19 12.5h2.5M9 7c0-1.5 1.2-1.5 1.2-3M13.8 7c0-1.5 1.2-1.5 1.2-3",
   bills: "M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6",
   cash: "M3 6h18v12H3zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM6 12h.01M18 12h.01",
   reports: "M4 20h16M7 16v-5M12 16V5M17 16V9",
   findings: "M4 17l5-5 4 3 7-8M15 7h5v5",
-  menu: "M12 6c-2-1.5-5-2-8-1.5v14c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5v-14c-3-.5-6 0-8 1.5zM12 6v14",
-  plan: "M4 4h7v7H4zM15 4h5v7h-5zM4 15h7v5H4zM15 15h5v5h-5z",
   settings: "M4 7h9M17 7h3M4 17h3M11 17h9M15 5a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM9 15a2 2 0 1 0 0 4 2 2 0 0 0 0-4z",
   night: "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4",
   money: "M4 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM4 7l11-3v3M16 13.5h.01",
@@ -30,3 +25,6 @@ const drawings = {
 };
 
 export const icon = name => svg("svg", { viewBox: "0 0 24 24", class: "icon", "aria-hidden": "true" }, svg("path", { d: drawings[name] }));
+
+/** For what only one kind of business has. */
+export const addIcons = more => { Object.assign(drawings, more); };

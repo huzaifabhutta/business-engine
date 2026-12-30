@@ -8,7 +8,8 @@ using App.Screens;
 namespace App.Desk.Words;
 
 /// <summary>Everything the app says, in English or Urdu. Most words are those of the browser pages.</summary>
-internal sealed partial class DeskWords
+/// <param name="businesses">The kinds of business that the app has screens for.</param>
+internal sealed partial class DeskWords(IEnumerable<DeskBusiness> businesses)
 {
     /// <summary>Before a device is approved, it does not know what kind of business this is.</summary>
     private static readonly FrozenDictionary<string, ScreenWord> Fallback = new Dictionary<string, ScreenWord>
@@ -20,8 +21,10 @@ internal sealed partial class DeskWords
         ["Station"] = new("Counter", "کاؤنٹر"),
     }.ToFrozenDictionary();
 
-    /// <summary>All words by their name.</summary>
-    public static FrozenDictionary<string, ScreenWord> All { get; } = ScreenWords.All.Concat(ReadOwn()).ToFrozenDictionary(StringComparer.Ordinal);
+    private static readonly FrozenDictionary<string, ScreenWord> Shared = ScreenWords.All.Concat(ReadOwn()).ToFrozenDictionary(StringComparer.Ordinal);
+
+    /// <summary>All words by their name. A kind of business can replace a shared one.</summary>
+    public IReadOnlyDictionary<string, ScreenWord> All { get; } = Join(businesses);
 
     /// <summary>"en" or "ur".</summary>
     public string Language { get; set; } = "en";
@@ -77,6 +80,13 @@ internal sealed partial class DeskWords
     public static string DayAndTime(DateTime time) => time.ToString("dd-MM-yyyy HH:mm", CultureInfo.InvariantCulture);
 
     private string In(ScreenWord word) => IsRightToLeft ? word.Urdu : word.English;
+
+    private static FrozenDictionary<string, ScreenWord> Join(IEnumerable<DeskBusiness> businesses)
+    {
+        var all = new Dictionary<string, ScreenWord>(Shared, StringComparer.Ordinal);
+        foreach (var (key, word) in businesses.SelectMany(b => b.Words)) all[key] = word;
+        return all.ToFrozenDictionary(StringComparer.Ordinal);
+    }
 
     private static Dictionary<string, ScreenWord> ReadOwn()
     {

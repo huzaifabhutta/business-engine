@@ -107,7 +107,7 @@ public sealed partial class SiteNode : IAsyncDisposable
                 LogDamage(log, damage);
                 var newest = backups.List() is [var first, ..] ? first : null;
                 sharing = new SiteSharing(folder, options, web.Services.GetRequiredService<ILogger<SiteSharing>>());
-                await OpenAsync(pages => ScreenPages.MapDamaged(pages, new DamageInfo(damage, newest?.MadeAt, newest?.File, options.Cloud is not null, options.Program))).ConfigureAwait(false);
+                await OpenAsync(pages => ScreenPages.MapDamaged(pages, new DamageInfo(damage, newest?.MadeAt, newest?.File, options.Cloud is not null, options.Program), options.Pages)).ConfigureAwait(false);
                 return new SiteNode(folder, source, web, sharing, null, null, []) { Damage = damage };
             }
 
@@ -138,7 +138,7 @@ public sealed partial class SiteNode : IAsyncDisposable
             await OpenAsync(pages =>
             {
                 api.Map(pages, pages.Lifetime.ApplicationStopping);
-                ScreenPages.Map(pages, async stop => await database.FindSiteAsync(stop) is { } site ? new StartInfo(site.BusinessId, site.SiteId, shared.Info.Address, options.Cloud?.GetLeftPart(UriPartial.Authority)) : null, options.Applications);
+                ScreenPages.Map(pages, async stop => await database.FindSiteAsync(stop) is { } site ? new StartInfo(site.BusinessId, site.SiteId, shared.Info.Address, options.Cloud?.GetLeftPart(UriPartial.Authority)) : null, options.Applications, options.Pages);
             }).ConfigureAwait(false);
             if (options.IsTrial) return new SiteNode(folder, source, web, sharing, api, queries, [printing]) { Printing = printing };
 

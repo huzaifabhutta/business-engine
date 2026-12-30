@@ -182,7 +182,7 @@ const words = {
   "staff.saved": ["Saved. The branch receives the change within one minute when it is online.", "محفوظ ہو گیا۔ آن لائن ہونے پر تبدیلی ایک منٹ میں برانچ تک پہنچ جاتی ہے۔"],
   "role.Operator.explain": ["Orders and payments", "آرڈر اور ادائیگیاں"],
   "role.Manager.explain": ["Also refunds, discounts and reports", "ریفنڈ، رعایت اور رپورٹیں بھی"],
-  "role.Owner.explain": ["Also menu, employees and settings", "مینو، ملازمین اور ترتیبات بھی"],
+  "role.Owner.explain": ["Also items, employees and settings", "آئٹم، ملازمین اور ترتیبات بھی"],
 
   // Printers
   "printers": ["Printers", "پرنٹر"],
@@ -193,7 +193,7 @@ const words = {
   "refused:sharing.fixed": ["Network access was set when the program was started. It can only be changed there.", "نیٹ ورک رسائی پروگرام شروع کرتے وقت مقرر ہوئی۔ اسے صرف وہیں تبدیل کیا جا سکتا ہے۔"],
   "printers.explain": ["Receipt printers in the network, or connected to the main computer if it uses the Windows app. Without a printer, receipts are printed from the browser.", "نیٹ ورک کے رسید پرنٹر، یا ونڈوز ایپ کی صورت میں مرکزی کمپیوٹر سے منسلک پرنٹر۔ پرنٹر نہ ہو تو رسید براؤزر سے پرنٹ ہوتی ہے۔"],
   "printers.add": ["Add printer", "پرنٹر شامل کریں"],
-  "printers.name-hint": ["Example: Kitchen or Counter", "مثال: کچن یا کاؤنٹر"],
+  "printers.name-hint": ["Example: Counter", "مثال: کاؤنٹر"],
   "printers.connection": ["Connection", "کنکشن"],
   "printers.network": ["Network address", "نیٹ ورک پتہ"],
   "printers.at-computer": ["Main computer", "مرکزی کمپیوٹر"],
@@ -204,7 +204,7 @@ const words = {
   "paper.58mm": ["58 mm", "58 ملی میٹر"],
   "printers.test": ["Print test page", "ٹیسٹ پیج پرنٹ کریں"],
   "printers.test-sent": ["Test page sent. Check the printer.", "ٹیسٹ پیج بھیج دیا گیا۔ پرنٹر چیک کریں۔"],
-  "printers.work": ["Order tickets", "آرڈر ٹکٹ"],
+  "printers.work": ["Preparation orders", "تیاری کے آرڈر"],
   "printers.receipts": ["Receipts", "رسیدیں"],
   "printers.receipts-hint": ["The printer for the receipts of each device.", "ہر ڈیوائس کی رسیدوں کا پرنٹر۔"],
   "printers.none": ["No printer", "کوئی پرنٹر نہیں"],
@@ -218,7 +218,7 @@ const words = {
   "printer.Broken": ["printer fault", "پرنٹر میں خرابی"],
   "printer.Broken.do": ["Switch off the printer, remove any jammed paper, and switch it on again.", "پرنٹر بند کریں، پھنسا ہوا کاغذ نکالیں اور دوبارہ آن کریں۔"],
   "printer.Interrupted": ["stopped while printing", "پرنٹ کے دوران رک گیا"],
-  "printer.Interrupted.do": ["Check the last print. Order tickets are printed again, marked REPRINT. If nothing is printed, a manager can print a test page under Settings. Receipts can be reprinted under Orders.", "آخری پرنٹ چیک کریں۔ آرڈر ٹکٹ REPRINT کے نشان کے ساتھ دوبارہ پرنٹ ہوتے ہیں۔ کچھ پرنٹ نہ ہو تو مینیجر ترتیبات میں ٹیسٹ پیج پرنٹ کرے۔ رسید آرڈر کے صفحے سے دوبارہ پرنٹ ہو سکتی ہے۔"],
+  "printer.Interrupted.do": ["Check the last print. Preparation orders are printed again, marked REPRINT. If nothing is printed, a manager can print a test page under Settings. Receipts can be reprinted under Orders.", "آخری پرنٹ چیک کریں۔ تیاری کے آرڈر REPRINT کے نشان کے ساتھ دوبارہ پرنٹ ہوتے ہیں۔ کچھ پرنٹ نہ ہو تو مینیجر ترتیبات میں ٹیسٹ پیج پرنٹ کرے۔ رسید آرڈر کے صفحے سے دوبارہ پرنٹ ہو سکتی ہے۔"],
   "staff.new-pin": ["New PIN", "نیا پن"],
   "staff.pin-hint": ["4 to 8 digits", "4 سے 8 ہندسے"],
   "settings": ["Settings", "ترتیبات"],
@@ -450,17 +450,17 @@ const words = {
   "guests.accept": ["Accept", "قبول کریں"],
   "guests.refuse": ["Decline", "مسترد کریں"],
   "guests.why": ["Reason, shown to the guest", "وجہ، مہمان کو دکھائی جائے گی"],
-  "guests.why-example": ["Example: the kitchen is closed", "مثال: کچن بند ہے"],
+  "guests.why-example": ["Example: closing time", "مثال: بند ہونے کا وقت"],
   "guests.confirming": ["Response sent. Updating…", "جواب بھیج دیا گیا۔ اپ ڈیٹ ہو رہا ہے…"],
   "guests.going": ["Accept call", "کال قبول کریں"],
-  "call.staff": ["Waiter requested", "ویٹر کی درخواست"],
+  "call.staff": ["Staff requested", "عملے کی درخواست"],
   "call.bill": ["Bill requested", "بل کی درخواست"],
   "refused:request.ended": ["This order is no longer waiting. It was withdrawn or has expired.", "یہ آرڈر اب زیر انتظار نہیں۔ اسے واپس لے لیا گیا یا اس کا وقت ختم ہو گیا۔"],
   "refused:request.answered": ["This order was already answered.", "اس آرڈر کا جواب دیا جا چکا ہے۔"],
   "refused:call.ended": ["This call was already accepted.", "یہ کال قبول کی جا چکی ہے۔"],
-  "for-guests": ["Guest menu", "مہمانوں کا مینو"],
+  "for-guests": ["Online view", "آن لائن نمائش"],
   "description": ["Description", "تفصیل"],
-  "description-example": ["Example: freshly cooked, about 20 minutes", "مثال: تازہ تیار، تقریباً 20 منٹ"],
+  "description-example": ["Example: ready in about 20 minutes", "مثال: تقریباً 20 منٹ میں تیار"],
   "choose-picture": ["Select image", "تصویر منتخب کریں"],
   "remove-picture": ["Remove image", "تصویر ہٹائیں"],
   "picture-unreadable": ["This image cannot be opened. Select another one.", "یہ تصویر نہیں کھل سکی۔ دوسری منتخب کریں۔"],
@@ -518,6 +518,13 @@ export function addWords(more) {
   const repeated = Object.keys(more).filter(key => key in words);
   if (repeated.length) throw new Error(`These words exist already: ${repeated.join(", ")}`);
   Object.assign(words, more);
+}
+
+/** What this kind of business says instead. */
+export function adaptWords(better) {
+  const unknown = Object.keys(better).filter(key => !(key in words));
+  if (unknown.length) throw new Error(`There are no such words: ${unknown.join(", ")}`);
+  Object.assign(words, better);
 }
 
 export const allWords = () => words;

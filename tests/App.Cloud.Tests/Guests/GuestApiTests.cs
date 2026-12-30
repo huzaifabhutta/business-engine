@@ -32,7 +32,7 @@ public sealed class GuestApiTests(PostgresServer server) : IAsyncLifetime
     public async Task Whoever_scans_a_code_sees_the_menu_and_where_they_are_without_any_account()
     {
         using var phone = _place.Phone(_place.One);
-        var menu = await phone.MenuAsync();
+        var menu = await phone.CatalogAsync();
         Assert.Equal("Table 1", menu.GetProperty("spot").GetString());
         Assert.NotEmpty(menu.GetProperty("business").GetString()!);
         var karahi = menu.GetProperty("catalog").GetProperty("entries").EnumerateArray().Single(e => e.GetProperty("name").GetString() == "Chicken Karahi");
@@ -139,7 +139,7 @@ public sealed class GuestApiTests(PostgresServer server) : IAsyncLifetime
         foreach (var code in new[] { _place.One, replaced[..80] + "AAAAAA", System.Buffers.Text.Base64Url.EncodeToString(invented), "", "x" })
         {
             phone.Code = code;
-            JsonElement[] answers = [await phone.MenuAsync(), await phone.StateAsync(), await phone.OrderAsync(Naan(1)), await phone.WithdrawAsync(Guid.NewGuid()), await phone.CallAsync(CallTopics.Staff)];
+            JsonElement[] answers = [await phone.CatalogAsync(), await phone.StateAsync(), await phone.OrderAsync(Naan(1)), await phone.WithdrawAsync(Guid.NewGuid()), await phone.CallAsync(CallTopics.Staff)];
             Assert.All(answers, a => Assert.Equal(("selfordering.code-unknown", "This code is no longer valid. Ask the staff."), (GuestPhone.Refusal(a), a.GetProperty("message").GetString())));
         }
 
@@ -176,7 +176,7 @@ public sealed class GuestApiTests(PostgresServer server) : IAsyncLifetime
             $$"""{"code":"{{_place.Two}}","phone":"{{broken.Secret}}"}""" + new string(' ', 200_000),
         ];
         var problems = new List<string>();
-        foreach (var address in new[] { "menu", "state", "order", "withdraw", "call" })
+        foreach (var address in new[] { "catalog", "state", "order", "withdraw", "call" })
         {
             foreach (var text in texts)
             {

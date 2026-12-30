@@ -19,7 +19,7 @@ internal sealed class FloorScreen : DeskScreen
         (_work, _words) = (work, work.Desk.Words);
         var noTables = ApprovalForm.IsManager(work.Person) ? $"{_words["no-tables"]} {_words["no-tables-owner"]}" : _words["no-tables"];
         _tables = new ListPart(_words["tables"], row => OpenAsync((Table)row.Subject!)) { Shape = ListShape.Tiles, WhenEmpty = noTables };
-        _number = new TextPart(_words["desk.find-table"]) { Longest = 20, List = _tables, Typed = Find };
+        _number = new TextPart(_words["table-number"]) { Longest = 20, List = _tables, Typed = Find };
         Render();
         if (work.LastTable is { } last) _tables.Choose(r => ((Table)r.Subject!).TableId == last.TableId);
     }

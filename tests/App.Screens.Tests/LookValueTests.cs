@@ -6,7 +6,7 @@ namespace App.Screens.Tests;
 /// <summary>Colours and sizes are written down once, for the browser and for Windows.</summary>
 public sealed partial class LookValueTests
 {
-    private static readonly string[] Styles = [.. ScreenPages.Files.Where(f => f.EndsWith(".css", StringComparison.Ordinal) && f != "shared/look.css")];
+    private static readonly string[] Styles = [.. PageFiles.All.Where(f => f.EndsWith(".css", StringComparison.Ordinal) && f != "shared/look.css")];
 
     [Fact]
     public void No_other_style_sheet_has_a_colour_or_a_font_of_its_own() => Assert.All(Styles, file =>
@@ -21,7 +21,7 @@ public sealed partial class LookValueTests
     public void Pages_scripts_and_the_icon_use_only_colours_of_the_look()
     {
         var known = ScreenLook.Values.Values.Select(v => v.ToLowerInvariant()).ToHashSet(StringComparer.Ordinal);
-        foreach (var file in ScreenPages.Files.Where(f => f.EndsWith(".js", StringComparison.Ordinal) || f.EndsWith(".html", StringComparison.Ordinal) || f.EndsWith(".svg", StringComparison.Ordinal)))
+        foreach (var file in PageFiles.All.Where(f => f.EndsWith(".js", StringComparison.Ordinal) || f.EndsWith(".html", StringComparison.Ordinal) || f.EndsWith(".svg", StringComparison.Ordinal)))
             Assert.All(HexColour().Matches(ReadPage(file)), m => Assert.True(known.Contains(m.Groups[1].Value.ToLowerInvariant()), $"{file}: {m.Value}"));
     }
 
@@ -64,7 +64,7 @@ public sealed partial class LookValueTests
         Assert.Equal(12, ScreenLook.Size("gap"));
     }
 
-    private static string ReadPage(string file) => System.Text.Encoding.UTF8.GetString(ScreenPages.Read(file));
+    private static string ReadPage(string file) => PageFiles.ReadText(file);
 
     private static string[] NamesInWindows() =>
         [.. NameInWindows().Matches(Repository.Read("src/App.Windows/Views/Look.cs")).Select(m => m.Groups[1].Value).Distinct(StringComparer.Ordinal)];

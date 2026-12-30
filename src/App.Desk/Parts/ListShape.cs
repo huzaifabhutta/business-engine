@@ -9,6 +9,6 @@ public enum ListShape
     /// <summary>Large buttons beside each other, such as tables or dishes.</summary>
     Tiles,
 
-    /// <summary>Small buttons in one line, such as the parts of a menu.</summary>
+    /// <summary>Small buttons in one line, such as categories.</summary>
     Tabs,
 }

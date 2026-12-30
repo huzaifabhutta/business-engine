@@ -1,5 +1,6 @@
 // Taking orders at tables, for takeaway and by phone, and their payment.
 
+import "./icons.js";
 import "./words.js";
 import { data, refresh } from "./data.js";
 import { floorPage, othersPage } from "./floor.js";

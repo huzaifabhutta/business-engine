@@ -209,7 +209,7 @@ public sealed partial class GuestPageTests(PostgresServer server, Browser browse
         await HandoverSite.UntilAsync(async () => await _place.Site.Pair.Cloud.ReadAsync<int>("SELECT COUNT(*) FROM item_descriptions WHERE picture_key IS NOT NULL AND description IS NOT NULL") == 1, 8, "The cloud never got it.");
 
         await phone.Page.ReloadAsync();
-        var small = phone.Page.Locator(".guest-dish img");
+        var small = phone.Page.Locator(".guest-item img");
         await Assertions.Expect(small).ToHaveJSPropertyAsync("naturalWidth", 640);
         await phone.SeesAsync("Cooked for you in 20 minutes");
         await CheckAsync(phone, "guest-10-pictures");
@@ -236,7 +236,7 @@ public sealed partial class GuestPageTests(PostgresServer server, Browser browse
     {
         await using var phone = await browser.OpenAsync(_place.Site.Cloud.Address, 360, 640);
         await phone.Page.GotoAsync(ScreenPages.GuestAddress);
-        await phone.SeesAsync("Scan the code on your table.");
+        await phone.SeesAsync("Scan the QR code to order.");
         await phone.Page.GotoAsync($"{ScreenPages.GuestAddress}#{new string('A', 86)}");
         await phone.SeesAsync("This code is no longer valid.");
         await CheckAsync(phone, "guest-9-old-code");
@@ -259,7 +259,7 @@ public sealed partial class GuestPageTests(PostgresServer server, Browser browse
         }
 
         // And by scrolling. This menu is short, so it gets room below it.
-        await phone.Page.EvaluateAsync("() => { document.querySelector('.guest-menu').style.paddingBottom = '700px'; }");
+        await phone.Page.EvaluateAsync("() => { document.querySelector('.guest-catalog').style.paddingBottom = '700px'; }");
         await phone.Page.Mouse.MoveAsync(180, 300);
         await phone.Page.Mouse.WheelAsync(0, -5_000);
         await Assertions.Expect(current).ToHaveTextAsync([names[0]]);
@@ -271,9 +271,9 @@ public sealed partial class GuestPageTests(PostgresServer server, Browser browse
             await Assertions.Expect(current).ToHaveTextAsync([name]);
         }
 
-        await phone.Page.EvaluateAsync("() => { document.querySelector('.guest-menu').style.paddingBottom = ''; }");
+        await phone.Page.EvaluateAsync("() => { document.querySelector('.guest-catalog').style.paddingBottom = ''; }");
 
-        var naan = phone.Page.Locator(".guest-dish", new() { HasText = "Naan" }).First;
+        var naan = phone.Page.Locator(".guest-item", new() { HasText = "Naan" }).First;
         await Assertions.Expect(naan.Locator(".guest-count")).ToBeHiddenAsync();
         await naan.ClickAsync();
         await phone.PressExactlyAsync("One more");

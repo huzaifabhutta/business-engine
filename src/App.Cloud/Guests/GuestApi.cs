@@ -23,7 +23,7 @@ internal sealed partial class GuestApi(GuestDesk desk, ILogger log)
 
     public void Map(IEndpointRouteBuilder routes)
     {
-        Add<GuestQuestion>("menu", async (question, cancel) => await desk.ReadMenuAsync(question, cancel).ConfigureAwait(false));
+        Add<GuestQuestion>("catalog", async (question, cancel) => await desk.ReadCatalogAsync(question, cancel).ConfigureAwait(false));
         Add<GuestQuestion>("state", async (question, cancel) => await desk.ReadStateAsync(question, cancel).ConfigureAwait(false));
         Add<GuestOrder>("order", async (order, cancel) => await desk.OrderAsync(order, cancel).ConfigureAwait(false));
         Add<GuestWithdrawal>("withdraw", async (withdrawal, cancel) => await desk.WithdrawAsync(withdrawal, cancel).ConfigureAwait(false));

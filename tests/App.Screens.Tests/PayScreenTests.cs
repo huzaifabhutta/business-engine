@@ -259,7 +259,7 @@ public sealed class PayScreenTests(Browser browser)
         await tablet.PressAsync("Add ·");
         if (naan > 0) await tablet.PressExactlyAsync("Tandoor");
         for (var i = 0; i < naan; i++) await tablet.PressAsync("Naan Rs 40");
-        await tablet.Page.Locator(".ticket-foot button").First.ClickAsync();
+        await tablet.Page.Locator(".basket-foot button").First.ClickAsync();
         await Assertions.Expect(tablet.Page.Locator(".lines .new")).ToHaveCountAsync(0);
     }
 

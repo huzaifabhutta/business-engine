@@ -39,8 +39,8 @@ public sealed partial class WordTests(Browser browser)
         Assert.Contains("SalesFell", names);
         Assert.Contains("restaurant.often-cancelled", names);
         Assert.Equal(22, names.Length);
-        Assert.All(names, n => Assert.True(ScreenWords.All.ContainsKey($"finding.{n}") && ScreenWords.All.ContainsKey($"finding.{n}.figures"), $"{n} has no words."));
-        Assert.Equal(names.Order(), ScreenWords.All.Keys.Where(k => k.StartsWith("finding.", StringComparison.Ordinal) && !k.EndsWith(".figures", StringComparison.Ordinal)).Select(k => k["finding.".Length..]).Order());
+        Assert.All(names, n => Assert.True(PageFiles.Words.Contains($"finding.{n}") && PageFiles.Words.Contains($"finding.{n}.figures"), $"{n} has no words."));
+        Assert.Equal(names.Order(), PageFiles.Words.Where(k => k.StartsWith("finding.", StringComparison.Ordinal) && !k.EndsWith(".figures", StringComparison.Ordinal)).Select(k => k["finding.".Length..]).Order());
     }
 
     [Theory]
