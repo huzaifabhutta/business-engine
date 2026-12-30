@@ -1,3 +1,4 @@
+using App.Desk.Control;
 using App.Desk.Parts;
 using App.Desk.Start;
 using App.Site;
@@ -125,6 +126,27 @@ public sealed class TaxConnectionScreenTests : IDisposable
         await person.PressInVainAsync(DeskKey.F7);
     }
 
+    [Fact]
+    public async Task Its_key_works_before_the_status_is_known()
+    {
+        await using var node = await OpenNodeAsync(null);
+        using var isKnown = new ManualResetEventSlim(initialState: true);
+        await using var person = await SignInAsync(node, "Hamza", new FakeService { State = SiteState.Running, Reading = () => isKnown.Wait(TimeSpan.FromSeconds(20)) });
+        isKnown.Reset();
+        try
+        {
+            await person.PressAsync(DeskKey.F10);
+            await person.SeesAsync("== Control panel ==");
+            Assert.DoesNotContain("Running since", await person.ReadAsync(), StringComparison.Ordinal);
+            await person.PressAsync(DeskKey.F7);
+            await person.SeesAsync("== PRA connection ==".Replace("PRA", "SAMPLE", StringComparison.Ordinal));
+        }
+        finally
+        {
+            isKnown.Set();
+        }
+    }
+
     private static async Task ConfirmRatesAsync(TestNode node, int inDays = 0) => await node.Counter.SendAsync(new ChangeTaxRates(
         (await node.Counter.AskAsync(new ReadOpenDay())).BusinessDate.AddDays(inDays), [new("standard", "Cash", 16), new("standard", "Digital", 8)], IsConfirmed: true));
 
@@ -136,9 +158,9 @@ public sealed class TaxConnectionScreenTests : IDisposable
         return node;
     }
 
-    private async Task<Cashier> SignInAsync(TestNode node, string person)
+    private async Task<Cashier> SignInAsync(TestNode node, string person, FakeService? service = null)
     {
-        var site = new OwnSite(new SiteNodeOptions(_folder.FullName) { Address = node.Node.Address.ToString() }, new FakeService());
+        var site = new OwnSite(new SiteNodeOptions(_folder.FullName) { Address = node.Node.Address.ToString() }, service ?? new FakeService());
         return await Cashier.SignInAsync(node, person, change: options => options with { Control = site });
     }
 }

@@ -13,7 +13,14 @@ internal sealed class FakeService : ISiteService
     /// <summary>Runs when it is switched on or off, for example to start a real site.</summary>
     public Action<bool> Switched { get; init; } = _ => { };
 
-    public SiteState? Read() => State;
+    /// <summary>Runs before the state is told, for example to take a long time.</summary>
+    public Action Reading { get; set; } = () => { };
+
+    public SiteState? Read()
+    {
+        Reading();
+        return State;
+    }
 
     public void TurnOn() => Switch(SiteState.Running);
 

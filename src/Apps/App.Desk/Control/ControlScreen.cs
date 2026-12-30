@@ -98,7 +98,8 @@ internal sealed class ControlScreen : DeskScreen, IPictureScreen
     /// <summary>Asks whether to restart the server.</summary>
     internal Task AskToRestartAsync() => _forms.AskToRestartAsync();
 
-    private bool MayConnectTax => _mayChange && _state is (SiteState.Running or SiteState.RunningElsewhere);
+    /// <summary>Also before the state is known, because whoever knows the key presses it at once.</summary>
+    private bool MayConnectTax => _mayChange && _state is (null or SiteState.Running or SiteState.RunningElsewhere);
 
     internal override Task OpenAsync()
     {
