@@ -11,6 +11,8 @@
 .table.taken { background: var(--ink); color: var(--on-dark); }
 .table.ready { background: var(--ready); }
 .table.late { background: var(--late); }
+.table.due { background: var(--wait); color: var(--ink); }
+.table.due .badge { background: var(--ink); color: var(--on-dark); }
 .table-total { font-size: 18px; font-weight: 800; }
 .table-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; width: 100%; min-width: 0; }
 .signs { display: grid; justify-items: end; gap: 4px; }
@@ -22,6 +24,7 @@
 .floor-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px var(--gap); }
 .floor-head p { display: flex; align-items: center; gap: 7px; font-weight: 700; }
 .dot { width: 14px; height: 14px; background: var(--sheet); }
+.dot.due { margin-inline-start: 10px; background: var(--wait); }
 .dot.taken { margin-inline-start: 10px; background: var(--ink); }
 .off .prices b { color: var(--soft-ink); }
 .prices { display: flex; flex-wrap: wrap; justify-content: end; gap: 4px 18px; color: var(--soft-ink); }
@@ -107,15 +110,19 @@
 /* Working in it. The whole room is seen without scrolling, however wide the screen is. */
 .floor-room { width: 100%; max-width: calc((100dvh - 150px) * 960 / 590); margin-inline: auto; }
 .room .table { gap: 2px; }
+.room .due { gap: 0; padding-block: 0; line-height: 1.25; }
+.room .due .table-name { font-size: max(14px, calc(20 * var(--u))); }
 .room .table-more, .room .table-top { font-size: max(12px, calc(14 * var(--u))); }
 .room .sign, .room .badge { padding: 1px 6px; font-size: max(12px, calc(13 * var(--u))); }
 .room .table-top { position: absolute; inset: 4px 8px auto; display: flex; justify-content: space-between; gap: 8px; }
-.area-sign { margin-inline-start: 8px; padding: 2px 6px; font-size: var(--text-small); color: var(--on-dark); }
+.area-sign { display: inline-block; margin-inline-start: 8px; padding: 2px 6px; font-size: var(--text-small); color: var(--on-dark); }
 .area-sign.ready { background: var(--ready); }
 .area-sign.late { background: var(--late); }
+.area-sign.due { background: var(--wait); color: var(--ink); }
 
 .room-link { stroke: var(--ink); stroke-width: 34; }
 .room-link.ready { stroke: var(--ready); }
+.room-link.due { stroke: var(--wait); }
 .room-link.late { stroke: var(--late); }
 .room-link.chosen { stroke: var(--wait); }
 .table.chosen { background: var(--wait); color: var(--ink); }

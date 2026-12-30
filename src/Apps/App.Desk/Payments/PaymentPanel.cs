@@ -1,5 +1,6 @@
 using App.Desk.Parts;
 using App.Desk.Words;
+using Engine.Contracts.Orders;
 using Engine.Contracts.Sales;
 
 namespace App.Desk.Payments;
@@ -20,6 +21,8 @@ internal sealed class PaymentPanel
     private readonly bool _canTake;
     private readonly Func<IReadOnlyList<Payment>, decimal, Task> _finish;
     private readonly Action<Part?> _changed;
+    private readonly Func<IReadOnlyList<Payment>, Task>? _print;
+    private readonly OrderInvoice? _invoice;
     private readonly ListPart _modes;
     private readonly TextPart _received;
     private readonly ListPart _notes;
@@ -37,8 +40,13 @@ internal sealed class PaymentPanel
     /// <param name="canTake">Whether this computer may take payments.</param>
     /// <param name="finish">Gets the payments and the change to give back.</param>
     /// <param name="changed">Draws it again, and goes to a part if one is given.</param>
-    public PaymentPanel(DeskWords words, SalePrice price, IReadOnlyList<Payment> advances, bool canTake, Func<IReadOnlyList<Payment>, decimal, Task> finish, Action<Part?> changed)
+    /// <param name="print">Prints the invoice before the money is there. It gets the payments that the customer plans.</param>
+    /// <param name="invoice">The invoice that was printed before, or null.</param>
+    public PaymentPanel(
+        DeskWords words, SalePrice price, IReadOnlyList<Payment> advances, bool canTake, Func<IReadOnlyList<Payment>, decimal, Task> finish, Action<Part?> changed,
+        Func<IReadOnlyList<Payment>, Task>? print = null, OrderInvoice? invoice = null)
     {
+        (_print, _invoice) = (print, invoice);
         (_words, _price, _advances, _canTake, _finish, _changed) = (words, price, advances, canTake, finish, changed);
         _modes = new ListPart(words["pay"], row => ChooseAsync((PaymentMode)row.Subject!)) { Shape = ListShape.Tabs };
         RenderModes();
@@ -56,6 +64,7 @@ internal sealed class PaymentPanel
         _reference = new TextPart(words["pay.reference"]) { Hint = words["pay.reference-hint"], IsLeftToRight = true, Longest = 60 };
 
         _count = new CountPart(words["pay.how-many"], 2) { Typed = Divide };
+        if (canTake && invoice is not null) Plan([.. invoice.Payments.Skip(advances.Count)]);
         Divide();
     }
 
@@ -78,10 +87,10 @@ internal sealed class PaymentPanel
 
             return _mode switch
             {
-                PaymentMode.Cash => [new(_words["pay.change"], Change is >= 0 and var change ? _words.Rupees(change) : "–", FactKind.Large)],
-                PaymentMode.Digital => [new(_words["pay.total"], _words.Rupees(Due), FactKind.Large)],
+                PaymentMode.Cash => [.. Replacement, new(_words["pay.change"], Change is >= 0 and var change ? _words.Rupees(change) : "–", FactKind.Large)],
+                PaymentMode.Digital => [.. Replacement, new(_words["pay.total"], _words.Rupees(Due), FactKind.Large)],
                 null => [],
-                _ => [new(_words["pay.total"], _words.Rupees(Due), FactKind.Large), new(string.Empty, _words["pay.mixed-hint"], FactKind.Hint)],
+                _ => [.. Replacement, new(_words["pay.total"], _words.Rupees(Due), FactKind.Large), new(string.Empty, _words["pay.mixed-hint"], FactKind.Hint)],
             };
         }
     }
@@ -91,10 +100,17 @@ internal sealed class PaymentPanel
         .. _mode is null
             ? Array.Empty<DeskAction>()
             : [new(_mode == PaymentMode.Shares ? _words["pay.finish"] : _words["pay.take", ("amount", _words.Rupees(Due))], DeskKey.Enter, PayAsync, CanPay) { IsMain = true }],
+        .. _print is null || _mode is null || Due == 0
+            ? Array.Empty<DeskAction>()
+            : [new(_words["pay.print-invoice"], DeskKey.ControlP, () => _print([.. _advances, .. Payments]), () => _mode == PaymentMode.Cash || CanPay())],
         new(_words["pay.cash"], DeskKey.F5, () => ChooseAsync(PaymentMode.Cash)),
         new(_words["pay.digital"], DeskKey.F6, () => ChooseAsync(PaymentMode.Digital)),
         new(_words["pay.shares"], DeskKey.F7, () => ChooseAsync(PaymentMode.Shares)),
     ];
+
+    /// <summary>The tax can be another one than on the printed invoice.</summary>
+    private Fact[] Replacement =>
+        _invoice is not null && Due + _advances.Sum(a => a.Amount) != _invoice.Total ? [new(string.Empty, _words["pay.invoice-replaced"], FactKind.Warning)] : [];
 
     /// <summary>What is still to be paid after the advance payments.</summary>
     private decimal Due => _mode switch
@@ -144,16 +160,28 @@ internal sealed class PaymentPanel
         _ => _count.Value == _shares.Count && _shares.All(s => s.Value > 0) && _shares.Sum(s => s.Value) == Due,
     };
 
-    private Task PayAsync()
+    private Payment[] Payments => _mode switch
     {
-        Payment[] payments = _mode switch
-        {
-            _ when Due == 0 => [],
-            PaymentMode.Cash => [new(PaymentMethod.Cash, Due, null)],
-            PaymentMode.Digital => [new((PaymentMethod)_methods.Chosen!.Subject!, Due, _reference.Trimmed.Length > 0 ? _reference.Trimmed : null)],
-            _ => [.. _shares.Select(s => new Payment(s.Chosen, s.Value!.Value, null))],
-        };
-        return _finish([.. _advances, .. payments], _mode == PaymentMode.Cash ? Change!.Value : 0);
+        _ when Due == 0 => [],
+        PaymentMode.Cash => [new(PaymentMethod.Cash, Due, null)],
+        PaymentMode.Digital => [new((PaymentMethod)_methods.Chosen!.Subject!, Due, _reference.Trimmed.Length > 0 ? _reference.Trimmed : null)],
+        _ => [.. _shares.Select(s => new Payment(s.Chosen, s.Value!.Value, null))],
+    };
+
+    private Task PayAsync() => _finish([.. _advances, .. Payments], _mode == PaymentMode.Cash ? Change!.Value : 0);
+
+    /// <summary>Most customers pay the way they said when the invoice was printed.</summary>
+    private void Plan(Payment[] planned)
+    {
+        if (planned.Length == 0) return;
+        _mode = planned.Length > 1 ? PaymentMode.Shares : planned[0].Method == PaymentMethod.Cash ? PaymentMode.Cash : PaymentMode.Digital;
+        _methods.Choose(r => r.Subject is PaymentMethod method && method == planned[0].Method);
+        RenderModes();
+        _modes.Choose(r => r.Subject is PaymentMode mode && mode == _mode);
+        if (_mode != PaymentMode.Shares) return;
+        _count.Text = $"{planned.Length}";
+        Divide();
+        for (var i = 0; i < planned.Length; i++) _shares[i].Plan(planned[i]);
     }
 
     /// <summary>One bill with several payments. Amounts that nobody typed share what is left, so they always add up.</summary>

@@ -27,6 +27,7 @@ export function FloorPage() {
   const all: Shown[] = shownTables().map(table => ({ table, state: describe(table) }));
   const isOnlyMine = onlyFor === me?.userId;
   const taken = all.filter(o => o.state.isTaken).length;
+  const due = all.filter(o => o.state.due && !o.state.with).length;
   const used = areas().filter(area => all.some(o => o.table.areaId === area.areaId));
   const area = used.find(a => a.areaId === areaId) ?? used[0];
   const inArea = (a: Area) => all.filter(o => o.table.areaId === a.areaId);
@@ -49,7 +50,8 @@ export function FloorPage() {
           ))}
           <button type="button" aria-pressed={isOnlyMine} onClick={() => show(me?.userId ?? null)}>{t("my-tables")}</button>
         </div>
-        <p><span className="dot free" />{t("tables-free", { count: all.length - taken })}<span className="dot taken" />{t("tables-taken", { count: taken })}</p>
+        <p><span className="dot free" />{t("tables-free", { count: all.length - taken })}<span className="dot taken" />{t("tables-taken", { count: taken })}
+          {due > 0 && <><span className="dot due" />{t("tables-due", { count: due })}</>}</p>
       </div>
       {isOnlyMine ? mine.length > 0 ? <Cards tables={mine} /> : <p className="empty">{t("no-tables-of-mine")}</p>
         : isLarge ? area && <Drawn area={area} tables={inArea(area)} />
@@ -81,10 +83,11 @@ const Cards = ({ tables }: { tables: Shown[] }) => (
   <div className="tables">{tables.map(o => <TableCard key={o.table.tableId} {...o} open={() => openTable(o.table)} />)}</div>
 );
 
-/** What needs somebody in a room that is not open. */
+/** What needs somebody in a room that is not open. Guests who wait to pay come after their food. */
 function AreaSign({ tables }: { tables: Shown[] }) {
   const worst = (["late", "ready"] satisfies Cooking[]).find(state => tables.some(o => o.state.cooking === state));
-  return worst ? <span className={`area-sign ${worst}`}>{t(worst)}</span> : null;
+  if (worst) return <span className={`area-sign ${worst}`}>{t(worst)}</span>;
+  return tables.some(o => o.state.due) ? <span className="area-sign due">{t("pay.to-pay")}</span> : null;
 }
 
 /** As one walks through the room: row by row, and in each from left to right. */

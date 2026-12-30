@@ -18,6 +18,7 @@ export function workplace(site) {
   return {
     refresh,
     home: "tables",
+    payAt: orderId => `#/pay/${orderId}`,
     pages: [floorPage, joinPage, othersPage, orderPage, payPage],
     ...visitors,
   };

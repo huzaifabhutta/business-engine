@@ -3,7 +3,7 @@ import { rupees } from "@pages/shared/amounts.js";
 import { Icon } from "@screens/shared/Icon";
 import { t, type Table } from "../connection";
 import { TableName, tableStyle } from "../room/Room";
-import type { TableState } from "./state";
+import { type TableState, toneOf } from "./state";
 
 interface TableProps {
   table: Table;
@@ -17,7 +17,9 @@ interface TableProps {
 /** Wide enough for the waiter and the amount beside the number. */
 const Wide = 150;
 
-const classOf = ({ isTaken, cooking }: TableState, isChosen?: boolean): string => isChosen ? "chosen" : isTaken ? `taken ${cooking ?? ""}` : "free";
+/** Where somebody puts tables together, the colour of paying means "chosen". */
+const classOf = (state: TableState, isChosen?: boolean): string =>
+  isChosen ? "chosen" : state.isTaken ? `taken ${isChosen === undefined ? toneOf(state) : state.cooking ?? ""}` : "free";
 const whoOf = ({ orders, waiter }: TableState): string => orders > 1 ? t("order-count", { count: orders }) : waiter;
 
 /** Everything about a table in words, for whoever cannot see the colours. */
@@ -26,6 +28,7 @@ function wordsOf(table: Table, state: TableState): string {
   if (state.with) parts.push(t("with-table", { name: state.with }));
   if (state.isTaken) parts.push(whoOf(state), t("minutes", { count: state.minutes }), rupees(state.total));
   else parts.push(t("free"), t("seats", { count: table.seats }));
+  if (state.due) parts.push(t("pay.awaiting"), rupees(state.due.amount), t("minutes", { count: state.due.minutes }));
   if (state.cooking) parts.push(t(state.cooking));
   if (state.isUnsaved) parts.push(t("not-sent"));
   return parts.join(", ");
@@ -39,7 +42,8 @@ export function TableInRoom({ table, state, open, isChosen }: TableProps) {
       {isWide && state.isTaken && !state.with && <span className="table-top"><span>{whoOf(state)}</span><span>{rupees(state.total)}</span></span>}
       <TableName name={table.name} />
       {state.isUnsaved ? <span className="badge">{t("not-sent")}</span>
-        : state.isTaken && <span className="table-more">{state.with ? t("with-table", { name: state.with }) : state.cooking ? <span className={`sign ${state.cooking}`}>{t(state.cooking)}</span> : t("minutes", { count: state.minutes })}</span>}
+        : state.due && !state.with && toneOf(state) === "due" ? <><span className="table-more">{rupees(state.due.amount)}</span><span className="table-more">{t("minutes", { count: state.due.minutes })}</span></>
+          : state.isTaken && <span className="table-more">{state.with ? t("with-table", { name: state.with }) : state.cooking ? <span className={`sign ${state.cooking}`}>{t(state.cooking)}</span> : t("minutes", { count: state.minutes })}</span>}
     </button>
   );
 }
@@ -49,13 +53,15 @@ export function TableCard({ table, state, open, isChosen }: TableProps) {
     <button type="button" className={`table ${classOf(state, isChosen)}`} data-table={table.name} aria-pressed={isChosen} onClick={open}>
       <span className="table-head">
         <TableName name={table.name} />
-        <span className="signs">{state.cooking && !state.with && <Sign cooking={state.cooking}>{t(state.cooking)}</Sign>}{state.isUnsaved && <span className="badge">{t("not-sent")}</span>}</span>
+        <span className="signs">{state.cooking && !state.with && <Sign cooking={state.cooking}>{t(state.cooking)}</Sign>}{state.due && !state.with && <Due minutes={state.due.minutes} />}{state.isUnsaved && <span className="badge">{t("not-sent")}</span>}</span>
       </span>
       {state.isTaken && !state.with && <span className="table-total">{rupees(state.total)}</span>}
       <span className="table-more">{state.with ? t("with-table", { name: state.with }) : state.isTaken ? <>{whoOf(state)} · {t("minutes", { count: state.minutes })}</> : <>{t("free")} · {t("seats", { count: table.seats })}</>}</span>
     </button>
   );
 }
+
+const Due = ({ minutes }: { minutes: number }) => <span className="badge">{t("pay.to-pay")} · {t("minutes", { count: minutes })}</span>;
 
 // The word is always there too, because not everybody sees the difference between the colours.
 const Sign = ({ cooking, children }: { cooking: string; children: ReactNode }) => (

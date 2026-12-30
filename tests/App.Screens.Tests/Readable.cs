@@ -81,12 +81,13 @@ internal static class Readable
     /// <summary>Measures a page of the staff that is open in English, in both languages.</summary>
     /// <param name="tablet">The browser.</param>
     /// <param name="page">How the page is called if something is wrong.</param>
-    public static async Task CheckBothAsync(Tablet tablet, string page)
+    /// <param name="picture">The beginning of the names of pictures in Urdu, one for each width, or null.</param>
+    public static async Task CheckBothAsync(Tablet tablet, string page, string? picture = null)
     {
         await CheckAsync(tablet, page);
         await tablet.PressExactlyAsync("اردو");
         await Assertions.Expect(tablet.Page.Locator("html")).ToHaveAttributeAsync("lang", "ur");
-        await CheckAsync(tablet, $"{page} in Urdu");
+        await CheckAsync(tablet, $"{page} in Urdu", picture);
         await tablet.PressExactlyAsync("English");
         await Assertions.Expect(tablet.Page.Locator("html")).ToHaveAttributeAsync("lang", "en");
     }

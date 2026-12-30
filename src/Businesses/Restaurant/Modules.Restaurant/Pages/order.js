@@ -21,6 +21,11 @@ export const orderPage = {
   open(page, [orderId]) {
     const draft = findDraft(orderId);
     if (!draft) { location.replace("#/tables"); return null; }
+
+    // Nothing in it can change while its invoice is waiting for payment.
+    const isInvoiced = () => Boolean(findOrder(orderId)?.invoice);
+    const toPayment = () => location.replace(`#/pay/${orderId}`);
+    if (isInvoiced()) { toPayment(); return null; }
     draft.isOpen = true;
 
     // Remembered, because an order that was cancelled or joined can no longer say whether it had a table.
@@ -49,6 +54,7 @@ export const orderPage = {
         if (draft.isLeaving) return;
         if (type === null || !type.startsWith("order.")) renderMenu();
         if (!draft.isNew && !findOrder(draft.orderId)) return problem(new Gone());
+        if (isInvoiced()) return toPayment();
         renderTicket();
       },
       close(isRedrawn) {

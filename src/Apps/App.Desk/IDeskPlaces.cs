@@ -16,4 +16,8 @@ internal interface IDeskPlaces
     /// <summary>What the staff call the place that an order belongs to, or null if it has none.</summary>
     /// <param name="attributes">The attributes of the order.</param>
     string? PlaceOf(IReadOnlyDictionary<string, string>? attributes);
+
+    /// <summary>Goes to where the money for an order is taken.</summary>
+    /// <param name="orderId">The order.</param>
+    Task PayAsync(Guid orderId);
 }

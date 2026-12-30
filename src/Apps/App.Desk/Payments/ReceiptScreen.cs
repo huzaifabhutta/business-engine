@@ -17,7 +17,8 @@ namespace App.Desk.Payments;
 /// <param name="change">What the guest gets back.</param>
 /// <param name="next">What comes afterwards if someone else is still to pay.</param>
 /// <param name="done">Back to where people work.</param>
-internal sealed class ReceiptScreen(Desk desk, Guid documentId, decimal change, NextStep? next, Func<Task> done) : DeskScreen, IPictureScreen
+/// <param name="isKept">Whether the customer already has the invoice, so that nothing is given out again unless somebody asks for it.</param>
+internal sealed class ReceiptScreen(Desk desk, Guid documentId, decimal change, NextStep? next, Func<Task> done, bool isKept = false) : DeskScreen, IPictureScreen
 {
     // The tax authority usually answers within a second. Nobody at the counter waits longer than 5 seconds for it, with
     // a second of them left for a slow computer to save the sale and draw the receipt, and hardly at all when it is already
@@ -43,11 +44,13 @@ internal sealed class ReceiptScreen(Desk desk, Guid documentId, decimal change, 
             if (change > 0) facts.Add(new Fact(_words["pay.change"], _words.Rupees(change), FactKind.Large));
             if (_receipt is null)
             {
-                facts.Add(new Fact(string.Empty, _words[_hasFailed ? "receipt.missing" : "receipt.waiting"], _hasFailed ? FactKind.Warning : FactKind.Plain));
+                facts.Add(new Fact(string.Empty, _words[_hasFailed ? "receipt.missing" : isKept ? "receipt.kept" : "receipt.waiting"], _hasFailed ? FactKind.Warning : FactKind.Plain));
                 return facts;
             }
 
-            facts.Add(new Fact(_words["pay.total"], _words.Rupees(_receipt.Total)));
+            facts.Add(_receipt.Due is { } due
+                ? new Fact(_words["pay.awaiting"], _words.Rupees(due), FactKind.Large)
+                : new Fact(_words["pay.total"], _words.Rupees(_receipt.Total)));
             if (_receipt.CopyNumber > 1) facts.Add(new Fact(WordOf("Duplicate"), $"{_receipt.CopyNumber}"));
             facts.Add(_receipt.TaxResult.TaxNumber is { } number
                 ? new Fact(WordOf("TaxNumber"), number)
@@ -62,7 +65,7 @@ internal sealed class ReceiptScreen(Desk desk, Guid documentId, decimal change, 
     public override IReadOnlyList<DeskAction> Actions =>
     [
         next is null ? new(_words["receipt.done"], DeskKey.Enter, done) { IsMain = true } : new(next.Title, DeskKey.Enter, next.GoAsync) { IsMain = true },
-        new(_words[_receipt is null ? "receipt.print" : "desk.print-again"], DeskKey.F5, PrintAsync, () => _hasFailed || _receipt is not null),
+        new(_words[_receipt is null ? "receipt.print" : "desk.print-again"], DeskKey.F5, PrintAsync, () => _hasFailed || isKept || _receipt is not null),
         .. next is null ? Array.Empty<DeskAction>() : [new(_words["receipt.done"], DeskKey.Escape, done)],
     ];
 
@@ -71,7 +74,7 @@ internal sealed class ReceiptScreen(Desk desk, Guid documentId, decimal change, 
     /// <summary>The person can go on at once, so nothing waits for the receipt.</summary>
     internal override Task OpenAsync()
     {
-        desk.Run(new DeskStep(this, ShowFirstAsync));
+        if (!isKept) desk.Run(new DeskStep(this, ShowFirstAsync));
         return Task.CompletedTask;
     }
 
@@ -119,7 +122,7 @@ internal sealed class ReceiptScreen(Desk desk, Guid documentId, decimal change, 
 
     private async Task PrintAsync()
     {
-        if (_receipt is not null && _printer is null)
+        if ((_receipt is not null || isKept) && _printer is null)
         {
             // It would be counted as a copy although nobody gets one. A printer may have been linked since.
             await FindPrinterAsync().ConfigureAwait(true);

@@ -11,6 +11,9 @@ import { explain, t } from "./words.js";
 
 const problem = error => say(explain(error), "bad");
 const isReturn = bill => bill.kind === "CreditNote";
+
+// Nobody pays back what was never paid. An invoice of this kind is cancelled at its order.
+const isPaid = bill => !bill.state || bill.state === "Paid";
 const amountOf = bill => rupees((isReturn(bill) ? -1 : 1) * toPaisa(bill.total));
 
 export function billsPage(site, { hasReceipts = true, findDay = null } = {}) {
@@ -26,7 +29,7 @@ export function billsPage(site, { hasReceipts = true, findDay = null } = {}) {
       const list = h("div", { class: "rows" });
       show(page, h("section", {}, h("div", { class: "filters" }, search, isManager(api.person()) && date), list));
       start().catch(problem);
-      return { update: type => type === null || /^(sale|receipt)\./.test(type) ? read() : null };
+      return { update: type => type === null || /^(sale|receipt|order)\./.test(type) ? read() : null };
 
       // At the counter, no day means the one that is open. An owner wants the last one with a sale.
       async function start() {
@@ -47,13 +50,19 @@ export function billsPage(site, { hasReceipts = true, findDay = null } = {}) {
         const found = bills.filter(b => [b.invoiceNumber, nameOf(b.operatorId) ?? "", ...b.lines.map(l => l.name)].some(part => part.toLowerCase().includes(text)));
         show(list, found.length === 0 && h("p", { class: "empty" }, t(bills.length ? "bills.not-found" : "bills.none")),
           found.map(bill => h("button", { type: "button", class: "row bill", onclick: () => openBill(bill) },
-            h("div", {}, h("strong", { dir: "ltr" }, bill.invoiceNumber), isReturn(bill) && [" ", h("span", { class: "badge" }, t("bills.return"))],
-              h("small", {}, h("bdi", {}, dateAndTime(bill.completedAt)), " · ", nameOf(bill.operatorId) ?? "–", " · ", methodsOf(bill))),
+            h("div", {}, h("strong", { dir: "ltr" }, bill.invoiceNumber), signOf(bill) && [" ", h("span", { class: "badge" }, signOf(bill))],
+              h("small", {}, h("bdi", {}, dateAndTime(bill.completedAt)), " · ", nameOf(bill.operatorId) ?? "–", bill.payments.length > 0 && [" · ", methodsOf(bill)])),
             h("strong", {}, amountOf(bill)))));
       }
 
+      // The credit note of an invoice that nobody paid gave nothing back.
+      function signOf(bill) {
+        const state = isReturn(bill) ? bills.find(b => b.documentId === bill.originalDocumentId)?.state : bill.state;
+        return state === "Cancelled" ? t("bills.cancelled") : state === "Due" ? t("pay.awaiting") : isReturn(bill) ? t("bills.return") : null;
+      }
+
       function openBill(bill) {
-        const canReturn = !isReturn(bill) && site.isStation && bill.lines.some(l => left(l) > 0);
+        const canReturn = !isReturn(bill) && isPaid(bill) && site.isStation && bill.lines.some(l => left(l) > 0);
         openSheet(h("bdi", {}, bill.invoiceNumber), close => [
           h("ul", { class: "plain bill-lines" }, bill.lines.map(line => h("li", {},
             h("span", {}, `${count(line.quantity)} × ${line.name}`, toThousandths(line.returned) > 0 && h("small", {}, t("bills.returned", { count: count(line.returned) }))),

@@ -49,7 +49,9 @@ internal sealed class RestaurantWork : IDeskPlaces
 
     public Task RefreshAsync(string? type) => Data.RefreshAsync(type);
 
-    public Task OpenOrderAsync(OrderChanges order) => Desk.GoAsync(new OrderScreen(this, order));
+    /// <summary>Nothing in an order can change while its invoice is waiting for payment, so that one goes there.</summary>
+    public Task OpenOrderAsync(OrderChanges order) =>
+        Data.FindOrder(order.OrderId) is { Invoice: not null } invoiced ? PayAsync(invoiced) : Desk.GoAsync(new OrderScreen(this, order));
 
     /// <summary>To the page that shows this order among others.</summary>
     public Task GoBackAsync(bool hasTable) => Desk.GoAsync(hasTable ? new FloorScreen(this) : new OthersScreen(this));
@@ -57,6 +59,8 @@ internal sealed class RestaurantWork : IDeskPlaces
     public Task GoBackAsync(IReadOnlyDictionary<string, string>? attributes) => GoBackAsync(FloorData.TableIdOf(attributes) is not null);
 
     public Task PayAsync(OrderInfo order) => Desk.GoAsync(new PayScreen(this, order));
+
+    public Task PayAsync(Guid orderId) => Data.FindOrder(orderId) is { } order ? PayAsync(order) : Task.CompletedTask;
 
     /// <summary>The order that a guest's own bill was taken from, so that the next guest can pay.</summary>
     public void RememberSplit(Guid newOrderId, Guid restId) => _rests[newOrderId] = restId;
@@ -73,6 +77,12 @@ internal sealed class RestaurantWork : IDeskPlaces
 
     /// <summary>Who took the order. Nobody of the staff did if guests sent it from their own phone.</summary>
     public string WaiterOf(OrderInfo order) => Data.NameOf(order.Content.Attributes) ?? Desk.Words["by-guest"];
+
+    /// <summary>What the guests have to pay: with tax once the invoice is printed, and before it as the menu says.</summary>
+    public static decimal AmountOf(OrderInfo order) => order.Invoice?.Due ?? LineTotals.TotalOf(order.Content.Lines);
+
+    /// <summary>How long the guests have been here, or have been waiting to pay.</summary>
+    public string Minutes(OrderInfo order) => Minutes(order.Invoice?.IssuedAt ?? order.PlacedAt);
 
     public string Minutes(DateTimeOffset since) => Desk.Words["minutes", ("count", Data.MinutesSince(since))];
 }

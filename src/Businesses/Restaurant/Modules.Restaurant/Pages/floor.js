@@ -6,7 +6,7 @@ import { action, field, h, openSheet, say, show } from "../../shared/dom.js";
 import { nameOf } from "../../shared/names.js";
 import { explain, t } from "../../shared/words.js";
 import { changesCooking, cookingSign, readCooking, stateOf } from "./cooking.js";
-import { data, minutesSince, ordersOfTable, totalOf } from "./data.js";
+import { amountOf, data, minutesOf, ordersOfTable } from "./data.js";
 import { createDraft, draftsOfTable, keepDrafts, newDrafts } from "./draft.js";
 
 const problem = error => say(explain(error), "bad");
@@ -26,7 +26,7 @@ export function openTable(table) {
     const choose = run => () => { close(); run(); };
     return h("div", { class: "choices" },
       orders.map(o => h("button", { type: "button", onclick: choose(() => goTo(o.content.orderId)) },
-        h("strong", {}, rupees(totalOf(o.content.lines))), h("span", {}, waiterOf(o), " · ", t("minutes", { count: minutesSince(o.placedAt) })))),
+        h("strong", {}, rupees(amountOf(o))), h("span", {}, o.invoice ? t("pay.awaiting") : waiterOf(o), " · ", t("minutes", { count: minutesOf(o) })))),
       unsaved.map(d => h("button", { type: "button", onclick: choose(() => goTo(d.orderId)) }, h("strong", {}, t("not-sent")))));
   });
 }
@@ -46,10 +46,10 @@ export const othersPage = {
         unsaved.map(d => h("button", { type: "button", class: "card", onclick: () => goTo(d.orderId) },
           h("strong", {}, d.attributes.customer ?? t(d.channel)), h("span", { class: "badge" }, t("not-sent")))),
         orders.map(o => h("button", { type: "button", class: "card", onclick: () => goTo(o.content.orderId) },
-          h("span", { class: "table-head" }, h("strong", {}, o.content.attributes?.customer ?? t(o.content.channel)), h("span", { class: "signs" }, cookingSign(stateOf([o])))),
+          h("span", { class: "table-head" }, h("strong", {}, o.content.attributes?.customer ?? t(o.content.channel)), h("span", { class: "signs" }, o.invoice && h("span", { class: "badge" }, t("pay.awaiting")), cookingSign(stateOf([o])))),
           h("span", {}, [o.content.attributes?.customer && t(o.content.channel), o.content.fulfilment.method === "Delivery" && `${t("delivery")}: ${o.content.fulfilment.address}`]
             .filter(part => part).join(" · ")),
-          h("span", { class: "card-foot" }, rupees(totalOf(o.content.lines)), " · ", t("minutes", { count: minutesSince(o.placedAt) })))));
+          h("span", { class: "card-foot" }, rupees(amountOf(o)), " · ", t("minutes", { count: minutesOf(o) })))));
     });
   },
 };

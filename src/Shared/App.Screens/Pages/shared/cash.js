@@ -4,8 +4,9 @@ import * as api from "./api.js";
 import { fromPaisa, rupees, toPaisa } from "./amounts.js";
 import { goTo } from "./applications.js";
 import { action, field, h, openSheet, say, show } from "./dom.js";
+import { nameOf } from "./names.js";
 import { ownPrinter } from "./printers.js";
-import { dayText } from "./parts.js";
+import { dateAndTime, dayText } from "./parts.js";
 import { explain, t } from "./words.js";
 
 const notes = [5000, 1000, 500, 100, 50, 20, 10, 5, 2, 1];
@@ -14,7 +15,8 @@ const problem = error => say(explain(error), "bad");
 // What was counted already, so that a look at another page does not lose it.
 const counted = new Map();
 
-export function cashPage(site) {
+// "payAt" says on which page an order is paid.
+export function cashPage(site, { payAt = null } = {}) {
   return {
     name: "cash",
     title: "cash",
@@ -44,6 +46,7 @@ export function cashPage(site) {
               h("button", { type: "button", onclick: () => move("PaidIn") }, t("cash.PaidIn")),
               h("button", { type: "button", onclick: () => move("PaidOut") }, t("cash.PaidOut")),
               hasDrawer && h("button", { type: "button", onclick: openDrawer }, t("cash.open-drawer")))),
+          dueInvoices(day, payAt),
           h("section", {}, h("h1", {}, t("cash.close")),
             h("p", { class: "hint" }, t("cash.close-hint")),
             day.openOrders > 0 && h("p", { class: "warning" }, t("cash.open-orders", { count: day.openOrders })),
@@ -114,13 +117,28 @@ export function cashPage(site) {
               h("strong", { class: "result-amount" }, difference === 0 ? t("cash.exact") : t(difference < 0 ? "cash.missing" : "cash.too-much", { amount: rupees(Math.abs(difference)) })),
               h("small", {}, t("cash.expected", { amount: rupees(toPaisa(holder.expected)) })),
               h("small", {}, t("cash.counted", { amount: rupees(toPaisa(holder.counted)) })));
-          })),
+          }))),
+          dueInvoices(result, null),
+          h("section", {},
           h("div", { class: "actions" },
             isManager && h("button", { type: "button", class: "main", onclick: () => goTo("reports", "SalesSummary", result.businessDate, result.businessDate) }, t("cash.to-reports")),
             h("button", { type: "button", onclick: () => { result = null; read().catch(problem); } }, t("cash.next-day")))));
       }
     },
   };
+}
+
+// Nobody has paid them, so no drawer counts them.
+function dueInvoices({ dueInvoices: invoices = [] }, payAt) {
+  if (invoices.length === 0) return null;
+  return h("section", {}, h("h1", {}, t("cash.due")), h("p", { class: "hint" }, t("cash.due-hint")),
+    h("div", { class: "rows" }, invoices.map(invoice => {
+      const isOpen = payAt && invoice.orderId;
+      return h(isOpen ? "button" : "div", { type: isOpen ? "button" : null, class: "row bill", onclick: isOpen ? () => { location.hash = payAt(invoice.orderId); } : null },
+        h("div", {}, h("strong", {}, invoice.notes.length ? invoice.notes.map(note => `${t(`receipt.${note.label}`)} ${note.value}`).join(", ") : h("bdi", {}, invoice.invoiceNumber)),
+          h("small", {}, h("bdi", {}, invoice.invoiceNumber), " · ", h("bdi", {}, dateAndTime(invoice.issuedAt)), " · ", nameOf(invoice.operatorId) ?? "–")),
+        h("strong", {}, rupees(toPaisa(invoice.amount))));
+    })));
 }
 
 const readAmount = input => toPaisa(input.value.replace(/,/g, ""));

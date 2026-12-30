@@ -39,6 +39,13 @@ internal sealed class PaymentShare
         _isFilling = false;
     }
 
+    /// <summary>What the customer said before. It can still be changed.</summary>
+    public void Plan(Payment payment)
+    {
+        Method.Choose(r => r.Subject is PaymentMethod method && method == payment.Method);
+        Amount.Text = Amounts.Write(payment.Amount);
+    }
+
     private void Typed()
     {
         if (_isFilling) return;

@@ -16,7 +16,8 @@ const isDigital = method => method !== "Cash" && method !== "CustomerCredit";
 const discounts = new Map();
 
 // "subjectId" is the order, or the sale if there is no order. "finish" gets the payments, the change to give back and the discount.
-export function paymentPanel({ subjectId, lines, advances = [], canTake, finish, problem }) {
+// "issue" gets the same without the change, to print the invoice before the money is there. "invoice" is one that was printed so.
+export function paymentPanel({ subjectId, lines, advances = [], canTake, finish, problem, issue = null, invoice = null }) {
   const totals = h("div", { class: "pay-totals" });
   const offer = h("div", { class: "pay-discount" });
   const panel = h("div", { class: "pay-panel" });
@@ -25,11 +26,14 @@ export function paymentPanel({ subjectId, lines, advances = [], canTake, finish,
   let price = null;
   let chosen = null;
 
+  // What the customer said when the invoice was printed. Most of them pay that way.
+  const planned = invoice?.payments.slice(advances.length) ?? [];
+
   load().catch(problem);
   return h("section", { class: "pay" }, totals, offer, panel);
 
   function ask(amount) {
-    return api.ask("PriceSale", { lines, subjectId, billDiscount: fromPaisa(amount) });
+    return invoice ? api.ask("PriceInvoice", { saleId: invoice.saleId }) : api.ask("PriceSale", { lines, subjectId, billDiscount: fromPaisa(amount) });
   }
 
   async function load() {
@@ -42,12 +46,13 @@ export function paymentPanel({ subjectId, lines, advances = [], canTake, finish,
       answer = await ask(0);
     }
     price = answer;
+    if (canTake && !chosen && planned.length) chosen = planned.length > 1 ? "shares" : isDigital(planned[0].method) ? "digital" : "cash";
     render();
   }
 
   // The discount in paisa. Nothing if it is larger than the bill.
   function discountNow() {
-    const discount = discounts.get(subjectId);
+    const discount = invoice ? null : discounts.get(subjectId);
     return discount ? amountOf(discount, subtotal) : 0;
   }
 
@@ -59,7 +64,7 @@ export function paymentPanel({ subjectId, lines, advances = [], canTake, finish,
   function renderDiscount() {
     const discount = discounts.get(subjectId);
     const use = chosenOne => { if (chosenOne) discounts.set(subjectId, chosenOne); else discounts.delete(subjectId); return load(); };
-    show(offer, !canTake ? null : discount
+    show(offer, !canTake || invoice ? null : discount
       ? [h("span", {}, nameOf(discount)), h("strong", {}, rupees(discountNow(), "−")), h("button", { type: "button", onclick: action(() => use(null), problem) }, t("discount.remove"))]
       : h("button", { type: "button", onclick: () => openDiscount({ subjectId, subtotal, ask, isPossible, use, problem }) }, t("discount")));
   }
@@ -92,10 +97,21 @@ export function paymentPanel({ subjectId, lines, advances = [], canTake, finish,
     render();
   }
 
-  function pay(parts, change = 0) {
+  function pay(parts, change = 0, use = finish) {
     // Nothing is paid for what is free.
     const payments = parts.filter(p => p.amount > 0).map(p => ({ method: p.method, amount: fromPaisa(p.amount), reference: p.reference || null }));
-    return finish([...advances, ...payments], change, fromPaisa(discountNow()));
+    return use([...advances, ...payments], change, fromPaisa(discountNow()));
+  }
+
+  // The invoice can be on the table before the money is there. Nobody needs one if everything was paid before.
+  function printInvoice(payments, due) {
+    return issue && due > 0 && h("button", { type: "button", onclick: action(() => pay(payments(), 0, issue), problem) }, t("pay.print-invoice"));
+  }
+
+  // The tax can be another one than on the printed invoice.
+  function newInvoice(methods) {
+    const isOther = invoice && toPaisa(totalFor(methods).total) !== toPaisa(invoice.total);
+    return isOther ? h("p", { class: "warning" }, t("pay.invoice-replaced")) : null;
   }
 
   function cash() {
@@ -122,22 +138,27 @@ export function paymentPanel({ subjectId, lines, advances = [], canTake, finish,
       h("div", { class: "cash-given" }, field(t("pay.received"), received, t("pay.received-hint")),
         h("div", { class: "notes" }, likelyNotes(due).map(amount => h("button", { type: "button", onclick: () => use(amount) }, rupees(amount))))),
       keypad(received, 9, "00"),
-      h("div", { class: "pay-foot" }, h("p", { class: "total" }, h("span", {}, t("pay.change")), change), button));
+      h("div", { class: "pay-foot" }, newInvoice(["Cash"]), h("p", { class: "total" }, h("span", {}, t("pay.change")), change),
+        h("div", { class: "pay-buttons" }, printInvoice(() => [{ method: "Cash", amount: due }], due), button)));
   }
 
   function digitally() {
     const due = dueFor(["Card"]);
-    const kinds = digital.map((method, i) => ({ method, input: h("input", { type: "radio", name: "method", checked: i === 0 }) }));
+    const first = planned.length === 1 && isDigital(planned[0].method) ? planned[0].method : digital[0];
+    const kinds = digital.map(method => ({ method, input: h("input", { type: "radio", name: "method", checked: method === first }) }));
     const reference = h("input", { maxlength: 60, autocomplete: "off", dir: "ltr" });
-    return h("form", { onsubmit: action(() => pay([{ method: kinds.find(k => k.input.checked).method, amount: due, reference: reference.value.trim() }]), problem) },
+    const payments = () => [{ method: kinds.find(k => k.input.checked).method, amount: due, reference: reference.value.trim() }];
+    return h("form", { onsubmit: action(() => pay(payments()), problem) },
       h("div", { class: "segments" }, kinds.map(({ method, input }) => h("label", {}, input, h("span", {}, t(`method.${method}`))))),
-      field(t("pay.reference"), reference, t("pay.reference-hint")),
-      h("button", { class: "main" }, t("pay.take", { amount: rupees(due) })));
+      field(t("pay.reference"), reference, t("pay.reference-hint")), newInvoice(["Card"]),
+      h("div", { class: "pay-buttons" }, printInvoice(payments, due), h("button", { class: "main" }, t("pay.take", { amount: rupees(due) }))));
   }
 
   // One bill with several payments. Amounts that nobody typed share what is left, so they always add up.
   function shares() {
-    let parts = [{ method: "Cash", typed: null }, { method: "Cash", typed: null }];
+    let parts = planned.length > 1 ? planned.map(p => ({ method: p.method, typed: p.amount })) : [{ method: "Cash", typed: null }, { method: "Cash", typed: null }];
+    const other = h("div", {});
+    const print = printInvoice(() => parts, dueFor(["Card"]));
     const rows = h("div", { class: "shares" });
     const number = h("output", { class: "amount" });
     const total = h("strong", {});
@@ -155,7 +176,9 @@ export function paymentPanel({ subjectId, lines, advances = [], canTake, finish,
       open.forEach((p, i) => { p.amount = equal[i]; p.input.value = fromPaisa(equal[i]); });
       for (const p of parts) if (p.typed !== null) p.amount = toPaisa(p.typed);
       total.textContent = rupees(due);
+      show(other, newInvoice(parts.map(p => p.method)));
       button.disabled = parts.reduce((sum, p) => sum + p.amount, 0) !== due || parts.some(p => !(p.amount > 0));
+      if (print) print.disabled = button.disabled;
     };
     const build = () => {
       number.textContent = parts.length;
@@ -173,7 +196,7 @@ export function paymentPanel({ subjectId, lines, advances = [], canTake, finish,
     return h("form", { onsubmit: action(() => pay(parts), problem) },
       h("div", { class: "total" }, h("span", {}, t("pay.how-many")), stepper(number, step(-1), step(1))), rows,
       h("p", { class: "total" }, h("span", {}, t("pay.total")), total),
-      h("p", { class: "hint" }, t("pay.mixed-hint")), button);
+      h("p", { class: "hint" }, t("pay.mixed-hint")), other, h("div", { class: "pay-buttons" }, print, button));
   }
 }
 

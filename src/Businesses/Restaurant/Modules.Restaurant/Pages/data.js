@@ -2,7 +2,7 @@
 
 import * as api from "../../shared/api.js";
 import { t } from "../../shared/words.js";
-import { lineTotal } from "../../shared/amounts.js";
+import { lineTotal, toPaisa } from "../../shared/amounts.js";
 
 export const data = { site: null, orders: [], areas: [], tables: [], parts: [], groups: [], dishes: [], extras: [], places: [], soldOut: [], items: new Map() };
 
@@ -72,6 +72,11 @@ export function placeName(attributes) {
 
 /** What everybody calls an order. */
 export const titleOf = order => placeName(order.content.attributes) ?? order.content.attributes?.customer ?? t(order.content.channel);
+// What the guests have to pay: with tax once the invoice is printed, and before it as the menu says.
+export const amountOf = order => order.invoice ? toPaisa(order.invoice.due) : totalOf(order.content.lines);
+
+/** How long the guests have been here, or have been waiting to pay. */
+export const minutesOf = order => minutesSince(order.invoice?.issuedAt ?? order.placedAt);
 export const totalOf = lines => lines.reduce((sum, line) => sum + lineTotal(line), 0);
 export const minutesSince = time => Math.max(0, Math.floor((Date.now() - new Date(time)) / 60000));
 

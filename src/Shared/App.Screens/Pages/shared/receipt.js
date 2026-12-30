@@ -11,10 +11,11 @@ const problem = error => say(explain(error), "bad");
 const given = new Map();
 const afterwards = new Map();
 
-// What the next page says besides the receipt: an amount to hand over, and where to go from there.
-export function showReceipt(documentId, { amount = 0, amountTitle = "pay.change", next = null, home = null, isAgain = false } = {}) {
-  afterwards.set(documentId, { amount, amountTitle, next, home });
-  if (isAgain) given.delete(documentId);
+// What the next page says besides the receipt: an amount to hand over, and where to go from there. "isKept" is for a customer who
+// already has the invoice, so nothing is given out again unless somebody asks for it.
+export function showReceipt(documentId, { amount = 0, amountTitle = "pay.change", next = null, home = null, isAgain = false, isKept = false } = {}) {
+  afterwards.set(documentId, { amount, amountTitle, next, home, isKept });
+  if (isAgain || isKept) given.delete(documentId);
   location.hash = `#/receipt/${documentId}`;
 }
 
@@ -46,7 +47,7 @@ export function receiptPage(start, {
     name: "receipt",
     tabOf: ([documentId]) => homeOf(documentId),
     open(page, [documentId]) {
-      const { amount = 0, amountTitle, next } = afterwards.get(documentId) ?? {};
+      const { amount = 0, amountTitle, next, isKept } = afterwards.get(documentId) ?? {};
       const place = h("div", {});
       let isOpen = true;
       const issue = async () => {
@@ -74,6 +75,7 @@ export function receiptPage(start, {
 
       async function showFirst() {
         if (!given.has(documentId)) {
+          if (isKept) return show(place, h("p", { class: "empty" }, t("receipt.kept")));
           show(place, h("p", { class: "empty" }, t("receipt.waiting")));
           if (readTax) await waitForTax(readTax, documentId, () => isOpen);
           if (!isOpen) return;
@@ -124,7 +126,8 @@ function draw(receipt) {
       row(word("Net"), fromPaisa(toPaisa(receipt.net))),
       [...taxes].map(([rate, tax]) => row([word("Tax"), ` ${count(rate)}%`], fromPaisa(tax))),
       row(word("Total"), rupees(toPaisa(receipt.total)), "receipt-total"),
-      receipt.payments.map(p => row(word(`PaymentMethod.${p.method}`), fromPaisa(toPaisa(p.amount))))),
+      receipt.due ? row(`${word("Due")} · ${[...new Set(receipt.payments.map(p => word(`PaymentMethod.${p.method}`)))].join(", ")}`, fromPaisa(toPaisa(receipt.due)), "receipt-due")
+        : receipt.payments.map(p => row(word(`PaymentMethod.${p.method}`), fromPaisa(toPaisa(p.amount))))),
     receipt.taxResult.taxNumber && h("p", {}, word("TaxNumber"), " ", h("bdi", {}, receipt.taxResult.taxNumber)),
     h("p", {}, word(`TaxStatus.${receipt.taxResult.status}`)));
 }

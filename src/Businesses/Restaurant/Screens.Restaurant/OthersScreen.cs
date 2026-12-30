@@ -47,8 +47,9 @@ internal sealed class OthersScreen : DeskScreen
         var where = content.Fulfilment.Method == FulfilmentMethod.Delivery ? $" · {_words["delivery"]}: {content.Fulfilment.Address}" : string.Empty;
         return new Row(_work.TitleOf(content.Channel, content.Attributes))
         {
-            Detail = $"{_words[content.Channel]}{where} · {_work.Minutes(order.PlacedAt)}",
-            Value = _words.Rupees(LineTotals.TotalOf(content.Lines)),
+            Detail = $"{_words[content.Channel]}{where} · {_work.Minutes(order)}",
+            Value = _words.Rupees(RestaurantWork.AmountOf(order)),
+            Badge = order.Invoice is null ? null : _words["pay.awaiting"],
             Subject = _work.Drafts.Of(order),
         };
     }

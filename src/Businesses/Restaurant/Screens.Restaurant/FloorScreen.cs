@@ -62,6 +62,17 @@ internal sealed class FloorScreen : DeskScreen
         var lead = OrderTables.Of(orders[0].Content)[0];
         if (lead != table.TableId && plan.Tables.FirstOrDefault(t => t.TableId == lead) is { } first)
             return row with { IsOn = true, Detail = _words["with-table", ("name", first.Name)] };
+        if (orders.Where(o => o.Invoice is not null).OrderBy(o => o.Invoice!.IssuedAt).ToArray() is [var longest, ..] waiting)
+        {
+            return row with
+            {
+                IsOn = true,
+                Badge = row.Badge ?? _words["pay.to-pay"],
+                Value = _words.Rupees(waiting.Sum(RestaurantWork.AmountOf)),
+                Detail = $"{_words["pay.awaiting"]} · {_work.Minutes(longest)}",
+            };
+        }
+
         var who = orders.Count > 1 ? _words["order-count", ("count", orders.Count)] : _work.WaiterOf(orders[0]);
         return row with
         {
@@ -114,10 +125,10 @@ internal sealed class FloorScreen : DeskScreen
 
         var list = new ListPart(_words["tables"], row => _work.OpenOrderAsync((OrderChanges)row.Subject!));
         list.Fill(orders.Select(order => _work.Data.FindOrder(order.OrderId) is { } saved
-            ? new Row(_words.Rupees(LineTotals.TotalOf(saved.Content.Lines)))
+            ? new Row(_words.Rupees(RestaurantWork.AmountOf(saved)))
             {
                 Subject = order,
-                Detail = $"{_work.WaiterOf(saved)} · {_work.Minutes(saved.PlacedAt)}",
+                Detail = $"{(saved.Invoice is null ? _work.WaiterOf(saved) : _words["pay.awaiting"])} · {_work.Minutes(saved)}",
             }
             : new Row(_words["not-sent"]) { Subject = order }));
         _work.Desk.Open(new DeskForm(_words["table", ("name", table.Name)], list));

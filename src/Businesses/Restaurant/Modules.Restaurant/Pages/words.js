@@ -17,6 +17,7 @@ export const words = addWords({
   "my-tables": ["My tables", "میری میزیں"],
   "tables-free": ["{count} free", "{count} خالی"],
   "tables-taken": ["{count} occupied", "{count} مصروف"],
+  "tables-due": ["{count} to pay", "{count} کی ادائیگی باقی"],
   "no-tables-of-mine": ["You have no occupied tables.", "آپ کی کوئی میز مصروف نہیں۔"],
   "cooking": ["Cooking", "پک رہا ہے"],
   "ready": ["Ready", "تیار"],

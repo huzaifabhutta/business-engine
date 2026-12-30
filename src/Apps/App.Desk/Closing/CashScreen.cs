@@ -3,6 +3,7 @@ using App.Desk.Parts;
 using App.Desk.Words;
 using App.Site.Printing;
 using Engine.Contracts.Cash;
+using Engine.Contracts.Security;
 
 namespace App.Desk.Closing;
 
@@ -16,6 +17,8 @@ internal sealed class CashScreen : DeskScreen
     private readonly Func<DateOnly, Task>? _openReports;
     private readonly DeskWords _words;
     private readonly ListPart _drawers;
+    private readonly ListPart _due;
+    private readonly IReadOnlyList<StaffInfo> _staff;
     private OpenDay? _day;
     private DayClosing? _result;
     private IReadOnlyDictionary<Guid, string> _names = new Dictionary<Guid, string>();
@@ -24,12 +27,18 @@ internal sealed class CashScreen : DeskScreen
     private int _answered;
 
     /// <param name="desk">The app.</param>
+    /// <param name="staff">Everyone who works here.</param>
     /// <param name="counts">What was counted already.</param>
     /// <param name="openReports">Shows the reports of a day, or null if this person may not see them.</param>
-    public CashScreen(Desk desk, CashCounts counts, Func<DateOnly, Task>? openReports)
+    /// <param name="pay">Goes to where the money for an order is taken.</param>
+    public CashScreen(Desk desk, IReadOnlyList<StaffInfo> staff, CashCounts counts, Func<DateOnly, Task>? openReports, Func<Guid, Task>? pay)
     {
+        _staff = staff;
         (_desk, _counts, _openReports, _words) = (desk, counts, openReports, desk.Words);
         _drawers = new ListPart(_words["column.CashHolder"], row => CountAsync((Guid)row.Subject!, row.Title));
+
+        // Once the day is closed, they belong to the next one.
+        _due = new ListPart(_words["cash.due"], row => _result is null && pay is not null && ((DueInvoice)row.Subject!).OrderId is { } orderId ? pay(orderId) : Task.CompletedTask);
     }
 
     public override string Title => _result is { } closed ? _words["cash.closed", ("date", DeskWords.Day(closed.BusinessDate))]
@@ -39,15 +48,16 @@ internal sealed class CashScreen : DeskScreen
     {
         get
         {
-            if (_result is { } closed) return [.. closed.Holders.SelectMany(ShowResult)];
+            if (_result is { } closed) return [.. closed.Holders.SelectMany(ShowResult), .. DueHint];
             if (_day is null) return [];
             var facts = new List<Fact> { new(string.Empty, _words["cash.close-hint"], FactKind.Hint) };
             if (_day.OpenOrders > 0) facts.Add(new Fact(string.Empty, _words["cash.open-orders", ("count", _day.OpenOrders)], FactKind.Warning));
+            facts.AddRange(DueHint);
             return facts;
         }
     }
 
-    public override IReadOnlyList<Part> Parts => _result is null && _day is not null ? [_drawers] : [];
+    public override IReadOnlyList<Part> Parts => _result is not null ? [_due] : _day is not null ? [_drawers, _due] : [];
 
     public override IReadOnlyList<DeskAction> Actions
     {
@@ -74,6 +84,8 @@ internal sealed class CashScreen : DeskScreen
             ];
         }
     }
+
+    private Fact[] DueHint => _due.Rows.Count > 0 ? [new(string.Empty, _words["cash.due-hint"], FactKind.Hint)] : [];
 
     private Guid Me => _desk.Client.Identity.DeviceId;
 
@@ -105,8 +117,18 @@ internal sealed class CashScreen : DeskScreen
             IsOn = _counts.Find(date, h.HolderId) is not null,
             Detail = _counts.Find(date, h.HolderId) is { } counted ? _words["cash.counted", ("amount", _words.Rupees(counted))] : _words["cash.not-counted"],
         }));
+        ShowDue(_day.DueInvoices);
         Refresh();
     }
+
+    /// <summary>Nobody has paid them, so no drawer counts them.</summary>
+    private void ShowDue(IReadOnlyList<DueInvoice> invoices) => _due.Fill(invoices.Select(i => new Row(
+        i.Notes.Count > 0 ? string.Join(", ", i.Notes.Select(n => $"{_words[$"receipt.{n.Label}"]} {n.Value}")) : i.InvoiceNumber)
+    {
+        Subject = i,
+        Value = _words.Rupees(i.Amount),
+        Detail = string.Join(" · ", new[] { i.InvoiceNumber, DeskWords.DayAndTime(TimeZoneInfo.ConvertTime(i.IssuedAt, _desk.Time.LocalTimeZone).DateTime), _staff.FirstOrDefault(s => s.UserId == i.OperatorId)?.Name }.OfType<string>()),
+    }));
 
     private Task MoveAsync(CashMoveKind kind)
     {
@@ -183,6 +205,7 @@ internal sealed class CashScreen : DeskScreen
 
             _names = holders.ToDictionary(h => h.HolderId, h => h.Name);
             _counts.Forget();
+            ShowDue(_result.DueInvoices);
             _desk.Close(form);
             Refresh();
         }

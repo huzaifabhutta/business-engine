@@ -51,6 +51,9 @@ public enum DeskKey
     /// <summary>Control and D, for a discount.</summary>
     ControlD,
 
+    /// <summary>Control and P, to print.</summary>
+    ControlP,
+
     /// <summary>A function key.</summary>
     F1,
 

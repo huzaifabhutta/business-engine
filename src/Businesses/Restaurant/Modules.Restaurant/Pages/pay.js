@@ -2,12 +2,12 @@
 
 import * as api from "../../shared/api.js";
 import { count, lineTotal, rupees, toPaisa, toThousandths } from "../../shared/amounts.js";
-import { action, h, openSheet, say, show } from "../../shared/dom.js";
+import { action, field, h, openSheet, say, show } from "../../shared/dom.js";
 import { stepper } from "../../shared/parts.js";
 import { paymentPanel } from "../../shared/pay.js";
 import { showReceipt } from "../../shared/receipt.js";
 import { explain, t } from "../../shared/words.js";
-import { data, findOrder, readOrders, titleOf } from "./data.js";
+import { data, findOrder, minutesOf, readOrders, titleOf } from "./data.js";
 
 // The order that a guest's own bill was taken from, so that the next guest can pay.
 const restOf = new Map();
@@ -19,12 +19,16 @@ export const payPage = {
     let order = findOrder(orderId);
     if (!order) { location.replace("#/tables"); return null; }
 
-    // One sale for as long as this page is open. If an answer got lost, paying again finds the finished sale.
+    // One sale for as long as this page is open. If an answer got lost, paying again finds the finished sale. For an invoice that is
+    // already printed, it is the one that takes its place if the guest pays another way.
     const saleId = api.newId();
     let isLeaving = false;
     let triedChange = null;
     const problem = error => {
       isLeaving = false;
+
+      // Somebody else already noted the money.
+      if (error.code === "invoice.settled") triedChange = null;
       say(explain(error), "bad");
       readOrders().then(() => check(true)).catch(() => { /* The page looks again when the connection is back. */ });
     };
@@ -39,15 +43,21 @@ export const payPage = {
       const now = findOrder(orderId);
       if (!now) {
         // It can be this very payment, whose answer got lost. Then the guest still gets the change and the receipt.
-        const isOurs = triedChange !== null && (await api.ask("ListSales", { businessDate: null })).some(sale => sale.documentId === saleId);
+        const sales = triedChange === null ? [] : await api.ask("ListSales", { businessDate: null });
+        const ours = sales.find(sale => sale.documentId === saleId || (sale.documentId === order.invoice?.saleId && sale.state === "Paid"));
         if (isLeaving) return;
         isLeaving = true;
-        if (isOurs) return showReceipt(saleId, { amount: triedChange, next: nextGuest() });
+        if (ours) return showPaid(ours.documentId);
         say(t("order-gone"), "bad");
         location.hash = "#/tables";
         return;
       }
-      const isChanged = now.version !== order.version;
+      // The answer to our own invoice got lost.
+      if (now.invoice?.saleId === saleId) {
+        isLeaving = true;
+        return showReceipt(saleId);
+      }
+      const isChanged = now.version !== order.version || now.invoice?.saleId !== order.invoice?.saleId;
       if (isChanged) say(t("pay.order-changed"), "bad");
       order = now;
       if (isChanged || isAlways) render();
@@ -58,26 +68,59 @@ export const payPage = {
       return rest ? { title: t("pay.next-guest"), hash: `#/pay/${rest.content.orderId}` } : null;
     }
 
+    function showPaid(documentId) {
+      showReceipt(documentId, { amount: triedChange, next: nextGuest(), isKept: documentId === order.invoice?.saleId });
+    }
+
+    async function pay(payments, change, billDiscount) {
+      const { invoice } = order;
+      isLeaving = true;
+      triedChange = change;
+      const paid = invoice ? await api.send("ReceiveInvoicePayment", { saleId: invoice.saleId, payments, replacementId: saleId, contactId: null })
+        : await api.send("CompleteSale", { sale: { saleId, orderId, lines: order.content.lines, billDiscount, payments, contactId: null } });
+      await readOrders().catch(() => {});
+      showPaid(paid.saleId);
+    }
+
+    async function printInvoice(payments, _, billDiscount) {
+      isLeaving = true;
+      triedChange = null;
+      await api.send("IssueInvoice", { sale: { saleId, orderId, lines: order.content.lines, billDiscount, payments, contactId: null } });
+      await readOrders().catch(() => {});
+      showReceipt(saleId);
+    }
+
+    function cancelInvoice() {
+      const reason = h("input", { required: true, maxlength: 200, autocomplete: "off" });
+      openSheet(t("pay.cancel-invoice"), close => h("form", { onsubmit: action(async () => {
+        isLeaving = true;
+        await api.send("CancelInvoice", { saleId: order.invoice.saleId, reason: reason.value.trim() });
+        await readOrders();
+        close();
+        location.hash = `#/order/${orderId}`;
+        say(t("pay.invoice-cancelled"));
+      }, error => { close(); problem(error); }) },
+      h("p", {}, t("pay.cancel-invoice-hint")), field(t("cancel-why"), reason), h("button", { class: "danger" }, t("pay.cancel-invoice"))));
+    }
+
     function render() {
-      const { lines, advances } = order.content;
+      const { invoice, content: { lines, advances } } = order;
       show(page,
         h("section", { class: "basket" },
-          h("div", { class: "basket-head" },
-            h("button", { type: "button", class: "quiet round", "aria-label": t("back"), onclick: () => { location.hash = `#/order/${orderId}`; } }, "←"),
+          h("div", {}, h("div", { class: "basket-head" },
+            h("button", { type: "button", class: "quiet round", "aria-label": t("back"), onclick: () => { location.hash = invoice ? `#/${payPage.tabOf([orderId])}` : `#/order/${orderId}`; } }, "←"),
             h("h1", {}, titleOf(order))),
+          invoice && h("p", { class: "invoice-note warning" }, h("span", {}, t("pay.awaiting"), " · ", t("minutes", { count: minutesOf(order) })), h("bdi", {}, invoice.invoiceNumber))),
           h("ul", { class: "lines plain-lines" }, lines.map(line => h("li", {},
             h("span", { class: "line-count" }, count(line.quantity)), h("span", { class: "line-name" }, line.name),
             h("span", { class: "line-total" }, rupees(lineTotal(line)))))),
           h("div", { class: "basket-foot" },
             h("p", { class: "total" }, h("span", {}, t("total")), h("strong", {}, rupees(lines.reduce((sum, l) => sum + lineTotal(l), 0)))),
-            advances.length === 0 && canDivide(lines) && h("button", { type: "button", onclick: () => openSplit(order) }, t("pay.by-dish")))),
-        paymentPanel({ subjectId: orderId, lines, advances, canTake: data.site.isStation, problem, finish: async (payments, change, billDiscount) => {
-          isLeaving = true;
-          triedChange = change;
-          await api.send("CompleteSale", { sale: { saleId, orderId, lines, billDiscount, payments, contactId: null } });
-          await readOrders().catch(() => {});
-          showReceipt(saleId, { amount: change, next: nextGuest() });
-        } }));
+            invoice && data.site.isStation && h("div", { class: "pair invoice-actions" },
+              h("button", { type: "button", onclick: () => showReceipt(invoice.saleId, { isAgain: true }) }, t("pay.print-again")),
+              h("button", { type: "button", onclick: cancelInvoice }, t("pay.cancel-invoice"))),
+            !invoice && advances.length === 0 && canDivide(lines) && h("button", { type: "button", onclick: () => openSplit(order) }, t("pay.by-dish")))),
+        paymentPanel({ subjectId: orderId, lines, advances, invoice, canTake: data.site.isStation, problem, finish: pay, issue: invoice ? null : printInvoice }));
     }
 
     function openSplit(from) {

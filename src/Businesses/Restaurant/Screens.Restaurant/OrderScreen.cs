@@ -92,7 +92,9 @@ internal sealed class OrderScreen : DeskScreen
     {
         if (_order.IsLeaving) return;
         if (type is null || type.StartsWith("restaurant.", StringComparison.Ordinal) || type is "item.saved" or "item.availability") RenderMenu();
-        if (!_order.IsNew && _work.Data.FindOrder(_order.OrderId) is null) await EndAsync().ConfigureAwait(true);
+        var saved = _work.Data.FindOrder(_order.OrderId);
+        if (!_order.IsNew && saved is null) await EndAsync().ConfigureAwait(true);
+        else if (saved?.Invoice is not null) await _work.PayAsync(saved).ConfigureAwait(true);
         else RenderOrder();
     }
 

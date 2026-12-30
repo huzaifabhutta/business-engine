@@ -65,7 +65,7 @@ Each device opens the right application by itself. **Apps** changes to another o
 | `/pos` | the counter: orders, payments, cash drawer |
 | `/waiter` | waiters: tables, takeaway and phone orders |
 | `/kitchen` | the kitchen and the bar |
-| `/office` | reports, menu, floor plan, employees, settings |
+| `/office` | reports, menu, kitchen stations, floor plan, employees, settings |
 
 ## 6. What to test
 
@@ -74,6 +74,7 @@ Please try these, in the demonstration or in your own restaurant:
 - [ ] It installs, and both entries of the start menu open.
 - [ ] The text is sharp and nothing is cut off, in English and in Urdu.
 - [ ] An order at a table, one more dish, and paying in cash with change.
+- [ ] **Print invoice** before the money, as guests expect it. The table turns yellow until you open it and note the payment. Pay another way than printed, and a new invoice comes out.
 - [ ] A takeaway order that is paid by card.
 - [ ] Closing the day with counted cash.
 - [ ] A phone takes an order, and a second one shows it as the kitchen, with sound.
