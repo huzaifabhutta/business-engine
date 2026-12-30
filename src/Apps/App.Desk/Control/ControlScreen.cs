@@ -3,7 +3,6 @@ using App.Desk.Parts;
 using App.Desk.Payments;
 using App.Printing;
 using App.Printing.Layout;
-using App.Site;
 using App.Site.Health;
 using App.Site.Printing;
 using App.Site.Sharing;
@@ -23,6 +22,7 @@ internal sealed class ControlScreen : DeskScreen, IPictureScreen
     private readonly Desk _desk;
     private readonly ISiteControl _control;
     private readonly bool _isManager;
+    private readonly ListPart _parts;
     private readonly ListPart _devices;
     private readonly ListPart _printers;
     private IReadOnlyList<DeviceInfo> _known = [];
@@ -30,7 +30,8 @@ internal sealed class ControlScreen : DeskScreen, IPictureScreen
     private bool _isChanging;
     private SiteState? _state;
     private SharingInfo? _sharing;
-    private ComputerInfo? _computer;
+    private IReadOnlyList<PartState> _status = [];
+    private bool _isRead;
     private string? _drawn;
     private int _asked;
     private int _answered;
@@ -43,6 +44,7 @@ internal sealed class ControlScreen : DeskScreen, IPictureScreen
     public ControlScreen(Desk desk, ISiteControl control, bool isManager, Func<Task>? back)
     {
         (_desk, _control, _isManager, Back) = (desk, control, isManager, back);
+        _parts = new ListPart(desk.Words["part.status"]) { Shape = ListShape.Wide };
         _devices = new ListPart(desk.Words["devices"], row =>
         {
             new DeviceForm(desk).Open(_known.Single(d => d.DeviceId.Equals(row.Subject)));
@@ -58,22 +60,14 @@ internal sealed class ControlScreen : DeskScreen, IPictureScreen
         get
         {
             if (_state is not { } state) return [new(string.Empty, _desk.Words["desk.starting"])];
-            var facts = new List<Fact> { new(string.Empty, _desk.Words[$"desk.state.{state}"], state == SiteState.Stopped ? FactKind.Warning : FactKind.Large) };
-            if (state == SiteState.Stopped) facts.Add(new Fact(string.Empty, _desk.Words["desk.state.Stopped.hint"]));
+            var facts = new List<Fact> { state == SiteState.Changing || _status.Count == 0 ? new(string.Empty, _desk.Words["desk.state.Changing"], FactKind.Large) : PartRows.Sum(_desk.Words, _status) };
+            if (state == SiteState.RunningElsewhere) facts.Add(new Fact(string.Empty, _desk.Words["desk.state.RunningElsewhere"], FactKind.Hint));
             if (_sharing is { } sharing) AddSharing(facts, sharing);
-            if (_computer is { } computer)
-            {
-                facts.Add(computer.LastBackup is { } made
-                    ? new Fact(_desk.Words["desk.control.backup"], Words.DeskWords.DayAndTime(TimeZoneInfo.ConvertTime(made, _desk.Time.LocalTimeZone).DateTime))
-                    : new Fact(_desk.Words["desk.control.backup"], _desk.Words["desk.control.no-backup"]));
-            }
-
-            facts.Add(new Fact(_desk.Words["desk.control.version"], _computer?.Version ?? ProgramVersion.Current));
             return facts;
         }
     }
 
-    public override IReadOnlyList<Part> Parts => _computer is null ? [] : [_devices, _printers];
+    public override IReadOnlyList<Part> Parts => _status.Count == 0 ? [] : _isRead ? [_parts, _devices, _printers] : [_parts];
 
     /// <summary>The address as a code, so that nobody has to type it into a tablet.</summary>
     public IReadOnlyList<DotImage> Picture { get; private set; } = [];
@@ -133,19 +127,41 @@ internal sealed class ControlScreen : DeskScreen, IPictureScreen
             // Halfway through a start or a stop, it would look like the opposite.
             if (_isChanging || turn < _answered) return;
             _state = state;
-            if (state is not (SiteState.Running or SiteState.RunningElsewhere)) (_sharing, _computer) = (null, null);
-            else if (_isManager) await ReadAllAsync(turn).ConfigureAwait(true);
+            if (state is not (SiteState.Running or SiteState.RunningElsewhere))
+            {
+                (_sharing, _isRead) = (null, false);
+                Show(state == SiteState.Stopped ? PartRows.Stopped : []);
+                return;
+            }
+
+            var parts = await _desk.Client.ReadPartsAsync(_desk.Session).ConfigureAwait(true);
+            if (turn < _answered) return;
+            Show(parts);
+            if (_isManager) await ReadAllAsync(turn).ConfigureAwait(true);
             else if (await _desk.Client.FindSharingAsync(_desk.Session).ConfigureAwait(true) is var sharing && turn >= _answered) _sharing = sharing;
         }
         catch (Exception problem) when (problem is SiteRefusedException or NoConnectionException or OperationCanceledException)
         {
-            // It answers in a moment, or it is damaged and another screen says so.
-            if (turn >= _answered) (_sharing, _computer) = (null, null);
+            if (turn >= _answered && !_isChanging)
+            {
+                (_sharing, _isRead) = (null, false);
+                Show(problem is NoConnectionException ? PartRows.Silent : []);
+            }
         }
+        finally
+        {
+            if (turn >= _answered)
+            {
+                _answered = turn;
+                Draw();
+            }
+        }
+    }
 
-        if (turn < _answered) return;
-        _answered = turn;
-        Draw();
+    private void Show(IReadOnlyList<PartState> parts)
+    {
+        _status = parts;
+        _parts.Fill(PartRows.Describe(_desk.Words, parts, _desk.Time.LocalTimeZone));
     }
 
     private async Task ReadAllAsync(int turn)
@@ -153,9 +169,8 @@ internal sealed class ControlScreen : DeskScreen, IPictureScreen
         var sharing = await _desk.Client.AskAsync(new ReadSharing(), _desk.Session).ConfigureAwait(true);
         var devices = await _desk.Client.AskAsync(new ListDevices(), _desk.Session).ConfigureAwait(true);
         var printers = await _desk.Client.AskAsync(new ReadPrinters(), _desk.Session).ConfigureAwait(true);
-        var computer = await _desk.Client.AskAsync(new ReadComputer(), _desk.Session).ConfigureAwait(true);
         if (turn < _answered) return;
-        (_sharing, _computer, _known) = (sharing, computer, devices);
+        (_sharing, _isRead, _known) = (sharing, true, devices);
         _devices.Fill(devices.OrderBy(d => d.State).ThenBy(d => d.Name, StringComparer.CurrentCultureIgnoreCase).Select(Describe));
         _printers.Fill(printers.Printers.Select(p => new Row(p.Name)
         {
@@ -200,7 +215,8 @@ internal sealed class ControlScreen : DeskScreen, IPictureScreen
     private async Task ChangeAsync(Func<Task> change)
     {
         _answered = ++_asked;
-        (_isChanging, _state, _sharing, _computer) = (true, SiteState.Changing, null, null);
+        (_isChanging, _state, _sharing, _isRead) = (true, SiteState.Changing, null, false);
+        Show([]);
         Draw();
         try
         {

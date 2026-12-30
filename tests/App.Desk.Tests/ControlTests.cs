@@ -1,13 +1,17 @@
 using System.Net;
 using System.Net.Sockets;
+using System.Text.RegularExpressions;
 using App.Desk.Control;
 using App.Desk.Parts;
 using App.Desk.Start;
+using App.Desk.Words;
 using App.Screens;
 using App.Site;
+using App.Site.Health;
 using App.Site.Printing;
 using App.Site.Sharing;
 using App.Site.Tests;
+using Architecture.Tests;
 using Engine.Contracts.Devices;
 using Engine.Contracts.Security;
 using Modules.Restaurant;
@@ -28,14 +32,17 @@ public sealed class ControlTests : IDisposable
         await node.Counter.SendAsync(new SavePrinters([new("Till", "192.168.1.50", "80mm")], [], []));
         await using var manager = await SignInAsync(node, "Hamza");
         await manager.PressAsync(DeskKey.F10);
-        await manager.SeesAsync("System running");
+        await manager.SeesAsync("Everything works");
         await manager.SeesAsync("Only this computer can connect at present.");
-        await manager.SeesAsync("Last backup No backup yet. The first backup runs tonight.");
+        foreach (var part in new[] { "Branch server", "Wi-Fi sharing", "Printers", "Tax connection", "Online copy", "Backup" }) await manager.SeesAsync(part);
+        await manager.SeesAsync("No backup yet. The first backup runs tonight.");
+        await manager.SeesAsync("Leave this computer switched on overnight.");
         await manager.SeesAsync($"Version {ProgramVersion.Current}");
         await manager.SeesAsync("Till · 192.168.1.50");
         Assert.Empty(await PictureAsync(manager));
 
         // Nobody blocks the computer that they work at.
+        await manager.PressAsync(DeskKey.Tab);
         await manager.ChooseAsync("This device");
         await manager.PressAsync(DeskKey.Enter);
         Assert.Null(await manager.LookAsync(d => d.Dialog));
@@ -125,7 +132,7 @@ public sealed class ControlTests : IDisposable
         await using var node = await OpenNodeAsync();
         await using var cashier = await SignInAsync(node, "Sana");
         await cashier.PressAsync(DeskKey.F10);
-        await cashier.SeesAsync("System running. It was started outside this app");
+        await cashier.SeesAsync("The branch server was started outside this app");
         await cashier.SeesAsync("Only this computer can connect at present.");
         await cashier.PressInVainAsync(DeskKey.F5);
         await cashier.PressInVainAsync(DeskKey.F6);
@@ -140,21 +147,21 @@ public sealed class ControlTests : IDisposable
         await using var person = await StartAsync(site);
         await person.SeesAsync("Business profile, step 1 of 4");
         await person.PressAsync(DeskKey.F10);
-        await person.SeesAsync("System running");
+        await person.SeesAsync("Running since");
         await person.PressAsync(DeskKey.F6);
-        await person.SeesAsync("== Stop system ==");
+        await person.SeesAsync("== Stop server ==");
         Assert.True(site.IsInside);
         await person.PressAsync(DeskKey.Enter);
-        await person.SeesAsync("System stopped");
+        await person.SeesAsync("The branch server is stopped");
         Assert.False(site.IsInside);
 
         // It can be left and opened again while it is off.
         await person.PressAsync(DeskKey.Escape);
         await person.SeesAsync("No connection. Reconnecting");
         await person.PressAsync(DeskKey.F10);
-        await person.SeesAsync("Orders and payments are not possible");
+        await person.SeesAsync("Stopped. No device can take orders or payments.");
         await person.PressAsync(DeskKey.F6);
-        await person.SeesAsync("System running");
+        await person.SeesAsync("Running since");
         Assert.True(site.IsInside);
         await person.PressAsync(DeskKey.Escape);
         await person.SeesAsync("Business profile, step 1 of 4");
@@ -167,16 +174,18 @@ public sealed class ControlTests : IDisposable
         await using var site = new OwnSite(Options(), service);
         await using var person = await StartAsync(site, prepares: false);
         await person.PressAsync(DeskKey.F10);
-        await person.SeesAsync("System stopped");
+        await person.SeesAsync("The branch server is stopped");
         await person.PressAsync(DeskKey.F6);
         await person.SeesAsync("! Access is denied.");
-        await person.SeesAsync("System stopped");
+        await person.SeesAsync("The branch server is stopped");
         service.Refusal = null;
         await person.PressAsync(DeskKey.F6);
-        await person.SeesAsync("System running");
+
+        // This one only says that it runs.
+        await person.SeesAsync("Started, but it does not respond.");
         Assert.Equal(SiteState.Running, service.State);
         await person.PressAsync(DeskKey.F6, DeskKey.Enter);
-        await person.SeesAsync("System stopped");
+        await person.SeesAsync("The branch server is stopped");
         Assert.Equal(SiteState.Stopped, service.State);
         Assert.False(site.IsInside);
     }
@@ -188,6 +197,44 @@ public sealed class ControlTests : IDisposable
         await using var site = new OwnSite(Options(), service);
         await site.StartAsync(TestContext.Current.CancellationToken);
         Assert.Equal((SiteState.Running, false), (service.State, site.IsInside));
+    }
+
+    [Fact]
+    public async Task A_part_that_does_not_work_is_named_with_the_next_step()
+    {
+        await using var node = await OpenNodeAsync();
+        await node.Counter.SendAsync(new SavePrinters([new("Till", "127.0.0.1:1", "80mm")], [], []));
+        await node.Counter.SendAsync(new PrintTestPage("Till"));
+        await using var cashier = await SignInAsync(node, "Sana");
+        await cashier.PressAsync(DeskKey.F10);
+        await cashier.SeesAsync("Problems: 1");
+        await cashier.SeesAsync("Till: not connected");
+        await cashier.SeesAsync("Check the power and the cable. Waiting prints follow automatically.");
+    }
+
+    [Fact]
+    public void Every_state_of_every_part_has_a_sentence_and_a_next_step_in_both_languages()
+    {
+        var source = File.ReadAllText(Path.Combine(Repository.Root, "src/Apps/App.Site/Health/PartsWatch.cs"));
+        (SitePart Part, string Code)[] states =
+        [
+            .. Regex.Matches(source, """SitePart\.(\w+), PartLevel\.\w+, (?:last is null \? )?"([a-z-]+)"(?: : "([a-z-]+)")?""")
+                .SelectMany(m => m.Groups.Values.Skip(2).Where(g => g.Success).Select(g => (Enum.Parse<SitePart>(m.Groups[1].Value), g.Value))),
+            .. Regex.Matches(source, """Say\(PartLevel\.\w+, (?:[^"]*\? )?"([a-z-]+)"(?: : "([a-z-]+)")?""")
+                .SelectMany(m => m.Groups.Values.Skip(1).Where(g => g.Success).Select(g => (SitePart.Tax, g.Value))),
+            .. PartsWatch.Damaged().Concat(PartRows.Stopped).Concat(PartRows.Silent).Select(p => (p.Part, p.Code)),
+        ];
+        Assert.True(states.Distinct().Count() > 30, $"Only {states.Distinct().Count()} were found.");
+        foreach (var language in new[] { "en", "ur" })
+        {
+            var words = new DeskWords([]) { Language = language };
+            Assert.All(states.Distinct(), state =>
+            {
+                var row = Assert.Single(PartRows.Describe(words, [new PartState(state.Part, PartLevel.Off, state.Code) { Name = "PRA", Count = 2, At = DateTimeOffset.UnixEpoch }], TimeZoneInfo.Utc));
+                Assert.DoesNotContain('{', $"{row.Title}{row.Middle}{row.Detail}");
+                if (state.Code != "running") Assert.EndsWith(language == "ur" ? "۔" : ".", row.Detail, StringComparison.Ordinal);
+            });
+        }
     }
 
     [Fact]
@@ -206,7 +253,7 @@ public sealed class ControlTests : IDisposable
         await using var manager = await SignInAsync(node, "Hamza");
         await manager.PressAsync(DeskKey.F12, DeskKey.F10);
         await manager.SeesAsync("== کنٹرول پینل ==");
-        await manager.SeesAsync("آخری بیک اپ");
+        await manager.SeesAsync("پہلا بیک اپ آج رات ہو گا");
         Assert.DoesNotMatch("[a-z]{4,} [a-z]{2,}", await manager.ReadAsync());
     }
 

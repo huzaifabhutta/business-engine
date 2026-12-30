@@ -5,6 +5,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using App.Screens;
+using App.Site.Health;
 using App.Site.Sharing;
 using App.Web.Identity;
 using Engine.Contracts.Commands;
@@ -50,6 +51,10 @@ internal sealed class DeskClient(HttpClient http, IDeskStore store, IIdSource id
         var site = (await CallAsync(HttpMethod.Get, "/screens/start.json", null, null, null, cancel).ConfigureAwait(false)).Deserialize<StartInfo>(JsonSerializerOptions.Web);
         return new SharingInfo(site?.NetworkAddress is not null, false, site?.NetworkAddress, null);
     }
+
+    /// <summary>Asks how the parts of this computer are. Nobody has to be signed in, but only the main computer itself gets an answer.</summary>
+    public async Task<IReadOnlyList<PartState>> ReadPartsAsync(CancellationToken cancel) =>
+        (await CallAsync(HttpMethod.Get, PartsWatch.Address, null, null, null, cancel).ConfigureAwait(false)).Deserialize<PartState[]>(JsonSerializerOptions.Web) ?? [];
 
     /// <summary>Finds the site of the main computer. Null means that it is not set up yet.</summary>
     public async Task<StartInfo?> FindSiteAsync(CancellationToken cancel)

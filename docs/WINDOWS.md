@@ -84,6 +84,7 @@ Please try these, in the demonstration or in your own restaurant:
 - [ ] With a touch screen: an order, a payment and the closing without touching the keyboard.
 - [ ] A phone takes an order, and a second one shows it as the kitchen, with sound.
 - [ ] **Insights** makes sense to you, and each sentence opens its report.
+- [ ] The status under **F10**: switch off the Wi-Fi or the printer, and it says what is wrong and what to do.
 - [ ] After restarting the laptop, a phone can connect without anyone opening the app.
 - [ ] With an 80 mm receipt printer, if you have one: add it in the browser under **Settings**, then print a receipt, also in Urdu.
 - [ ] Removing the program and installing it again: your own restaurant still has all its records.
@@ -105,7 +106,7 @@ Send a picture of the screen, what you did just before, and these files. Type th
 
 - **"Another program already uses …"**: another window of the same restaurant is still open, or a different program uses that port.
 - **The phone cannot connect**: check that both are in the same Wi-Fi, and that Windows calls it a private network.
-- **"System stopped"**: press **F10** > **Start system**.
+- **"The branch server is stopped"**: press **F10** > **Start server**.
 
 ## From the source code
 

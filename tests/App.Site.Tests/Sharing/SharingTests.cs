@@ -7,7 +7,6 @@ using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text.Json;
 using App.Screens;
-using App.Site.Health;
 using App.Site.Sharing;
 using App.Site.Sharing.Encryption;
 using Engine.Contracts.Devices;
@@ -56,13 +55,11 @@ public sealed class SharingTests
     }
 
     [Fact]
-    public async Task Only_a_manager_shares_it_and_reads_about_the_computer()
+    public async Task Only_a_manager_shares_it()
     {
         await using var node = await OpenAsync();
         var tablet = await node.AddTabletAsync();
         Assert.Equal((HttpStatusCode.Forbidden, "permission.missing"), await tablet.RefusalAsync(new ShareOverNetwork(true)));
-        Assert.Equal((HttpStatusCode.Forbidden, "permission.missing"), await tablet.RefusalAsync(new ReadComputer()));
-        Assert.Equal(new ComputerInfo(ProgramVersion.Current, null), await node.Counter.AskAsync(new ReadComputer()));
         Assert.False((await tablet.AskAsync(new ReadSharing())).IsOn);
         await RefusesConnectionsAsync(node);
     }

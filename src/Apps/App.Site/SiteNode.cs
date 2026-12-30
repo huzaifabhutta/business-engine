@@ -107,7 +107,11 @@ public sealed partial class SiteNode : IAsyncDisposable
                 LogDamage(log, damage);
                 var newest = backups.List() is [var first, ..] ? first : null;
                 sharing = new SiteSharing(folder, options, web.Services.GetRequiredService<ILogger<SiteSharing>>());
-                await OpenAsync(pages => ScreenPages.MapDamaged(pages, new DamageInfo(damage, newest?.MadeAt, newest?.File, options.Cloud is not null, options.Program), options.Pages)).ConfigureAwait(false);
+                await OpenAsync(pages =>
+                {
+                    if (ReferenceEquals(pages, web)) PartsWatch.Map(web, _ => Task.FromResult(PartsWatch.Damaged()));
+                    ScreenPages.MapDamaged(pages, new DamageInfo(damage, newest?.MadeAt, newest?.File, options.Cloud is not null, options.Program), options.Pages);
+                }).ConfigureAwait(false);
                 return new SiteNode(folder, source, web, sharing, null, null, []) { Damage = damage };
             }
 
@@ -121,7 +125,7 @@ public sealed partial class SiteNode : IAsyncDisposable
             sharing = new SiteSharing(folder, options, web.Services.GetRequiredService<ILogger<SiteSharing>>());
             var shared = sharing;
             var commands = SiteEngine.Create(database, options, modules, notices, printing, sharing);
-            var queries = new QueryEngine(database, options.Time, modules, [.. EngineHandlers.CreateQueries(), new ReadPrintersHandler(printing), new ListLocalPrintersHandler(options.Spooler), new ReadSharingHandler(sharing), new ReadComputerHandler(backups)]);
+            var queries = new QueryEngine(database, options.Time, modules, [.. EngineHandlers.CreateQueries(), new ReadPrintersHandler(printing), new ListLocalPrintersHandler(options.Spooler), new ReadSharingHandler(sharing)]);
             var api = new EngineApi(commands, queries, database, modules, options.Time, web.Services.GetRequiredService<ILogger<EngineApi>>(),
                 carriedOut: printing.Note);
             if (!options.IsTrial)
@@ -134,10 +138,13 @@ public sealed partial class SiteNode : IAsyncDisposable
                 });
             }
 
+            NightlyBackup? backup = null;
+            var parts = new PartsWatch(database, printing, sharing, backups, () => backup?.Problem, options);
             var key = options.Cloud is null ? null : folder.ReadCloudKey();
             await OpenAsync(pages =>
             {
                 api.Map(pages, pages.Lifetime.ApplicationStopping);
+                if (ReferenceEquals(pages, web)) PartsWatch.Map(web, parts.LookAsync);
                 ScreenPages.Map(pages, async stop => await database.FindSiteAsync(stop) is { } site ? new StartInfo(site.BusinessId, site.SiteId, shared.Info.Address, options.Cloud?.GetLeftPart(UriPartial.Authority)) : null, options.Applications, options.Pages);
             }).ConfigureAwait(false);
             if (options.IsTrial) return new SiteNode(folder, source, web, sharing, api, queries, [printing]) { Printing = printing };
@@ -147,7 +154,7 @@ public sealed partial class SiteNode : IAsyncDisposable
             var taxes = new TaxSending(
                 database, api.Engine, api.NextChangeAsync, options.Connectors, nodeId, ids, options.TaxTimes, web.Services.GetRequiredService<ILogger<TaxSending>>());
             var secrets = new SystemSecretSource();
-            var backup = new NightlyBackup(
+            backup = new NightlyBackup(
                 database, backups, () => new BackupMaker(source, folder.WorkFile, backups, folder.ReadRecoveryKey(secrets), secrets, options.ReadFreeSpace),
                 options.BackupTimes, options.Time, web.Services.GetRequiredService<ILogger<NightlyBackup>>());
             var health = new HealthWatch(
@@ -245,7 +252,7 @@ public sealed partial class SiteNode : IAsyncDisposable
             new CommandEngine(
                 null!, TimeProvider.System, modules,
                 SiteEngine.CreateHandlers(new SystemIdSource(TimeProvider.System), new LoggedNotices(null), modules, TimeProvider.System, []).Concat(SiteEngine.CreatePrinterHandlers(null!, false)).Append(new ShareOverNetworkHandler(null!))).Handlers,
-            new QueryEngine(null!, TimeProvider.System, modules, [.. EngineHandlers.CreateQueries(), new ReadPrintersHandler(null!), new ListLocalPrintersHandler(null), new ReadSharingHandler(null!), new ReadComputerHandler(null!)]), null!);
+            new QueryEngine(null!, TimeProvider.System, modules, [.. EngineHandlers.CreateQueries(), new ReadPrintersHandler(null!), new ListLocalPrintersHandler(null), new ReadSharingHandler(null!)]), null!);
     }
 
     private static WebApplication CreateWeb(SiteNodeOptions options, DataFolder folder, ErrorCounter errors)
