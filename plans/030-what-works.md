@@ -64,9 +64,9 @@ The reports show tables, and the owner has to find out what they mean. Nobody co
 - [x] T4.3: A waiter whose orders are cancelled far more often is named, in the same way as T3.3
 
 ### T5 What dishes cost
-- [ ] T5.1: Only an owner can see and change what a dish costs, for each size
-- [ ] T5.2: A report shows cost and profit of each dish, and says nothing about dishes without a cost
-- [ ] T5.3: The dish that earns most and those that earn little are named, only to an owner
+- [x] T5.1: Only an owner can see and change what a dish costs, for each size
+- [x] T5.2: A report shows cost and profit of each dish, and says nothing about dishes without a cost
+- [x] T5.3: The dish that earns most and those that earn little are named, only to an owner
 
 ### T6 The page
 - [ ] T6.1: A page shows all sentences with their figures, good ones and bad ones apart, in both languages, on a phone and a PC

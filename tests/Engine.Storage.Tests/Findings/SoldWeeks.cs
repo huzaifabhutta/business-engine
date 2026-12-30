@@ -22,12 +22,12 @@ internal sealed class SoldWeeks(Till till)
     private int _number;
 
     /// <summary>Adds the same bills on each day of a period.</summary>
-    public async Task SellAsync(DateOnly first, DateOnly last, Item item, int billsPerDay, int hour, StaffRole person = StaffRole.Operator)
+    public async Task SellAsync(DateOnly first, DateOnly last, Item item, int billsPerDay, int hour, StaffRole person = StaffRole.Operator, Guid? size = null)
     {
         await using var transaction = await till.Site.Database.BeginAsync(till.Site.Business, till.Site.Site, CancellationToken.None);
         for (var day = first; day <= last; day = day.AddDays(1))
         {
-            for (var i = 0; i < billsPerDay; i++) await transaction.Documents.AddAsync(Document(day, item, hour, person), CancellationToken.None);
+            for (var i = 0; i < billsPerDay; i++) await transaction.Documents.AddAsync(Document(day, item, size, hour, person), CancellationToken.None);
         }
 
         await transaction.CommitAsync();
@@ -45,8 +45,8 @@ internal sealed class SoldWeeks(Till till)
         await transaction.CommitAsync();
     }
 
-    private FinishedDocument Document(DateOnly day, Item item, int hour, StaffRole person) => new(
-        [new(Guid.NewGuid(), null, item.ItemId, null, null, item.Name, new Quantity(1), new Money(50), PriceBasis.ExcludesTax, Money.Zero, new Money(50), new Money(8), "standard", new TaxRate(16))],
+    private FinishedDocument Document(DateOnly day, Item item, Guid? size, int hour, StaffRole person) => new(
+        [new(Guid.NewGuid(), null, item.ItemId, size, null, item.Name, new Quantity(1), new Money(50), PriceBasis.ExcludesTax, Money.Zero, new Money(50), new Money(8), "standard", new TaxRate(16))],
         [new(PaymentMethod.Cash, new Money(58), null)])
     {
         DocumentId = Guid.NewGuid(),

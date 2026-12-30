@@ -1,5 +1,4 @@
 using Engine.Contracts.Reports;
-using Engine.Contracts.Sales;
 using Engine.Contracts.Security;
 using Modules.Restaurant.Menu;
 
@@ -18,21 +17,7 @@ internal sealed class SalesByDishReport : IReport
     {
         var groups = (await MenuStore.ReadGroupsAsync(reader.OwnTables, cancel).ConfigureAwait(false)).ToDictionary(g => g.GroupId, g => g.Name);
         var parts = (await MenuStore.ReadDishesAsync(reader.OwnTables, cancel).ConfigureAwait(false)).ToDictionary(d => d.ItemId, d => d.GroupId);
-        var dishes = new Dictionary<(Guid Item, Guid? Size), Sold>();
-        await foreach (var record in reader.ReadSalesAsync(request, cancel).ConfigureAwait(false))
-        {
-            var counted = new HashSet<(Guid, Guid?)>();
-            foreach (var line in record.Lines)
-            {
-                var sold = dishes.GetValueOrDefault((line.ItemId, line.VariantId), new Sold(line.Name, 0, 0, 0, 0));
-
-                // The name on a bill also lists the extras, so the shortest one is that of the dish.
-                dishes[(line.ItemId, line.VariantId)] = new Sold(
-                    line.Name.Length < sold.Name.Length ? line.Name : sold.Name,
-                    sold.Bills + (record.Kind == DocumentKind.Sale && counted.Add((line.ItemId, line.VariantId)) ? 1 : 0), sold.Quantity + line.Quantity, sold.Net + line.Net, sold.Tax + line.Tax);
-            }
-        }
-
+        var dishes = await SoldDish.CountAsync(request, reader, cancel).ConfigureAwait(false);
         return new ReportTable(
             [
                 new("MenuGroup", ColumnKind.Text), new("Item", ColumnKind.Text), new("OnBills", ColumnKind.Quantity), new("Quantity", ColumnKind.Quantity),
@@ -46,6 +31,4 @@ internal sealed class SalesByDishReport : IReport
                 }),
             ]);
     }
-
-    private sealed record Sold(string Name, int Bills, decimal Quantity, decimal Net, decimal Tax);
 }

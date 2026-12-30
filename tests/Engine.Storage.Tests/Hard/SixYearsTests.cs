@@ -75,7 +75,7 @@ public sealed partial class SixYearsTests(PostgresServer server)
         // SqlRecoveryStore replaces what modules keep about an open order, such as what the kitchen has. It leaves out protected tables.
         Assert.Equal(
             [
-                "CloudTable.cs: {Name}", "MenuStore.cs: restaurant_extra_groups", "PlaceStore.cs: restaurant_place_groups", "SentStore.cs: restaurant_sent",
+                "CloudTable.cs: {Name}", "CostStore.cs: restaurant_costs", "MenuStore.cs: restaurant_extra_groups", "PlaceStore.cs: restaurant_place_groups", "SentStore.cs: restaurant_sent",
                 "SettingsReplacer.cs: {table}", "SiteOutbox.cs: outbox", "SqlCallStore.cs: customer_calls", "SqlItemStore.cs: sold_out", "SqlOnlineStore.cs: online_invitations",
                 "SqlRecoveryStore.cs: {table}", "SqlWaitingStore.cs: waiting_requests",
             ],

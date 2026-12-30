@@ -110,6 +110,10 @@ addWords({
   "column.Channel": ["Kind of order", "آرڈر کی قسم"],
   "column.Table": ["Table", "میز"],
   "column.Waiter": ["Waiter", "ویٹر"],
+  "report.restaurant.profit-by-dish": ["What dishes earn", "ڈشوں کی کمائی"],
+  "column.Cost": ["Cost", "لاگت"],
+  "column.CostPercent": ["Cost of the price", "قیمت میں لاگت"],
+  "column.Profit": ["Left over", "بچت"],
   "column.SentOrders": ["Orders", "آرڈر"],
   "column.CancelledOrders": ["With something cancelled", "جن میں کچھ منسوخ ہوا"],
 
