@@ -8,4 +8,8 @@ namespace Engine.Contracts.Sync;
 /// <param name="ComparedAt">When site and cloud were last compared.</param>
 /// <param name="DifferenceCount">How many differences that comparison found.</param>
 public sealed record SyncState(
-    bool IsStarted, DateTimeOffset? LastSuccessAt, long WaitingCount, string? Problem, DateTimeOffset? ComparedAt, long DifferenceCount);
+    bool IsStarted, DateTimeOffset? LastSuccessAt, long WaitingCount, string? Problem, DateTimeOffset? ComparedAt, long DifferenceCount)
+{
+    /// <summary>Whether the settings of this site are changed online, and refused here.</summary>
+    public bool IsManagedOnline { get; init; }
+}

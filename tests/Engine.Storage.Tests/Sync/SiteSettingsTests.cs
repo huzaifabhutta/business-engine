@@ -4,6 +4,7 @@ using Engine.Contracts.Orders;
 using Engine.Contracts.Receipts;
 using Engine.Contracts.Sales;
 using Engine.Contracts.Security;
+using Engine.Contracts.Settings;
 using Engine.Core.Amounts;
 using Engine.Runtime.Items;
 using Engine.Runtime.Settings;
@@ -76,6 +77,9 @@ public sealed class SiteSettingsTests(PostgresServer server)
         Assert.Equal("settings.managed-in-cloud", await till.RefusalAsync(new SaveItem(till.Large with { Price = new Money(1) })));
         Assert.Equal("settings.managed-in-cloud", await till.RefusalAsync(new SaveArea(new Area(Guid.NewGuid(), "Hall", 1, true))));
         Assert.Equal("settings.managed-in-cloud", await till.RefusalAsync(new ApplySettings(Sample.Settings(till.Site.Staff))));
+        Assert.Equal("settings.managed-in-cloud", await till.RefusalAsync(new SaveSiteProfile("Other", "Other", "Other", null, "en", 10)));
+        Assert.True((await till.Site.AskAsync(new ReadSiteProfile())).IsManagedOnline);
+        Assert.False((await pair.AskCloudAsync(new ReadSiteProfile())).IsManagedOnline);
 
         // PINs belong to the site, and so does everything that is sold.
         await till.SendAsync(new SetPin(till.Site.Staff[StaffRole.Operator], new SecretText("73164208")));

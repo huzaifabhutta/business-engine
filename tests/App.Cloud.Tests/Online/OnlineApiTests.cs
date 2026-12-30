@@ -20,8 +20,8 @@ public sealed class OnlineApiTests(PostgresServer server)
         await using var cloud = await OnlineCloud.StartAsync(server);
         Assert.Equal(
             [
-                "AllowSupport", "ApplySettings", "BringSettlementBack", "ChangePicture", "CopyReceipt", "DescribeItem", "EndSupport", "EnterSettlement", "ImportSettlements", "InviteOwner", "Join", "MatchSettlement", "RemoveStaffMember", "restaurant.SaveArea", "restaurant.SaveCosts", "restaurant.SaveDish", "restaurant.SaveExtra",
-                "restaurant.SaveMenuGroup", "restaurant.SavePlace", "restaurant.SaveTable", "SaveItem", "SaveSettlementTerms", "SaveStaffMember", "selfordering.ChooseAcceptance", "selfordering.ReplaceCode", "selfordering.SaveSpot", "SetSettlementAside", "SignInWithPassword", "SignOut", "SwitchModule", "UndoSettlementMatch", "VisitAsSupport",
+                "AllowSupport", "ApplySettings", "BringSettlementBack", "ChangePicture", "ChangeTaxRates", "CopyReceipt", "DescribeItem", "EndSupport", "EnterSettlement", "ImportSettlements", "InviteOwner", "Join", "MatchSettlement", "RemoveStaffMember", "restaurant.SaveArea", "restaurant.SaveCosts", "restaurant.SaveDish", "restaurant.SaveExtra",
+                "restaurant.SaveMenuGroup", "restaurant.SavePlace", "restaurant.SaveTable", "SaveItem", "SaveSettlementTerms", "SaveSiteProfile", "SaveStaffMember", "selfordering.ChooseAcceptance", "selfordering.ReplaceCode", "selfordering.SaveSpot", "SetSettlementAside", "SignInWithPassword", "SignOut", "SwitchModule", "UndoSettlementMatch", "VisitAsSupport",
             ],
             cloud.Node.Operations.Where(o => o.IsCommand).Select(o => o.Name).Order(StringComparer.OrdinalIgnoreCase));
 

@@ -1,0 +1,19 @@
+using Engine.Runtime.Storage;
+
+namespace Engine.Runtime.Settings;
+
+/// <summary>Saves new settings of a site, tells the screens, and records who did it.</summary>
+internal static class SettingsChange
+{
+    /// <summary>Checks and saves them. Every version is kept, so the number is enough to see what changed.</summary>
+    /// <returns>The new version.</returns>
+    public static async Task<int> ApplyAsync(
+        SiteSettings settings, string action, Guid? subject, SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel)
+    {
+        settings.Check();
+        var version = await transaction.Settings.AddAsync(settings, cancel).ConfigureAwait(false);
+        await transaction.Events.AddAsync("settings.applied", moment, new { version }, cancel).ConfigureAwait(false);
+        await transaction.Audit.AddAsync(moment.Context, action, subject, new { version }, cancel).ConfigureAwait(false);
+        return version;
+    }
+}
