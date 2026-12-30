@@ -17,6 +17,14 @@ export const ask = <Name extends keyof Queries>(name: Name, ...query: Queries[Na
 /** Sends a change. The same change never happens twice, even if it is sent again. */
 export const send = <Name extends keyof Commands>(name: Name, command: Commands[Name]["asks"]): Promise<Commands[Name]["gives"]> => api.send(name, command);
 
+interface Operations { [name: string]: { asks: unknown; gives: unknown } }
+
+/** The same connection for the operations of one kind of business, with its own types. */
+export const connect = <Commands extends { [Name in keyof Commands]: Operations[string] }, Queries extends { [Name in keyof Queries]: Operations[string] }>() => ({
+  ask: <Name extends keyof Queries & string>(name: Name, ...query: Queries[Name]["asks"] extends Record<string, never> ? [] : [Queries[Name]["asks"]]): Promise<Queries[Name]["gives"]> => api.ask(name, query[0] ?? {}),
+  send: <Name extends keyof Commands & string>(name: Name, command: Commands[Name]["asks"]): Promise<Commands[Name]["gives"]> => api.send(name, command),
+});
+
 export const newId: () => string = api.newId;
 export const person = (): { userId: string; name: string; role: Role; code: string | null } | null => api.person();
 /** Why the engine did not do something. */

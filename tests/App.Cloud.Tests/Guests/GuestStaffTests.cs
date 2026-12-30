@@ -154,7 +154,7 @@ public sealed class GuestStaffTests(PostgresServer server, Browser browser) : IA
         // A table with another name keeps its paper, and guests read the new name.
         await owner.GoToAsync("Floor plan");
         await owner.Page.Locator(".table", new() { HasText = "1" }).First.ClickAsync();
-        await owner.FillAsync("Name", "Window");
+        await owner.FillAsync("Name or number", "Window");
         await owner.PressExactlyAsync("Save");
         await owner.SeesAsync("Saved");
         await Requests.HandoverSite.UntilAsync(

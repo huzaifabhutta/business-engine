@@ -1,6 +1,7 @@
 import { adaptWords, addWords } from "../../shared/words.js";
 
-addWords({
+/** The words that only a restaurant has. */
+export const words = addWords({
   "app.waiter": ["Waiter", "ویٹر"],
   "app.kitchen": ["Kitchen display", "کچن ڈسپلے"],
   "tables": ["Tables", "میزیں"],
@@ -141,7 +142,7 @@ addWords({
   "cost-hint": ["Approximate cost of all ingredients. Visible to owners only. Leave empty if unknown.", "تمام اجزا کی تخمینی لاگت۔ صرف مالکان دیکھ سکتے ہیں۔ معلوم نہ ہو تو خالی چھوڑیں۔"],
 
   "kitchen": ["Kitchen", "کچن"],
-  "no-places": ["No kitchen station has a screen. A manager can add one in the Back Office under Floor plan.", "کسی کچن اسٹیشن پر اسکرین نہیں۔ مینیجر اسے بیک آفس کے فلور پلان میں شامل کر سکتا ہے۔"],
+  "no-places": ["No kitchen station has a screen. A manager can add one in the Back Office under Kitchen stations.", "کسی کچن اسٹیشن پر اسکرین نہیں۔ مینیجر اسے بیک آفس کے کچن اسٹیشن میں شامل کر سکتا ہے۔"],
   "kitchen-empty": ["No open tickets.", "کوئی ٹکٹ باقی نہیں۔"],
   "waiting": ["Waiting", "انتظار میں"],
   "late": ["Late", "تاخیر"],
@@ -155,6 +156,7 @@ addWords({
   "finished": ["Completed", "مکمل"],
   "bring-back": ["Recall", "واپس بلائیں"],
   "places": ["Kitchen stations", "کچن اسٹیشن"],
+  "places.none": ["No stations yet. Orders are sent to the stations that are added here.", "ابھی کوئی اسٹیشن نہیں۔ آرڈر یہاں شامل کیے گئے اسٹیشنوں کو جاتے ہیں۔"],
   "new-place": ["Add station", "اسٹیشن شامل کریں"],
   "made-here": ["Categories prepared here", "یہاں تیار ہونے والے زمرے"],
   "now-at": ["currently {name}", "فی الحال {name}"],
@@ -180,7 +182,6 @@ addWords({
 
   "area": ["Area", "ایریا"],
   "new-area": ["Add area", "ایریا شامل کریں"],
-  "new-table": ["Add table", "میز شامل کریں"],
   "seats-count": ["Seats", "نشستیں"],
   "in-use": ["Active", "فعال"],
 
@@ -224,6 +225,51 @@ addWords({
   "refused:restaurant.room-repeated": ["The same table was sent twice. Open the room again.", "ایک ہی میز دو بار بھیجی گئی ہے۔ کمرہ دوبارہ کھولیں۔"],
   "refused:restaurant.room-part-invalid": ["This wall, door or counter is not possible.", "یہ دیوار، دروازہ یا کاؤنٹر ممکن نہیں ہے۔"],
   "refused:restaurant.area-in-use": ["This area still has tables. Move or remove them first.", "اس ایریا میں ابھی میزیں ہیں۔ پہلے انہیں منتقل کریں یا ہٹائیں۔"],
+
+  "plan.areas": ["Areas", "ایریا"],
+  "plan.area-name": ["Area {number}", "ایریا {number}"],
+  "plan.no-area": ["Add an area first, such as a hall or a roof.", "پہلے ایک ایریا شامل کریں، مثلاً ہال یا چھت۔"],
+  "plan.undo": ["Undo", "پچھلا قدم واپس"],
+  "plan.discard": ["Discard changes", "تبدیلیاں چھوڑ دیں"],
+  "plan.close": ["Close", "بند کریں"],
+  "plan.from-before": ["These are your changes from before. They are not saved yet.", "یہ آپ کی پہلے کی تبدیلیاں ہیں۔ یہ ابھی محفوظ نہیں ہوئیں۔"],
+  "plan.add-table": ["Add a table", "میز شامل کریں"],
+  "plan.add-part": ["Walls, doors and counters", "دیواریں، دروازے اور کاؤنٹر"],
+  "plan.help": ["Drag to move. Select a table to change its number, seats and shape.", "جگہ بدلنے کے لیے کھینچیں۔ نمبر، نشستیں اور شکل بدلنے کے لیے میز منتخب کریں۔"],
+  "plan.count": ["{tables} tables, {seats} seats", "{tables} میزیں، {seats} نشستیں"],
+  "plan.outside": ["No space for these tables. Make room or move them to another area.", "ان میزوں کے لیے جگہ نہیں۔ جگہ بنائیں یا انہیں دوسرے ایریا میں رکھیں۔"],
+  "plan.put-in-room": ["Place in the room", "کمرے میں رکھیں"],
+  "plan.table-name": ["Name or number", "نام یا نمبر"],
+  "plan.shape": ["Shape", "شکل"],
+  "plan.straight": ["Rectangular", "مستطیل"],
+  "plan.round": ["Round", "گول"],
+  "plan.turn": ["Turn", "گھمائیں"],
+  "plan.copy": ["Copy", "کاپی کریں"],
+  "plan.remove": ["Remove", "ہٹائیں"],
+  "plan.remove-table": ["Remove table", "میز ہٹائیں"],
+  "plan.seat-less": ["One seat less", "ایک نشست کم"],
+  "plan.seat-more": ["One seat more", "ایک نشست زیادہ"],
+  "plan.length": ["Length", "لمبائی"],
+  "plan.shorter": ["Shorter", "چھوٹا کریں"],
+  "plan.longer": ["Longer", "لمبا کریں"],
+  "plan.door-hint": ["A door stays in an outer wall. Drag it along the wall, or to another one.", "دروازہ بیرونی دیوار میں رہتا ہے۔ اسے دیوار کے ساتھ یا دوسری دیوار پر کھینچیں۔"],
+  "plan.no-space": ["Not enough space there.", "وہاں کافی جگہ نہیں ہے۔"],
+  "plan.put-back": ["Not enough space there. The table is back in its place.", "وہاں کافی جگہ نہیں ہے۔ میز اپنی جگہ واپس آ گئی ہے۔"],
+  "plan.full": ["No space left in this area.", "اس ایریا میں جگہ باقی نہیں ہے۔"],
+  "plan.earlier": ["Move earlier", "پہلے لائیں"],
+  "plan.later": ["Move later", "بعد میں لے جائیں"],
+  "plan.switch-off": ["Switch this area off", "یہ ایریا بند کریں"],
+  "plan.switch-off-hint": ["Remove its tables first.", "پہلے اس کی میزیں ہٹائیں۔"],
+  "plan.unused": ["Areas not in use", "غیر فعال ایریا"],
+  "plan.use-again": ["Use {name} again", "{name} دوبارہ استعمال کریں"],
+  "model.small": ["Small", "چھوٹی"],
+  "model.square": ["Square", "چوکور"],
+  "model.long": ["Long", "لمبی"],
+  "model.round": ["Round", "گول"],
+  "part.Wall": ["Wall", "دیوار"],
+  "part.Door": ["Door", "دروازہ"],
+  "part.Counter": ["Counter", "کاؤنٹر"],
+  "part.Kitchen": ["Kitchen", "کچن"],
 });
 
 // Said in another way than in other kinds of business.

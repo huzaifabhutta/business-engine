@@ -1,13 +1,13 @@
 // Turns the description of the API into types, so that a page cannot ask for something that the engine does not know.
+// With the name of a module, it describes what this module adds, for the pages of that kind of business.
 
-export function describe(api) {
+export function describe(api, module = null) {
   const parts = { commands: [], queries: [] };
   for (const [path, { post }] of Object.entries(api.paths)) {
-    const [, kind, name] = /^\/v1\/(commands|queries)\/(\w+)$/.exec(path) ?? [];
-    if (!kind) continue;
-    parts[kind].push(`  ${name}: { asks: ${typeOf(contentOf(post.requestBody), 2)}; gives: ${typeOf(contentOf(post.responses[200]).properties.result, 2)} };`);
+    const [, kind, owner, name] = /^\/v1\/(commands|queries)\/(?:(\w+)\.)?(\w+)$/.exec(path) ?? [];
+    if (!kind || (owner ?? null) !== module) continue;
+    parts[kind].push(`  ${owner ? `"${owner}.${name}"` : name}: { asks: ${typeOf(contentOf(post.requestBody), 2)}; gives: ${typeOf(contentOf(post.responses[200]).properties.result, 2)} };`);
   }
-  const site = typeOf(contentOf(api.paths["/v1/site"].get.responses[200]).properties.result, 0);
   return `// Made by build.mjs from docs/api/v1.json. Changes here are lost.
 
 /** What each command takes and gives back. */
@@ -20,9 +20,9 @@ export interface Queries {
 ${parts.queries.join("\n")}
 }
 
-/** What a device knows about its site. */
-export type Site = ${site};
-`;
+${module ? "" : `/** What a device knows about its site. */
+export type Site = ${typeOf(contentOf(api.paths["/v1/site"].get.responses[200]).properties.result, 0)};
+`}`;
 }
 
 const contentOf = part => part.content["application/json"].schema;

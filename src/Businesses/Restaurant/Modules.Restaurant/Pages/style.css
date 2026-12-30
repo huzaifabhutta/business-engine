@@ -84,3 +84,52 @@
   .row > .with-picture { flex: 1 0 auto; max-width: 100%; }
   .row > .with-picture + .prices { margin-inline-start: auto; }
 }
+
+/* A room from above. It has 960 by 590 units, and "--u" is as large as one of them on this screen. */
+.room { --u: calc(100cqw / 960); container-type: inline-size; position: relative; width: 100%; aspect-ratio: 960 / 590; }
+.room > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.room text { fill: var(--ink-2); font-size: 16px; font-weight: 600; }
+.room-walls { fill: none; stroke: var(--sheet); stroke-width: 9; }
+.room-wall { fill: var(--sheet); }
+.room-gap { fill: var(--floor); }
+.room-door { fill: none; stroke: var(--sheet); stroke-width: 2.5; }
+.room-fixture { fill: var(--fixture); }
+.room-chairs { fill: var(--under); }
+.room-point { fill: var(--edge); opacity: .5; }
+.room > button {
+  --x: 0; --y: 0; --w: 0; --h: 0;
+  position: absolute; left: calc(var(--x) * var(--u)); top: calc(var(--y) * var(--u)); width: calc(var(--w) * var(--u)); height: calc(var(--h) * var(--u));
+  display: grid; place-content: center; justify-items: center; gap: 0; min-width: 0; min-height: 0; padding: 0; text-align: center;
+}
+.room .table-name { font-size: max(15px, calc(28 * var(--u))); }
+.room .long-name { font-size: max(13px, calc(17 * var(--u))); padding: 2px; }
+.room .round-table { border-radius: 50%; }
+
+/* Arranging it */
+.floor-plan, .plan-room { display: grid; gap: var(--gap); align-content: start; min-width: 0; }
+.plan-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px var(--gap); }
+.plan-body { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: var(--gap); align-items: start; }
+.room-window { overflow-x: auto; }
+.plan-room .room { min-width: 740px; }
+.plan-room .room > button { touch-action: none; cursor: grab; }
+.plan-room .part { background: none; }
+.plan-room .part[aria-pressed=true], .plan-room .moving { box-shadow: 0 0 0 3px var(--ink); }
+.plan-room .moving { z-index: 1; opacity: 1; cursor: grabbing; }
+.plan-room .misplaced { background: var(--late); color: var(--on-dark); }
+.plan-panel { display: grid; gap: var(--gap); padding: 16px; background: var(--sheet); }
+.plan-panel button { background: var(--under); }
+.plan-panel button.main { background: var(--pay); }
+.plan-panel button.danger { background: var(--sheet); }
+.plan-panel button.quiet { background: none; }
+.plan-panel button[aria-pressed=true] { background: var(--ink); }
+.plan-note:empty { display: none; }
+.plan-note { color: var(--late); font-weight: 700; }
+.panel-head { display: flex; justify-content: space-between; align-items: center; }
+.models, .pairs { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; }
+.models button { display: grid; gap: 6px; justify-items: center; }
+.models svg { width: 100%; height: 48px; fill: var(--edge); }
+.models .model-top { fill: var(--ink); }
+.plan-count { display: grid; grid-template-columns: 1fr var(--press) 56px var(--press); align-items: center; }
+.plan-count strong { text-align: center; font-size: 20px; }
+.plan-count button { padding: 0; font-size: 22px; text-align: center; }
+@media (max-width: 900px) { .plan-body { grid-template-columns: minmax(0, 1fr); } }

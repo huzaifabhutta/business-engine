@@ -86,12 +86,16 @@ public sealed partial class PageFileTests
     {
         foreach (var file in PageFiles.All.Where(f => f.EndsWith(".js", StringComparison.Ordinal)))
         {
-            var part = file.Split('/')[0] is "apps" or "businesses" ? string.Join('/', file.Split('/')[..2]) + '/' : null;
+            var folders = file.Split('/');
+            var part = folders[0] is "apps" or "businesses" ? $"{folders[0]}/{folders[1]}/" : null;
+
+            // The React pages of a business use its other pages, and the other way round.
+            if (folders is ["react", var business, _]) part = $"businesses/{business}/";
             foreach (Match found in AnyImport().Matches(PageFiles.ReadText(file)))
             {
                 var used = Resolve(file, found.Groups[1].Value);
                 Assert.True(
-                    used.StartsWith("shared/", StringComparison.Ordinal) || used.StartsWith("react/", StringComparison.Ordinal) || (part is not null && used.StartsWith(part, StringComparison.Ordinal)),
+                    used.StartsWith("shared/", StringComparison.Ordinal) || (used.StartsWith("react/", StringComparison.Ordinal) && (used.Split('/').Length == 2 || part == $"businesses/{used.Split('/')[1]}/")) || (part is not null && used.StartsWith(part, StringComparison.Ordinal)),
                     $"{file} may not use {used}.");
             }
         }

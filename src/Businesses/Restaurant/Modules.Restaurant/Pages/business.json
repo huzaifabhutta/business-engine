@@ -1,4 +1,4 @@
 {
   "applications": { "pos": "pos", "staff": "waiter", "display": "kitchen", "office": "office", "guest": "guest" },
-  "pages": { "kitchen": "display", "menu": "office", "plan": "office", "codes": "office" }
+  "pages": { "kitchen": "display", "menu": "office", "plan": "office", "places": "office", "codes": "office" }
 }

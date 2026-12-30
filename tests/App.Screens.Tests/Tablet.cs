@@ -9,7 +9,7 @@ public sealed class Tablet : IAsyncDisposable
     /// <summary>Which application has which pages. The first name that fits is taken, because the counter and the tablets have the same ones.</summary>
     private static readonly (string Name, string[] Pages)[] Applications =
     [
-        ("Back Office|بیک آفس", ["Reports", "Insights", "Menu", "Floor plan", "Settings", "رپورٹیں", "مینو", "ترتیبات"]),
+        ("Back Office|بیک آفس", ["Reports", "Insights", "Menu", "Floor plan", "Kitchen stations", "Settings", "رپورٹیں", "مینو", "ترتیبات"]),
         ("Kitchen display|کچن ڈسپلے", ["Kitchen", "کچن"]),
         ("Point of Sale|Waiter|پوائنٹ آف سیل|ویٹر", ["Tables", "Takeaway and phone", "Orders", "Cash drawer", "میزیں", "آرڈر", "کیش دراز"]),
     ];

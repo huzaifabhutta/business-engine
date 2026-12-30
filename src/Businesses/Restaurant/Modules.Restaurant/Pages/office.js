@@ -1,19 +1,22 @@
-// The menu, the floor plan and the QR codes, and what the reports are called in a restaurant.
+// The menu, the floor plan, the kitchens and the QR codes, and what the reports are called in a restaurant.
 
 import "./icons.js";
 import "./words.js";
 import { codesPage } from "./codes.js";
 import { data, refresh } from "./data.js";
 import { menuPage } from "./menu.js";
-import { planPage } from "./plan.js";
+import { placesPage } from "./places.js";
 import { visitors } from "./visitors.js";
+
+// It is made with React, and only loaded for whoever opens it.
+const planPage = { name: "plan", title: "plan", roles: ["Manager", "Owner"], load: () => import("../../react/restaurant/plan.js").then(file => file.planPage) };
 
 export function open(site) {
   data.site = site;
   return {
     refresh,
     ...visitors,
-    setup: [menuPage, planPage, codesPage],
+    setup: [menuPage, planPage, placesPage, codesPage],
     printing: { places: () => data.places.filter(p => p.isActive && p.hasPrinter).map(p => p.name), changes: ["restaurant.save-place"] },
 
     // The report by dish says the same without the extras in the name. Nothing on this menu is counted in stock yet.

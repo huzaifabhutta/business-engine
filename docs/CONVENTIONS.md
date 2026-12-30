@@ -47,6 +47,7 @@ Easy to expand does not mean built for everything. More code is more to break.
 ## 4. Screens
 
 - Pages for staff, kitchen and owner are made with React and TypeScript in `src/Shared/App.Screens/Web`. The usual build makes a few files of them, which are inside the program. Nothing is loaded from another address, and nobody needs Node.js where the program runs.
+- A kind of business keeps its own React pages in a folder `Web` beside its `Pages`. Each `.tsx` file directly in it becomes one file at `/screens/react/<business>/`. It uses the shared parts through `@screens` and `@pages`, and the types of its own commands from `@generated/<business>`.
 - The menu for guests, the first connection and the page for damaged records stay plain HTML and JavaScript in `Pages`: the first is opened over mobile data, and the other two must work when little else does. Older pages there move to React with the plan that renews them.
 - The frame of every application except the one for guests is in `Web/src/frame`. A page gives it either `content` (React) or `open(place, args)` (without React). `close(isRedrawn)` stops timers. `isRedrawn` says that the same page opens again at once, for example in another language. `load` fetches the files of a page only when somebody opens it.
 - Both kinds share one session and one word list. A React page imports `api.js`, `words.js` and `dom.js` from `Pages/shared`, and never copies them. It asks through `ask` and `send` in `shared/engine.ts`, whose types come from `docs/api/v1.json`.

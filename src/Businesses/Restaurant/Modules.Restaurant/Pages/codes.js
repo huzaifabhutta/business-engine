@@ -22,7 +22,7 @@ export const codesPage = {
     const start = printed === "print" ? () => openPrint(page, only ?? null) : () => openList(page);
     if (isOn()) start().catch(problem);
     else show(page, explainModule());
-    return { update: type => isOn() && printed !== "print" && (type === null || /^(selfordering|restaurant\.save-(table|area))/.test(type)) ? start() : null };
+    return { update: type => isOn() && printed !== "print" && (type === null || /^(selfordering|restaurant\.(save-(table|area)|arrange-area))/.test(type)) ? start() : null };
   },
 };
 

@@ -531,11 +531,17 @@ const words = {
 let language = "en";
 let labels = {};
 
-// A part of the program adds its own words. One that is already there would silently change another page.
+/**
+ * A part of the program adds its own words. One that is already there would silently change another page.
+ * @template T
+ * @param {T} more
+ * @returns {T}
+ */
 export function addWords(more) {
   const repeated = Object.keys(more).filter(key => key in words);
   if (repeated.length) throw new Error(`These words exist already: ${repeated.join(", ")}`);
   Object.assign(words, more);
+  return more;
 }
 
 /** What this kind of business says instead. */

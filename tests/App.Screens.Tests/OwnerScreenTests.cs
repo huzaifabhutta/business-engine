@@ -100,14 +100,15 @@ public sealed class OwnerScreenTests(Browser browser)
         await owner.SeesAsync("No tables yet.");
         await owner.GoToAsync("Floor plan");
         await owner.PressAsync("Add area");
-        await SaveNamedAsync(owner, "Garden");
+        await owner.FillAsync("Name", "Garden");
         foreach (var _ in new[] { 1, 2 })
         {
-            await owner.PressExactlyAsync("Add table");
-            await owner.PressExactlyAsync("Save");
-            await Assertions.Expect(owner.Page.Locator("dialog")).ToHaveCountAsync(0);
+            await owner.PressExactlyAsync("Square");
+            await owner.PressExactlyAsync("Close");
         }
 
+        await owner.PressExactlyAsync("Save");
+        await owner.SeesAsync("Saved");
         await Assertions.Expect(owner.Page.Locator(".table-name")).ToHaveTextAsync(["1", "2"]);
         await owner.PictureAsync("owner-1-plan");
 

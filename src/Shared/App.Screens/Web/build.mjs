@@ -2,13 +2,17 @@
 // The usual build calls it: node build.mjs TARGET-FOLDER
 
 import { spawnSync } from "node:child_process";
-import { copyFileSync, existsSync, mkdirSync, readFileSync, statSync, utimesSync, writeFileSync } from "node:fs";
-import { dirname, join, relative, resolve, sep } from "node:path";
+import { copyFileSync, existsSync, globSync, mkdirSync, readFileSync, statSync, utimesSync, writeFileSync } from "node:fs";
+import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe } from "./describe.mjs";
 
 const web = dirname(fileURLToPath(import.meta.url));
 const pages = resolve(web, "../Pages");
+const kinds = resolve(web, "../../../Businesses");
+
+// A kind of business can have React pages of its own, in a folder "Web" beside its other pages. Its module has the name of its folder.
+const businesses = globSync("*/*/Web", { cwd: kinds }).map(folder => ({ name: folder.split(sep)[0].toLowerCase(), web: join(kinds, folder), pages: resolve(kinds, folder, "../Pages") }));
 const target = resolve(process.argv[2] ?? join(web, "../../../../artifacts/web/try"));
 
 const [major, minor] = process.versions.node.split(".").map(Number);
@@ -40,8 +44,13 @@ function installPackages() {
 }
 
 function describeApi() {
-  const file = join(web, "generated/engine.d.ts");
-  const text = describe(JSON.parse(readFileSync(resolve(web, "../../../../docs/api/v1.json"), "utf8")));
+  const api = JSON.parse(readFileSync(resolve(web, "../../../../docs/api/v1.json"), "utf8"));
+  keepTypes("engine", describe(api));
+  for (const { name } of businesses) keepTypes(name, describe(api, name));
+}
+
+function keepTypes(name, text) {
+  const file = join(web, `generated/${name}.d.ts`);
   if (existsSync(file) && readFileSync(file, "utf8") === text) return;
   mkdirSync(dirname(file), { recursive: true });
   writeFileSync(file, text);
@@ -55,23 +64,26 @@ async function makeFiles() {
     name: "shared-with-the-other-pages",
     enforce: "pre",
     resolveId(source, importer) {
-      if (!importer || !source.endsWith(".js") || !source.startsWith(".")) return null;
-      const file = resolve(dirname(importer), source);
-      return file.startsWith(pages + sep) ? { id: `/screens/${relative(pages, file).split(sep).join("/")}`, external: "absolute" } : null;
+      if (!importer || !source.endsWith(".js") || !/^(\.|@pages\/)/.test(source)) return null;
+      const file = source.startsWith("@pages/") ? resolve(pages, source.slice("@pages/".length)) : resolve(dirname(importer), source);
+      const owner = [{ pages, address: "/screens" }, ...businesses.map(b => ({ pages: b.pages, address: `/screens/businesses/${b.name}` }))].find(o => file.startsWith(o.pages + sep));
+      return owner ? { id: `${owner.address}/${relative(owner.pages, file).split(sep).join("/")}`, external: "absolute" } : null;
     },
   };
+  const pagesOfBusinesses = Object.fromEntries(businesses.flatMap(b => globSync("*.tsx", { cwd: b.web }).map(file => [`${b.name}/${basename(file, ".tsx")}`, join(b.web, file)])));
   await build({
     configFile: false,
     root: web,
     logLevel: "warn",
     plugins: [shared],
+    resolve: { alias: { "@screens": join(web, "src") }, dedupe: ["react", "react-dom"] },
     build: {
       outDir: target,
       emptyOutDir: true,
       target: "es2023",
       modulePreload: false,
       rolldownOptions: {
-        input: { application: join(web, "src/application.tsx"), owner: join(web, "src/owner.tsx"), settings: join(web, "src/settings.tsx") },
+        input: { application: join(web, "src/application.tsx"), owner: join(web, "src/owner.tsx"), settings: join(web, "src/settings.tsx"), ...pagesOfBusinesses },
         preserveEntrySignatures: "strict",
         output: {
           format: "es",

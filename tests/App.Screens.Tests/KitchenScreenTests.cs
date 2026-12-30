@@ -107,7 +107,7 @@ public sealed class KitchenScreenTests(Browser browser)
         var tablet = await node.AddAsync("Hamza", RestaurantNode.StaffPin);
         await tablet.GoToAsync("Kitchen");
         await tablet.SeesAsync("No kitchen station has a screen.");
-        await tablet.GoToAsync("Floor plan");
+        await tablet.GoToAsync("Kitchen stations");
         await tablet.PressAsync("Add station");
         await tablet.FillAsync("Name", "Main kitchen");
         await tablet.ChooseAsync("Karahi");
@@ -147,7 +147,9 @@ public sealed class KitchenScreenTests(Browser browser)
             await kitchen.GoToAsync("Tables");
             await kitchen.GoToAsync("Kitchen");
             await Assertions.Expect(kitchen.Page.Locator(".job-head")).ToHaveTextAsync(words);
-            colours.Add(await kitchen.Page.Locator(".job-head").EvaluateAsync<string>("e => getComputedStyle(e).backgroundColor"));
+
+            // Asked in one step, because the page may draw it again at any moment.
+            colours.Add(await kitchen.Page.EvaluateAsync<string>("() => getComputedStyle(document.querySelector('.job-head')).backgroundColor"));
             if (minutes > 0) await Readable.CheckBothAsync(kitchen, $"kitchen after {minutes} minutes");
         }
 

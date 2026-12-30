@@ -11,15 +11,18 @@ import { soldOutButton } from "./sold-out.js";
 import { createDraft, draftsOfTable, keepDrafts, newDrafts } from "./draft.js";
 
 const problem = error => say(explain(error), "bad");
-const isOwner = () => api.person().role !== "Operator";
+const isOwner = () => ["Manager", "Owner"].includes(api.person()?.role);
 
 // Nobody of the staff wrote down what guests ordered themselves.
 const waiterOf = order => nameOf(order.content.attributes?.waiter) ?? t("by-guest");
 const goTo = orderId => { location.hash = `#/order/${orderId}`; };
 
+// The page can be drawn once more just after somebody signed out. Then there is no person.
+const me = () => api.person()?.userId ?? null;
+
 // Who wants to see only their own tables. The next person on this tablet sees all of them again.
 let onlyFor = null;
-const isMine = table => draftsOfTable(table.tableId).length > 0 || ordersOfTable(table.tableId).some(order => order.content.attributes?.waiter === api.person().userId);
+const isMine = table => draftsOfTable(table.tableId).length > 0 || ordersOfTable(table.tableId).some(order => order.content.attributes?.waiter === me());
 
 export const floorPage = {
   name: "tables",
@@ -28,12 +31,12 @@ export const floorPage = {
     // A table that was taken off the plan is still shown while guests sit there.
     const all = data.tables.filter(table => table.isActive || ordersOfTable(table.tableId).length);
     const taken = all.filter(table => ordersOfTable(table.tableId).length).length;
-    const isOnlyMine = onlyFor === api.person().userId;
+    const isOnlyMine = onlyFor !== null && onlyFor === me();
     const shown = isOnlyMine ? all.filter(isMine) : all;
     const areas = data.areas.map(area => ({ area, tables: shown.filter(table => table.areaId === area.areaId) })).filter(a => a.tables.length);
     const choice = (words, isChosen, userId) => h("button", { type: "button", "aria-pressed": isChosen ? "true" : "false", onclick: () => { onlyFor = userId; render(); } }, t(words));
     show(page, all.length > 0 && h("div", { class: "floor-head" },
-      h("div", { class: "groups" }, choice("all-tables", !isOnlyMine, null), choice("my-tables", isOnlyMine, api.person().userId)),
+      h("div", { class: "groups" }, choice("all-tables", !isOnlyMine, null), choice("my-tables", isOnlyMine, me())),
       h("p", {}, h("span", { class: "dot free" }), t("tables-free", { count: all.length - taken }), h("span", { class: "dot taken" }), t("tables-taken", { count: taken }))),
       areas.map(({ area, tables }) => h("section", {}, h("h1", {}, area.name), h("div", { class: "tables" }, tables.map(card)))),
       all.length === 0 && h("p", { class: "empty" }, t("no-tables"), " ", isOwner() && t("no-tables-owner")),
