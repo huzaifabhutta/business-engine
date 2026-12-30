@@ -12,4 +12,8 @@ namespace Engine.Contracts.Sales;
 /// <param name="Total">Net and tax together.</param>
 public sealed record SaleInfo(
     Guid DocumentId, DocumentKind Kind, string InvoiceNumber, DateTimeOffset CompletedAt, Guid OperatorId, Guid? OriginalDocumentId,
-    IReadOnlyList<SaleInfoLine> Lines, IReadOnlyList<Payment> Payments, decimal Total);
+    IReadOnlyList<SaleInfoLine> Lines, IReadOnlyList<Payment> Payments, decimal Total)
+{
+    /// <summary>How far it is, if it was an invoice before the money was there. The payments are then only those that were received.</summary>
+    public InvoiceState? State { get; init; }
+}

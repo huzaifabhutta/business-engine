@@ -1,5 +1,4 @@
 using Engine.Contracts.Reports;
-using Engine.Contracts.Sales;
 using Engine.Contracts.Security;
 
 namespace Engine.Runtime.Reports;
@@ -24,7 +23,7 @@ public sealed class SalesByHourReport : IReport
         {
             var key = (record.BusinessDate.DayOfWeek, record.CompletedAt.Hour);
             var before = hours.GetValueOrDefault(key, (int.MaxValue, 0, 0));
-            hours[key] = (Math.Min(before.Position, PositionOf(record)), before.Bills + (record.Kind == DocumentKind.Sale ? 1 : 0), before.Total + record.Total);
+            hours[key] = (Math.Min(before.Position, PositionOf(record)), before.Bills + record.Visits, before.Total + record.Total);
         }
 
         return new ReportTable(Columns,

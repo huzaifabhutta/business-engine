@@ -70,6 +70,7 @@ public sealed class ModuleLimitTests(PostgresServer server)
         Func<ReportRequest, IReportReader, CancellationToken, Task<int>>[] questions =
         [
             async (request, reader, cancel) => await reader.ReadSalesAsync(request, cancel).CountAsync(cancel),
+            async (request, reader, cancel) => (await reader.ReadPaymentsAsync(request, cancel)).Count,
             async (request, reader, cancel) => (await reader.ReadClosingsAsync(request, cancel)).Count,
             async (request, reader, cancel) => (await reader.ReadStockAsync(request, cancel)).Count,
             async (request, reader, cancel) => (await reader.ReadExceptionsAsync(request, cancel)).Count,

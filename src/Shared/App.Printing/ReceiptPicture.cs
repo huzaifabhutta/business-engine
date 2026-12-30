@@ -130,6 +130,13 @@ public static class ReceiptPicture
             writer.Pair(Word("Net"), Amount(receipt.Net), _usual);
             foreach (var rate in receipt.Lines.GroupBy(l => l.TaxRatePercent)) writer.Pair($"{Word("Tax")} {Count(rate.Key)}%", Amount(rate.Sum(l => l.Tax)), _usual);
             writer.Pair(Word("Total"), $"Rs {(receipt.Total % 1 == 0 ? receipt.Total.ToString("#,##0", Numbers) : Amount(receipt.Total))}", _large);
+            if (receipt.Due is { } due)
+            {
+                writer.Pair($"{Word("Due")} · {string.Join(", ", receipt.Payments.Select(p => Word($"{nameof(PaymentMethod)}.{p.Method}")).Distinct())}", Amount(due), _strong);
+                writer.Rule();
+                return;
+            }
+
             foreach (var payment in receipt.Payments) writer.Pair(Word($"{nameof(PaymentMethod)}.{payment.Method}"), Amount(payment.Amount), _usual);
             writer.Rule();
         }

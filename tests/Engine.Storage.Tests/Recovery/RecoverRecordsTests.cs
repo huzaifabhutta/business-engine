@@ -25,13 +25,14 @@ public sealed class RecoverRecordsTests(PostgresServer server)
     {
         await using var pair = await ReplacedPair.OpenAsync(server, daysLater: 1);
         await MixedWork.DineAsync(pair.Old);
+        await MixedWork.InvoiceAsync(pair.Old);
         await MixedWork.DoAsync(pair.Old);
         var old = await ReplacedPair.ReadRowsAsync(pair.Old.Site);
         var own = pair.Old.Example(Till.Pay(PaymentMethod.Cash, 2_204));
         await pair.New.SendAsync(new CompleteSale(own));
 
         var added = await pair.RecoverAsync();
-        CheckAdded(4, added);
+        CheckAdded(5, added);
         var now = await ReplacedPair.ReadRowsAsync(pair.New);
 
         // Settings belong to the new computer, work jobs were printed, and the health is that of another computer. What was sold out then may be here now.
@@ -44,7 +45,7 @@ public sealed class RecoverRecordsTests(PostgresServer server)
             Assert.True(rows.IsSubsetOf(now[table]), $"{table}: {rows.Except(now[table]).FirstOrDefault()} is missing.");
         }
 
-        Assert.Equal(5, now["documents"].Count);
+        Assert.Equal(6, now["documents"].Count);
         Assert.Single(now["day_closings"]);
         foreach (var report in new[] { "SalesSummary", "Payments", "Tax", "DailyClosing", "Exceptions" })
             Assert.Equal(await ReadReportAsync(pair.Old.Site, report, First), await ReadReportAsync(pair.New, report, First));
@@ -184,6 +185,39 @@ public sealed class RecoverRecordsTests(PostgresServer server)
         await ChangeAsync(pair.New, pair.Old, only, 5);
         Assert.Equal(3, (await pair.RecoverAsync()).KeptOrders);
         Assert.Equal(5, (await pair.New.AskAsync(new ListOpenOrders())).Single(o => o.Content.OrderId == only).Content.Lines[0].Quantity);
+    }
+
+    [Fact]
+    public async Task An_invoice_is_paid_if_either_computer_noted_the_money()
+    {
+        Guid there = default, here = default, both = default;
+        await using var pair = await ReplacedPair.OpenAsync(server, async till =>
+        {
+            there = await IssueAsync(till);
+            here = await IssueAsync(till);
+            both = await IssueAsync(till);
+        });
+        foreach (var invoice in new[] { there, both }) await ReceiveAsync(pair.Old.Site, invoice);
+        foreach (var invoice in new[] { here, both }) await ReceiveAsync(pair.New, invoice);
+
+        for (var i = 0; i < 2; i++)
+        {
+            await pair.RecoverAsync();
+            Assert.Equal(3, await pair.New.Raw.ReadAsync<int>("SELECT COUNT(*) FROM invoice_states WHERE state = 'Paid'"));
+            Assert.Equal(3, await pair.New.Raw.ReadAsync<int>("SELECT COUNT(*) FROM received_payments"));
+            Assert.Empty(await pair.New.AskAsync(new ListOpenOrders()));
+        }
+
+        static async Task<Guid> IssueAsync(Till till)
+        {
+            var order = Order(till, Guid.NewGuid(), 1);
+            await till.SendAsync(new PlaceOrder(order));
+            return (await till.SendAsync(new IssueInvoice(new SaleDraft(
+                Guid.NewGuid(), order.OrderId, order.Lines, 0, [Till.Pay(PaymentMethod.Cash, (await till.Site.AskAsync(new PriceSale(order.Lines, 0))).Cash.Total)])))).SaleId;
+        }
+
+        static async Task ReceiveAsync(TestSite site, Guid invoice) => await site.SendAsync(new ReceiveInvoicePayment(
+            invoice, [Till.Pay(PaymentMethod.Cash, (await site.AskAsync(new PriceInvoice(invoice))).Cash.Total)], Guid.NewGuid()));
     }
 
     [Fact]

@@ -20,4 +20,7 @@ public enum ExceptionKind
 
     /// <summary>The cash drawer was opened without a sale.</summary>
     DrawerOpened,
+
+    /// <summary>An invoice was cancelled before anyone paid it, or replaced because the customer paid another way.</summary>
+    InvoiceCancelled,
 }

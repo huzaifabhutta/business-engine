@@ -20,6 +20,8 @@ internal sealed record ReturnedLines(FinishedDocument Sale, IReadOnlyList<Finish
             throw new RefusedException("return.line-repeated", "The same line is returned twice.");
         var sale = await transaction.Documents.FindAsync(saleId, cancel).ConfigureAwait(false);
         if (sale is not { Kind: DocumentKind.Sale }) throw new RefusedException("return.sale-unknown", "The original sale was not found.");
+        if (await transaction.Invoices.FindAsync(saleId, cancel).ConfigureAwait(false) is { State: not InvoiceState.Paid })
+            throw new RefusedException("return.not-paid", "Nobody has paid this invoice. Cancel it instead.");
         var returned = await transaction.Documents.CountReturnedAsync(saleId, cancel).ConfigureAwait(false);
         return new ReturnedLines(sale, [.. asked.Select(l => Calculate(l, sale, returned))]);
     }

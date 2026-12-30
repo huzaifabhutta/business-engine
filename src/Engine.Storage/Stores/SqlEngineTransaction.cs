@@ -25,6 +25,7 @@ internal sealed class SqlEngineTransaction : IEngineTransaction
         Staff = new SqlStaffStore(scope);
         Orders = new SqlOrderStore(scope);
         Documents = new SqlDocumentStore(scope);
+        Invoices = new SqlInvoiceStore(scope);
         Tax = new SqlTaxStore(scope);
         Reports = new SqlReportStore(scope);
         Receipts = new SqlReceiptStore(scope);
@@ -72,6 +73,8 @@ internal sealed class SqlEngineTransaction : IEngineTransaction
     public IDiscountStore Discounts { get; }
 
     public IDocumentStore Documents { get; }
+
+    public IInvoiceStore Invoices { get; }
 
     public ITaxStore Tax { get; }
 

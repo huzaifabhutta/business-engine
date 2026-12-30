@@ -26,11 +26,15 @@ internal sealed record OrderState(
             content.GetProperty("channel").GetString()!, ReadAttributes(content), [.. content.GetProperty("lines").EnumerateArray().Select(ReadLine)])
         {
             SaleId = ReadId(order, "saleId"),
+            InvoiceId = order.TryGetProperty("invoice", out var invoice) && invoice.ValueKind == JsonValueKind.Object ? ReadId(invoice, "saleId") : null,
         };
     }
 
     /// <summary>The sale that it became, if it was paid.</summary>
     public Guid? SaleId { get; private init; }
+
+    /// <summary>Its invoice, if it waits for the money.</summary>
+    public Guid? InvoiceId { get; private init; }
 
     /// <summary>False after it was refused or cancelled.</summary>
     public bool IsWanted => Status is not (FulfilmentStatus.Refused or FulfilmentStatus.Cancelled);

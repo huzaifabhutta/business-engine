@@ -1,6 +1,5 @@
 using Engine.Contracts.Findings;
 using Engine.Contracts.Reports;
-using Engine.Contracts.Sales;
 
 namespace Engine.Runtime.Findings;
 
@@ -17,7 +16,7 @@ internal static class FiguresCounter
         await foreach (var record in reader.ReadSalesAsync(period, cancel).ConfigureAwait(false))
         {
             // What was given back lowers the amounts, but it is no visit of a customer.
-            var visit = record.Kind == DocumentKind.Sale ? 1 : 0;
+            var visit = record.Visits;
             if (visit == 1) days.Add(record.BusinessDate);
             (bills, total) = (bills + visit, total + record.Total);
             people[record.OperatorId] = people.GetValueOrDefault(record.OperatorId) + visit;

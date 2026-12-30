@@ -84,14 +84,28 @@ internal sealed class SqlDocumentStore(SqlScope scope) : IDocumentStore
             """,
             r => (Document: r.GetGuid(0), Payment: new Payment(r.GetEnum<PaymentMethod>(1), SqlAmounts.ToMoney(r.GetInt64(2)).Amount, r.GetStringOrNull(3))),
             cancel, values).ConfigureAwait(false)).ToLookup(p => p.Document, p => p.Payment);
+        var received = (await scope.Session.QueryAsync(
+            $"""
+            SELECT p.document_id, p.method, p.amount_paisa, p.reference
+            FROM documents d JOIN received_payments p ON p.document_id = d.document_id WHERE {OfThisDay} ORDER BY p.document_id, p.position
+            """,
+            r => (Document: r.GetGuid(0), Payment: new Payment(r.GetEnum<PaymentMethod>(1), SqlAmounts.ToMoney(r.GetInt64(2)).Amount, r.GetStringOrNull(3))),
+            cancel, values).ConfigureAwait(false)).ToLookup(p => p.Document, p => p.Payment);
         return await scope.Session.QueryAsync(
             $"""
-            SELECT d.document_id, d.kind, d.invoice_number, d.completed_at, d.operator_id, d.original_document_id, d.net_paisa, d.tax_paisa
-            FROM documents d WHERE {OfThisDay} ORDER BY d.completed_at DESC, d.invoice_number DESC
+            SELECT d.document_id, d.kind, d.invoice_number, d.completed_at, d.operator_id, d.original_document_id, d.net_paisa, d.tax_paisa, s.state
+            FROM documents d LEFT JOIN invoice_states s ON s.document_id = d.document_id WHERE {OfThisDay} ORDER BY d.completed_at DESC, d.invoice_number DESC
             """,
-            r => new SaleInfo(
-                r.GetGuid(0), r.GetEnum<DocumentKind>(1), r.GetString(2), SqlText.ToTime(r.GetString(3)), r.GetGuid(4), r.GetGuidOrNull(5),
-                [.. lines[r.GetGuid(0)]], [.. payments[r.GetGuid(0)]], SqlAmounts.ToMoney(r.GetInt64(6) + r.GetInt64(7)).Amount),
+            r =>
+            {
+                var state = r.IsDBNull(8) ? (InvoiceState?)null : r.GetEnum<InvoiceState>(8);
+                return new SaleInfo(
+                    r.GetGuid(0), r.GetEnum<DocumentKind>(1), r.GetString(2), SqlText.ToTime(r.GetString(3)), r.GetGuid(4), r.GetGuidOrNull(5),
+                    [.. lines[r.GetGuid(0)]], [.. (state is null ? payments : received)[r.GetGuid(0)]], SqlAmounts.ToMoney(r.GetInt64(6) + r.GetInt64(7)).Amount)
+                {
+                    State = state,
+                };
+            },
             cancel, values).ConfigureAwait(false);
     }
 

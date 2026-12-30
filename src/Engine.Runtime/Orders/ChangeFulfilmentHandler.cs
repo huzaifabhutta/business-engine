@@ -29,6 +29,7 @@ public sealed class ChangeFulfilmentHandler : CommandHandler<ChangeFulfilment, F
 
         if (command.Status == FulfilmentStatus.Cancelled)
         {
+            OrderRecorder.CheckNotInvoiced(before);
             var started = await moment.Modules.FindStartedAsync(command.OrderId, moment, transaction, cancel).ConfigureAwait(false);
             if (before.Content.Lines.Any(l => started.GetValueOrDefault(l.LineId) > 0) || before.Status is not (FulfilmentStatus.Requested or FulfilmentStatus.Accepted))
                 moment.Require(EnginePermissions.CancelStarted);

@@ -63,6 +63,7 @@ public sealed class OldVersionTests(PostgresServer server)
     {
         await using var pair = await SyncPair.OpenAsync(server);
         await MixedWork.DineAsync(pair.Till);
+        await MixedWork.InvoiceAsync(pair.Till);
         await MixedWork.DoAsync(pair.Till);
         foreach (var table in ((SqliteDatabase)pair.Till.Site.Database).SyncedTables)
             Assert.True(await pair.Till.Site.Raw.ReadAsync<int>($"SELECT COUNT(*) FROM {table}") > 0, $"The sample has no row of {table}. Please add one to MixedWork.");

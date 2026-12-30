@@ -1,6 +1,5 @@
 using Engine.Contracts.Modules;
 using Engine.Contracts.Reports;
-using Engine.Contracts.Sales;
 using Engine.Contracts.Security;
 using Engine.Runtime.Modules;
 using Engine.Runtime.Queries;
@@ -48,7 +47,7 @@ public sealed class ReadNightHandler : QueryHandler<ReadNight, NightReport>
         return new SiteNight(
             site.SiteId, site.Settings.SiteName,
             arrival.Judge(date, site.Settings.ToBusinessDay(), sales.Count + cash.Count > 0, moment.Time), arrival.LastHeardAt,
-            reader.Sales.Count(s => s.Kind == DocumentKind.Sale), sales.Sum("Sales"), sales.Sum("Returns"), sales.Sum("Discount"), sales.Sum("Tax"), sales.Sum("Total"),
+            reader.Sales.Sum(s => s.Visits), sales.Sum("Sales"), sales.Sum("Returns"), sales.Sum("Discount"), sales.Sum("Tax"), sales.Sum("Total"),
             payments.Select(r => new NightPayment(r.Text("PaymentMethod").Split('.')[^1], r.Amount("Total"))),
             cash.Sum("PaidOut"), cash.Count > 0 ? cash.Sum("Expected") : null, isCounted ? cash.Sum("Counted") : null, isCounted ? cash.Sum("Difference") : null,
             exceptions.Select(r => new NightNotice(r.Text("Operator"), r.Text("Exception"), (int)r.Amount("Count"), r.Amount("Amount"), r.Find("Approver"))),
@@ -72,6 +71,8 @@ public sealed class ReadNightHandler : QueryHandler<ReadNight, NightReport>
         }
 
         public IAsyncEnumerable<SaleRecord> ReadSalesAsync(ReportRequest request, CancellationToken cancel) => sales.ToAsyncEnumerable();
+
+        public Task<IReadOnlyList<PaymentRecord>> ReadPaymentsAsync(ReportRequest request, CancellationToken cancel) => records.ReadPaymentsAsync(request, cancel);
 
         public Task<IReadOnlyList<ClosingRecord>> ReadClosingsAsync(ReportRequest request, CancellationToken cancel) => records.ReadClosingsAsync(request, cancel);
 

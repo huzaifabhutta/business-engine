@@ -1,5 +1,4 @@
 using Engine.Contracts.Reports;
-using Engine.Contracts.Sales;
 using Engine.Contracts.Security;
 
 namespace Modules.Restaurant.Reports;
@@ -30,12 +29,16 @@ internal sealed class SalesByOrderReport(string name, ReportColumn[] groupColumn
         var totals = new Dictionary<(object?, object?), (decimal Bills, decimal Net, decimal Tax)>();
         await foreach (var record in reader.ReadSalesAsync(request, cancel).ConfigureAwait(false))
         {
-            // The sale of a return can be older than the period.
+            // The sale of a return can be older than the period, and an invoice can wait for its money.
             if (record.OrderId is { } id && !orders.ContainsKey(id))
-                orders[id] = await PaidOrderStore.FindAsync(id, reader.OwnTables, cancel).ConfigureAwait(false);
+            {
+                orders[id] = await PaidOrderStore.FindAsync(id, reader.OwnTables, cancel).ConfigureAwait(false)
+                    ?? await InvoicedOrderStore.FindAsync(id, reader.OwnTables, cancel).ConfigureAwait(false);
+            }
+
             var group = groupOf(record.OrderId is { } order ? orders[order] : null);
             var total = totals.GetValueOrDefault(group);
-            totals[group] = (total.Bills + (record.Kind == DocumentKind.Sale ? 1 : 0), total.Net + record.Net, total.Tax + record.Tax);
+            totals[group] = (total.Bills + record.Visits, total.Net + record.Net, total.Tax + record.Tax);
         }
 
         return new ReportTable(

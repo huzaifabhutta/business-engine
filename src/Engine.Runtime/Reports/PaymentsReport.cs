@@ -25,10 +25,10 @@ public sealed class PaymentsReport : IReport
     {
         var received = new SortedDictionary<PaymentMethod, decimal>();
         var givenBack = new SortedDictionary<PaymentMethod, decimal>();
-        await foreach (var record in reader.ReadSalesAsync(request, cancel).ConfigureAwait(false))
+        foreach (var record in await reader.ReadPaymentsAsync(request, cancel).ConfigureAwait(false))
         {
             var side = record.Kind == DocumentKind.Sale ? received : givenBack;
-            foreach (var payment in record.Payments) side[payment.Method] = side.GetValueOrDefault(payment.Method) + payment.Amount;
+            side[record.Method] = side.GetValueOrDefault(record.Method) + record.Amount;
         }
 
         return new ReportTable(Columns,

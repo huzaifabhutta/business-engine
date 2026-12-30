@@ -93,6 +93,32 @@ public sealed class ReceiptPrintingTests
     }
 
     [Fact]
+    public async Task The_drawer_stays_closed_for_an_invoice_and_opens_when_its_cash_comes()
+    {
+        await using var printer = new SimulatedPrinter();
+        await using var node = await PrintingNode.OpenAsync();
+        node.Node.Printing!.Save(new PrinterSettings([PrintingNode.Printer("Counter", printer.Port)], [], [node.Receipts("Counter")]));
+
+        var kept = await node.InvoiceAsync(PaymentMethod.Cash);
+        var printed = await node.Counter.SendAsync(new IssueReceipt(kept, ReceiptMedium.Paper));
+        await PrintingNode.UntilAsync(() => printer.Paper.Pieces.Count == 1, "Nothing came out.");
+        PrintingNode.AssertReceipt(printed, printer.Paper.Pieces[0]);
+        Assert.Equal((printed.Total, 0), (printed.Due, printer.Paper.DrawerPulses));
+        await node.Counter.SendAsync(new ReceiveInvoicePayment(kept, [new Payment(PaymentMethod.Cash, printed.Total, null)], Guid.NewGuid()));
+        await PrintingNode.UntilAsync(() => printer.Paper.DrawerPulses == PulsesPerOpening, "The drawer stayed closed.");
+
+        // Another invoice takes the place of this one. The drawer opens once, with the receipt.
+        var replaced = await node.InvoiceAsync(PaymentMethod.Card);
+        var cash = (await node.Counter.AskAsync(new PriceInvoice(replaced))).Cash.Total;
+        var paid = await node.Counter.SendAsync(new ReceiveInvoicePayment(replaced, [new Payment(PaymentMethod.Cash, cash, null)], Guid.NewGuid()));
+        Assert.NotEqual(replaced, paid.SaleId);
+        await node.Counter.SendAsync(new IssueReceipt(paid.SaleId, ReceiptMedium.Paper));
+        await PrintingNode.UntilAsync(() => printer.Paper.DrawerPulses == 2 * PulsesPerOpening, "The drawer stayed closed.");
+        await Task.Delay(200, Cancel);
+        Assert.Equal(2 * PulsesPerOpening, printer.Paper.DrawerPulses);
+    }
+
+    [Fact]
     public async Task The_drawer_opens_without_a_sale_only_after_it_was_recorded()
     {
         await using var printer = new SimulatedPrinter();

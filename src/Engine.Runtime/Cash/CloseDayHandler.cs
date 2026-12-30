@@ -29,7 +29,10 @@ public sealed class CloseDayHandler : CommandHandler<CloseDay, DayClosing>
         {
             var result = CashClosing.Close(count.HolderId, movements, new Money(count.Counted));
             return new HolderClosing(count.HolderId, result.Expected.Amount, result.Counted.Amount, result.Difference.Amount);
-        })]);
+        })])
+        {
+            DueInvoices = await DueInvoices.ReadAsync(moment, transaction, cancel).ConfigureAwait(false),
+        };
 
         await transaction.Closings.AddAsync(closing, moment.Stamp, cancel).ConfigureAwait(false);
         await transaction.Events.AddAsync("day.closed", moment, closing, cancel).ConfigureAwait(false);

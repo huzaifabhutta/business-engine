@@ -48,6 +48,7 @@ public sealed class RestaurantModule : IModule
         registry.AddStructureStep("costs", CostStore.Structure);
         registry.AddStructureStep("rooms", TableStore.Rooms);
         registry.AddStructureStep("menu-looks", MenuStore.Looks);
+        registry.AddStructureStep("invoiced", InvoicedOrderStore.Structure);
         registry.AddSettings(
             "restaurant_areas", "restaurant_tables", "restaurant_menu_groups", "restaurant_dishes", "restaurant_sizes", "restaurant_extras",
             "restaurant_extra_groups", "restaurant_places", "restaurant_place_groups", "restaurant_costs",
@@ -85,6 +86,7 @@ public sealed class RestaurantModule : IModule
         foreach (var type in KitchenSender.Events) registry.AddEventReaction(type, new KitchenSender());
         registry.AddEventReaction("order.split", new SplitReaction());
         registry.AddEventReaction("order.paid", new PaidOrderReaction());
+        registry.AddEventReaction("order.invoiced", new PaidOrderReaction());
         registry.AddReceiptNotes(new TableNote());
         registry.AddReport(SalesByOrderReport.ByTable);
         registry.AddReport(SalesByOrderReport.ByWaiter);

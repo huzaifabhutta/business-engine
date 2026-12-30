@@ -31,6 +31,7 @@ public sealed class CopyReceiptHandler : CommandHandler<CopyReceipt, Receipt>
         await transaction.Events.AddAsync("receipt.copied-online", moment, details, cancel).ConfigureAwait(false);
         await transaction.Audit.AddAsync(moment.Context, "receipt.copied-online", command.DocumentId, details, cancel).ConfigureAwait(false);
         var notes = await moment.Modules.ReadNotesAsync(command.DocumentId, moment, transaction, cancel).ConfigureAwait(false);
-        return ReceiptBuilder.Build(document, tax, notes, new ReceiptCopy(number, moment.Time, moment.Operator.Name));
+        return await ReceiptBuilder.BuildAsync(
+            document, tax, notes, new ReceiptCopy(number, moment.Time, moment.Operator.Name), transaction, cancel).ConfigureAwait(false);
     }
 }

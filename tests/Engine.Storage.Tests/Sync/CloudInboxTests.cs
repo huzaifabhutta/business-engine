@@ -1,7 +1,12 @@
 using Engine.Contracts.Customers;
+using Engine.Contracts.Orders;
+using Engine.Contracts.Reports;
+using Engine.Contracts.Sales;
 using Engine.Contracts.Security;
 using Engine.Core.Refusals;
 using Engine.Storage.Sync;
+using Engine.Storage.Tests.Orders;
+using Engine.Storage.Tests.Sales;
 using Modules.Restaurant.Menu;
 
 namespace Engine.Storage.Tests.Sync;
@@ -21,6 +26,35 @@ public sealed class CloudInboxTests(PostgresServer server)
 
         var day = new DateOnly(2026, 12, 28);
         await MixedWork.CheckReportsAsync(pair, day, day);
+    }
+
+    [Fact]
+    public async Task Money_that_comes_after_the_invoice_counts_in_the_cloud_as_at_the_site()
+    {
+        var day = new DateOnly(2026, 12, 28);
+        await using var pair = await SyncPair.OpenAsync(server);
+        var till = pair.Till;
+        var invoices = new List<Guid>();
+        for (var i = 0; i < 3; i++)
+        {
+            var order = OrderTests.Draft(till);
+            await till.SendAsync(new PlaceOrder(order));
+            invoices.Add((await till.SendAsync(new IssueInvoice(OrderTests.Sale(order, Till.Pay(PaymentMethod.Cash, 2_088))))).SaleId);
+        }
+
+        // One is paid as it says, one another way, and one not at all.
+        await till.SendAsync(new ReceiveInvoicePayment(invoices[0], [Till.Pay(PaymentMethod.Cash, 2_088)], Guid.NewGuid()));
+        await till.SendAsync(new ReceiveInvoicePayment(invoices[1], [Till.Pay(PaymentMethod.Card, 1_944)], Guid.NewGuid()));
+        await pair.SendAllAsync();
+        await pair.CheckSameAsync();
+        foreach (var report in new[] { "Payments", "SalesSummary", "SalesByHour", "Exceptions" })
+        {
+            var ask = new RunReport(report, [till.Site.Site], day, day);
+            var (here, there) = (await till.Site.AskAsync(ask), await pair.AskCloudAsync(ask));
+            Assert.NotEmpty(here.Rows);
+            Assert.Equal(here.Rows.Select(r => string.Join('|', r)), there.Rows.Select(r => string.Join('|', r)));
+            if (report == "Payments") Assert.Equal([1_944m, 2_088m], here.Rows.Select(r => (decimal)r[3]!).Order());
+        }
     }
 
     [Fact]

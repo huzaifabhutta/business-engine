@@ -22,6 +22,9 @@ internal sealed class LimitedReportReader(
         return records.ReadSalesAsync(Check(request), cancel).Select(r => r with { CompletedAt = TimeZoneInfo.ConvertTime(r.CompletedAt, zone) });
     }
 
+    public Task<IReadOnlyList<PaymentRecord>> ReadPaymentsAsync(ReportRequest request, CancellationToken cancel) =>
+        records.ReadPaymentsAsync(Check(request), cancel);
+
     public async Task<IReadOnlyList<ClosingRecord>> ReadClosingsAsync(ReportRequest request, CancellationToken cancel) =>
         [.. (await records.ReadClosingsAsync(Check(request), cancel).ConfigureAwait(false)).Select(WithName)];
 

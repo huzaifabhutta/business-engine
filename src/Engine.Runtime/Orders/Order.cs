@@ -21,12 +21,18 @@ public sealed record Order(
     /// <summary>Who asked for it, or for a part of it, over the internet. They may add to it without waiting for the staff.</summary>
     public IReadOnlyList<OrderSender> Senders { get; init; } = [];
 
+    /// <summary>The invoice that waits for its money. The order must stay as it says.</summary>
+    public OrderInvoice? Invoice { get; init; }
+
+    /// <summary>Whether there was ever an invoice for it. The lines of the next one then need new IDs.</summary>
+    public bool WasInvoiced { get; init; }
+
     /// <summary>Whether its content can still change.</summary>
     public bool IsOpen => SaleId is null && Status is (FulfilmentStatus.Requested or FulfilmentStatus.Accepted or FulfilmentStatus.Ready);
 
     /// <summary>What screens and modules see of it.</summary>
     /// <returns>The order, without what only the engine needs.</returns>
-    public OrderInfo Describe() => new(Content, Status, CashHolderId, Version, PlacedAt);
+    public OrderInfo Describe() => new(Content, Status, CashHolderId, Version, PlacedAt) { Invoice = Invoice };
 
     /// <summary>Whether a sale has exactly these lines. Only discounts may differ, because they can be given when paying.</summary>
     /// <param name="lines">The lines of the sale.</param>

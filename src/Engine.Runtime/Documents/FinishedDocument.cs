@@ -9,7 +9,7 @@ namespace Engine.Runtime.Documents;
 
 /// <summary>
 /// A completed sale or credit note. It holds everything a receipt or report will ever need, so later changes to
-/// items, prices or rates cannot reach it. It cannot exist unless it is fully paid.
+/// items, prices or rates cannot reach it. It cannot exist unless its payments add up. The money itself can come later.
 /// </summary>
 public sealed record FinishedDocument
 {
@@ -91,6 +91,10 @@ public sealed record FinishedDocument
 
     /// <summary>Net and tax together.</summary>
     public Money Total => Net + Tax;
+
+    /// <summary>What a command answers about it.</summary>
+    /// <returns>Its number and its totals.</returns>
+    public CompletedSale ToResult() => new(DocumentId, InvoiceNumber, Net.Amount, Tax.Amount, Total.Amount);
 
     /// <summary>The document as reports see it. Credit notes become negative, so that adding up gives the net figures.</summary>
     /// <returns>The record.</returns>

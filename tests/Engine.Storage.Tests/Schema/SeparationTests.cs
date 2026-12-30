@@ -108,6 +108,10 @@ public sealed class SeparationTests(PostgresServer server)
             await till.SendAsync(new CloseDay(new DateOnly(2026, 12, 27 + i), [new(site.Device, 2_000)]));
         }
 
+        var advance = Till.Pay(PaymentMethod.Cash, 500);
+        var order = OrderTests.Draft(till) with { Advances = [advance] };
+        await till.SendAsync(new PlaceOrder(order));
+        await till.SendAsync(new IssueInvoice(OrderTests.Sale(order, advance, Till.Pay(PaymentMethod.Cash, 1_588))));
         await till.SendAsync(new ChangeAvailability(till.Large.ItemId, null, Availability.SoldOut));
         site.Role = StaffRole.Owner;
         await till.SendAsync(new DescribeItem(till.Large.ItemId, "For two"));

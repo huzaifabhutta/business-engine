@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json.Nodes;
 using System.Text.Json.Schema;
 using App.Web.Answers;
@@ -106,7 +107,31 @@ public static class ApiDescription
 
     private static JsonObject Content(JsonNode schema) => new() { ["application/json"] = new JsonObject { ["schema"] = schema } };
 
-    private static JsonNode Schema(Type type) => ApiJson.Options.GetJsonSchemaAsNode(type, Exporter);
+    private static JsonNode Schema(Type type)
+    {
+        var schema = ApiJson.Options.GetJsonSchemaAsNode(type, Exporter);
+        WriteOut(schema, schema);
+        return schema;
+    }
+
+    /// <summary>The exporter describes a list once and then points to it from its own beginning, which is another place in this file.</summary>
+    private static void WriteOut(JsonNode? node, JsonNode schema)
+    {
+        if (node is JsonArray list)
+        {
+            foreach (var item in list) WriteOut(item, schema);
+        }
+
+        if (node is not JsonObject parent) return;
+        foreach (var name in parent.Select(p => p.Key).ToArray())
+        {
+            if (parent[name] is JsonObject child && child["$ref"] is JsonValue place) parent[name] = Find($"{place}", schema).DeepClone();
+            WriteOut(parent[name], schema);
+        }
+    }
+
+    private static JsonNode Find(string place, JsonNode schema) =>
+        place.Split('/').Skip(1).Aggregate(schema, (node, part) => node is JsonArray list ? list[int.Parse(part, CultureInfo.InvariantCulture)]! : node[part]!);
 
     /// <summary>The exporter cannot look into our own converters, so their results are described here.</summary>
     private static JsonNode Describe(JsonSchemaExporterContext context, JsonNode schema)

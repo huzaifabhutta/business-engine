@@ -88,6 +88,10 @@ internal sealed class SqlRecoveryStore(SqlScope scope) : IRecoveryStore
                 // Only the old computer may know what the authority answered.
                 conflict = Update("(excluded.status = 'Issued' AND here.status <> 'Issued') OR (excluded.status <> 'Pending' AND here.status = 'Pending')");
                 break;
+            case "invoice_states":
+                // Whoever noted the money first is right.
+                conflict = Update("here.state = 'Due'");
+                break;
             case "tax_exchanges":
                 conflict = Update("excluded.status IS NOT NULL AND (here.status IS NULL OR here.status = 'Uncertain')");
                 break;

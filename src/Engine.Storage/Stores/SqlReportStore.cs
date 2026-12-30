@@ -26,6 +26,29 @@ internal sealed class SqlReportStore(SqlScope scope) : IReportStore
         }
     }
 
+    public async Task<IReadOnlyList<PaymentRecord>> ReadPaymentsAsync(ReportRequest request, CancellationToken cancel)
+    {
+        var payments = new List<PaymentRecord>();
+        foreach (var site in request.SiteIds.Distinct())
+        {
+            payments.AddRange(await scope.Session.QueryAsync(
+                $"""
+                SELECT business_date, kind, method, {SqlAmounts.Sum("amount_paisa")}
+                FROM {MoneyReceived.Where("x.business_id = @business AND x.site_id = @site AND x.business_date BETWEEN @from AND @to")}
+                GROUP BY business_date, kind, method ORDER BY business_date, kind, method
+                """,
+                r =>
+                {
+                    var (kind, amount) = (r.GetEnum<DocumentKind>(1), SqlAmounts.ToMoney(r.GetInt64(3)).Amount);
+                    return new PaymentRecord(
+                        site, SqlText.ToDate(r.GetString(0)), kind, r.GetEnum<PaymentMethod>(2), kind == DocumentKind.CreditNote ? -amount : amount);
+                },
+                cancel, Period(site, request)).ConfigureAwait(false));
+        }
+
+        return payments;
+    }
+
     public async Task<IReadOnlyList<ClosingRecord>> ReadClosingsAsync(ReportRequest request, CancellationToken cancel)
     {
         var closings = new List<ClosingRecord>();
@@ -152,8 +175,9 @@ internal sealed class SqlReportStore(SqlScope scope) : IReportStore
 
         return await scope.Session.QueryAsync(
             $"""
-            SELECT d.document_id, d.kind, d.order_id, d.operator_id, d.invoice_number, d.net_paisa, d.tax_paisa, t.status, d.completed_at
-            FROM documents d LEFT JOIN document_tax t ON t.document_id = d.document_id WHERE {OfThisDay} ORDER BY d.completed_at, d.invoice_number
+            SELECT d.document_id, d.kind, d.order_id, d.operator_id, d.invoice_number, d.net_paisa, d.tax_paisa, t.status, d.completed_at, s.state
+            FROM documents d LEFT JOIN document_tax t ON t.document_id = d.document_id LEFT JOIN invoice_states s ON s.document_id = d.document_id
+            WHERE {OfThisDay} ORDER BY d.completed_at, d.invoice_number
             """,
             r =>
             {
@@ -172,6 +196,7 @@ internal sealed class SqlReportStore(SqlScope scope) : IReportStore
                     [.. payments[id].Select(p => p with { Amount = sign * p.Amount })], net, tax, net + tax)
                 {
                     TaxStatus = r.IsDBNull(7) ? TaxStatus.NotRequired : r.GetEnum<TaxStatus>(7),
+                    IsCancelled = r.GetStringOrNull(9) == nameof(InvoiceState.Cancelled),
                 };
             },
             cancel, day).ConfigureAwait(false);

@@ -11,6 +11,12 @@ public interface IReportStore
     /// <returns>The documents by site and day.</returns>
     IAsyncEnumerable<SaleRecord> ReadSalesAsync(ReportRequest request, CancellationToken cancel);
 
+    /// <summary>Adds up the money that was received and given back, on the day when it moved.</summary>
+    /// <param name="request">Which sites and business days.</param>
+    /// <param name="cancel">Stops reading.</param>
+    /// <returns>One record for each site, day, direction and way of paying.</returns>
+    Task<IReadOnlyList<PaymentRecord>> ReadPaymentsAsync(ReportRequest request, CancellationToken cancel);
+
     /// <summary>Reads the cash of each holder. The name is empty for a holder that is no device.</summary>
     /// <param name="request">Which sites and business days.</param>
     /// <param name="cancel">Stops reading.</param>

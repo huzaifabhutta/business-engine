@@ -26,9 +26,16 @@ internal static class OrderRecorder
     {
         var order = await FindAsync(orderId, transaction, cancel).ConfigureAwait(false);
         if (!order.IsOpen) throw new RefusedException("order.finished", "This order can no longer be changed.");
-        return order.Version == version
-            ? order
-            : throw new RefusedException("order.changed-meanwhile", "Someone else changed this order. Look at it again.");
+        if (order.Version != version) throw new RefusedException("order.changed-meanwhile", "Someone else changed this order. Look at it again.");
+        CheckNotInvoiced(order);
+        return order;
+    }
+
+    /// <summary>What an invoice says must stay true until it is paid or cancelled.</summary>
+    public static void CheckNotInvoiced(Order order)
+    {
+        if (order.Invoice is { } invoice)
+            throw new RefusedException("order.invoiced", $"Invoice {invoice.InvoiceNumber} waits for its money. Cancel it first.");
     }
 
     /// <summary>Finds an order.</summary>

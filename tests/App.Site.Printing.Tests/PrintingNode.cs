@@ -4,6 +4,7 @@ using App.Printing.Printers;
 using App.Site.Tests;
 using Engine.Contracts.Jobs;
 using Engine.Contracts.Modules;
+using Engine.Contracts.Orders;
 using Engine.Contracts.Receipts;
 using Engine.Contracts.Sales;
 
@@ -51,6 +52,17 @@ internal static class PrintingNode
         var sale = new SaleDraft(Guid.NewGuid(), null, [line], 0, [new Payment(method, total, null)]);
         await node.Counter.SendAsync(new CompleteSale(sale));
         return sale.SaleId;
+    }
+
+    /// <summary>Makes an invoice that nobody has paid.</summary>
+    public static async Task<Guid> InvoiceAsync(this TestNode node, PaymentMethod method)
+    {
+        var line = new SaleLine(Guid.NewGuid(), node.Tea.ItemId, null, null, "Tea", 1, node.Tea.Price.Amount, 0, node.Tea.TaxCategory);
+        var order = new OrderDraft(Guid.NewGuid(), "counter", [line], new Fulfilment(FulfilmentMethod.Immediate, null, null, null), []);
+        await node.Counter.SendAsync(new PlaceOrder(order));
+        var price = await node.Counter.AskAsync(new PriceSale([line], 0));
+        var total = (method == PaymentMethod.Cash ? price.Cash : price.Digital).Total;
+        return (await node.Counter.SendAsync(new IssueInvoice(new SaleDraft(Guid.NewGuid(), order.OrderId, [line], 0, [new Payment(method, total, null)])))).SaleId;
     }
 
     /// <summary>The picture that must come out, except that a printer fills up the last byte of a row.</summary>

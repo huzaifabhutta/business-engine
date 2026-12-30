@@ -88,7 +88,10 @@ internal sealed partial class SitePrinting : IAsyncDisposable
             // A receipt from before the start was already printed, or somebody saw that it was not.
             (IssueReceipt issue, Receipt receipt) when station is not null && receipt.IssuedAt >= _startedAt => (station.Printer, new CounterPrint(
                 issue.Medium == ReceiptMedium.Paper ? receipt : null,
-                station.HasDrawer && !receipt.IsDuplicate && receipt.Payments.Any(p => p.Method == PaymentMethod.Cash), IsTest: false, Now)),
+                station.HasDrawer && !receipt.IsDuplicate && receipt.Due is null && receipt.Payments.Any(p => p.Method == PaymentMethod.Cash), IsTest: false, Now)),
+            // If another invoice took the place of the printed one, its first receipt opens the drawer.
+            (ReceiveInvoicePayment paid, CompletedSale sale) when station is { HasDrawer: true } && sale.SaleId == paid.SaleId
+                && paid.Payments.Any(p => p.Method == PaymentMethod.Cash) => (station.Printer, new CounterPrint(null, OpensDrawer: true, IsTest: false, Now)),
             (OpenDrawer, _) when station is { HasDrawer: true } => (station.Printer, new CounterPrint(null, OpensDrawer: true, IsTest: false, Now)),
             _ => null,
         };

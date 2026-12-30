@@ -51,11 +51,10 @@ internal sealed class SqlSettlementStore(SqlScope scope) : ISettlementStore
 
     public async Task<IReadOnlyList<SettledPayment>> ReadPaymentsAsync(
         PaymentMethod method, IReadOnlyList<Guid> siteIds, DateOnly firstDay, DateOnly lastDay, CancellationToken cancel) => await scope.Session.QueryAsync(
-        """
-        SELECT p.document_id, p.position, p.amount_paisa, p.reference, d.kind, d.business_date, d.site_id, d.invoice_number
-        FROM documents d JOIN document_payments p ON p.document_id = d.document_id
-        WHERE d.business_id = @business AND d.site_id = ANY(@sites) AND d.business_date BETWEEN @from AND @to AND p.method = @method
-        ORDER BY d.business_date, d.completed_at, d.invoice_number, p.position
+        $"""
+        SELECT document_id, position, amount_paisa, reference, kind, business_date, site_id, invoice_number
+        FROM {MoneyReceived.Where("x.business_id = @business AND x.site_id = ANY(@sites) AND x.business_date BETWEEN @from AND @to")}
+        WHERE method = @method ORDER BY business_date, received_at, invoice_number, position
         """,
         r =>
         {

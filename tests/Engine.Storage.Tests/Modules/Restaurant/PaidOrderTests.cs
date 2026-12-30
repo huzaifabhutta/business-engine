@@ -69,6 +69,31 @@ public sealed class PaidOrderTests(PostgresServer server)
 
     [Theory]
     [OnEachDatabase]
+    public async Task An_invoice_before_the_money_names_the_table_and_counts_for_it_once(DatabaseKind kind)
+    {
+        await using var diner = await Diner.OpenAsync(kind, server);
+        var order = diner.Order(diner.One, Diner.Line(diner.Karahi, diner.Full));
+        await diner.Till.SendAsync(new PlaceOrder(order));
+        var invoice = await diner.Till.SendAsync(new IssueInvoice(new SaleDraft(Guid.NewGuid(), order.OrderId, order.Lines, 0, [Till.Pay(PaymentMethod.Cash, 2_088)])));
+        Assert.Equal([new("Table", "1")], (await diner.Till.SendAsync(new IssueReceipt(invoice.SaleId, ReceiptMedium.Digital))).Notes);
+        Assert.Equal([new("Table", "1")], Assert.Single((await diner.Site.AskAsync(new Contracts.Cash.ReadOpenDay())).DueInvoices).Notes);
+        Assert.Equal([("1", 1m, 2_088m)], await ByTableAsync());
+
+        var paid = await diner.Till.SendAsync(new ReceiveInvoicePayment(invoice.SaleId, [Till.Pay(PaymentMethod.Card, 1_944)], Guid.NewGuid()));
+        Assert.Equal([new("Table", "1")], (await diner.Till.SendAsync(new IssueReceipt(paid.SaleId, ReceiptMedium.Digital))).Notes);
+        Assert.Equal([("1", 1m, 1_944m)], await ByTableAsync());
+
+        async Task<IEnumerable<(string?, decimal, decimal)>> ByTableAsync()
+        {
+            diner.Site.Role = StaffRole.Manager;
+            var report = await diner.Site.AskAsync(new RunReport("restaurant.sales-by-table", [diner.Site.Site], Today, Today));
+            diner.Site.Role = StaffRole.Operator;
+            return report.Rows.Select(r => ((string?)r[1], (decimal)r[2]!, (decimal)r[5]!));
+        }
+    }
+
+    [Theory]
+    [OnEachDatabase]
     public async Task A_receipt_has_the_second_name_of_a_dish_as_it_was_when_paid_and_so_has_its_credit_note(DatabaseKind kind)
     {
         await using var diner = await Diner.OpenAsync(kind, server);

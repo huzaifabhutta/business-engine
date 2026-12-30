@@ -28,9 +28,9 @@ public sealed class ReceiptBuilderTests
     [Fact]
     public void A_receipt_cannot_reach_todays_names_and_prices()
     {
-        // Everything the builder can see is passed in, and none of it can change after the sale.
+        // Everything the builder can see is passed in, and none of it is a name or a price of today.
         var inputs = typeof(ReceiptBuilder).GetMethod(nameof(ReceiptBuilder.Build))!.GetParameters();
-        Assert.Equal(["document", "taxResult", "notes", "copy"], inputs.Select(p => p.Name));
+        Assert.Equal(["document", "taxResult", "notes", "copy", "due", "received"], inputs.Select(p => p.Name));
 
         var changeable = inputs[0].ParameterType.GetProperties().Where(p => p.SetMethod is { } set
             && !set.ReturnParameter.GetRequiredCustomModifiers().Contains(typeof(System.Runtime.CompilerServices.IsExternalInit)));

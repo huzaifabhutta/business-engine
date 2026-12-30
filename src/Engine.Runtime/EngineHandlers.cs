@@ -55,7 +55,8 @@ public static class EngineHandlers
             new ApplySettingsHandler(modules), new SwitchModuleHandler(modules), new SaveSiteProfileHandler(), new ChangeTaxRatesHandler(), new ReceiveSettingsHandler(time, modules), new ContinueSiteHandler(time), new RenewAccessHandler(hasher), new RecoverRecordsHandler(time), new SaveStaffMemberHandler(), new RemoveStaffMemberHandler(), new SaveItemHandler(), new DescribeItemHandler(), new ChangePictureHandler(), new ChangeAvailabilityHandler(), new SaveContactHandler(),
             new PlaceOrderHandler(), new ChangeOrderHandler(), new JoinOrdersHandler(), new SplitOrderHandler(), new ChangeFulfilmentHandler(),
             new AnswerRequestHandler(), new ReceiveRequestsHandler(), new EndCallHandler(),
-            new ApproveDiscountHandler(), new CompleteSaleHandler(recorder), new ReturnGoodsHandler(ids, recorder),
+            new ApproveDiscountHandler(), new CompleteSaleHandler(ids, recorder), new ReturnGoodsHandler(ids, recorder),
+            new IssueInvoiceHandler(ids, recorder), new ReceiveInvoicePaymentHandler(ids, recorder), new CancelInvoiceHandler(ids, recorder),
             new MoveCashHandler(), new OpenDrawerHandler(), new ChangeStockHandler(), new ReceiveCustomerPaymentHandler(), new CloseDayHandler(),
             new StartTaxRequestHandler(), new RecordTaxResultHandler(time), new SendInvoiceAgainHandler(), new EnterTaxNumberHandler(connectors ?? []),
             new IssueReceiptHandler(), new QueueJobHandler(), new MarkJobHandler(), new RecordJobStateHandler(time),
@@ -89,7 +90,7 @@ public static class EngineHandlers
     public static IReadOnlyList<IQueryHandler> CreateQueries() =>
     [
         new ReadClosingHandler(), new ListDevicesHandler(),
-        new RunReportHandler(), new ListReportsHandler(), new ReadFindingsHandler(), new PriceSaleHandler(), new PriceReturnHandler(), new ListSalesHandler(), new ReadOpenDayHandler(),
+        new RunReportHandler(), new ListReportsHandler(), new ReadFindingsHandler(), new PriceSaleHandler(), new PriceInvoiceHandler(), new PriceReturnHandler(), new ListSalesHandler(), new ReadOpenDayHandler(),
         new FindItemsHandler(), new ListItemsHandler(), new ListSoldOutHandler(), new ReadCatalogHandler(), new PrepareLinesHandler(), new ReadItemDescriptionHandler(), new FindContactsHandler(), new ListOpenOrdersHandler(), new ListRequestsHandler(), new ListCallsHandler(), new ListWaitingJobsHandler(), new ListChangesHandler(),
         new ReadSyncStateHandler(), new ReadSiteProfileHandler(), new ListStaffNamesHandler(), new ReadHealthHandler(), new ReadTaxResultHandler(), new ReadTaxBacklogHandler(),
     ];

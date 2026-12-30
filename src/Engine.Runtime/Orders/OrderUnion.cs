@@ -11,6 +11,7 @@ internal static class OrderUnion
     /// <summary>Says why two orders cannot become one, or null if they can.</summary>
     public static RefusedException? FindObstacle(Order staying, Order leaving) => (staying, leaving) switch
     {
+        _ when (staying.Invoice ?? leaving.Invoice) is not null => new RefusedException("order.invoiced", "An invoice for one of these orders waits for its money."),
         _ when staying.CashHolderId != leaving.CashHolderId => new RefusedException("order.holders-differ", "Different people carry the money for these orders."),
         _ when staying.Content.Lines.Select(l => l.LineId).Intersect(leaving.Content.Lines.Select(l => l.LineId)).Any() =>
             new RefusedException("sale.line-repeated", "Two lines have the same ID."),

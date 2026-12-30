@@ -22,6 +22,7 @@ public sealed class SiteReplacementTests(PostgresServer server) : ReplacementWor
     {
         await using var pair = await SyncPair.OpenAsync(Server);
         await MixedWork.DineAsync(pair.Till);
+        await MixedWork.InvoiceAsync(pair.Till);
         await MixedWork.DoAsync(pair.Till);
         await pair.SendAllAsync();
         if (isManagedInCloud) await ManageAsync(pair);

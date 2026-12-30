@@ -13,7 +13,7 @@ namespace Engine.Contracts.Reports;
 /// <param name="CompletedAt">When it was made, in the time of the site.</param>
 /// <param name="InvoiceNumber">The document's number.</param>
 /// <param name="Lines">What was sold or returned.</param>
-/// <param name="Payments">How it was paid, or paid back.</param>
+/// <param name="Payments">How it was to be paid, or paid back. What was received is in <see cref="PaymentRecord"/>.</param>
 /// <param name="Net">Before tax.</param>
 /// <param name="Tax">The tax.</param>
 /// <param name="Total">Net and tax together.</param>
@@ -24,4 +24,10 @@ public sealed record SaleRecord(
 {
     /// <summary>What the tax authority said. This can still change after the day is closed.</summary>
     public TaxStatus TaxStatus { get; init; }
+
+    /// <summary>True for an invoice that was cancelled before anyone paid it. Its credit note takes the amounts back.</summary>
+    public bool IsCancelled { get; init; }
+
+    /// <summary>How many visits of a customer it stands for. A credit note is none, and neither is a cancelled invoice.</summary>
+    public int Visits => Kind == DocumentKind.Sale && !IsCancelled ? 1 : 0;
 }

@@ -173,7 +173,7 @@ Rounding is always to 2 places, with halves rounded away from zero. The bill tot
 | Payment effect | Rate depends on payment, or not | Restaurant tax is lower for card, wallet and QR payments |
 | Mixed payment | Cash rate for the whole bill | Cautious default. **To confirm with a tax adviser** |
 
-Because the rate can depend on payment, the operator chooses the payment kind **before** the final total is shown. The screen may show both totals. No unpaid bill is printed in Punjab.
+Because the rate can depend on payment, the operator chooses the payment kind **before** the final total is shown. The screen may show both totals. No unpaid bill that is not a tax invoice is printed in Punjab. Where customers expect the bill before they pay, the tax invoice itself comes first (section 6.2).
 
 ### 5.3 Worked examples
 
@@ -204,6 +204,8 @@ A counter sale goes through the same steps in one action.
 - The total is known **for each way of paying** before the customer chooses one, because the tax rate can depend on it.
 - Completing a sale saves the sale, payments, stock movements and outgoing events in **one database transaction**. Either all are saved or none.
 - An order can take **advance payments** before it becomes a sale. They are counted as money held for the customer until then.
+- **The invoice can come before the money**, as in most restaurants. It is a complete sale with a number, and goes to the tax authority at once. Its order stays open and cannot be changed. Nobody counts the money until someone notes that it was received, on the day when that happens.
+- If the customer then pays another way and the tax differs, a credit note cancels the first invoice and a correct one takes its place, in the same transaction. An invoice that nobody paid can also be cancelled with a reason. The owner sees both. The closing of the day names every invoice that is still unpaid. **To confirm with a tax adviser**
 - Payments, including advances, must equal the sale total. Selling on credit is a payment method that creates a customer balance.
 - A return creates a credit note linked to the original. It can never exceed what was sold, minus earlier returns.
 - Cancelling an item after work on it has started needs a reason and is recorded. A module decides when work has started.
@@ -256,7 +258,7 @@ The engine decides **what a receipt says**. The app decides **how it looks and w
 | Copy number, and who issued it | Printer connection, cash drawer |
 
 - **The sale comes first.** Printing starts after the sale is saved. If the printer fails, the sale stands and the receipt can be printed again.
-- **Only completed sales and credit notes have receipts.** An unpaid order does not.
+- **Only completed sales and credit notes have receipts.** An order without an invoice does not. An invoice whose money is not there yet says what is to be paid, and not that it was.
 - **Old receipts never change.** A receipt is built from the names, prices and rates saved with the sale. Only its tax status and tax number can be filled in later.
 - **A module may add notes**, such as a table number or a batch number, but cannot change the lines or totals.
 
@@ -309,9 +311,9 @@ The engine supplies the reports every business needs:
 | Sales summary | Sales, returns, discounts, tax and total, by day and site |
 | Sales by item | Quantity and amount for each item and variant |
 | Sales by hour | Bills and total by weekday and hour, to see busy and quiet times |
-| Payments by method | Cash, card, Raast, wallets, customer credit |
+| Payments by method | Cash, card, Raast, wallets, customer credit, on the day when the money was received |
 | Tax | Taxable amount and tax by rate, and sales still without a tax number |
-| Exceptions | Discounts, prices below the item's price, returns, cancellations, duplicate receipts and drawers opened without a sale, by operator and by who approved it |
+| Exceptions | Discounts, prices below the item's price, returns, cancellations, duplicate receipts, drawers opened without a sale and invoices cancelled before anyone paid, by operator and by who approved it |
 | Stock | Quantity before the period, in, out and on hand |
 | Unmatched money | Missing and unknown payments. Cloud only, because settlements are kept there |
 
@@ -581,6 +583,24 @@ public sealed record ApproveDiscount(Guid SubjectId, decimal Amount, string Reas
 
 public sealed record CompletedSale(Guid SaleId, string InvoiceNumber, decimal Net, decimal Tax, decimal Total);
 
+/// <summary>Makes the invoice of an order before its money is there. The payments say how the customer wants to pay.</summary>
+public sealed record IssueInvoice(SaleDraft Sale) : ICommand<CompletedSale>;
+
+/// <summary>What an unpaid invoice comes to, for each way of paying.</summary>
+public sealed record PriceInvoice(Guid SaleId) : IQuery<SalePrice>;
+
+/// <summary>Notes the money. If the tax is another one for this way of paying, a new invoice with the ID of the replacement takes its place.</summary>
+public sealed record ReceiveInvoicePayment(Guid SaleId, IReadOnlyList<Payment> Payments, Guid ReplacementId) : ICommand<CompletedSale>
+{
+    public Guid? ContactId { get; init; }
+}
+
+/// <summary>Cancels an invoice that nobody paid. Its order can be changed again. The result is the credit note.</summary>
+public sealed record CancelInvoice(Guid SaleId, string Reason) : ICommand<CompletedSale>;
+
+/// <summary>Null for documents that were paid when they were made.</summary>
+public enum InvoiceState { Due, Paid, Cancelled }
+
 public sealed record ReturnGoods(ReturnDraft Return) : ICommand<CompletedSale>;
 
 /// <summary>What would be paid back, from the same calculation that makes the credit note.</summary>
@@ -590,7 +610,10 @@ public sealed record SaleInfoLine(Guid LineId, string Name, decimal Quantity, de
 
 public sealed record SaleInfo(
     Guid DocumentId, DocumentKind Kind, string InvoiceNumber, DateTimeOffset CompletedAt, Guid OperatorId, Guid? OriginalDocumentId,
-    IReadOnlyList<SaleInfoLine> Lines, IReadOnlyList<Payment> Payments, decimal Total);
+    IReadOnlyList<SaleInfoLine> Lines, IReadOnlyList<Payment> Payments, decimal Total)
+{
+    public InvoiceState? State { get; init; }
+}
 
 /// <summary>To find a bill again. Null is the open day. Earlier days need the permission for old receipts.</summary>
 public sealed record ListSales(DateOnly? BusinessDate) : IQuery<IReadOnlyList<SaleInfo>>;
@@ -786,7 +809,14 @@ public sealed record ReadClosing(DateOnly BusinessDate) : IQuery<DayClosing>;
 
 public sealed record CashHolder(Guid HolderId, string Name, bool HasOpeningFloat);
 
-public sealed record OpenDay(DateOnly BusinessDate, IReadOnlyList<CashHolder> Holders, int OpenOrders);
+/// <summary>An invoice that nobody has paid. A closed day keeps the list of them.</summary>
+public sealed record DueInvoice(
+    Guid SaleId, Guid? OrderId, string InvoiceNumber, decimal Amount, DateTimeOffset IssuedAt, Guid OperatorId, IReadOnlyList<ReceiptNote> Notes);
+
+public sealed record OpenDay(DateOnly BusinessDate, IReadOnlyList<CashHolder> Holders, int OpenOrders)
+{
+    public IReadOnlyList<DueInvoice> DueInvoices { get; init; } = [];
+}
 
 /// <summary>Who has to count before the day can be closed. Never says how much is expected.</summary>
 public sealed record ReadOpenDay : IQuery<OpenDay>;
@@ -823,7 +853,7 @@ public sealed record ClosingRecord(
 public sealed record StockRecord(
     Guid SiteId, Guid ItemId, Guid? VariantId, string? StockTag, string Location, string ItemName, string Unit, decimal Before, decimal In, decimal Out);
 
-public enum ExceptionKind { Discount, LowerPrice, Return, Cancellation, DuplicateReceipt, DrawerOpened }
+public enum ExceptionKind { Discount, LowerPrice, Return, Cancellation, DuplicateReceipt, DrawerOpened, InvoiceCancelled }
 
 /// <summary>Something an owner should notice. Saved, with its event, together with the thing itself.</summary>
 public sealed record ExceptionRecord(
@@ -834,12 +864,16 @@ public sealed record ExceptionRecord(
     public string? ApproverName { get; init; }
 }
 
+/// <summary>Money on the day when it was received or given back.</summary>
+public sealed record PaymentRecord(Guid SiteId, DateOnly BusinessDate, DocumentKind Kind, PaymentMethod Method, decimal Amount);
+
 /// <summary>Read-only, and already limited to what the user may see.</summary>
 public interface IReportReader
 {
     /// <summary>The module's own tables, which can only be read here.</summary>
     IModuleTables OwnTables { get; }
     IAsyncEnumerable<SaleRecord> ReadSalesAsync(ReportRequest request, CancellationToken cancel);
+    Task<IReadOnlyList<PaymentRecord>> ReadPaymentsAsync(ReportRequest request, CancellationToken cancel);
     Task<IReadOnlyList<ClosingRecord>> ReadClosingsAsync(ReportRequest request, CancellationToken cancel);
     Task<IReadOnlyList<StockRecord>> ReadStockAsync(ReportRequest request, CancellationToken cancel);
     Task<IReadOnlyList<ExceptionRecord>> ReadExceptionsAsync(ReportRequest request, CancellationToken cancel);
@@ -900,6 +934,7 @@ public interface IFindingSource
 | Sell, take payment, count cash | Yes | Yes | Yes |
 | Discount above the set limit | No | Yes | Yes |
 | Return, or cancel after work has started | No | Yes | Yes |
+| Cancel an invoice that nobody paid | Yes, recorded | Yes, recorded | Yes, recorded |
 | Reprint a receipt from today | Yes, recorded | Yes, recorded | Yes, recorded |
 | Open the drawer without a sale | Yes, recorded | Yes, recorded | Yes, recorded |
 | Reprint an older receipt | No | Yes, recorded | Yes, recorded |

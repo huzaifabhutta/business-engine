@@ -1,5 +1,7 @@
+using System.Text.Json;
 using Engine.Contracts.Cash;
 using Engine.Core.Amounts;
+using Engine.Runtime.Json;
 using Engine.Runtime.Storage;
 using Engine.Storage.Sql;
 
@@ -13,9 +15,10 @@ internal sealed class SqlClosingStore(SqlScope scope) : IClosingStore
     {
         await scope.Session.ExecuteAsync(
             """
-            INSERT INTO day_closings (business_id, site_id, business_date, closed_at, user_id) VALUES (@business, @site, @date, @at, @user)
+            INSERT INTO day_closings (business_id, site_id, business_date, closed_at, user_id, due_json) VALUES (@business, @site, @date, @at, @user, @due)
             """,
-            cancel, [.. Site, ("date", SqlText.From(closing.BusinessDate)), ("at", SqlText.From(stamp.At)), ("user", stamp.UserId)]).ConfigureAwait(false);
+            cancel, [.. Site, ("date", SqlText.From(closing.BusinessDate)), ("at", SqlText.From(stamp.At)), ("user", stamp.UserId),
+                ("due", closing.DueInvoices.Count > 0 ? JsonSerializer.Serialize(closing.DueInvoices, EngineJson.Options) : null)]).ConfigureAwait(false);
         foreach (var holder in closing.Holders)
         {
             await scope.Session.ExecuteAsync(
@@ -33,7 +36,7 @@ internal sealed class SqlClosingStore(SqlScope scope) : IClosingStore
     {
         (string, object?)[] values = [.. Site, ("date", SqlText.From(businessDate))];
         var days = await scope.Session.QueryAsync(
-            $"SELECT business_date FROM day_closings WHERE {OfThisSite} AND business_date = @date", r => r.GetString(0), cancel, values).ConfigureAwait(false);
+            $"SELECT due_json FROM day_closings WHERE {OfThisSite} AND business_date = @date", r => r.GetStringOrNull(0), cancel, values).ConfigureAwait(false);
         if (days.Count == 0) return null;
 
         var holders = await scope.Session.QueryAsync(
@@ -44,7 +47,10 @@ internal sealed class SqlClosingStore(SqlScope scope) : IClosingStore
                 return new HolderClosing(r.GetGuid(0), expected.Amount, counted.Amount, (counted - expected).Amount);
             },
             cancel, values).ConfigureAwait(false);
-        return new DayClosing(businessDate, holders);
+        return new DayClosing(businessDate, holders)
+        {
+            DueInvoices = days[0] is { } due ? JsonSerializer.Deserialize<List<DueInvoice>>(due, EngineJson.Options)! : [],
+        };
     }
 
     public Task<DateOnly?> FindLastDateAsync(CancellationToken cancel) =>
@@ -57,7 +63,8 @@ internal sealed class SqlClosingStore(SqlScope scope) : IClosingStore
             $"""
             SELECT MIN(first) FROM (
               SELECT MIN(business_date) AS first FROM documents WHERE {Open}
-              UNION ALL SELECT MIN(business_date) FROM cash_entries WHERE {Open}) AS firsts
+              UNION ALL SELECT MIN(business_date) FROM cash_entries WHERE {Open}
+              UNION ALL SELECT MIN(business_date) FROM received_payments WHERE {Open}) AS firsts
             """,
             cancel);
     }

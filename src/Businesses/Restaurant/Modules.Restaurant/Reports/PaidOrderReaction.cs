@@ -5,7 +5,7 @@ using Modules.Restaurant.Orders;
 
 namespace Modules.Restaurant.Reports;
 
-/// <summary>Remembers the table and the waiter when an order is paid. Both can have other names later.</summary>
+/// <summary>Remembers the table and the waiter when an order is paid, or when its invoice is printed. Both can have other names later.</summary>
 internal sealed class PaidOrderReaction : IEventReaction
 {
     public async Task ReactAsync(EventEnvelope engineEvent, ModuleContext context, CancellationToken cancel)
@@ -13,7 +13,8 @@ internal sealed class PaidOrderReaction : IEventReaction
         var order = OrderState.Read(engineEvent.PayloadJson);
         var guests = await Guests.FindAsync(order, context.Tables, cancel).ConfigureAwait(false);
         var waiter = Guid.TryParse(order.Find(OrderAttributes.Waiter), out var id) ? id : (Guid?)null;
-        await PaidOrderStore.AddAsync(
-            new PaidOrder(order.OrderId, order.SaleId!.Value, order.Channel, guests.Table, guests.Customer, waiter), context, cancel).ConfigureAwait(false);
+        var remembered = new PaidOrder(order.OrderId, order.SaleId ?? order.InvoiceId!.Value, order.Channel, guests.Table, guests.Customer, waiter);
+        await (order.SaleId is null
+            ? InvoicedOrderStore.AddAsync(remembered, context, cancel) : PaidOrderStore.AddAsync(remembered, context, cancel)).ConfigureAwait(false);
     }
 }

@@ -30,6 +30,9 @@ public sealed record Receipt(
     int CopyNumber, DateTimeOffset IssuedAt, string IssuedBy, bool IsTestMode,
     string Language, IReadOnlyDictionary<string, string> Labels)
 {
+    /// <summary>What is still to be paid, or null if everything was paid. The payments then only say how.</summary>
+    public decimal? Due { get; init; }
+
     /// <summary>True for every copy after the first. The copy must then be marked "Duplicate".</summary>
     public bool IsDuplicate => CopyNumber > 1;
 }

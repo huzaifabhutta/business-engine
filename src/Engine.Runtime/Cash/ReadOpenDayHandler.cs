@@ -27,6 +27,9 @@ public sealed class ReadOpenDayHandler : QueryHandler<ReadOpenDay, OpenDay>
         }
 
         var open = await transaction.Orders.ReadOpenAsync(cancel).ConfigureAwait(false);
-        return new OpenDay(date, [.. holders.OrderBy(h => h.Name, StringComparer.Ordinal)], open.Count);
+        return new OpenDay(date, [.. holders.OrderBy(h => h.Name, StringComparer.Ordinal)], open.Count)
+        {
+            DueInvoices = await DueInvoices.ReadAsync(moment, transaction, cancel).ConfigureAwait(false),
+        };
     }
 }

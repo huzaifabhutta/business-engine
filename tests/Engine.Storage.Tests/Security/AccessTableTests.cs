@@ -56,6 +56,20 @@ public sealed class AccessTableTests(PostgresServer server)
     }
 
     [Fact]
+    public async Task Everyone_cancels_an_invoice_that_nobody_paid_and_it_is_recorded()
+    {
+        await using var till = await Till.OpenAsync(DatabaseKind.Sqlite, server);
+        Assert.Equal("yes yes yes", await TryAsAllAsync(till, async () =>
+        {
+            var order = OrderTests.Draft(till);
+            await till.SendAsync(new PlaceOrder(order));
+            var invoice = await till.SendAsync(new IssueInvoice(OrderTests.Sale(order, Till.Pay(PaymentMethod.Cash, 2_088))));
+            await till.SendAsync(new CancelInvoice(invoice.SaleId, "Wrong"));
+        }));
+        Assert.Equal(3, await till.Site.Raw.ReadAsync<int>("SELECT COUNT(*) FROM exception_entries WHERE kind = 'InvoiceCancelled' AND reason = 'Wrong'"));
+    }
+
+    [Fact]
     public async Task Operators_cannot_take_goods_back()
     {
         await using var till = await Till.OpenAsync(DatabaseKind.Sqlite, server);

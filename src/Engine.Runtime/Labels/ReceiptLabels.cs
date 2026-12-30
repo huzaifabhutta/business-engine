@@ -24,6 +24,7 @@ public static class ReceiptLabels
         ("Net", "Net amount", "خالص رقم"),
         ("Tax", "Tax", "ٹیکس"),
         ("Total", "Total", "کل"),
+        ("Due", "To be paid", "قابلِ ادائیگی"),
         (Of(PaymentMethod.Cash), "Cash", "نقد"),
         (Of(PaymentMethod.Card), "Card", "کارڈ"),
         (Of(PaymentMethod.Raast), "Raast", "راست"),

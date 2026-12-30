@@ -1,5 +1,6 @@
 using App.Printing.Layout;
 using Engine.Contracts.Receipts;
+using Engine.Contracts.Sales;
 using Engine.Contracts.Tax;
 
 namespace App.Printing.Tests;
@@ -73,6 +74,17 @@ public sealed class ReceiptPictureTests
             var said = string.Join(' ', Draw(receipt with { TaxResult = new TaxResult(status, null, null, null) }, paper).Texts.Select(t => t.Text));
             Assert.Contains(receipt.Labels[$"TaxStatus.{status}"], said, StringComparison.Ordinal);
         }
+    }
+
+    [Theory]
+    [MemberData(nameof(SizesAndLanguages))]
+    public void An_invoice_before_the_money_says_what_is_to_be_paid_and_not_that_it_was(string paper, string language)
+    {
+        var receipt = SampleReceipts.Sale(language) with { Due = 536.65m, Payments = [new(PaymentMethod.Card, 4_536.65m, null)] };
+        var texts = Draw(receipt, paper).Texts.Select(t => t.Text).ToList();
+        Assert.Contains($"{receipt.Labels["Due"]} · {receipt.Labels["PaymentMethod.Card"]}", texts);
+        Assert.Contains("536.65", texts);
+        Assert.DoesNotContain("4,536.65", texts);
     }
 
     [Theory]

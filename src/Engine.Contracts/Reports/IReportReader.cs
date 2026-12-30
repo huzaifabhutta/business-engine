@@ -14,6 +14,12 @@ public interface IReportReader
     /// <returns>The records. What goes back to customers is negative.</returns>
     IAsyncEnumerable<SaleRecord> ReadSalesAsync(ReportRequest request, CancellationToken cancel);
 
+    /// <summary>Adds up the money that was received and given back.</summary>
+    /// <param name="request">Which sites and business days.</param>
+    /// <param name="cancel">Stops reading.</param>
+    /// <returns>One record for each site, day, direction and way of paying.</returns>
+    Task<IReadOnlyList<PaymentRecord>> ReadPaymentsAsync(ReportRequest request, CancellationToken cancel);
+
     /// <summary>Reads the cash of each holder, for closed and open days.</summary>
     /// <param name="request">Which sites and business days.</param>
     /// <param name="cancel">Stops reading.</param>

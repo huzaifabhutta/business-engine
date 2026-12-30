@@ -89,6 +89,18 @@ internal static class MixedWork
         await till.SendAsync(new PlaceOrder(open));
     }
 
+    /// <summary>Another order like the open one of <see cref="DineAsync"/>, whose invoice comes before the money.</summary>
+    public static async Task InvoiceAsync(Till till)
+    {
+        var open = (await till.Site.AskAsync(new ListOpenOrders())).Single().Content;
+        var order = open with { OrderId = Guid.NewGuid(), Lines = [open.Lines[0] with { LineId = Guid.NewGuid() }] };
+        await till.SendAsync(new PlaceOrder(order));
+        var price = await till.Site.AskAsync(new PriceSale(order.Lines, 0));
+        var invoice = new SaleDraft(Guid.NewGuid(), order.OrderId, order.Lines, 0, [Till.Pay(PaymentMethod.Card, price.Digital.Total)]);
+        await till.SendAsync(new IssueInvoice(invoice));
+        await till.SendAsync(new ReceiveInvoicePayment(invoice.SaleId, [Till.Pay(PaymentMethod.Raast, price.Digital.Total)], Guid.NewGuid()));
+    }
+
     /// <summary>Asks for every report at the site and in the cloud.</summary>
     public static async Task CheckReportsAsync(SyncPair pair, DateOnly from, DateOnly to)
     {

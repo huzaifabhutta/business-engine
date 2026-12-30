@@ -1,5 +1,4 @@
 using Engine.Contracts.Reports;
-using Engine.Contracts.Sales;
 using Engine.Contracts.Security;
 
 namespace Engine.Runtime.Reports;
@@ -30,7 +29,7 @@ public sealed class SalesByItemReport : IReport
             {
                 var item = items.GetValueOrDefault((line.ItemId, line.VariantId));
                 items[(line.ItemId, line.VariantId)] = new Totals(
-                    line.Name, item.Bills + (record.Kind == DocumentKind.Sale && counted.Add((line.ItemId, line.VariantId)) ? 1 : 0), item.Quantity + line.Quantity, item.Discount + line.Discount, item.Net + line.Net, item.Tax + line.Tax);
+                    line.Name, item.Bills + (record.Visits > 0 && counted.Add((line.ItemId, line.VariantId)) ? 1 : 0), item.Quantity + line.Quantity, item.Discount + line.Discount, item.Net + line.Net, item.Tax + line.Tax);
             }
         }
 

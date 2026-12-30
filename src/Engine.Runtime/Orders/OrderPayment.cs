@@ -17,17 +17,18 @@ internal static class OrderPayment
         // A delivered order can be paid while someone is on the way with it.
         if (order.SaleId is not null || !(order.IsOpen || order.Status == FulfilmentStatus.HandedOver))
             throw new RefusedException("order.finished", "This order is already paid or cancelled.");
+        OrderRecorder.CheckNotInvoiced(order);
         if (!order.HasLines(sale.Lines))
             throw new RefusedException("order.lines-differ", "The sale is not the same as the order. Change the order first.");
 
-        _ = NewPayments(sale, order);
+        _ = NewPayments(sale.Payments, order);
         return order;
     }
 
     /// <summary>The payments that come in now. Advances are in the cash records already.</summary>
-    public static List<Payment> NewPayments(SaleDraft sale, Order order)
+    public static List<Payment> NewPayments(IReadOnlyList<Payment> all, Order order)
     {
-        var payments = sale.Payments.ToList();
+        var payments = all.ToList();
         if (!order.Content.Advances.All(payments.Remove))
             throw new RefusedException("order.advance-missing", "The payments must include the advance payments of the order.");
         return payments;
@@ -37,7 +38,7 @@ internal static class OrderPayment
     public static Task FinishAsync(Order order, Guid saleId, SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel)
     {
         var status = order.Content.Fulfilment.Method == FulfilmentMethod.Immediate ? FulfilmentStatus.Completed : order.Status;
-        var paid = order with { SaleId = saleId, Status = status, Version = order.Version + 1 };
+        var paid = order with { SaleId = saleId, Invoice = null, Status = status, Version = order.Version + 1 };
         return OrderRecorder.SaveAsync(paid, "order.paid", moment, transaction, cancel);
     }
 }

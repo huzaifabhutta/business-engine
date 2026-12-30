@@ -1,4 +1,3 @@
-using Engine.Contracts.Receipts;
 using Engine.Contracts.Reports;
 using Engine.Contracts.Returns;
 using Engine.Contracts.Sales;
@@ -38,7 +37,8 @@ public sealed class ReturnGoodsHandler(IIdSource ids, DocumentRecorder recorder)
 
         var lines = returned.Select(l => l with { LineId = ids.Create(), OriginalLineId = l.LineId }).ToArray();
         var number = await InvoiceNumbers.NextAsync(moment, transaction, cancel).ConfigureAwait(false);
-        var note = CreateDocument(draft, sale, lines, number, moment);
+        var refunds = draft.Refunds.Select(p => new FinishedPayment(p.Method, new Money(p.Amount), p.Reference));
+        var note = CreditNotes.Create(draft.ReturnId, sale, lines, [.. refunds], number, moment);
 
         await recorder.RecordAsync(note, transaction, cancel).ConfigureAwait(false);
         await ExceptionRecorder.AddAsync(ExceptionKind.Return, note.Total, note.DocumentId, draft.Reason, moment, transaction, cancel).ConfigureAwait(false);
@@ -52,7 +52,7 @@ public sealed class ReturnGoodsHandler(IIdSource ids, DocumentRecorder recorder)
         await transaction.Audit.AddAsync(
             moment.Context, "sale.returned", note.DocumentId,
             new { note.InvoiceNumber, original = sale.InvoiceNumber, note.Total, draft.Reason }, cancel).ConfigureAwait(false);
-        return new CompletedSale(note.DocumentId, number, note.Net.Amount, note.Tax.Amount, note.Total.Amount);
+        return note.ToResult();
     }
 
     private static async Task CheckAsync(ReturnDraft draft, IEngineTransaction transaction, CancellationToken cancel)
@@ -60,29 +60,6 @@ public sealed class ReturnGoodsHandler(IIdSource ids, DocumentRecorder recorder)
         if (string.IsNullOrWhiteSpace(draft.Reason)) throw new RefusedException("return.reason-missing", "Give a reason.");
         if (await transaction.Documents.FindAsync(draft.ReturnId, cancel).ConfigureAwait(false) is not null)
             throw new RefusedException("return.exists", "This return was already made.");
-    }
-
-    private static FinishedDocument CreateDocument(
-        ReturnDraft draft, FinishedDocument sale, FinishedLine[] lines, string number, SiteMoment moment)
-    {
-        var settings = moment.Settings;
-        return new FinishedDocument(lines, [.. draft.Refunds.Select(p => new FinishedPayment(p.Method, new Money(p.Amount), p.Reference))])
-        {
-            DocumentId = draft.ReturnId,
-            Kind = DocumentKind.CreditNote,
-            OriginalDocumentId = sale.DocumentId,
-            OrderId = sale.OrderId,
-            SiteId = moment.Context.SiteId,
-            OperatorId = moment.Operator.UserId,
-            InvoiceNumber = number,
-            CompletedAt = moment.Time,
-            BusinessDate = moment.BusinessDate,
-            Header = new ReceiptHeader(settings.BusinessName, settings.SiteName, settings.Address, settings.TaxRegistration, moment.Operator.Name),
-            IsTestMode = settings.Mode == OperatingMode.Test,
-            DiscountBasis = sale.DiscountBasis,
-            Language = settings.Language,
-            Labels = moment.Modules.Labels.ForReceipt(settings.Language),
-        };
     }
 
     /// <summary>Only what the sale took out can come back in, so items without stock are skipped.</summary>

@@ -43,7 +43,7 @@ internal static class PaidOrderStore
     public static Task<IReadOnlyList<PaidOrder>> ReadAsync(DateOnly from, DateOnly to, IModuleTables tables, CancellationToken cancel) => tables.QueryAsync(
         "SELECT * FROM restaurant_paid WHERE business_id = @business AND business_date >= @from AND business_date <= @to", Read, cancel, ("from", from), ("to", to));
 
-    private static PaidOrder Read(IModuleRow row) => new(
+    internal static PaidOrder Read(IModuleRow row) => new(
         row.Id("order_id"), row.Id("sale_id"), row.Text("channel"), row.TextOrNull("table_name"), row.TextOrNull("customer"),
         row.TextOrNull("waiter_id") is { } waiter ? Guid.Parse(waiter) : null);
 }

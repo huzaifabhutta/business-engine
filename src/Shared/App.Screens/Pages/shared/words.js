@@ -371,6 +371,8 @@ const words = {
   "finding.Often.Cancellation.figures": ["{value} times. Team average for as many orders: {compared}.", "{value} بار۔ اتنے ہی آرڈروں پر ٹیم کا اوسط: {compared}۔"],
   "finding.Often.DuplicateReceipt": ["{subject}: above-average receipt reprints, for review.", "{subject}: اوسط سے زیادہ رسید ری پرنٹ، جائزے کے لیے۔"],
   "finding.Often.DuplicateReceipt.figures": ["{value} times. Team average for as many orders: {compared}.", "{value} بار۔ اتنے ہی آرڈروں پر ٹیم کا اوسط: {compared}۔"],
+  "finding.Often.InvoiceCancelled": ["{subject}: above-average cancelled invoices, for review.", "{subject}: اوسط سے زیادہ منسوخ انوائسیں، جائزے کے لیے۔"],
+  "finding.Often.InvoiceCancelled.figures": ["{value} times. Team average for as many orders: {compared}.", "{value} بار۔ اتنے ہی آرڈروں پر ٹیم کا اوسط: {compared}۔"],
   "finding.Often.DrawerOpened": ["{subject}: above-average drawer openings without a sale, for review.", "{subject}: فروخت کے بغیر اوسط سے زیادہ دراز کھولنا، جائزے کے لیے۔"],
   "finding.Often.DrawerOpened.figures": ["{value} times. Team average for as many orders: {compared}.", "{value} بار۔ اتنے ہی آرڈروں پر ٹیم کا اوسط: {compared}۔"],
 
@@ -462,10 +464,17 @@ const words = {
   "exception.Cancellation": ["Void", "منسوخی"],
   "exception.DuplicateReceipt": ["Receipt reprint", "رسید ری پرنٹ"],
   "exception.DrawerOpened": ["Drawer opened without a sale", "فروخت کے بغیر دراز کھولا گیا"],
+  "exception.InvoiceCancelled": ["Unpaid invoice cancelled", "غیر ادا شدہ انوائس منسوخ"],
 
   // Refusals that people can meet. All others show the engine's own words.
   "refused:permission.missing": ["Your role does not allow this action. Ask a manager.", "آپ کے عہدے کو اس عمل کی اجازت نہیں۔ مینیجر سے رجوع کریں۔"],
   "refused:order.finished": ["This order is already paid or cancelled.", "یہ آرڈر ادا یا منسوخ ہو چکا ہے۔"],
+  "refused:order.invoiced": ["The invoice for this order is waiting for payment. Take the payment or cancel the invoice first.", "اس آرڈر کی انوائس ادائیگی کی منتظر ہے۔ پہلے ادائیگی لیں یا انوائس منسوخ کریں۔"],
+  "refused:invoice.unknown": ["This invoice was not found.", "یہ انوائس نہیں ملی۔"],
+  "refused:invoice.settled": ["This invoice is already paid or cancelled.", "یہ انوائس ادا یا منسوخ ہو چکی ہے۔"],
+  "refused:invoice.reason-missing": ["Enter a reason.", "وجہ درج کریں۔"],
+  "refused:invoice.nothing-due": ["Nothing is left to pay. Complete the order instead.", "کچھ ادا کرنا باقی نہیں۔ آرڈر مکمل کریں۔"],
+  "refused:return.not-paid": ["This invoice has not been paid. Cancel it instead of refunding it.", "یہ انوائس ادا نہیں ہوئی۔ ریفنڈ کے بجائے اسے منسوخ کریں۔"],
   "refused:order.address-missing": ["Enter an address for the delivery.", "ڈیلیوری کے لیے پتہ درج کریں۔"],
   "refused:order.step-impossible": ["This action is no longer possible.", "یہ عمل اب ممکن نہیں۔"],
   "refused:staff.name-invalid": ["Enter a name of 1 to 40 characters.", "1 سے 40 حروف کا نام درج کریں۔"],

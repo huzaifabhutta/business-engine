@@ -10,6 +10,12 @@ internal sealed class ListReader(IReadOnlyList<FinishedDocument> documents) : IR
 {
     public IModuleTables OwnTables => throw new NotSupportedException();
 
+    public async Task<IReadOnlyList<PaymentRecord>> ReadPaymentsAsync(ReportRequest request, CancellationToken cancel) =>
+    [
+        .. (await ReadSalesAsync(request, cancel).ToListAsync(cancel)).SelectMany(s => s.Payments.Select(p =>
+            new PaymentRecord(s.SiteId, s.BusinessDate, s.Kind, p.Method, p.Amount))),
+    ];
+
     public Task<IReadOnlyList<ClosingRecord>> ReadClosingsAsync(ReportRequest request, CancellationToken cancel) => throw new NotSupportedException();
 
     public Task<IReadOnlyList<StockRecord>> ReadStockAsync(ReportRequest request, CancellationToken cancel) => throw new NotSupportedException();
