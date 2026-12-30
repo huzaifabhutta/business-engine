@@ -96,7 +96,7 @@ public sealed class OldVersionTests(PostgresServer server)
         Assert.Empty(await inbox.CompareAsync(sender, figures, Cancel));
 
         // The reports of today can read it.
-        var queries = new QueryEngine(database, TimeProvider.System, new ModuleHost([new RestaurantModule()]), EngineHandlers.CreateQueries());
+        var queries = new QueryEngine(database, TimeProvider.System, new ModuleHost([new RestaurantModule()]), EngineHandlers.CreateQueries(ModuleHost.None));
         var day = new DateOnly(2026, 12, 28);
         // Older sites did not say on which day something was cooked.
         var knowsCooking = sample.Structure.Any(l => l.StartsWith("restaurant_tickets:", StringComparison.Ordinal) && l.Contains("business_date", StringComparison.Ordinal));

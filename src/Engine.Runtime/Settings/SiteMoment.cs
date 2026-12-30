@@ -109,6 +109,13 @@ public sealed record SiteMoment(
         return await transaction.Closings.FindLastDateAsync(cancel).ConfigureAwait(false) is { } closed && date <= closed ? closed.AddDays(1) : date;
     }
 
+    /// <summary>Refuses what belongs to a part of the engine that this business does not use.</summary>
+    /// <param name="part">Its name, from <see cref="EngineParts"/>.</param>
+    public void RequirePart(string part)
+    {
+        if (Settings.PartsOff.Contains(part)) throw new RefusedException("module.off", $"The part '{part}' is switched off.");
+    }
+
     /// <summary>Tells whether the person or the display has a permission.</summary>
     /// <param name="permission">The name of the permission.</param>
     /// <returns>True when it is allowed.</returns>

@@ -12,6 +12,9 @@ public sealed record SiteInfo(
     string BusinessName, string SiteName, string Language, IReadOnlyDictionary<string, string> Labels, IReadOnlyList<string> Modules,
     IReadOnlyList<string> TaxCategories, IReadOnlyList<StaffInfo> Staff)
 {
+    /// <summary>The parts of these modules and of the engine that are switched on.</summary>
+    public IReadOnlyList<string> Parts { get; init; } = [];
+
     /// <summary>Whether the device that asks is a station, which has a cash drawer and takes payments.</summary>
     public bool IsStation { get; init; }
 

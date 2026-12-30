@@ -10,10 +10,10 @@ namespace Engine.Runtime.Modules;
 /// <param name="RunAsync">Answers it.</param>
 internal sealed record PublicQueryRunner(Type QueryType, Func<object, SiteMoment, IEngineTransaction, CancellationToken, Task<object>> RunAsync)
 {
-    public static PublicQueryRunner Create<TQuery, TResult>(string module, IPublicQueryHandler<TQuery, TResult> handler)
+    public static PublicQueryRunner Create<TQuery, TResult>(string key, IPublicQueryHandler<TQuery, TResult> handler)
         where TQuery : IQuery<TResult>
         where TResult : notnull => new(
             typeof(TQuery),
             async (query, moment, transaction, cancel) => await ModuleRunner.RunAsync(
-                moment.Modules.Find(module), (context, limit) => handler.HandleAsync((TQuery)query, context, limit), moment, transaction, cancel).ConfigureAwait(false));
+                moment.Modules.Find(key), (context, limit) => handler.HandleAsync((TQuery)query, context, limit), moment, transaction, cancel).ConfigureAwait(false));
 }

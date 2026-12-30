@@ -21,10 +21,11 @@ internal sealed partial class ModuleRegistration : IModuleRegistry
 {
     private readonly List<(string Name, string Sql)> _steps = [];
     private readonly List<string> _settings = [];
+    private readonly bool _isPart;
 
     public ModuleRegistration(IModule module)
     {
-        Name = module.Name;
+        Key = Name = module.Name;
         if (!ModuleName().IsMatch(Name) || Name == "engine")
             throw new InvalidOperationException($"The module name '{Name}' must be small letters and digits, and not 'engine'.");
         if (EngineVersion.Current < module.Engine.From || EngineVersion.Current > module.Engine.To)
@@ -38,7 +39,24 @@ internal sealed partial class ModuleRegistration : IModuleRegistry
         module.Register(this);
     }
 
+    /// <summary>A part writes its tables into the lists of its module, because they are made in any case.</summary>
+    private ModuleRegistration(ModuleRegistration owner, string part)
+    {
+        if (!PartName().IsMatch(part)) throw new InvalidOperationException($"The part name '{part}' must be small letters, digits and dashes.");
+        (Name, Key, Structure, _steps, _settings, _isPart) = (owner.Name, $"{owner.Name}.{part}", owner.Structure, owner._steps, owner._settings, true);
+    }
+
+    /// <summary>The name of the module, also for its parts.</summary>
     public string Name { get; }
+
+    /// <summary>What it is switched by: the name of the module, or of the module and the part.</summary>
+    public string Key { get; }
+
+    /// <summary>What a business can switch off alone.</summary>
+    public List<ModuleRegistration> Parts { get; } = [];
+
+    /// <summary>What says whether something is still going on, or null.</summary>
+    public IOpenWork? OpenWork { get; private set; }
 
     public ModuleStructure Structure { get; }
 
@@ -77,21 +95,33 @@ internal sealed partial class ModuleRegistration : IModuleRegistry
     /// <summary>What the program can ask for customers.</summary>
     public List<PublicQueryRunner> PublicQueries { get; } = [];
 
+    public IModuleRegistry AddPart(string name)
+    {
+        if (_isPart) throw new InvalidOperationException($"The part '{Key}' cannot have parts.");
+        var part = new ModuleRegistration(this, name);
+        if (Parts.Any(p => p.Key == part.Key)) throw new InvalidOperationException($"There are two parts with the name '{part.Key}'.");
+        Parts.Add(part);
+        return part;
+    }
+
+    public void AddOpenWork(IOpenWork work) => OpenWork = OpenWork is null
+        ? work : throw new InvalidOperationException($"'{Key}' says twice what is still going on.");
+
     public void AddStructureStep(string name, string sql) => _steps.Add((name, sql));
 
     public void AddSettings(params ReadOnlySpan<string> tables) => _settings.AddRange(tables);
 
     public void AddCommand<TCommand, TResult>(IModuleCommandHandler<TCommand, TResult> handler)
         where TCommand : ICommand<TResult>
-        where TResult : notnull => Commands.Add(new ModuleCommandAdapter<TCommand, TResult>(Name, handler));
+        where TResult : notnull => Commands.Add(new ModuleCommandAdapter<TCommand, TResult>(Name, Key, handler));
 
     public void AddQuery<TQuery, TResult>(IModuleQueryHandler<TQuery, TResult> handler)
         where TQuery : IQuery<TResult>
-        where TResult : notnull => Queries.Add(new ModuleQueryAdapter<TQuery, TResult>(Name, handler));
+        where TResult : notnull => Queries.Add(new ModuleQueryAdapter<TQuery, TResult>(Name, Key, handler));
 
     public void AddPublicQuery<TQuery, TResult>(IPublicQueryHandler<TQuery, TResult> handler)
         where TQuery : IQuery<TResult>
-        where TResult : notnull => PublicQueries.Add(PublicQueryRunner.Create(Name, handler));
+        where TResult : notnull => PublicQueries.Add(PublicQueryRunner.Create(Key, handler));
 
     public void AddSaleCheck(ISaleCheck check) => SaleChecks.Add(check);
 
@@ -125,4 +155,7 @@ internal sealed partial class ModuleRegistration : IModuleRegistry
 
     [GeneratedRegex("^[a-z][a-z0-9]{1,29}$")]
     private static partial Regex ModuleName();
+
+    [GeneratedRegex("^[a-z][a-z0-9-]{1,29}$")]
+    private static partial Regex PartName();
 }

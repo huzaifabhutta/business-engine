@@ -21,11 +21,9 @@ public sealed class SwitchModuleHandler(ModuleHost modules) : CommandHandler<Swi
     {
         var others = moment.Settings.Modules.Where(m => m != command.Module);
         var settings = moment.Settings with { Modules = command.IsOn ? [.. others, command.Module] : [.. others] };
-        settings.Check();
         _ = modules.For(settings);
-        var version = await transaction.Settings.AddAsync(settings, cancel).ConfigureAwait(false);
-        await transaction.Events.AddAsync("settings.applied", moment, new { version }, cancel).ConfigureAwait(false);
-        await transaction.Audit.AddAsync(moment.Context, "module.switched", null, new { command.Module, command.IsOn, version }, cancel).ConfigureAwait(false);
+        if (!command.IsOn) await moment.Modules.CheckNothingIsOpenAsync(command.Module, moment, transaction, cancel).ConfigureAwait(false);
+        await SettingsChange.SwitchAsync(settings, "module.switched", new { command.Module, command.IsOn }, moment, transaction, cancel).ConfigureAwait(false);
         return settings.Modules;
     }
 }

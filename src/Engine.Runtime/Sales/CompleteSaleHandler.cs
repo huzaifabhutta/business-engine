@@ -30,6 +30,7 @@ public sealed class CompleteSaleHandler(IIdSource ids, DocumentRecorder recorder
         var document = await _maker.MakeAsync(sale, order, moment, transaction, cancel).ConfigureAwait(false);
 
         var payments = order is null ? sale.Payments : OrderPayment.NewPayments(sale.Payments, order);
+        if (payments.Any(p => p.Method == PaymentMethod.CustomerCredit)) moment.RequirePart(EngineParts.Credit);
         await PaymentPoster.PostAsync(
             document.DocumentId, DocumentKind.Sale, payments, order?.CashHolderId ?? moment.Drawer, sale.ContactId, moment.Stamp, transaction, cancel)
             .ConfigureAwait(false);

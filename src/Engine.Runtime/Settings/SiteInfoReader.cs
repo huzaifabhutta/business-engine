@@ -30,11 +30,13 @@ public sealed class SiteInfoReader(IEngineDatabase database, ModuleHost modules)
                 throw new CommandRefusedException("online.owners-only", "Only owners can sign in over the internet.");
             var device = await transaction.Devices.FindAsync(deviceId, cancel).ConfigureAwait(false);
             var spoken = language ?? settings.Language;
+            var active = modules.For(settings);
             return new SiteInfo(
-                settings.BusinessName, settings.SiteName, spoken, modules.For(settings).Labels.ForScreens(spoken), settings.Modules,
+                settings.BusinessName, settings.SiteName, spoken, active.Labels.ForScreens(spoken), settings.Modules,
                 [.. settings.TaxRules.Select(r => r.Category).Distinct(StringComparer.Ordinal)],
                 [.. settings.Staff.Select(s => new StaffInfo(s.UserId, s.Name, s.Role))])
             {
+                Parts = active.Parts,
                 IsStation = device?.StationCode is not null,
                 IsDisplay = device?.Use == DeviceUse.Display,
             };

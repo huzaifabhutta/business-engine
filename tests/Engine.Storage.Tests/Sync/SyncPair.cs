@@ -76,7 +76,7 @@ internal sealed class SyncPair : IAsyncDisposable
     public Task<TResult> AskCloudAsync<TResult>(IQuery<TResult> query)
     {
         var site = Till.Site;
-        return new QueryEngine(CloudDatabase, site.Time, site.Modules, Runtime.EngineHandlers.CreateQueries())
+        return new QueryEngine(CloudDatabase, site.Time, site.Modules, Runtime.EngineHandlers.CreateQueries(site.Modules))
             .AskAsync(query, new QueryContext(site.Business, site.Site, site.Device, site.User), Cancel);
     }
 

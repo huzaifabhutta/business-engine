@@ -425,6 +425,9 @@ A business switches on the modules it needs, in any combination:
 - **Store its own tables**, linked to engine records by ID, and add commands and queries for them.
 - **Add notes to receipts** and queue its own jobs for printing.
 - **Add reports** that read engine records.
+- **Have parts**, such as fitting rooms in a clothing shop. An owner switches each one off alone. Its commands and queries are then refused, and its reports, checks, notes and reactions are left out. Its tables stay, so everything is there when it is switched on again. While something in a part is still open, it cannot be switched off.
+
+The engine has parts too, for what not every business needs, such as sales on account. Settings name what is **off**. So settings from before mean that everything is on, and a new part starts switched on.
 
 A module has 2 seconds each time. If it fails or takes longer, the whole command is undone. A business whose settings name a module that the program does not have is refused, because going on would skip that module's checks.
 
@@ -688,6 +691,9 @@ public interface IModuleQueryHandler<in TQuery, TResult>
 
 public interface IModuleRegistry
 {
+    /// <summary>A part that a business can switch off alone, for example "shop.fitting".</summary>
+    IModuleRegistry AddPart(string name);
+    void AddOpenWork(IOpenWork work);
     void AddStructureStep(string name, string sql);
     void AddCommand<TCommand, TResult>(IModuleCommandHandler<TCommand, TResult> handler)
         where TCommand : ICommand<TResult> where TResult : notnull;

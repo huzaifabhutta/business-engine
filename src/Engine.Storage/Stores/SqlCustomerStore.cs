@@ -47,6 +47,16 @@ internal sealed class SqlCustomerStore(SqlScope scope) : ICustomerStore
         $"SELECT {SqlAmounts.Sum("change_paisa")} FROM customer_entries WHERE business_id = @business AND contact_id = @contact",
         r => SqlAmounts.ToMoney(r.GetInt64(0)), cancel, ("business", scope.BusinessId), ("contact", contactId)).ConfigureAwait(false)).Single();
 
+    public async Task<IReadOnlyList<string>> ListDebtorsAsync(int limit, CancellationToken cancel) => await scope.Session.QueryAsync(
+        """
+        SELECT c.name FROM contacts c
+        JOIN (SELECT contact_id, SUM(change_paisa) AS owed FROM customer_entries WHERE business_id = @business GROUP BY contact_id) e
+          ON e.contact_id = c.contact_id
+        WHERE c.business_id = @business AND e.owed > 0
+        ORDER BY c.name LIMIT @limit
+        """,
+        r => r.GetString(0), cancel, ("business", scope.BusinessId), ("limit", (long)limit)).ConfigureAwait(false);
+
     public async Task<Guid?> FindDebtorAsync(Guid documentId, CancellationToken cancel)
     {
         var found = await scope.Session.QueryAsync(

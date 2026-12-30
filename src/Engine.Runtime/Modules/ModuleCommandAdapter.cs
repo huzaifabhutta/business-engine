@@ -11,8 +11,9 @@ namespace Engine.Runtime.Modules;
 /// <typeparam name="TCommand">The type of command.</typeparam>
 /// <typeparam name="TResult">What it returns.</typeparam>
 /// <param name="module">The name of the module.</param>
+/// <param name="key">What it is switched by: the module, or a part of it.</param>
 /// <param name="handler">The module's own handler.</param>
-internal sealed class ModuleCommandAdapter<TCommand, TResult>(string module, IModuleCommandHandler<TCommand, TResult> handler)
+internal sealed class ModuleCommandAdapter<TCommand, TResult>(string module, string key, IModuleCommandHandler<TCommand, TResult> handler)
     : CommandHandler<TCommand, TResult>
     where TCommand : ICommand<TResult>
     where TResult : notnull
@@ -31,7 +32,7 @@ internal sealed class ModuleCommandAdapter<TCommand, TResult>(string module, IMo
         TCommand command, SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel)
     {
         var result = await ModuleRunner.RunAsync(
-            moment.Modules.Find(module), (context, limit) => handler.HandleAsync(command, context, limit), moment, transaction, cancel)
+            moment.Modules.Find(key), (context, limit) => handler.HandleAsync(command, context, limit), moment, transaction, cancel)
             .ConfigureAwait(false);
         var action = $"{module}.{JsonNamingPolicy.KebabCaseLower.ConvertName(typeof(TCommand).Name)}";
         await transaction.Events.AddAsync(action, moment, command, cancel).ConfigureAwait(false);

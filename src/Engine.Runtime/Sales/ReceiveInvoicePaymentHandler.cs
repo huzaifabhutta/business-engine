@@ -30,6 +30,7 @@ public sealed class ReceiveInvoicePaymentHandler(IIdSource ids, DocumentRecorder
         var order = await invoice.FindOrderAsync(transaction, cancel).ConfigureAwait(false);
         var payments = OrderPayment.NewPayments(command.Payments, order);
         if (payments.Any(p => p.Amount <= 0)) throw new RefusedException("document.payment-invalid", "A payment must be more than zero.");
+        if (payments.Any(p => p.Method == PaymentMethod.CustomerCredit)) moment.RequirePart(EngineParts.Credit);
 
         var paid = NeedsAnother(invoice, command.Payments, moment)
             ? await ReplaceAsync(invoice, command, moment, transaction, cancel).ConfigureAwait(false)

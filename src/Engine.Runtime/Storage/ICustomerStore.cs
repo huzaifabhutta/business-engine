@@ -37,6 +37,12 @@ public interface ICustomerStore
     /// <returns>What they owe. Below zero when they paid too much.</returns>
     Task<Money> BalanceAsync(Guid contactId, CancellationToken cancel);
 
+    /// <summary>Lists who still owes something.</summary>
+    /// <param name="limit">The most to return.</param>
+    /// <param name="cancel">Stops the search.</param>
+    /// <returns>Their names.</returns>
+    Task<IReadOnlyList<string>> ListDebtorsAsync(int limit, CancellationToken cancel);
+
     /// <summary>Finds out who bought something on credit.</summary>
     /// <param name="documentId">The sale.</param>
     /// <param name="cancel">Stops the search.</param>

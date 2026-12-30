@@ -21,6 +21,7 @@ public sealed class ReceiveCustomerPaymentHandler : CommandHandler<ReceiveCustom
     protected override async Task<decimal> HandleAsync(
         ReceiveCustomerPayment command, SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel)
     {
+        moment.RequirePart(EngineParts.Credit);
         var (method, amount, reference) = command.Payment;
         if (amount <= 0) throw new RefusedException("credit.amount-invalid", "The amount must be more than zero.");
         if (method == PaymentMethod.CustomerCredit) throw new RefusedException("credit.method-invalid", "Credit cannot be paid with credit.");

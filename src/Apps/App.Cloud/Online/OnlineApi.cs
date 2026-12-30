@@ -19,7 +19,7 @@ internal static class OnlineApi
         var (modules, box, secrets) = (new ModuleHost(options.Modules), CreateBox(options), new SystemSecretSource());
         var (hasher, reader) = (new PinHasher(secrets, options.PasswordRounds), new OnlineReader(database, box, options.Time));
         var queries = new QueryEngine(
-            database, options.Time, modules, [.. EngineHandlers.CreateQueries(), .. EngineHandlers.CreateOnlineQueries()], isOnline: true);
+            database, options.Time, modules, [.. EngineHandlers.CreateQueries(modules), .. EngineHandlers.CreateOnlineQueries()], isOnline: true);
         return new EngineApi(
             CreateEngine(options, database, modules, hasher, box, log), queries, database, modules, options.Time, log,
             new OnlineAccess(new OnlineIdentifier(reader, options.Time), new OnlineDoors(reader, hasher, options.Support).Create));

@@ -14,6 +14,18 @@ namespace Engine.Contracts.Modules;
 /// <summary>Everything a module can add. It cannot remove or replace anything.</summary>
 public interface IModuleRegistry
 {
+    /// <summary>
+    /// Begins a part that a business can switch off alone. Whatever is added to it sleeps meanwhile: its commands and queries are refused, and
+    /// its reports, reactions, checks and notes are left out. Its tables are always made, so everything is there again afterwards.
+    /// </summary>
+    /// <param name="name">Small letters, digits and dashes. The part is then called after the module and this, for example "shop.fitting".</param>
+    /// <returns>Where to add what belongs to the part. A part has no parts of its own.</returns>
+    IModuleRegistry AddPart(string name);
+
+    /// <summary>Says what of this part or module is still going on, so that nobody switches it off meanwhile. Only one can be added.</summary>
+    /// <param name="work">Looks for it.</param>
+    void AddOpenWork(IOpenWork work);
+
     /// <summary>Creates or changes the module's own tables. Steps run once, in the order they are added.</summary>
     /// <param name="name">What the step does.</param>
     /// <param name="sql">Its tables start with the module's name, and each needs a line "--@ open table" or "--@ protect table" (add only).</param>

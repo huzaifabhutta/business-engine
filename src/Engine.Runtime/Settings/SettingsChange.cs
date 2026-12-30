@@ -19,6 +19,17 @@ internal static class SettingsChange
         return version;
     }
 
+    /// <summary>Saves which modules and parts are used. The names stand in the audit, because the version alone would not say much there.</summary>
+    /// <returns>A task that ends when it is saved.</returns>
+    public static async Task SwitchAsync(
+        SiteSettings settings, string action, object what, SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel)
+    {
+        settings.Check();
+        var version = await transaction.Settings.AddAsync(settings, cancel).ConfigureAwait(false);
+        await transaction.Events.AddAsync("settings.applied", moment, new { version }, cancel).ConfigureAwait(false);
+        await transaction.Audit.AddAsync(moment.Context, action, null, new { version, what }, cancel).ConfigureAwait(false);
+    }
+
     /// <summary>Whoever left can do nothing more, and whoever has another role signs in again to see its pages.</summary>
     public static async Task EndSessionsAsync(SiteSettings before, SiteSettings now, IEngineTransaction transaction, CancellationToken cancel)
     {

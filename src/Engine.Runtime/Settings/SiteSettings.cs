@@ -53,6 +53,12 @@ public sealed partial record SiteSettings
     /// <summary>The modules that are switched on. The words of later ones win.</summary>
     public IReadOnlyList<string> Modules { get; init; } = [];
 
+    /// <summary>
+    /// The parts that are switched off, of modules and of the engine. New parts and settings from before are therefore on, and a program that does
+    /// not know a part ignores its name.
+    /// </summary>
+    public IReadOnlyList<string> PartsOff { get; init; } = [];
+
     /// <summary>The largest discount an operator can give alone, in percent of the full price.</summary>
     public decimal OperatorDiscountPercent { get; init; } = 10;
 

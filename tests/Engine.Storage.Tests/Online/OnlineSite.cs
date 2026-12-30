@@ -50,7 +50,7 @@ internal sealed class OnlineSite(TestSite site)
         isOnline: true).ExecuteAsync(command, Site.Context(commandId) with { DeviceId = browser ?? Guid.NewGuid() }, Cancel);
 
     public Task<TResult> AskAsync<TResult>(IQuery<TResult> query) =>
-        new QueryEngine(Site.Database, Site.Time, Site.Modules, EngineHandlers.CreateQueries(), isOnline: true)
+        new QueryEngine(Site.Database, Site.Time, Site.Modules, EngineHandlers.CreateQueries(Site.Modules), isOnline: true)
             .AskAsync(query, new QueryContext(Site.Business, Site.Site, Guid.NewGuid(), Site.User), Cancel);
 
     public async Task<string> RefusalAsync<TResult>(ICommand<TResult> command) =>

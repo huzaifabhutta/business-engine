@@ -16,14 +16,21 @@ namespace Engine.Runtime.Modules;
 /// <summary>The modules that one business has switched on.</summary>
 public sealed class ActiveModules
 {
+    /// <summary>More names help nobody.</summary>
+    private const int MostNamed = 20;
+
     private readonly ModuleHost _host;
     private readonly IReadOnlyList<ModuleRegistration> _modules;
 
-    internal ActiveModules(ModuleHost host, IReadOnlyList<ModuleRegistration> modules)
+    internal ActiveModules(ModuleHost host, IReadOnlyList<ModuleRegistration> modules, IReadOnlyList<string> engineParts)
     {
         (_host, _modules) = (host, modules);
+        Parts = [.. modules.Where(m => m.Key != m.Name).Select(m => m.Key), .. engineParts];
         Labels = modules.Count == 0 ? LabelBook.Standard : new LabelBook(ReceiptLabels.Standard.Concat(modules.SelectMany(m => m.Labels)));
     }
+
+    /// <summary>The names of the parts that are switched on, of these modules and of the engine.</summary>
+    public IReadOnlyList<string> Parts { get; }
 
     /// <summary>The words of the engine, with the modules' own words on top.</summary>
     public LabelBook Labels { get; }
@@ -55,8 +62,29 @@ public sealed class ActiveModules
         }
     }
 
-    internal ModuleRegistration Find(string name) => _modules.FirstOrDefault(m => m.Name == name)
-        ?? throw new RefusedException("module.off", $"The module '{name}' is switched off.");
+    internal ModuleRegistration Find(string key) => _modules.FirstOrDefault(m => m.Key == key)
+        ?? throw new RefusedException("module.off", $"'{key}' is switched off.");
+
+    /// <summary>Finds what is still going on in a part, or in a module with all its parts. What is switched off has nothing.</summary>
+    internal async Task<IReadOnlyList<string>> FindOpenAsync(string key, SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel)
+    {
+        if (key == EngineParts.Credit) return await transaction.Customers.ListDebtorsAsync(MostNamed, cancel).ConfigureAwait(false);
+        var open = new List<string>();
+        foreach (var module in _modules.Where(m => (m.Key == key || m.Name == key) && m.OpenWork is not null))
+        {
+            open.AddRange(await ModuleRunner.RunAsync(
+                module, async (context, limit) => await module.OpenWork!.FindAsync(context, limit).ConfigureAwait(false), moment, transaction, cancel).ConfigureAwait(false));
+        }
+
+        return [.. open.Take(MostNamed)];
+    }
+
+    /// <summary>Refuses to switch off what people are still busy with.</summary>
+    internal async Task CheckNothingIsOpenAsync(string key, SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel)
+    {
+        if (await FindOpenAsync(key, moment, transaction, cancel).ConfigureAwait(false) is { Count: > 0 } open)
+            throw new RefusedException("module.in-use", $"Still open: {string.Join(", ", open)}.");
+    }
 
     /// <summary>Lets every module look at an order before it is saved.</summary>
     internal async Task CheckOrderAsync(

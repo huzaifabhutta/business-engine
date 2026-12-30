@@ -25,7 +25,7 @@ public sealed class PermissionTests(PostgresServer server)
     public void Every_command_and_query_needs_a_permission_that_an_owner_has()
     {
         var needed = Commands.OfType<ISiteCommandHandler>().Select(h => (h.CommandType, h.Permission))
-            .Concat(EngineHandlers.CreateQueries().Select(h => (h.QueryType, h.Permission))).ToArray();
+            .Concat(EngineHandlers.CreateQueries(ModuleHost.None).Select(h => (h.QueryType, h.Permission))).ToArray();
 
         Assert.True(needed.Length > 20, "Too few handlers were found.");
         Assert.All(needed, n => Assert.True(RolePermissions.Has(StaffRole.Owner, n.Permission), $"{n.Item1.Name} needs the unknown permission '{n.Permission}'."));
@@ -43,7 +43,7 @@ public sealed class PermissionTests(PostgresServer server)
     public void A_technician_can_do_only_what_the_computer_and_its_devices_need()
     {
         var allowed = Commands.OfType<ISiteCommandHandler>().Select(h => (h.CommandType, h.Permission))
-            .Concat(EngineHandlers.CreateQueries().Select(h => (h.QueryType, h.Permission)))
+            .Concat(EngineHandlers.CreateQueries(ModuleHost.None).Select(h => (h.QueryType, h.Permission)))
             .Where(n => RolePermissions.Has(StaffRole.Technician, n.Permission)).Select(n => n.Item1.Name).Order(StringComparer.Ordinal);
         Assert.Equal(["ApproveDevice", "BlockDevice", "CheckTaxService", "ListDevices", "ListReports", "ReadTaxConnection", "SaveTaxConnection", "SetPin", "SignIn", "SignOut"], allowed);
     }

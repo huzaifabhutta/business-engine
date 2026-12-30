@@ -57,7 +57,7 @@ public sealed class SyncComparisonTests(PostgresServer server)
     {
         await using var pair = await SyncPair.OpenAsync(server);
         var site = pair.Till.Site;
-        var queries = new QueryEngine(site.Database, site.Time, site.Modules, Runtime.EngineHandlers.CreateQueries());
+        var queries = new QueryEngine(site.Database, site.Time, site.Modules, Runtime.EngineHandlers.CreateQueries(site.Modules));
         var @operator = new QueryContext(site.Business, site.Site, site.Device, site.User);
         Task<SyncState> ReadAsync() => queries.AskAsync(new ReadSyncState(), @operator, Cancel);
 

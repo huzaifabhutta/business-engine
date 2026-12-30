@@ -75,7 +75,7 @@ internal sealed class TestSite : IAsyncDisposable
 
     public IEngine Engine { get; private set; }
 
-    public QueryEngine Queries => new(Database, Time, Modules, EngineHandlers.CreateQueries(Connectors));
+    public QueryEngine Queries => new(Database, Time, Modules, EngineHandlers.CreateQueries(Modules, Connectors));
 
     public Task<TResult> AskAsync<TResult>(IQuery<TResult> query) =>
         Queries.AskAsync(query, new QueryContext(Business, Site, Device, User), TestContext.Current.CancellationToken);
