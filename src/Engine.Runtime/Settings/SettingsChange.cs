@@ -1,3 +1,4 @@
+using Engine.Contracts.Security;
 using Engine.Runtime.Storage;
 
 namespace Engine.Runtime.Settings;
@@ -11,9 +12,15 @@ internal static class SettingsChange
         SiteSettings settings, string action, Guid? subject, SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel)
     {
         settings.Check();
-        var version = await transaction.Settings.AddAsync(settings, cancel).ConfigureAwait(false);
+        var version = await transaction.Settings.AddAsync(settings with { FormerStaff = FindFormer(moment.Settings, settings.Staff) }, cancel).ConfigureAwait(false);
         await transaction.Events.AddAsync("settings.applied", moment, new { version }, cancel).ConfigureAwait(false);
         await transaction.Audit.AddAsync(moment.Context, action, subject, new { version }, cancel).ConfigureAwait(false);
         return version;
     }
+
+    private static StaffName[] FindFormer(SiteSettings before, IReadOnlyList<StaffMember> staff) =>
+    [
+        .. before.Staff.Select(s => new StaffName(s.UserId, s.Name)).Concat(before.FormerStaff)
+            .Where(s => staff.All(now => now.UserId != s.UserId)).OrderBy(s => s.Name, StringComparer.OrdinalIgnoreCase).ThenBy(s => s.UserId),
+    ];
 }

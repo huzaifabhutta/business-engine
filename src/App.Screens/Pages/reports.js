@@ -4,6 +4,7 @@ import * as api from "./api.js";
 import { count, rupees, toPaisa, toThousandths } from "./amounts.js";
 import { dayChart } from "./chart.js";
 import { h, say, show } from "./dom.js";
+import { nameOf } from "./names.js";
 import { addDays, dayText } from "./parts.js";
 import { explain, isKnown, t } from "./words.js";
 
@@ -16,7 +17,7 @@ const hiddenColumns = ["SiteId", "VariantId"];
 // What people look for first. The table says the same in its last row.
 const headlines = ["Total", "Quantity", "Net", "Tax"];
 
-export function reportsPage(site, hidden = []) {
+export function reportsPage(hidden = []) {
   return {
     name: "reports",
     title: "reports",
@@ -91,7 +92,7 @@ export function reportsPage(site, hidden = []) {
     if (column.kind === "Percent") return `${count(value)}%`;
     if (column.kind === "Minutes") return t("minutes", { count: count(value) });
     if (column.kind === "Date") return h("bdi", {}, dayText(value));
-    if (column.kind === "Person") return site.staff.find(s => s.userId === value)?.name ?? "–";
+    if (column.kind === "Person") return nameOf(value) ?? "–";
     if (column.name === "PaymentMethod") return t(`method.${value.split(".")[1]}`);
     if (column.name === "Weekday") return t(`weekday.${value}`);
     if (column.name === "Exception") return t(`exception.${value}`);

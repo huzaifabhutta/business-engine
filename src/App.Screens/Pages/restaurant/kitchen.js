@@ -4,9 +4,10 @@ import * as api from "../api.js";
 import { count, toThousandths } from "../amounts.js";
 import { action, h, say, show } from "../dom.js";
 import { icon } from "../icons.js";
+import { nameOf } from "../names.js";
 import { isSilenced, isSoundOn, ring, turnSound, wake } from "../sound.js";
 import { explain, t } from "../words.js";
-import { data, minutesSince, nameOf, newestOnly } from "./data.js";
+import { data, minutesSince, newestOnly } from "./data.js";
 import { soldOutButton } from "./sold-out.js";
 
 const problem = error => say(explain(error), "bad");

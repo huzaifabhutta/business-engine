@@ -4,9 +4,10 @@ import * as api from "../api.js";
 import { count, lineTotal, rupees, toPaisa, toThousandths } from "../amounts.js";
 import { askForApproval, needsApproval } from "../approval.js";
 import { action, field, h, openSheet, say, show } from "../dom.js";
+import { nameOf } from "../names.js";
 import { stepper } from "../parts.js";
 import { explain, t } from "../words.js";
-import { data, extrasOf, findOrder, isShown, isSoldOut, nameOf, ordersOfTable, readOrders, totalOf } from "./data.js";
+import { data, extrasOf, findOrder, isShown, isSoldOut, ordersOfTable, readOrders, totalOf } from "./data.js";
 import { addLine, attributesOf, changeLine, createLine, dropDraft, findDraft, Gone, hasChanges, keepDrafts, linesOf, removeLine, save, titleData } from "./draft.js";
 
 let lastGroup = null;

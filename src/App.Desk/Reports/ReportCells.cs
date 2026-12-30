@@ -8,8 +8,8 @@ namespace App.Desk.Reports;
 
 /// <summary>Writes the cells of a report as people read them.</summary>
 /// <param name="words">All words.</param>
-/// <param name="staff">Who works here.</param>
-internal sealed class ReportCells(DeskWords words, IReadOnlyList<StaffInfo> staff)
+/// <param name="names">Who works here or did before.</param>
+internal sealed class ReportCells(DeskWords words, IReadOnlyList<StaffName> names)
 {
     // These hold IDs, which mean nothing to a person.
     private static readonly string[] Hidden = ["SiteId", "VariantId"];
@@ -41,7 +41,7 @@ internal sealed class ReportCells(DeskWords words, IReadOnlyList<StaffInfo> staf
             ColumnKind.Percent => $"{DeskWords.Count(Number(text))}%",
             ColumnKind.Minutes => words["minutes", ("count", DeskWords.Count(Number(text)))],
             ColumnKind.Date => DeskWords.Day(DateOnly.Parse(text, CultureInfo.InvariantCulture)),
-            ColumnKind.Person => staff.FirstOrDefault(s => Guid.TryParse(text, out var id) && s.UserId == id)?.Name ?? "–",
+            ColumnKind.Person => names.FirstOrDefault(s => Guid.TryParse(text, out var id) && s.UserId == id)?.Name ?? "–",
             _ => column.Name switch
             {
                 "PaymentMethod" => words[$"method.{text.Split('.')[1]}"],

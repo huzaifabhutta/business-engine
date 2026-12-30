@@ -3,9 +3,10 @@
 import * as api from "../api.js";
 import { rupees } from "../amounts.js";
 import { action, field, h, openSheet, say, show } from "../dom.js";
+import { nameOf } from "../names.js";
 import { explain, t } from "../words.js";
 import { changesCooking, cookingSign, readCooking } from "./cooking.js";
-import { data, minutesSince, nameOf, ordersOfTable, totalOf } from "./data.js";
+import { data, minutesSince, ordersOfTable, totalOf } from "./data.js";
 import { soldOutButton } from "./sold-out.js";
 import { createDraft, draftsOfTable, keepDrafts, newDrafts } from "./draft.js";
 

@@ -4,6 +4,7 @@ import * as api from "./api.js";
 import { count, rupees, toPaisa, toThousandths } from "./amounts.js";
 import { askForApproval, isManager, needsApproval } from "./approval.js";
 import { action, field, h, openSheet, say, show } from "./dom.js";
+import { nameOf } from "./names.js";
 import { dateAndTime, stepper } from "./parts.js";
 import { showReceipt } from "./receipt.js";
 import { explain, t } from "./words.js";
@@ -13,7 +14,6 @@ const isReturn = bill => bill.kind === "CreditNote";
 const amountOf = bill => rupees((isReturn(bill) ? -1 : 1) * toPaisa(bill.total));
 
 export function billsPage(site, { hasReceipts = true, findDay = null } = {}) {
-  const nameOf = id => site.staff.find(s => s.userId === id)?.name ?? "–";
   const methodsOf = bill => [...new Set(bill.payments.map(p => t(`method.${p.method}`)))].join(", ");
 
   return {
@@ -44,11 +44,11 @@ export function billsPage(site, { hasReceipts = true, findDay = null } = {}) {
 
       function render() {
         const text = search.value.trim().toLowerCase();
-        const found = bills.filter(b => [b.invoiceNumber, nameOf(b.operatorId), ...b.lines.map(l => l.name)].some(part => part.toLowerCase().includes(text)));
+        const found = bills.filter(b => [b.invoiceNumber, nameOf(b.operatorId) ?? "", ...b.lines.map(l => l.name)].some(part => part.toLowerCase().includes(text)));
         show(list, found.length === 0 && h("p", { class: "empty" }, t(bills.length ? "bills.not-found" : "bills.none")),
           found.map(bill => h("button", { type: "button", class: "row bill", onclick: () => openBill(bill) },
             h("div", {}, h("strong", { dir: "ltr" }, bill.invoiceNumber), isReturn(bill) && [" ", h("span", { class: "badge" }, t("bills.return"))],
-              h("small", {}, h("bdi", {}, dateAndTime(bill.completedAt)), " · ", nameOf(bill.operatorId), " · ", methodsOf(bill))),
+              h("small", {}, h("bdi", {}, dateAndTime(bill.completedAt)), " · ", nameOf(bill.operatorId) ?? "–", " · ", methodsOf(bill))),
             h("strong", {}, amountOf(bill)))));
       }
 

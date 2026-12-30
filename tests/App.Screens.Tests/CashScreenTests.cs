@@ -156,7 +156,7 @@ public sealed partial class CashScreenTests(Browser browser)
     }
 
     /// <summary>One full Chicken Karahi, and perhaps some naan.</summary>
-    private static async Task PayInCashAsync(Tablet counter, string table, int naan)
+    internal static async Task PayInCashAsync(Tablet counter, string table, int naan)
     {
         await PayScreenTests.OrderAsync(counter, table, "Chicken Karahi", "Full", naan);
         await counter.PressExactlyAsync("Pay");

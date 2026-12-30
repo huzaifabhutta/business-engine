@@ -35,11 +35,6 @@ public sealed class ApplySettingsHandler(ModuleHost modules) : CommandHandler<Ap
         if (!command.Settings.IsOwner(moment.Operator.UserId))
             throw new RefusedException("settings.own-role", "You cannot take away your own role as an owner.");
 
-        var version = await transaction.Settings.AddAsync(command.Settings, cancel).ConfigureAwait(false);
-
-        // Every version is kept, so the number is enough to see what changed.
-        await transaction.Events.AddAsync("settings.applied", moment, new { version }, cancel).ConfigureAwait(false);
-        await transaction.Audit.AddAsync(moment.Context, "settings.applied", null, new { version }, cancel).ConfigureAwait(false);
-        return version;
+        return await SettingsChange.ApplyAsync(command.Settings, "settings.applied", null, moment, transaction, cancel).ConfigureAwait(false);
     }
 }

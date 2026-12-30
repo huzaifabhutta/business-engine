@@ -32,7 +32,7 @@ internal sealed class DeskWork
             .. canRead ? [new DeskPage(desk.Words["reports"], DeskKey.F4, () => ShowReports(null))] : Array.Empty<DeskPage>(),
         ];
 
-        ReportScreen ShowReports(DateOnly? day) => new(desk, site, _restaurant is null ? [] : RestaurantWork.HiddenReports, day);
+        ReportScreen ShowReports(DateOnly? day) => new(desk, _restaurant is null ? [] : RestaurantWork.HiddenReports, day);
     }
 
     public SiteInfo Site { get; }

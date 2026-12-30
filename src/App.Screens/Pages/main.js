@@ -9,6 +9,7 @@ import { findingsPage } from "./findings.js";
 import { createFrame } from "./frame.js";
 import { guestState } from "./guests.js";
 import { healthState } from "./health.js";
+import { readNames } from "./names.js";
 import { ownPrinter, printerState } from "./printers.js";
 import { receiptPage } from "./receipt.js";
 import { reportsPage } from "./reports.js";
@@ -63,7 +64,7 @@ async function work(site, isWanted) {
   stopListening = stopStates;
   const money = site.isStation || role !== "Operator" ? [billsPage(site)] : [];
   const pages = [
-    ...business.pages, ...money, ...(site.isStation ? [cashPage(site)] : []), reportsPage(site, business.hiddenReports), findingsPage(business.insteadOf), receiptPage(business.home, { ownPrinter }), taxPage(),
+    ...business.pages, ...money, ...(site.isStation ? [cashPage(site)] : []), reportsPage(business.hiddenReports), findingsPage(business.insteadOf), receiptPage(business.home, { ownPrinter }), taxPage(),
     ...business.setup, devicesPage(site, business.printing),
   ].filter(p => !p.roles || p.roles.includes(role));
 
@@ -73,7 +74,7 @@ async function work(site, isWanted) {
   });
   show(app, frame.element);
 
-  await business.refresh(null).catch(problem => say(explain(problem), "bad"));
+  await Promise.all([readNames(), business.refresh(null)]).catch(problem => say(explain(problem), "bad"));
   if (!isWanted()) return;
   window.onhashchange = open;
   open();
@@ -81,6 +82,7 @@ async function work(site, isWanted) {
     // New settings from the internet can be about anything.
     const type = changed === "settings.received" ? null : changed;
     try {
+      if (type === null || type === "settings.applied") await readNames();
       await business.refresh(type);
       await current?.update?.(type);
       if (type === null || type === "tax.result") await tax.update();

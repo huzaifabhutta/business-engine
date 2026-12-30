@@ -5,6 +5,7 @@ import { billsPage } from "../bills.js";
 import { h, show, turnTo } from "../dom.js";
 import { findingsPage } from "../findings.js";
 import { createFrame } from "../frame.js";
+import { readNames } from "../names.js";
 import { receiptPage } from "../receipt.js";
 import { reportsPage } from "../reports.js";
 import { restaurant } from "../restaurant/restaurant.js";
@@ -51,7 +52,7 @@ async function work() {
   const business = site.modules.includes("restaurant") ? restaurant(site) : { setup: [], refresh: async () => {}, hiddenReports: [] };
   const goTo = (siteId, hash) => { api.moveTo(siteId); location.hash = hash; begin(); };
   const pages = [
-    nightPage(sites, goTo, business.insteadOf), findingsPage(business.insteadOf), moneyPage(sites), reportsPage(site, business.hiddenReports), billsPage(site, { hasReceipts: !isVisitor, findDay: async () => (await api.ask("ReadNight", { date: null })).date }), ...business.setup, staffPage(site, begin),
+    nightPage(sites, goTo, business.insteadOf), findingsPage(business.insteadOf), moneyPage(sites), reportsPage(business.hiddenReports), billsPage(site, { hasReceipts: !isVisitor, findDay: async () => (await api.ask("ReadNight", { date: null })).date }), ...business.setup, staffPage(site, begin),
     ...(isVisitor ? [] : [accessPage(site)]),
     receiptPage("bills", { take: documentId => api.send("CopyReceipt", { documentId }), readTax: null }),
   ];
@@ -60,7 +61,7 @@ async function work() {
   let opened = null;
   const choice = h("select", { "aria-label": t("owner.which"), onchange: () => goTo(choice.value, location.hash) },
     sites.map(s => h("option", { value: s.siteId, selected: s.siteId === api.device().siteId }, s.name)));
-  await business.refresh(null);
+  await Promise.all([readNames(), business.refresh(null)]);
   const frame = createFrame({
     place: sites.length > 1 ? choice : h("strong", { class: "business" }, site.businessName), tools: languageButton(begin), leave,
     person: site.staff.find(user => user.userId === api.person().userId)?.name,

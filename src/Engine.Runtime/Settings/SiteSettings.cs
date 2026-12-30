@@ -54,6 +54,9 @@ public sealed partial record SiteSettings
     /// <summary>Everyone who works here.</summary>
     public required IReadOnlyList<StaffMember> Staff { get; init; }
 
+    /// <summary>Who worked here before. Old bills only know their IDs.</summary>
+    public IReadOnlyList<StaffName> FormerStaff { get; init; } = [];
+
     /// <summary>When business days begin and end.</summary>
     /// <returns>The rule for this site.</returns>
     public BusinessDay ToBusinessDay() => new(TimeZoneInfo.FindSystemTimeZoneById(TimeZone), DayStartsAt);

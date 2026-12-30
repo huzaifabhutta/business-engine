@@ -4,6 +4,7 @@ using App.Desk.Words;
 using Engine.Contracts.Cash;
 using Engine.Contracts.Reports;
 using Engine.Contracts.Sales;
+using Engine.Contracts.Security;
 using Engine.Runtime.Items;
 using Engine.Storage.Tests;
 using Modules.Restaurant.Menu;
@@ -52,6 +53,27 @@ public sealed class ReportTests
         await cashier.SeesAsync("Chicken Karahi, Full");
         await cashier.SeesAsync($"From: [01-{today:MM-yyyy}]");
         await cashier.SeesAsync($"To: [{today:dd-MM-yyyy}]");
+    }
+
+    [Fact]
+    public async Task Tables_and_reports_still_name_someone_who_was_removed()
+    {
+        await using var node = await Cashier.OpenRestaurantAsync();
+        await using var sana = await PayTests.OpenBillAsync(node, "naan");
+        await sana.PressAsync(DeskKey.F5, DeskKey.Enter);
+        await sana.SeesAsync("== Receipt LHR-2-000001 ==");
+        await sana.OpenTableAsync("5");
+        await sana.AddAsync("naan");
+        await sana.PressAsync(DeskKey.F5);
+        await sana.SeesAsync("* Order s");
+        await using var hamza = await Cashier.SignInAsync(node, "Hamza");
+        await node.Counter.SendAsync(new RemoveStaffMember(node.Staff[StaffRole.Operator]));
+
+        await hamza.PressAsync(DeskKey.F1);
+        await hamza.SeesAsync(" · 5 · Sana · ");
+        await hamza.PressAsync(DeskKey.F4);
+        await hamza.ChooseAsync("Waiters");
+        await hamza.SeesAsync("Sana");
     }
 
     [Fact]

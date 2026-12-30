@@ -48,7 +48,6 @@ export const findOrder = id => data.orders.find(o => o.content.orderId === id);
 export const placeOf = groupId => data.places.find(p => p.groupIds.includes(groupId));
 export const ordersOfTable = id => data.orders.filter(o => o.content.attributes?.table === id);
 export const totalOf = lines => lines.reduce((sum, line) => sum + lineTotal(line), 0);
-export const nameOf = userId => data.site.staff.find(s => s.userId === userId)?.name;
 export const minutesSince = time => Math.max(0, Math.floor((Date.now() - new Date(time)) / 60000));
 
 export const extrasOf = line => (line.attributes?.extras ?? "").split(",").filter(id => id);

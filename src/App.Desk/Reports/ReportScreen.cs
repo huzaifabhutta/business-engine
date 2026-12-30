@@ -16,7 +16,7 @@ internal sealed class ReportScreen : DeskScreen
     private readonly Desk _desk;
     private readonly DeskWords _words;
     private readonly IReadOnlyList<string> _hidden;
-    private readonly ReportCells _cells;
+    private ReportCells _cells;
     private readonly ListPart _reports;
     private readonly ListPart _periods;
     private readonly TextPart _first;
@@ -29,13 +29,12 @@ internal sealed class ReportScreen : DeskScreen
     private bool _isFilling;
 
     /// <param name="desk">The app.</param>
-    /// <param name="site">The site.</param>
     /// <param name="hidden">Reports that say nothing in this kind of business.</param>
     /// <param name="day">The day to begin with, or null for today.</param>
-    public ReportScreen(Desk desk, SiteInfo site, IReadOnlyList<string> hidden, DateOnly? day)
+    public ReportScreen(Desk desk, IReadOnlyList<string> hidden, DateOnly? day)
     {
         (_desk, _words, _hidden) = (desk, desk.Words, hidden);
-        _cells = new ReportCells(desk.Words, site.Staff);
+        _cells = new ReportCells(desk.Words, []);
         _reports = new ListPart(_words["reports"]) { Moved = Read };
         _periods = new ListPart(_words["column.BusinessDate"]) { Shape = ListShape.Tabs, Moved = ChoosePeriod };
         _periods.Fill([.. Periods.Select(p => new Row(_words[$"reports.{p}"]) { Subject = p }), new Row(_words["desk.other-days"])]);
@@ -56,6 +55,7 @@ internal sealed class ReportScreen : DeskScreen
     {
         var reports = await _desk.Client.AskAsync(new ListReports(), _desk.Session).ConfigureAwait(true);
         _today = (await _desk.Client.AskAsync(new ReadOpenDay(), _desk.Session).ConfigureAwait(true)).BusinessDate;
+        _cells = new ReportCells(_words, await _desk.Client.AskAsync(new ListStaffNames(), _desk.Session).ConfigureAwait(true));
         _reports.Fill(reports.Where(r => !_hidden.Contains(r.Name)).Select(r => new Row(TitleOf(r.Name)) { Subject = r.Name }));
         _reports.Choose(r => r.Subject is FirstReport);
         if (_first.Text.Length == 0) Fill(_today, _today);
