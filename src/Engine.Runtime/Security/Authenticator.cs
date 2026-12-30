@@ -2,6 +2,7 @@ using Engine.Contracts.Commands;
 using Engine.Contracts.Devices;
 using Engine.Contracts.Security;
 using Engine.Core.Refusals;
+using Engine.Runtime.Devices;
 using Engine.Runtime.Storage;
 
 namespace Engine.Runtime.Security;
@@ -24,28 +25,29 @@ public sealed class Authenticator(IEngineDatabase database, TimeProvider time)
     public Task CheckDeviceAsync(Guid businessId, Guid siteId, Guid deviceId, SecretText key, CancellationToken cancel) =>
         ReadAsync(businessId, siteId, t => CheckDeviceAsync(t, deviceId, key, cancel), cancel);
 
-    /// <summary>Finds the person who is signed in on a device.</summary>
+    /// <summary>Finds the person who is signed in on a device. A display works without one, so there it is the display itself.</summary>
     /// <param name="businessId">The business.</param>
     /// <param name="siteId">The site.</param>
     /// <param name="deviceId">The device it claims to be.</param>
     /// <param name="key">The key of the device.</param>
-    /// <param name="code">The code that the device got when the person signed in.</param>
+    /// <param name="code">The code that the device got when the person signed in, or null if it has none.</param>
     /// <param name="cancel">Stops the work.</param>
-    /// <returns>The person.</returns>
-    public Task<Guid> FindUserAsync(Guid businessId, Guid siteId, Guid deviceId, SecretText key, SecretText code, CancellationToken cancel) =>
+    /// <returns>The person, or the display.</returns>
+    public Task<Guid> FindUserAsync(Guid businessId, Guid siteId, Guid deviceId, SecretText key, SecretText? code, CancellationToken cancel) =>
         ReadAsync(
             businessId, siteId,
             async transaction =>
             {
-                await CheckDeviceAsync(transaction, deviceId, key, cancel).ConfigureAwait(false);
-                var session = await transaction.Staff.FindSessionAsync(LongSecret.Hash(code), cancel).ConfigureAwait(false);
+                var device = await CheckDeviceAsync(transaction, deviceId, key, cancel).ConfigureAwait(false);
+                if (device.Use == DeviceUse.Display) return device.DeviceId;
+                var session = code is null ? null : await transaction.Staff.FindSessionAsync(LongSecret.Hash(code), cancel).ConfigureAwait(false);
                 return session is not null && session.DeviceId == deviceId && session.EndsAt > time.GetUtcNow()
                     ? session.UserId
                     : throw new RefusedException("staff.signed-out", "Sign in again.");
             },
             cancel);
 
-    private static async Task<bool> CheckDeviceAsync(IEngineTransaction transaction, Guid deviceId, SecretText key, CancellationToken cancel)
+    private static async Task<Device> CheckDeviceAsync(IEngineTransaction transaction, Guid deviceId, SecretText key, CancellationToken cancel)
     {
         // An unknown device and a wrong key get the same answer, so nobody can find out which devices exist.
         var device = await transaction.Devices.FindAsync(deviceId, cancel).ConfigureAwait(false);
@@ -53,7 +55,7 @@ public sealed class Authenticator(IEngineDatabase database, TimeProvider time)
             throw new RefusedException("device.not-recognised", "This device was not recognised.");
         return device.State switch
         {
-            DeviceState.Approved => true,
+            DeviceState.Approved => device,
             DeviceState.Blocked => throw new RefusedException("device.blocked", "This device was blocked."),
             _ => throw new RefusedException("device.not-approved", "A manager has to approve this device first."),
         };

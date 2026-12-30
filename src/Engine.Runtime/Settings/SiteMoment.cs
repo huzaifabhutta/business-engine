@@ -15,7 +15,7 @@ namespace Engine.Runtime.Settings;
 /// <param name="Time">The time on the site's own computer.</param>
 /// <param name="BusinessDate">The business day that new entries belong to.</param>
 /// <param name="Device">The approved device.</param>
-/// <param name="Operator">The person.</param>
+/// <param name="Operator">The person. On a display it is the display itself, under its own name.</param>
 /// <param name="Modules">The modules that the business has switched on.</param>
 public sealed record SiteMoment(
     CommandContext Context, SiteSettings Settings, DateTimeOffset Time, DateOnly BusinessDate, Device Device, StaffMember Operator,
@@ -61,7 +61,10 @@ public sealed record SiteMoment(
                 : new RefusedException("device.not-approved", "A manager has to approve this device first.");
         }
 
-        var person = settings.Staff.FirstOrDefault(s => s.UserId == context.UserId)
+        // Nobody signs in on a display. Whatever person a request names there does not count.
+        var person = device.Use == DeviceUse.Display
+            ? new StaffMember(device.DeviceId, device.Name, StaffRole.Operator)
+            : settings.Staff.FirstOrDefault(s => s.UserId == context.UserId)
             ?? throw new RefusedException("staff.unknown", "This person does not work at the site.");
 
         if (isOnline && person.Role != StaffRole.Owner) throw new RefusedException("online.owners-only", "Only owners can sign in over the internet.");
@@ -106,11 +109,13 @@ public sealed record SiteMoment(
         return await transaction.Closings.FindLastDateAsync(cancel).ConfigureAwait(false) is { } closed && date <= closed ? closed.AddDays(1) : date;
     }
 
-    /// <summary>Tells whether the person has a permission.</summary>
+    /// <summary>Tells whether the person or the display has a permission.</summary>
     /// <param name="permission">The name of the permission.</param>
     /// <returns>True when it is allowed.</returns>
     public bool Allows(string permission) =>
-        RolePermissions.Has(Operator.Role, permission) || Modules.Allows(Operator.Role, permission);
+        Device.Use == DeviceUse.Display
+            ? permission == EnginePermissions.Prepare
+            : RolePermissions.Has(Operator.Role, permission) || Modules.Allows(Operator.Role, permission);
 
     /// <summary>Refuses a person who does not have a permission.</summary>
     /// <param name="permission">The name of the permission.</param>

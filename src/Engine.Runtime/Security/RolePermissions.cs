@@ -5,7 +5,7 @@ namespace Engine.Runtime.Security;
 /// <summary>What each role may do, as in specification section 11.</summary>
 public static class RolePermissions
 {
-    private static readonly string[] Operator = [EnginePermissions.Everyone, EnginePermissions.Sell];
+    private static readonly string[] Operator = [EnginePermissions.Everyone, EnginePermissions.Prepare, EnginePermissions.Sell];
 
     private static readonly string[] Manager =
     [

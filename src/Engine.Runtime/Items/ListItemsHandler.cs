@@ -10,7 +10,7 @@ namespace Engine.Runtime.Items;
 public sealed class ListItemsHandler : QueryHandler<ListItems, IReadOnlyList<ItemInfo>>
 {
     /// <inheritdoc/>
-    public override string Permission => EnginePermissions.Sell;
+    public override string Permission => EnginePermissions.Prepare;
 
     /// <inheritdoc/>
     protected override async Task<IReadOnlyList<ItemInfo>> HandleAsync(

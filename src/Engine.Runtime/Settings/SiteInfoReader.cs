@@ -1,4 +1,5 @@
 using Engine.Contracts.Commands;
+using Engine.Contracts.Devices;
 using Engine.Contracts.Security;
 using Engine.Runtime.Modules;
 using Engine.Runtime.Storage;
@@ -35,6 +36,7 @@ public sealed class SiteInfoReader(IEngineDatabase database, ModuleHost modules)
                 [.. settings.Staff.Select(s => new StaffInfo(s.UserId, s.Name, s.Role))])
             {
                 IsStation = device?.StationCode is not null,
+                IsDisplay = device?.Use == DeviceUse.Display,
             };
         }
     }

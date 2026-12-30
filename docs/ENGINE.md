@@ -460,6 +460,9 @@ public enum StaffRole { Operator, Manager, Owner }
 
 public enum DeviceState { Waiting, Approved, Blocked }
 
+/// <summary>On a display nobody signs in, and it only shows and finishes work.</summary>
+public enum DeviceUse { Staff, Display }
+
 public enum SignInStatus { SignedIn, WrongPin, Locked }
 
 /// <summary>SecretText shows only stars wherever it is written.</summary>
@@ -479,11 +482,11 @@ public sealed record StaffName(Guid UserId, string Name);
 public sealed record RequestDevice(string Name, SecretText Key) : ICommand<DeviceState>;
 
 /// <summary>Without a station code, a device cannot take payments.</summary>
-public sealed record ApproveDevice(Guid DeviceId, string? StationCode) : ICommand<DeviceState>;
+public sealed record ApproveDevice(Guid DeviceId, string? StationCode, DeviceUse Use = DeviceUse.Staff) : ICommand<DeviceState>;
 
 public sealed record BlockDevice(Guid DeviceId, string Reason) : ICommand<DeviceState>;
 
-public sealed record DeviceInfo(Guid DeviceId, string Name, string? StationCode, DeviceState State);
+public sealed record DeviceInfo(Guid DeviceId, string Name, string? StationCode, DeviceState State, DeviceUse Use);
 
 public sealed record ListDevices : IQuery<IReadOnlyList<DeviceInfo>>;
 
@@ -882,6 +885,7 @@ public interface IFindingSource
 - **Before signing in**, an approved device can read the names of the staff and the words for its screens, and nothing else.
 - **Live updates** carry only the number and type of each event. A screen then asks for the content, so permissions are always checked.
 - **Devices:** each asks once and is approved by a manager. A blocked one is refused at once.
+- **Displays:** a manager can approve a device as a display, for example in a kitchen. It proves itself with its key alone, because nobody signs in there. It has only the permission `work.prepare`: see what has to be prepared, report what is done, and what is sold out. The records then name the display.
 - **Leaving:** whoever is removed from the staff, or gets another role, is signed out at once. Their name stays known for old bills and reports.
 - **Business profile and tax rates** are changed by an owner, and each change is a new version of the settings. A new rate counts from a day on, today at the earliest. Bills keep the profile and the rate they were made with. The code of a site never changes, because it is part of its invoice numbers.
 - **PIN:** 4 to 8 digits. 5 wrong ones lock the person and the device for 5 minutes. A sign-in ends after 16 hours.

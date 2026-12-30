@@ -12,7 +12,7 @@ public sealed class ListChangesHandler : QueryHandler<ListChanges, ChangeList>
     private const int Most = 200;
 
     /// <inheritdoc/>
-    public override string Permission => EnginePermissions.Everyone;
+    public override string Permission => EnginePermissions.Prepare;
 
     /// <inheritdoc/>
     protected override async Task<ChangeList> HandleAsync(

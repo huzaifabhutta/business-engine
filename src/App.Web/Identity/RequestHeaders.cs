@@ -36,11 +36,17 @@ public static class RequestHeaders
         ? id
         : throw new CommandRefusedException("request.header-missing", $"The header {header} is missing or is not an ID.");
 
+    /// <summary>Reads a key or a code that may be missing.</summary>
+    /// <param name="http">The request.</param>
+    /// <param name="header">One of the names above.</param>
+    /// <returns>What was sent, still unchecked, or null.</returns>
+    public static SecretText? FindSecret(HttpContext http, string header) =>
+        http.Request.Headers[header].ToString() is { Length: > 0 } secret ? new SecretText(secret) : null;
+
     /// <summary>Reads a key or a code.</summary>
     /// <param name="http">The request.</param>
     /// <param name="header">One of the names above.</param>
     /// <returns>What was sent, still unchecked.</returns>
-    public static SecretText ReadSecret(HttpContext http, string header) => http.Request.Headers[header].ToString() is { Length: > 0 } secret
-        ? new SecretText(secret)
-        : throw new CommandRefusedException("request.not-identified", $"The header {header} is missing.");
+    public static SecretText ReadSecret(HttpContext http, string header) => FindSecret(http, header)
+        ?? throw new CommandRefusedException("request.not-identified", $"The header {header} is missing.");
 }

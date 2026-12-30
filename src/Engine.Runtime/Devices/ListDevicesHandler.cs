@@ -17,6 +17,6 @@ public sealed class ListDevicesHandler : QueryHandler<ListDevices, IReadOnlyList
         ListDevices query, SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel)
     {
         var devices = await transaction.Devices.ReadAsync(cancel).ConfigureAwait(false);
-        return [.. devices.Select(d => new DeviceInfo(d.DeviceId, d.Name, d.StationCode, d.State))];
+        return [.. devices.Select(d => new DeviceInfo(d.DeviceId, d.Name, d.StationCode, d.State, d.Use))];
     }
 }

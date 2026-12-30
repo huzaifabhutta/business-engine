@@ -11,7 +11,7 @@ namespace Engine.Runtime.Items;
 public sealed class ChangeAvailabilityHandler : CommandHandler<ChangeAvailability, Availability>
 {
     /// <inheritdoc/>
-    public override string Permission => EnginePermissions.Sell;
+    public override string Permission => EnginePermissions.Prepare;
 
     /// <inheritdoc/>
     protected override async Task<Availability> HandleAsync(

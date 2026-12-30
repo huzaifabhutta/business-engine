@@ -9,7 +9,7 @@ namespace Engine.Runtime.Security;
 public sealed class ListStaffNamesHandler : QueryHandler<ListStaffNames, IReadOnlyList<StaffName>>
 {
     /// <inheritdoc/>
-    public override string Permission => EnginePermissions.Sell;
+    public override string Permission => EnginePermissions.Prepare;
 
     /// <inheritdoc/>
     protected override Task<IReadOnlyList<StaffName>> HandleAsync(

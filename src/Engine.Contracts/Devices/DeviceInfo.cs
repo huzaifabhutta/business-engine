@@ -5,4 +5,5 @@ namespace Engine.Contracts.Devices;
 /// <param name="Name">So that people recognise it.</param>
 /// <param name="StationCode">Its part of the invoice number, or null if it takes no payments.</param>
 /// <param name="State">Whether it may be used.</param>
-public sealed record DeviceInfo(Guid DeviceId, string Name, string? StationCode, DeviceState State);
+/// <param name="Use">What it is for.</param>
+public sealed record DeviceInfo(Guid DeviceId, string Name, string? StationCode, DeviceState State, DeviceUse Use);

@@ -24,7 +24,7 @@ internal sealed class Identifier(Authenticator authenticator, TimeProvider time)
                 throw new CommandRefusedException("site.other-computer", "This is only possible on the computer where the engine runs."),
             ProofNeeded.ThisComputer or ProofNeeded.Device => RequestHeaders.ReadId(http, RequestHeaders.UserId),
             _ => await authenticator.FindUserAsync(
-                business, site, device, RequestHeaders.ReadSecret(http, RequestHeaders.DeviceKey), RequestHeaders.ReadSecret(http, RequestHeaders.SignInCode), http.RequestAborted),
+                business, site, device, RequestHeaders.ReadSecret(http, RequestHeaders.DeviceKey), RequestHeaders.FindSecret(http, RequestHeaders.SignInCode), http.RequestAborted),
         };
         return new CommandContext(commandId, business, site, device, user, time.GetUtcNow());
     }

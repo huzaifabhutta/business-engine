@@ -3,7 +3,7 @@ namespace App.Web.Operations;
 /// <summary>What a request must prove before the engine sees it.</summary>
 public enum ProofNeeded
 {
-    /// <summary>The key of an approved device, and the code of a person who is signed in on it. Everything needs this unless it is named elsewhere.</summary>
+    /// <summary>The key of an approved device, and the code of a person who is signed in on it. A display needs no person. Everything needs this unless it is named elsewhere.</summary>
     Person,
 
     /// <summary>The key of an approved device. The PIN proves who the person is.</summary>

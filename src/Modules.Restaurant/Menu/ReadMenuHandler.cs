@@ -5,7 +5,7 @@ namespace Modules.Restaurant.Menu;
 
 internal sealed class ReadMenuHandler : IModuleQueryHandler<ReadMenu, MenuContent>
 {
-    public string Permission => EnginePermissions.Sell;
+    public string Permission => EnginePermissions.Prepare;
 
     public async Task<MenuContent> HandleAsync(ReadMenu query, ModuleContext context, CancellationToken cancel) => new(
         await MenuStore.ReadGroupsAsync(context.Tables, cancel).ConfigureAwait(false),

@@ -526,6 +526,13 @@
                       "string",
                       "null"
                     ]
+                  },
+                  "use": {
+                    "enum": [
+                      "Staff",
+                      "Display"
+                    ],
+                    "default": "Staff"
                   }
                 },
                 "required": [
@@ -8520,13 +8527,20 @@
                               "Approved",
                               "Blocked"
                             ]
+                          },
+                          "use": {
+                            "enum": [
+                              "Staff",
+                              "Display"
+                            ]
                           }
                         },
                         "required": [
                           "deviceId",
                           "name",
                           "stationCode",
-                          "state"
+                          "state",
+                          "use"
                         ],
                         "additionalProperties": false
                       }
@@ -14001,6 +14015,9 @@
                           }
                         },
                         "isStation": {
+                          "type": "boolean"
+                        },
+                        "isDisplay": {
                           "type": "boolean"
                         }
                       },

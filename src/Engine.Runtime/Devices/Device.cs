@@ -13,6 +13,9 @@ namespace Engine.Runtime.Devices;
 /// <param name="KeyHash">Proves that it is the same device.</param>
 public sealed record Device(Guid DeviceId, string Name, string? StationCode, DeviceState State, string KeyHash)
 {
+    /// <summary>What it is for.</summary>
+    public DeviceUse Use { get; init; }
+
     /// <summary>Makes a device that waits for approval.</summary>
     /// <param name="deviceId">Its ID.</param>
     /// <param name="name">So that people recognise it.</param>

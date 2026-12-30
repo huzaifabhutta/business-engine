@@ -6,6 +6,9 @@ public static class EnginePermissions
     /// <summary>Everyone who works at the site, on an approved device.</summary>
     public const string Everyone = "everyone";
 
+    /// <summary>See what has to be prepared, report what is done, and what is sold out. Displays have only this one.</summary>
+    public const string Prepare = "work.prepare";
+
     /// <summary>Take orders and payments, issue today's receipts, move and count cash.</summary>
     public const string Sell = "sales.sell";
 

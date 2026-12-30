@@ -6,7 +6,7 @@ namespace Modules.Restaurant.Kitchen;
 
 internal sealed class FinishKitchenTicketHandler : IModuleCommandHandler<FinishKitchenTicket, long>
 {
-    public string Permission => EnginePermissions.Sell;
+    public string Permission => EnginePermissions.Prepare;
 
     public async Task<long> HandleAsync(FinishKitchenTicket command, ModuleContext context, CancellationToken cancel) =>
         await TicketStore.SetDoneAsync(command.Number, command.IsDone ? context.Time : null, context.Tables, cancel).ConfigureAwait(false)

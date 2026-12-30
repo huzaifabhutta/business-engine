@@ -14,4 +14,7 @@ public sealed record SiteInfo(
 {
     /// <summary>Whether the device that asks is a station, which has a cash drawer and takes payments.</summary>
     public bool IsStation { get; init; }
+
+    /// <summary>Whether the device that asks is a display, where nobody signs in.</summary>
+    public bool IsDisplay { get; init; }
 }
