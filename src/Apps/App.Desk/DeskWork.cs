@@ -28,7 +28,7 @@ internal sealed class DeskWork
         [
             .. _business?.Pages ?? [],
             .. site.IsStation ? [new DeskPage(desk.Words["desk.receipts"], DeskKey.F3, () => new SalesScreen(desk, site.Staff, person)) { Owns = s => s is SalesScreen }] : Array.Empty<DeskPage>(),
-            .. site.IsStation ? [new DeskPage(desk.Words["cash"], DeskKey.F4, () => new CashScreen(desk, site.Staff, desk.Counts, canRead ? day => desk.GoAsync(ShowReports(day)) : null, _business is null ? null : _business.PayAsync)) { Owns = s => s is CashScreen }] : Array.Empty<DeskPage>(),
+            .. site.IsStation ? [new DeskPage(desk.Words["cash"], DeskKey.F4, () => new CashScreen(desk, site.Staff, desk.Counts, canRead ? day => desk.GoAsync(ShowReports(day)) : null, _business is null ? null : _business.PayAsync)) { Owns = s => s is CashScreen or CountScreen }] : Array.Empty<DeskPage>(),
             .. canRead ? [new DeskPage(desk.Words["reports"], DeskKey.ControlR, () => ShowReports(null)) { Owns = s => s is ReportScreen }] : Array.Empty<DeskPage>(),
         ];
 

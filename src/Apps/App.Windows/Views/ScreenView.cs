@@ -147,6 +147,7 @@ internal sealed class ScreenView : Decorator, IDisposable
         {
             var all = Follow(new StackPanel { MaxWidth = 640, Margin = new Thickness(Look.Gap * 1.5) });
             all.Children.Add(_top);
+            all.Children.Add(_figures);
             all.Children.Add(_facts);
             foreach (var view in views) all.Children.Add(view);
             all.Children.Add(_actions);

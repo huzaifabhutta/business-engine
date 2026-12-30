@@ -125,6 +125,37 @@ internal sealed class Cashier : IAsyncDisposable
         await WaitAsync(() => !_desk.IsBusy, () => $"The click on {title} never ends.");
     }
 
+    /// <summary>Touches a button of the screen or of the line with the pages. Nobody can touch what a window does not show.</summary>
+    public async Task ClickActionAsync(string label)
+    {
+        await _window.DoAsync(() =>
+        {
+            var button = Top.Actions.FirstOrDefault(a => a.Label.StartsWith(label, StringComparison.Ordinal) && a is { IsEnabled: true, IsKeyOnly: false });
+            if (button is not null) _desk.Click(button);
+            else _desk.Press(_desk.Navigation.FirstOrDefault(a => a.Label == label && _desk.Dialog is null)?.Key ?? throw new InvalidOperationException($"No button says '{label}'.\n{Draw()}"));
+            return true;
+        });
+        await WaitAsync(() => !_desk.IsBusy, () => $"The click on {label} never ends.");
+    }
+
+    /// <summary>Touches the large digits that a window shows for an amount or a PIN.</summary>
+    public Task ClickDigitsAsync(string digits) => _window.DoAsync(() =>
+    {
+        var field = Top.Parts.OfType<TextPart>().Single(p => p is { IsShown: true } and ({ HasPad: true } or { IsSecret: true }));
+        _desk.Activate(field);
+        foreach (var digit in digits) _desk.Type($"{digit}");
+        return true;
+    });
+
+    /// <summary>Touches the button beside a number that makes it larger.</summary>
+    public Task ClickPlusAsync(string label, int times) => _window.DoAsync(() =>
+    {
+        var field = Top.Parts.Single(p => p.Label == label && p is CountPart or PiecesPart);
+        _desk.Activate(field);
+        for (var i = 0; i < times; i++) _desk.Press(DeskKey.Plus);
+        return true;
+    });
+
     /// <summary>Opens a table by its number.</summary>
     public async Task OpenTableAsync(string number)
     {
@@ -288,5 +319,10 @@ internal sealed class Cashier : IAsyncDisposable
         var all = screen.Actions.Concat(_desk.Navigation.Where(_ => ReferenceEquals(screen, _desk.Screen)));
         foreach (var twice in all.GroupBy(a => a.Key).Where(g => g.Count() > 1))
             _unknown.Add($"{screen.GetType().Name}: {twice.Key} is used for {string.Join(" and ", twice.Select(a => a.Label))}");
+
+        // What has no button of its own needs a row that does the same, or nobody without a keyboard gets there.
+        var rows = screen.Parts.Where(p => p.IsShown).OfType<ListPart>().SelectMany(p => p.Rows).Select(r => r.Key).ToHashSet();
+        foreach (var hidden in screen.Actions.Where(a => a is { IsKeyOnly: true, IsEnabled: true } && !rows.Contains(a.Key)))
+            _unknown.Add($"{screen.GetType().Name}: {hidden.Key} {hidden.Label} cannot be reached without a keyboard");
     }
 }

@@ -29,6 +29,13 @@ public sealed class ReadOpenDayHandler : QueryHandler<ReadOpenDay, OpenDay>
         var open = await transaction.Orders.ReadOpenAsync(cancel).ConfigureAwait(false);
         return new OpenDay(date, [.. holders.OrderBy(h => h.Name, StringComparer.Ordinal)], open.Count)
         {
+            // What came in for sales is left out, because nobody may see the expected amount before the cash is counted.
+            Moves =
+            [
+                .. entries.Where(e => e.Kind is CashMovementKind.OpeningFloat or CashMovementKind.PaidIn or CashMovementKind.PaidOut)
+                    .OrderByDescending(e => e.Stamp.At)
+                    .Select(e => new CashMove(e.HolderId, Enum.Parse<CashMoveKind>(e.Kind.ToString()), e.Amount.Amount, e.Reason, e.Stamp.At, e.Stamp.UserId)),
+            ],
             DueInvoices = await DueInvoices.ReadAsync(moment, transaction, cancel).ConfigureAwait(false),
         };
     }

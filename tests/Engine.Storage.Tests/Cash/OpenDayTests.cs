@@ -34,6 +34,24 @@ public sealed class OpenDayTests(PostgresServer server)
 
     [Theory]
     [OnEachDatabase]
+    public async Task Cash_that_was_moved_is_listed_and_what_sales_brought_in_is_not(DatabaseKind kind)
+    {
+        await using var till = await Till.OpenAsync(kind, server);
+        await till.SendAsync(new MoveCash(till.Site.Device, CashMoveKind.OpeningFloat, 5_000, null));
+        till.Site.Time.Now += TimeSpan.FromMinutes(5);
+        await till.SendAsync(new CompleteSale(till.Example(Till.Pay(PaymentMethod.Cash, 2_204))));
+        till.Site.Time.Now += TimeSpan.FromMinutes(5);
+        await till.SendAsync(new MoveCash(till.Site.Device, CashMoveKind.PaidOut, 350.50m, "Gas"));
+        Assert.Equal(
+            [
+                new(till.Site.Device, CashMoveKind.PaidOut, 350.50m, "Gas", till.Site.Time.Now, till.Site.User),
+                new(till.Site.Device, CashMoveKind.OpeningFloat, 5_000, null, till.Site.Time.Now.AddMinutes(-10), till.Site.User),
+            ],
+            (await till.Site.AskAsync(new ReadOpenDay())).Moves);
+    }
+
+    [Theory]
+    [OnEachDatabase]
     public async Task A_day_that_nobody_closed_comes_first(DatabaseKind kind)
     {
         await using var till = await Till.OpenAsync(kind, server);

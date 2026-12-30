@@ -323,6 +323,8 @@ const words = {
   "cash.PaidOut-hint": ["Cash taken from the drawer, such as for gas or vegetables.", "دراز سے ادا کی گئی نقدی، مثلاً گیس یا سبزی کے لیے۔"],
   "cash.amount": ["Amount", "رقم"],
   "cash.amount-wrong": ["Enter an amount such as 500 or 500.50.", "رقم یوں درج کریں: 500 یا 500.50"],
+  "cash.moves": ["Cash movements", "نقدی کی آمد و رفت"],
+  "cash.no-moves": ["No opening float, pay in or pay out yet.", "ابھی کوئی ابتدائی نقدی، جمع یا ادائیگی درج نہیں۔"],
   "cash.close": ["Close day", "دن بند کریں"],
   "cash.close-hint": ["Count the cash first. The expected amount appears afterwards.", "پہلے نقدی گنیں۔ متوقع رقم اس کے بعد ظاہر ہو گی۔"],
   "cash.open-orders": ["Unpaid orders: {count}. They remain open for the next day.", "غیر ادا شدہ آرڈر: {count}۔ یہ اگلے دن کے لیے کھلے رہیں گے۔"],

@@ -68,6 +68,46 @@ public sealed partial class ClosingTests
     }
 
     [Fact]
+    public async Task What_was_moved_without_a_sale_stands_in_the_ledger_with_its_reason_its_time_and_its_person()
+    {
+        await using var node = await Cashier.OpenRestaurantAsync();
+        await using var cashier = await Cashier.SignInAsync(node, "Sana", station: "2");
+        await cashier.PressAsync(DeskKey.F4);
+        await cashier.SeesAsync("No opening float, pay in or pay out yet.");
+        await cashier.PressAsync(DeskKey.F5);
+        await cashier.TypeAsync("5000");
+        await cashier.PressAsync(DeskKey.Enter, DeskKey.F7);
+        await cashier.TypeAsync("350");
+        await cashier.GoToAsync("Reason");
+        await cashier.TypeAsync("Gas");
+        await cashier.PressAsync(DeskKey.Enter);
+        Assert.Collection(
+            await cashier.RowsAsync("Cash movements"),
+            r => Assert.Matches(@"^Pay out: Gas · Counter PC · \d\d:\d\d · Sana · −Rs 350$", r),
+            r => Assert.Matches(@"^Opening float · Counter PC · \d\d:\d\d · Sana · Rs 5,000$", r));
+    }
+
+    [Fact]
+    public async Task Notes_are_counted_with_the_arrows_and_plus_and_minus_and_stay_after_a_look_at_another_page()
+    {
+        await using var node = await Cashier.OpenRestaurantAsync();
+        await using var cashier = await Cashier.SignInAsync(node, "Sana", station: "2");
+        await cashier.PressAsync(DeskKey.F4);
+        await cashier.SeesAsync("Not counted");
+        await cashier.PressAsync(DeskKey.Enter, DeskKey.Plus, DeskKey.Plus, DeskKey.Down, DeskKey.Plus, DeskKey.Down, DeskKey.Plus, DeskKey.Minus);
+        await cashier.SeesAsync("== Count cash: This drawer ==");
+        await cashier.SeesAsync("Counted total Rs 11,000");
+        await cashier.PressAsync(DeskKey.F1, DeskKey.F4, DeskKey.Enter);
+        await cashier.SeesAsync("Rs 5,000 ×: [2]");
+        await cashier.SeesAsync("Rs 500 ×: []");
+        await cashier.SeesAsync("Counted total Rs 11,000");
+        await cashier.PressAsync(DeskKey.Escape);
+        await cashier.SeesAsync("Not counted");
+        await cashier.PressAsync(DeskKey.Enter, DeskKey.Enter);
+        await cashier.SeesAsync("Counted: Rs 11,000");
+    }
+
+    [Fact]
     public async Task A_closing_whose_answer_got_lost_closes_only_one_day_and_still_shows_the_result()
     {
         await using var node = await Cashier.OpenRestaurantAsync();

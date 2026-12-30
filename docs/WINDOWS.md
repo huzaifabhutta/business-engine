@@ -80,7 +80,8 @@ Please try these, in the demonstration or in your own restaurant:
 - [ ] **Print invoice** before the money, as guests expect it. The table turns yellow until you open it and note the payment. Pay another way than printed, and a new invoice comes out.
 - [ ] A takeaway order that is paid by card, from the page **Takeaway and phone**, where the bill stands beside the list.
 - [ ] Find that receipt again under **Receipts**, and pay a part of it back. A cashier needs the PIN of a manager for it.
-- [ ] Closing the day with counted cash.
+- [ ] Closing the day with counted cash: open the drawer under **Cash drawer**, and count each banknote with **+** and **−** or by typing. The expected amount appears only afterwards.
+- [ ] With a touch screen: an order, a payment and the closing without touching the keyboard.
 - [ ] A phone takes an order, and a second one shows it as the kitchen, with sound.
 - [ ] **Insights** makes sense to you, and each sentence opens its report.
 - [ ] After restarting the laptop, a phone can connect without anyone opening the app.

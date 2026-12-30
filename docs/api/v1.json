@@ -13256,6 +13256,52 @@
                         "openOrders": {
                           "type": "integer"
                         },
+                        "moves": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "holderId": {
+                                "type": "string",
+                                "format": "uuid"
+                              },
+                              "kind": {
+                                "enum": [
+                                  "OpeningFloat",
+                                  "PaidIn",
+                                  "PaidOut"
+                                ]
+                              },
+                              "amount": {
+                                "type": "string",
+                                "pattern": "^-?\\d+(\\.\\d+)?$"
+                              },
+                              "reason": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "movedAt": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "operatorId": {
+                                "type": "string",
+                                "format": "uuid"
+                              }
+                            },
+                            "required": [
+                              "holderId",
+                              "kind",
+                              "amount",
+                              "reason",
+                              "movedAt",
+                              "operatorId"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
                         "dueInvoices": {
                           "type": "array",
                           "items": {

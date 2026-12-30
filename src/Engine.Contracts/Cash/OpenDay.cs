@@ -6,6 +6,9 @@ namespace Engine.Contracts.Cash;
 /// <param name="OpenOrders">Orders that nobody has paid yet. They stay open for the next day.</param>
 public sealed record OpenDay(DateOnly BusinessDate, IReadOnlyList<CashHolder> Holders, int OpenOrders)
 {
+    /// <summary>What was moved without a sale, the newest first.</summary>
+    public IReadOnlyList<CashMove> Moves { get; init; } = [];
+
     /// <summary>Every invoice that nobody has paid, the oldest first.</summary>
     public IReadOnlyList<DueInvoice> DueInvoices { get; init; } = [];
 }
