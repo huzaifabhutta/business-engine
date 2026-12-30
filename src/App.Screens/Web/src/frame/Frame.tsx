@@ -1,0 +1,89 @@
+// The frame around every page: where to go, and who is signed in. The pages stand at the side, and at the bottom of a narrow screen.
+
+import { type ReactNode, useState } from "react";
+import { usable } from "../../../Pages/shared/applications.js";
+import { Avatar } from "../shared/Avatar";
+import { Icon } from "../shared/Icon";
+import { Sheet } from "../shared/Sheet";
+import { changeLanguage, t, type Word } from "../shared/words";
+import type { Page } from "./pages";
+
+// So many fit at the bottom of a phone. If there are more, the last place opens the others.
+const MostOnPhone = 5;
+
+interface FrameProps {
+  /** Where this is, such as the name of the business. */
+  place: ReactNode;
+  person: string | undefined;
+  tools: ReactNode;
+  leave: (() => void) | null;
+  alerts: ReactNode;
+  pages: Page[];
+
+  /** The entry of the open page. */
+  current: string | undefined;
+  children: ReactNode;
+}
+
+export function Frame({ place, person, tools, leave, alerts, pages, current, children }: FrameProps) {
+  return (
+    <div className="frame">
+      <header>
+        {place}
+        <Navigation pages={pages.filter(p => p.title)} current={current} />
+        <div className="who">
+          {person && <span className="person"><Avatar name={person} /><strong><bdi>{person}</bdi></strong></span>}
+          {tools}
+          {leave && <button type="button" className="quiet leave" aria-label={t("sign-out")} onClick={leave}><Icon name="leave" /><span>{t("sign-out")}</span></button>}
+        </div>
+      </header>
+      <div className="work">{alerts}{children}</div>
+    </div>
+  );
+}
+
+function Navigation({ pages, current }: { pages: Page[]; current: string | undefined }) {
+  const [isMoreOpen, setMoreOpen] = useState(false);
+  const first = pages.length > MostOnPhone ? pages.slice(0, MostOnPhone - 1) : pages;
+  const others = pages.slice(first.length);
+  const link = ({ name, title }: Page, className?: string, onClick?: () => void) => (
+    <a key={name} href={`#/${name}`} className={className} aria-current={name === current ? "page" : undefined} onClick={onClick}><Icon name={name} /><span>{t(title as Word)}</span></a>
+  );
+
+  // Where there is only one page, there is nothing to choose.
+  return (
+    <nav hidden={pages.length < 2}>
+      {first.map(p => link(p))}
+      {others.map(p => link(p, "other"))}
+      {others.length > 0 && (
+        <button type="button" className={others.some(p => p.name === current) ? "more current" : "more"} onClick={() => setMoreOpen(true)}><Icon name="more" /><span>{t("more-pages")}</span></button>
+      )}
+      {isMoreOpen && (
+        <Sheet title={t("more-pages")} onClose={() => setMoreOpen(false)}>
+          <nav className="other-pages">{others.map(p => link(p, undefined, () => setMoreOpen(false)))}</nav>
+        </Sheet>
+      )}
+    </nav>
+  );
+}
+
+export function ApplicationsButton() {
+  const [isOpen, setOpen] = useState(false);
+  const all = usable();
+  if (all.length < 2) return null;
+  return (
+    <>
+      <button type="button" className="quiet applications" aria-label={t("applications")} onClick={() => setOpen(true)}><Icon name="applications" /><span>{t("applications")}</span></button>
+      {isOpen && (
+        <Sheet title={t("applications")} onClose={() => setOpen(false)}>
+          <nav className="other-pages">
+            {all.map(a => <a key={a.name} href={a.address} aria-current={a.isOpen ? "true" : undefined}><Icon name={a.name} /><span>{t(a.title as Word)}</span></a>)}
+          </nav>
+        </Sheet>
+      )}
+    </>
+  );
+}
+
+export const LanguageButton = ({ whenChanged }: { whenChanged: () => void }) =>
+  <button type="button" className="quiet language" onClick={() => { changeLanguage(); whenChanged(); }}>{t("language")}</button>;

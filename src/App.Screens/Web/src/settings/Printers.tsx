@@ -2,7 +2,7 @@
 
 import { type ChangeEvent, useRef, useState } from "react";
 import { readPrinters } from "../../../Pages/shared/printers.js";
-import { useChanges } from "../shared/bridge";
+import { useChanges } from "../shared/changes";
 import { type Answer, ask, type Command, send } from "../shared/engine";
 import { ActionButton, Check, Field, Form, SendButton } from "../shared/Form";
 import { say, sayProblem } from "../shared/messages";

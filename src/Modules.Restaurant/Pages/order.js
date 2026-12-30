@@ -51,7 +51,12 @@ export const orderPage = {
         if (!draft.isNew && !findOrder(draft.orderId)) return problem(new Gone());
         renderTicket();
       },
-      close() { draft.isOpen = false; keepDrafts(); },
+      close(isRedrawn) {
+        // In another language, the same order opens again.
+        if (isRedrawn) return;
+        draft.isOpen = false;
+        keepDrafts();
+      },
     };
 
     function renderMenu() {

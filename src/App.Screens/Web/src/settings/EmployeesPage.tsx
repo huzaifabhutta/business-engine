@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Avatar } from "../shared/Avatar";
-import { useChanges } from "../shared/bridge";
+import { useChanges } from "../shared/changes";
 import { ask, newId, person, type Person, type Role, send, type Site } from "../shared/engine";
 import { Choice, Field, Form, SendButton } from "../shared/Form";
 import { say } from "../shared/messages";

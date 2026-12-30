@@ -122,7 +122,7 @@ public sealed partial class PageFileTests
             size += answer.Content.Headers.ContentLength!.Value;
         }
 
-        Assert.Equal(start != "apps/owner/index.html", all.Contains("react/library.js"));
+        Assert.Contains("react/library.js", all);
         Assert.InRange(size, 50_000, 150_000);
 
         // Only what has to be there before anything is shown. What a page loads when it is opened is not in it.

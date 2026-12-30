@@ -91,6 +91,65 @@ public sealed class ReactPageTests(Browser browser)
     }
 
     [Fact]
+    public async Task An_order_that_is_still_empty_stays_open_in_another_language()
+    {
+        await using var node = await RestaurantNode.OpenAsync(browser);
+        var waiter = await node.AddAsync("Sana", RestaurantNode.StaffPin);
+        await waiter.PressTableAsync("4");
+        await waiter.SeesAsync("Table 4");
+        var address = waiter.Page.Url;
+        await waiter.PressExactlyAsync("اردو");
+        await waiter.SeesAsync("میز 4");
+        Assert.Equal(address, waiter.Page.Url);
+        await waiter.PressExactlyAsync("English");
+        await waiter.PressExactlyAsync("Tandoor");
+        await waiter.PressAsync("Roghni Naan");
+        await Assertions.Expect(waiter.Page.Locator(".basket .total strong")).ToHaveTextAsync("Rs 90");
+    }
+
+    [Theory]
+    [InlineData("/waiter")]
+    [InlineData("/kitchen")]
+    public async Task Nothing_of_the_old_page_goes_on_after_the_language_changed(string application)
+    {
+        await using var node = await RestaurantNode.OpenAsync(browser);
+        await node.OpenKitchensAsync();
+        var tablet = await node.AddAsync("Sana", RestaurantNode.StaffPin);
+        await tablet.Page.AddInitScriptAsync("""
+            const running = new Set(), [begin, end] = [setInterval, clearInterval];
+            window.setInterval = (...all) => { const timer = begin(...all); running.add(timer); return timer; };
+            window.clearInterval = timer => { running.delete(timer); end(timer); };
+            window.countTimers = () => running.size;
+            """);
+        await tablet.Page.GotoAsync($"{node.Node.Node.Address.GetLeftPart(UriPartial.Authority)}{application}");
+        var page = tablet.Page.Locator(application == "/waiter" ? ".floor-head" : ".kitchen-head");
+        await Assertions.Expect(page).ToBeVisibleAsync();
+        var before = await tablet.Page.EvaluateAsync<int>("countTimers()");
+        Assert.True(before > 0);
+        foreach (var language in new[] { "ur", "en", "ur" })
+        {
+            await tablet.Page.Locator("button.language").ClickAsync();
+            await Assertions.Expect(tablet.Page.Locator("html")).ToHaveAttributeAsync("lang", language);
+            await tablet.Page.WaitForFunctionAsync("words => document.querySelector('header .leave')?.textContent === words", language == "ur" ? "سائن آؤٹ" : "Sign out");
+            await Assertions.Expect(page).ToBeVisibleAsync();
+        }
+
+        await tablet.Page.WaitForFunctionAsync("before => countTimers() === before", before, new() { Timeout = 5000 });
+    }
+
+    [Fact]
+    public async Task An_application_that_could_not_be_loaded_begins_by_itself_when_the_connection_is_back()
+    {
+        await using var node = await RestaurantNode.OpenAsync(browser);
+        var waiter = await node.AddAsync("Sana", RestaurantNode.StaffPin);
+        await waiter.Page.RouteAsync("**/businesses/restaurant/workplace.js", route => route.AbortAsync());
+        await waiter.Page.ReloadAsync();
+        await Assertions.Expect(waiter.Page.Locator("#messages")).ToContainTextAsync("No connection");
+        await waiter.Page.UnrouteAllAsync();
+        await Assertions.Expect(waiter.Page.Locator(".table").First).ToBeVisibleAsync(new() { Timeout = 10_000 });
+    }
+
+    [Fact]
     public async Task No_page_asks_another_address_for_anything()
     {
         await using var node = await RestaurantNode.OpenAsync(browser);

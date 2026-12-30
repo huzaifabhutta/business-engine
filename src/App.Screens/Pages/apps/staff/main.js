@@ -1,6 +1,6 @@
 // For whoever serves customers with a tablet or phone, without a cash drawer.
 
-import { runApplication } from "../../shared/application.js";
+import { runApplication } from "../../react/application.js";
 import { billsPage } from "../../shared/bills.js";
 import { ownPrinter } from "../../shared/printers.js";
 import { receiptPage } from "../../shared/receipt.js";

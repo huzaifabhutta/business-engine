@@ -1,0 +1,71 @@
+// What an application is made of. A page can be made with React, or draw itself into a place.
+
+import type { ReactNode } from "react";
+import type { Change } from "../shared/changes";
+import type { Role } from "../shared/engine";
+import { t, type Word } from "../shared/words";
+
+/** What a page without React gives back when it opens. */
+export interface OpenPage {
+  update?: (change: Change) => unknown;
+
+  /** "isRedrawn" means that the same page opens again at once, for example in another language. */
+  close?: (isRedrawn: boolean) => void;
+}
+
+export interface Page {
+  /** Its address. */
+  name: string;
+
+  /** What the navigation says. Without a title, it is not there. */
+  title?: Word | null;
+  roles?: Role[];
+
+  /** The entry of the navigation that it belongs to, if that is another one. */
+  tabOf?: (args: string[]) => string;
+
+  /** With React. */
+  content?: () => ReactNode;
+
+  /** Without React. */
+  open?: (place: HTMLElement, args: string[]) => OpenPage | null | undefined;
+
+  /** Brings the page itself. Its files are only loaded for whoever opens it. */
+  load?: () => Promise<Page>;
+
+  /** What stands around the content. */
+  around?: (content: ReactNode) => ReactNode;
+}
+
+/** What a kind of business adds to an application. */
+export interface Business {
+  pages: Page[];
+  setup: Page[];
+
+  /** The page to go back to after a sale. */
+  home: string | null;
+  refresh: (change: Change) => Promise<unknown>;
+
+  /** Whether customers order on their own phones. */
+  takesOrders?: boolean;
+  placeOf: (order: { attributes?: Record<string, string> | null }) => string | null | undefined;
+}
+
+const Settings = "settings";
+
+/** Puts pages behind one entry of the navigation. "pages" are those that this person may open, and each shows the way to the others. */
+export const behindSettings = (pages: Page[]): Page[] => pages.map(page => ({
+  ...page,
+  title: page.name === Settings ? Settings : null,
+  tabOf: () => Settings,
+  around: content => (
+    <>
+      {pages.length > 1 && (
+        <nav className="tabs" aria-label={t(Settings)}>
+          {pages.map(p => <a key={p.name} href={`#/${p.name}`} aria-current={p === page ? "page" : undefined}>{t(p.name === Settings ? "devices" : p.title as Word)}</a>)}
+        </nav>
+      )}
+      <div className="setup">{content}</div>
+    </>
+  ),
+}));

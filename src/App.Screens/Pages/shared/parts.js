@@ -9,12 +9,6 @@ export function stepper(amount, less, more) {
     h("button", { type: "button", "aria-label": t("more"), onclick: more }, "+"));
 }
 
-// The first letter of a name.
-export function avatar(name) {
-  const [letter] = name.trim();
-  return h("span", { class: "avatar", "aria-hidden": "true" }, letter?.toUpperCase());
-}
-
 // Digits and order are the same in both languages, because people compare them with other papers.
 export function dateAndTime(time) {
   const date = new Date(time);

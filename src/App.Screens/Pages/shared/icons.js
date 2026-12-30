@@ -24,6 +24,8 @@ const drawings = {
   ready: "M4 17h16M5 17a7 7 0 0 1 14 0M12 10V8M3 20h18",
 };
 
+export const drawingOf = name => drawings[name];
+
 export const icon = name => svg("svg", { viewBox: "0 0 24 24", class: "icon", "aria-hidden": "true" }, svg("path", { d: drawings[name] }));
 
 /** For what only one kind of business has. */

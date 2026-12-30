@@ -1,8 +1,6 @@
-// Where the receipts of this device come out, and which printer needs help.
+// Where the receipts of this device come out.
 
 import * as api from "./api.js";
-import { h, openSheet, show } from "./dom.js";
-import { t } from "./words.js";
 
 let latest = null;
 
@@ -15,21 +13,5 @@ export async function ownPrinter() {
   return stations.find(s => s.deviceId === api.device().deviceId);
 }
 
-// A line under the header while a printer needs help. Whoever stands next to it can do something about it.
-export function printerState() {
-  let broken = [];
-  const line = h("button", { type: "button", class: "printer-state", hidden: true, onclick: () => explainProblems(broken) });
-  const update = async () => {
-    broken = (await readPrinters()).printers.filter(p => p.problem);
-    line.hidden = broken.length === 0;
-    show(line, broken.map(p => h("span", {}, "⚠ ", h("bdi", {}, p.name), ": ", t(`printer.${p.problem}`))));
-  };
-  update().catch(() => {});
-  const timer = setInterval(() => update().catch(() => {}), 5000);
-  return { line, stop: () => { clearInterval(timer); latest = null; } };
-}
-
-function explainProblems(broken) {
-  openSheet(t("printers"), () => h("div", { class: "facts" }, broken.map(p => h("section", {},
-    h("h3", {}, h("bdi", {}, p.name), ": ", t(`printer.${p.problem}`)), h("p", {}, t(`printer.${p.problem}.do`))))));
-}
+/** Another person or another language begins. */
+export const forgetPrinters = () => { latest = null; };

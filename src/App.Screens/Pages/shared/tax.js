@@ -11,23 +11,6 @@ const problem = error => say(explain(error), "bad");
 const isOpenQuestion = bill => bill.status !== "Pending";
 const roles = ["Manager", "Owner"];
 
-// In the header, so that a manager notices it on every page. Hidden for a business that sends nothing.
-export function taxState() {
-  if (!roles.includes(api.person().role)) return { stop: () => {} };
-  const button = h("button", { type: "button", class: "quiet copy", hidden: true, onclick: () => goTo("tax") });
-  const read = async () => {
-    const backlog = await api.ask("ReadTaxBacklog");
-    const count = backlog.invoices.filter(isOpenQuestion).length;
-    button.hidden = !backlog.isConnected && backlog.invoices.length === 0;
-    button.className = `quiet copy ${count ? "late" : "good"}`;
-    button.setAttribute("aria-label", `${t("tax")}: ${count ? t("tax.count", { count }) : t("tax.none")}`);
-    show(button, t("tax.short"), " ", h("bdi", {}, count || "✓"));
-  };
-  read().catch(() => {});
-  const timer = setInterval(() => read().catch(() => {}), 15000);
-  return { button, update: type => type === null || type === "tax.result" ? read() : null, stop: () => clearInterval(timer) };
-}
-
 export function taxPage() {
   return {
     name: "tax",
