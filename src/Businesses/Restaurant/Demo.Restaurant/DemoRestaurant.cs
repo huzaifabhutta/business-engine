@@ -1,6 +1,7 @@
 using App.DemoKit;
 using Engine.Contracts.Commands;
 using Engine.Contracts.Customers;
+using Engine.Contracts.Items;
 using Engine.Contracts.Queries;
 using Engine.Contracts.Sales;
 using Engine.Contracts.Security;
@@ -112,7 +113,11 @@ internal sealed class DemoRestaurant(DemoClock clock)
         var menu = new List<DemoChoice[]>();
         foreach (var (name, weight, dishes) in DemoMenu.Groups)
         {
-            groups[name] = await SendAsync(new SaveMenuGroup(new MenuGroup(Guid.NewGuid(), name, groups.Count + 1, true)), Owner, cancel).ConfigureAwait(false);
+            groups[name] = await SendAsync(new SaveMenuGroup(new MenuGroup(Guid.NewGuid(), name, groups.Count + 1, true)
+            {
+                SecondName = DemoNames.Groups[name].Name,
+                Color = DemoNames.Groups[name].Color,
+            }), Owner, cancel).ConfigureAwait(false);
             var place = DemoMenu.Places.Single(p => p.Groups.Contains(name)).Name;
             var choices = new List<DemoChoice>();
             foreach (var dish in dishes)
@@ -120,7 +125,7 @@ internal sealed class DemoRestaurant(DemoClock clock)
                 var code = $"{groups.Count}{Array.IndexOf(dishes, dish) + 1:00}";
                 var item = new Item(
                     Guid.NewGuid(), code, dish.Name, "piece", "standard", new Money(dish.Sizes[0].Price), PriceBasis.ExcludesTax, false, true,
-                    new Dictionary<string, string>());
+                    new Dictionary<string, string> { [ItemAttributes.SecondName] = DemoNames.Dishes[dish.Name] });
                 DishSize[] sizes = [.. dish.Sizes.Select(s => new DishSize(Guid.NewGuid(), s.Name, s.Price))];
                 await SendAsync(new SaveItem(item), Owner, cancel).ConfigureAwait(false);
                 await SendAsync(new SaveDish(new Dish(item.ItemId, groups[name], choices.Count + 1, true, sizes)), Owner, cancel).ConfigureAwait(false);

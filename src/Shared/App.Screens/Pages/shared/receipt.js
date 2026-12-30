@@ -116,6 +116,7 @@ function draw(receipt) {
       receipt.notes.map(note => row(word(note.label), note.value))),
     h("div", { class: "receipt-rows receipt-lines" }, receipt.lines.map(line => [
       row(line.name, fromPaisa(toPaisa(line.total) - toPaisa(line.tax))),
+      line.secondName && h("small", {}, h("bdi", {}, line.secondName)),
       h("small", {}, h("bdi", { dir: "ltr" }, `${count(line.quantity)} × ${fromPaisa(toPaisa(line.unitPrice))}`),
         toPaisa(line.discount) > 0 && [" · ", word("Discount"), " ", h("bdi", {}, fromPaisa(toPaisa(line.discount)))]),
     ])),

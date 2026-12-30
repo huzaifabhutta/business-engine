@@ -28,6 +28,25 @@ public sealed class CatalogTests(PostgresServer server)
 
     [Theory]
     [OnEachDatabase]
+    public async Task Customers_see_names_in_both_languages_and_the_colour_of_a_group(DatabaseKind kind)
+    {
+        await using var diner = await Diner.OpenAsync(kind, server);
+        diner.Site.Role = StaffRole.Owner;
+        await diner.Till.SendAsync(new SaveMenuGroup(diner.Main with { SecondName = " کڑاہی ", Color = GroupColor.Red }));
+        await diner.Till.SendAsync(new SaveMenuGroup(diner.Bread with { SecondName = " " }));
+        await diner.Till.SendAsync(new SaveItem(Named(diner.Karahi, " چکن کڑاہی ")));
+        await diner.Till.SendAsync(new SaveItem(Named(diner.Naan, " ")));
+        var menu = await ReadAsync(diner.Site);
+        Assert.Equal([new(diner.Main.GroupId, "Main") { SecondName = "کڑاہی", Color = GroupColor.Red }, new(diner.Bread.GroupId, "Bread")], menu.Groups);
+        Assert.Equal(["چکن کڑاہی", null], menu.Entries.Select(e => e.SecondName));
+        Assert.Equal(diner.Karahi.ItemId, Assert.Single(await diner.Site.AskAsync(new FindItems("چکن"))).ItemId);
+        Assert.Empty((await diner.Site.AskAsync(new ListItems())).Single(i => i.ItemId == diner.Naan.ItemId).Attributes);
+
+        static Item Named(Item item, string name) => item with { Attributes = new Dictionary<string, string> { [ItemAttributes.SecondName] = name } };
+    }
+
+    [Theory]
+    [OnEachDatabase]
     public async Task What_is_hidden_or_no_longer_sold_is_missing_and_so_is_a_group_without_anything(DatabaseKind kind)
     {
         await using var diner = await Diner.OpenAsync(kind, server);

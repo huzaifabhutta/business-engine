@@ -42,6 +42,7 @@ internal sealed class SiteCatalog
             .. offers.Offers.Concat(others).Where(o => items.ContainsKey(o.ItemId)).Select(o => new CatalogEntry(
                 o.ItemId, items[o.ItemId].Name, o.GroupId, [.. o.Variants.Select(v => v with { IsSoldOut = IsSoldOut(o.ItemId, v.VariantId) })], o.Options)
             {
+                SecondName = items[o.ItemId].SecondName,
                 Description = descriptions.GetValueOrDefault(o.ItemId)?.Text,
                 PictureKey = descriptions.GetValueOrDefault(o.ItemId)?.PictureKey,
             }),

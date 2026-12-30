@@ -1,3 +1,4 @@
+using Engine.Contracts.Items;
 using Engine.Core.Amounts;
 using Engine.Core.Billing;
 
@@ -16,4 +17,8 @@ namespace Engine.Runtime.Items;
 /// <param name="Attributes">Named values that only the modules understand. All of them are kept, also unknown ones.</param>
 public sealed record Item(
     Guid ItemId, string Code, string Name, string Unit, string TaxCategory, Money Price, PriceBasis PriceBasis,
-    bool IsStockTracked, bool IsActive, IReadOnlyDictionary<string, string> Attributes);
+    bool IsStockTracked, bool IsActive, IReadOnlyDictionary<string, string> Attributes)
+{
+    /// <summary>Its name in the second language of the business, or null.</summary>
+    internal string? SecondName => Attributes.GetValueOrDefault(ItemAttributes.SecondName);
+}

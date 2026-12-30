@@ -104,7 +104,7 @@ internal sealed class OrderScreen : DeskScreen
 
     private void RenderMenu()
     {
-        _groups.Fill(_work.Data.Groups.Select(g => new Row(g.Name) { Subject = g.GroupId }));
+        _groups.Fill(_work.Data.Groups.Select(g => new Row(g.Name) { SecondTitle = g.SecondName, Color = g.Color, Subject = g.GroupId }));
         RenderDishes();
     }
 
@@ -119,10 +119,19 @@ internal sealed class OrderScreen : DeskScreen
     {
         var words = _search.Text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
         var found = words.Length > 0
-            ? _work.Data.Dishes.Where(d => words.All(w => $"{d.Item.Code} {d.Name}".Contains(w, StringComparison.CurrentCultureIgnoreCase)))
+            ? _work.Data.Dishes.Where(d => words.All(w => $"{d.Item.Code} {d.Name} {d.SecondName}".Contains(w, StringComparison.CurrentCultureIgnoreCase)))
                 .OrderByDescending(d => d.Item.Code.Equals(_search.Trimmed, StringComparison.OrdinalIgnoreCase))
             : _work.Data.Dishes.Where(d => d.GroupId.Equals(_groups.Chosen?.Subject));
-        _dishes.Fill(found.Select(d => new Row(d.Name) { Detail = d.Item.Code, Value = PriceOf(d), Badge = SizesOf(d).Count == 0 ? _words["sold-out"] : null, Subject = d }));
+        var colors = _work.Data.Groups.ToDictionary(g => g.GroupId, g => g.Color);
+        _dishes.Fill(found.Select(d => new Row(d.Name)
+        {
+            SecondTitle = d.SecondName,
+            Color = colors.GetValueOrDefault(d.GroupId),
+            Detail = d.Item.Code,
+            Value = PriceOf(d),
+            Badge = SizesOf(d).Count == 0 ? _words["sold-out"] : null,
+            Subject = d,
+        }));
         if (words.Length > 0) _dishes.Choose(_ => true);
     }
 

@@ -2,6 +2,7 @@
 
 import { rupees, toPaisa } from "../../shared/amounts.js";
 import { h, openSheet, show } from "../../shared/dom.js";
+import { colorOf, names } from "../../shared/parts.js";
 import { addToCart, countOf, priceOf } from "./cart.js";
 import { say, stepper } from "./parts.js";
 import { t } from "./words.js";
@@ -11,7 +12,7 @@ const LongestNote = 200;
 // Gives what shows again how many of each item the guest has chosen.
 export function catalogPage(page, offer, changed) {
   const { groups, entries } = offer.catalog;
-  const sections = groups.map(g => ({ id: g.groupId, name: g.name, entries: entries.filter(e => e.groupId === g.groupId) }));
+  const sections = groups.map(g => ({ id: g.groupId, name: g.name, secondName: g.secondName, color: g.color, entries: entries.filter(e => e.groupId === g.groupId) }));
   const rest = entries.filter(e => !groups.some(g => g.groupId === e.groupId));
   if (rest.length) sections.push({ id: "other", name: groups.length ? t("other") : null, entries: rest });
 
@@ -23,7 +24,7 @@ export function catalogPage(page, offer, changed) {
       document.getElementById(`group-${s.id}`).scrollIntoView();
       pressed = s.id;
       mark();
-    } }, s.name)));
+    } }, names(s.name, s.secondName))));
 
   // A short part near the end never reaches the top, so whoever pressed its name sees it marked until they scroll on.
   let pressed = null;
@@ -61,10 +62,10 @@ export function catalogPage(page, offer, changed) {
 
   function draw() {
     const wanted = search.value.trim().toLowerCase();
-    const shown = sections.map(s => ({ ...s, entries: s.entries.filter(e => e.name.toLowerCase().includes(wanted)) })).filter(s => s.entries.length);
+    const shown = sections.map(s => ({ ...s, entries: s.entries.filter(e => `${e.name} ${e.secondName ?? ""}`.toLowerCase().includes(wanted)) })).filter(s => s.entries.length);
     counts = new Map(entries.map(e => [e.itemId, h("b", { class: "guest-count" })]));
     show(list, shown.length
-      ? shown.map(s => h("section", { id: `group-${s.id}` }, s.name && h("h2", {}, h("bdi", {}, s.name)), h("ul", {}, s.entries.map(e => h("li", {}, item(e))))))
+      ? shown.map(s => h("section", { id: `group-${s.id}` }, s.name && h("h2", { class: colorOf(s.color).trim() || null }, names(s.name, s.secondName)), h("ul", {}, s.entries.map(e => h("li", {}, item(e))))))
       : h("p", { class: "empty" }, t("nothing-found")));
     drawCounts();
     mark();
@@ -76,7 +77,7 @@ export function catalogPage(page, offer, changed) {
     const [lowest, highest] = [Math.min(...prices), Math.max(...prices)];
     const price = h("span", { class: "guest-item-price" }, open.length === 0 ? t("sold-out") : lowest === highest ? rupees(lowest) : t("from", { price: rupees(lowest) }));
     return h("button", { type: "button", class: "guest-item", disabled: open.length === 0, onclick: () => choose(entry, open, changed) },
-      h("span", { class: "guest-item-text" }, h("span", { class: "guest-item-name" }, counts.get(entry.itemId), h("bdi", {}, entry.name)), entry.description && h("small", {}, h("bdi", {}, entry.description)), hasPictures && price),
+      h("span", { class: "guest-item-text" }, h("span", { class: "guest-item-name" }, counts.get(entry.itemId), names(entry.name, entry.secondName)), entry.description && h("small", {}, h("bdi", {}, entry.description)), hasPictures && price),
       hasPictures ? picture(entry, null) : price);
   }
 }

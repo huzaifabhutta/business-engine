@@ -217,7 +217,7 @@ internal sealed class Cashier : IAsyncDisposable
         Assert.True(_unknown.Count == 0, string.Join('\n', _unknown));
     }
 
-    private static string Text(Row row) => string.Join(" · ", new[] { row.Count, row.Title, row.Detail, row.Value, row.Badge, row.IsOn ? "✓" : null }.OfType<string>());
+    private static string Text(Row row) => string.Join(" · ", new[] { row.Count, row.Title, row.SecondTitle, row.Detail, row.Value, row.Badge, row.IsOn ? "✓" : null }.OfType<string>());
 
     private DeskScreen Top => _desk.Dialog ?? _desk.Screen;
 

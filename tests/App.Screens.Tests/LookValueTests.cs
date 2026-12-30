@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using Architecture.Tests;
+using Engine.Contracts.Catalog;
 
 namespace App.Screens.Tests;
 
@@ -54,6 +55,29 @@ public sealed partial class LookValueTests
         Assert.Contains("--no-such", Assert.Throws<ArgumentException>(() => ScreenLook.Colour("no-such")).Message, StringComparison.Ordinal);
         Assert.Contains("--gap", Assert.Throws<ArgumentException>(() => ScreenLook.Colour("gap")).Message, StringComparison.Ordinal);
         Assert.Contains("--ink", Assert.Throws<ArgumentException>(() => ScreenLook.Size("ink")).Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Words_can_be_read_on_every_colour_of_a_group()
+    {
+        var colours = Enum.GetNames<GroupColor>();
+        Assert.Equal(colours.Select(c => $"group-{c.ToLowerInvariant()}").Order(StringComparer.Ordinal), ScreenLook.Values.Keys.Where(k => k.StartsWith("group-", StringComparison.Ordinal)).Order(StringComparer.Ordinal));
+        Assert.All(colours, c => Assert.True(Contrast($"group-{c.ToLowerInvariant()}", c == "Yellow" ? "ink" : "on-dark") >= 4.5, c));
+
+        static double Contrast(string one, string other)
+        {
+            var (a, b) = (LightOf(one), LightOf(other));
+            return (Math.Max(a, b) + 0.05) / (Math.Min(a, b) + 0.05);
+        }
+
+        // As the accessibility guidelines count it.
+        static double LightOf(string name)
+        {
+            var (red, green, blue, _) = ScreenLook.Colour(name);
+            return (0.2126 * Part(red)) + (0.7152 * Part(green)) + (0.0722 * Part(blue));
+        }
+
+        static double Part(byte value) => value / 255.0 is var part && part <= 0.04045 ? part / 12.92 : Math.Pow((part + 0.055) / 1.055, 2.4);
     }
 
     [Fact]

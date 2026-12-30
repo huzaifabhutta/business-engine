@@ -25,7 +25,7 @@ public sealed class ReceiptPictureTests
         ];
         Assert.All([.. words, .. facts], text => Assert.Contains(text, all, StringComparison.Ordinal));
         Assert.Contains(texts, t => t.Text == (paper == "A4" ? "200.00" : $"{receipt.Labels["Discount"]} 200.00"));
-        foreach (var word in receipt.Lines.SelectMany(l => l.Name.Split(' ')).Concat(receipt.Header.Address.Split(' '))) Assert.Contains(word, all, StringComparison.Ordinal);
+        foreach (var word in receipt.Lines.SelectMany(l => $"{l.Name} {l.SecondName}".Trim().Split(' ')).Concat(receipt.Header.Address.Split(' '))) Assert.Contains(word, all, StringComparison.Ordinal);
     }
 
     [Theory]

@@ -1,3 +1,4 @@
+using Engine.Contracts.Items;
 using Engine.Contracts.Receipts;
 using Engine.Contracts.Sales;
 using Engine.Contracts.Tax;
@@ -17,7 +18,10 @@ public static class ReceiptBuilder
     public static Receipt Build(FinishedDocument document, TaxResult taxResult, IReadOnlyList<ReceiptNote> notes, ReceiptCopy copy) => new(
         document.DocumentId, document.Kind, document.InvoiceNumber, document.CompletedAt, document.Header,
         [.. document.Lines.Select(l => new ReceiptLine(
-            l.Name, l.Quantity.Value, l.UnitPrice.Amount, l.Discount.Amount, l.TaxRate.Percent, l.Tax.Amount, l.Total.Amount))],
+            l.Name, l.Quantity.Value, l.UnitPrice.Amount, l.Discount.Amount, l.TaxRate.Percent, l.Tax.Amount, l.Total.Amount)
+        {
+            SecondName = l.Attributes?.GetValueOrDefault(ItemAttributes.SecondName),
+        })],
         document.Discount.Amount, document.Net.Amount, document.Tax.Amount, document.Total.Amount,
         [.. document.Payments.Select(p => new Payment(p.Method, p.Amount.Amount, p.Reference))],
         taxResult, notes, copy.Number, copy.IssuedAt, copy.IssuedBy, document.IsTestMode, document.Language, document.Labels);

@@ -91,7 +91,7 @@ internal sealed class RowsView : PartView
 
         // Black is chosen or occupied. The words inside take the colour of the button.
         var isDark = row.IsOn || (isChosen && _part.Shape == ListShape.Tabs);
-        (button.Background, button.Foreground) = isDark ? (Look.Ink, Look.OnDark) : (Look.Sheet, Look.Ink);
+        (button.Background, button.Foreground) = isDark ? (Look.Ink, Look.OnDark) : row.Color is { } color ? Look.Groups[color] : (Look.Sheet, Look.Ink);
         button.BorderBrush = _part.IsActive ? Look.Ready : Look.Edge;
 
         // The same room in both cases, so that nothing jumps.
@@ -107,7 +107,10 @@ internal sealed class RowsView : PartView
     {
         var tile = new StackPanel();
         tile.Children.Add(Write(WithCount(row), Look.Title));
-        if (row.Detail is { } detail) tile.Children.Add(Write(detail, Look.Small, isSoft: true));
+        if (row.SecondTitle is { } second) tile.Children.Add(Write(second, Look.Normal));
+
+        // On a colour, faint words are hard to read.
+        if (row.Detail is { } detail) tile.Children.Add(Write(detail, Look.Small, isSoft: row.Color is null));
         if (row.Value is { } value) tile.Children.Add(Write(value, Look.Normal));
         if (row.Badge is { } badge) tile.Children.Add(DrawBadge(badge));
         return tile;
@@ -117,6 +120,7 @@ internal sealed class RowsView : PartView
     {
         var tab = new StackPanel();
         tab.Children.Add(Write(WithCount(row), Look.Normal));
+        if (row.SecondTitle is { } second) tab.Children.Add(Write(second, Look.Small));
         if (row.Value is { } value) tab.Children.Add(Write(value, Look.Title));
         if (row.Detail is { } detail) tab.Children.Add(Write(detail, Look.Small, isSoft: true));
         return tab;

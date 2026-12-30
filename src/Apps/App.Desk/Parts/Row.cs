@@ -1,3 +1,5 @@
+using Engine.Contracts.Catalog;
+
 namespace App.Desk.Parts;
 
 /// <summary>One row of a list.</summary>
@@ -6,6 +8,12 @@ public sealed record Row(string Title)
 {
     /// <summary>Before the title, such as how many.</summary>
     public string? Count { get; init; }
+
+    /// <summary>The same name in the second language of the business.</summary>
+    public string? SecondTitle { get; init; }
+
+    /// <summary>The colour of the group that it belongs to.</summary>
+    public GroupColor? Color { get; init; }
 
     /// <summary>More about it.</summary>
     public string? Detail { get; init; }

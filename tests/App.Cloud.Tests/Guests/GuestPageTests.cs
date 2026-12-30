@@ -3,12 +3,15 @@ using App.Cloud.Tests.Requests;
 using App.Screens;
 using App.Screens.Tests;
 using Engine.Contracts.Calls;
+using Engine.Contracts.Catalog;
 using Engine.Contracts.Items;
 using Engine.Contracts.Orders;
 using Engine.Contracts.Security;
+using Engine.Runtime.Items;
 using Engine.Runtime.Items.Presentation;
 using Engine.Storage.Tests;
 using Microsoft.Playwright;
+using Modules.Restaurant.Menu;
 
 namespace App.Cloud.Tests.Guests;
 
@@ -186,6 +189,28 @@ public sealed partial class GuestPageTests(PostgresServer server, Browser browse
         await phone.PressAsync("Withdraw order");
         await phone.SeesAsync("Order withdrawn.");
         await Assertions.Expect(phone.Page.GetByText("Waiting for confirmation")).ToHaveCountAsync(0);
+    }
+
+    [Fact]
+    public async Task Guests_see_names_in_both_languages_and_find_a_dish_by_either_one()
+    {
+        _place.Site.Pair.Till.Site.Role = StaffRole.Owner;
+        await _place.Site.SendAsync(new SaveMenuGroup(_place.Diner.Main with { SecondName = "کڑاہی", Color = GroupColor.Red }));
+        await _place.Site.SendAsync(new SaveMenuGroup(_place.Diner.Bread with { SecondName = "روٹی", Color = GroupColor.Yellow }));
+        await _place.Site.SendAsync(new SaveItem(_place.Diner.Karahi with { Attributes = new Dictionary<string, string> { [ItemAttributes.SecondName] = "چکن کڑاہی" } }));
+        await HandoverSite.UntilAsync(async () => await _place.Site.Pair.Cloud.ReadAsync<int>("SELECT COUNT(*) FROM items WHERE attributes_json LIKE '%second-name%'") == 1, 8, "The cloud never got it.");
+
+        await using var phone = await OpenAsync(_place.One);
+        await Assertions.Expect(phone.Page.Locator("h2.color-red")).ToContainTextAsync("کڑاہی");
+        await CheckAsync(phone, "guest-12-names");
+        await phone.PressExactlyAsync("اردو");
+        await Assertions.Expect(phone.Page.Locator(".guest-item bdi").First).ToHaveTextAsync("چکن کڑاہی");
+        await CheckAsync(phone, "guest-urdu-6-names");
+
+        // The bar with the categories keeps its height, however long the menu is.
+        Assert.True(await phone.Page.Locator(".guest-groups").EvaluateAsync<bool>("bar => bar.clientHeight >= 44 && bar.scrollHeight <= bar.clientHeight"));
+        await phone.Page.Locator("input[type=search]").FillAsync("چکن");
+        await Assertions.Expect(phone.Page.Locator(".guest-item")).ToHaveCountAsync(1);
     }
 
     [Fact]

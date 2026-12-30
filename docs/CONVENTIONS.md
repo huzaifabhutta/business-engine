@@ -60,7 +60,7 @@ Easy to expand does not mean built for everything. More code is more to break.
 - `business.json` of a module says for which applications a kind of business has pages, and what each is called there. That name is also an address, such as `/waiter` for the application `staff`.
 - A link to a page that may be in another application goes through `goTo` in `shared/applications.js`.
 - Every colour, size and font is in `Pages/shared/look.css`, and nowhere else. The Windows app reads the same file through `ScreenLook`. A test finds any other colour.
-- A colour says something: black is chosen or occupied, green takes money or finishes, blue is ready, amber waits, red is late or wrong. A word always says the same.
+- A colour says something: black is chosen or occupied, green takes money or finishes, blue is ready, amber waits, red is late or wrong. A word always says the same. The only exception is the colour that an owner gives a category: it helps to find an item, stands only on items and categories, and never says a state.
 - Surfaces are flat: no frames, no rounded corners, no shadows. On a white surface, buttons are grey.
 - The fonts are inside the program. `tools/build_fonts.py` makes them from the originals.
 - Text goes into the page as text, through React or through `h()` in `dom.js`, never as HTML. A name typed by one person must not become code for another.

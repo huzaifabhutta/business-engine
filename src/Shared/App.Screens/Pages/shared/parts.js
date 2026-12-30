@@ -24,3 +24,17 @@ export function addDays(day, count) {
   date.setUTCDate(date.getUTCDate() + count);
   return date.toISOString().slice(0, 10);
 }
+
+// The name in the other language stands below. Whoever reads Urdu sees the Urdu one first.
+export function names(name, second) {
+  if (!second) return h("bdi", {}, name);
+  const other = h("bdi", { lang: /[\u0600-\u06ff]/.test(second) ? "ur" : null, dir: "auto" }, second);
+  const both = document.documentElement.lang === "ur" ? [other, h("bdi", {}, name)] : [h("bdi", {}, name), other];
+  both[1].className = "other-name";
+  return h("span", { class: "names" }, both);
+}
+
+export const secondNameOf = item => item?.attributes?.["second-name"] ?? null;
+
+/** The class for the colour of a group, or nothing. */
+export const colorOf = color => color ? ` color color-${color.toLowerCase()}` : "";

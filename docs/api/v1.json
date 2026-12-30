@@ -2724,6 +2724,12 @@
                               "total": {
                                 "type": "string",
                                 "pattern": "^-?\\d+(\\.\\d+)?$"
+                              },
+                              "secondName": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
                               }
                             },
                             "required": [
@@ -7414,6 +7420,23 @@
                       },
                       "isActive": {
                         "type": "boolean"
+                      },
+                      "secondName": {
+                        "type": [
+                          "string",
+                          "null"
+                        ]
+                      },
+                      "color": {
+                        "enum": [
+                          "Red",
+                          "Gray",
+                          "Yellow",
+                          "Green",
+                          "Teal",
+                          "Pink",
+                          null
+                        ]
                       }
                     },
                     "required": [
@@ -11108,6 +11131,23 @@
                               },
                               "name": {
                                 "type": "string"
+                              },
+                              "secondName": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "color": {
+                                "enum": [
+                                  "Red",
+                                  "Gray",
+                                  "Yellow",
+                                  "Green",
+                                  "Teal",
+                                  "Pink",
+                                  null
+                                ]
                               }
                             },
                             "required": [
@@ -11194,6 +11234,12 @@
                                   ],
                                   "additionalProperties": false
                                 }
+                              },
+                              "secondName": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
                               },
                               "description": {
                                 "type": [
@@ -13972,6 +14018,23 @@
                               },
                               "isActive": {
                                 "type": "boolean"
+                              },
+                              "secondName": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ]
+                              },
+                              "color": {
+                                "enum": [
+                                  "Red",
+                                  "Gray",
+                                  "Yellow",
+                                  "Green",
+                                  "Teal",
+                                  "Pink",
+                                  null
+                                ]
                               }
                             },
                             "required": [

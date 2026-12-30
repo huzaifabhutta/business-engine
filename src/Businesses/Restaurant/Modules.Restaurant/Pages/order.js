@@ -5,7 +5,7 @@ import { count, lineTotal, rupees, toPaisa, toThousandths } from "../../shared/a
 import { askForApproval, needsApproval } from "../../shared/approval.js";
 import { action, field, h, openSheet, say, show } from "../../shared/dom.js";
 import { nameOf } from "../../shared/names.js";
-import { stepper } from "../../shared/parts.js";
+import { colorOf, names, secondNameOf, stepper } from "../../shared/parts.js";
 import { explain, t } from "../../shared/words.js";
 import { data, extrasOf, findOrder, isShown, isSoldOut, readOrders, totalOf } from "./data.js";
 import { addLine, attributesOf, changeLine, createLine, dropDraft, findDraft, Gone, hasChanges, keepDrafts, linesOf, removeLine, save, titleData } from "./draft.js";
@@ -62,25 +62,26 @@ export const orderPage = {
     function renderMenu() {
       const shown = data.groups.filter(g => g.isActive && data.dishes.some(d => d.groupId === g.groupId && d.isActive));
       if (!shown.some(g => g.groupId === lastGroup)) lastGroup = shown[0]?.groupId ?? null;
-      show(groups, shown.map(g => h("button", { type: "button", "aria-pressed": g.groupId === lastGroup ? "true" : "false", onclick: () => {
+      show(groups, shown.map(g => h("button", { type: "button", class: colorOf(g.color).trim() || null, "aria-pressed": g.groupId === lastGroup ? "true" : "false", onclick: () => {
         lastGroup = g.groupId;
         search.value = "";
         renderMenu();
-      } }, g.name)));
+      } }, names(g.name, g.secondName))));
       renderDishes();
     }
 
     function renderDishes() {
       const words = search.value.toLowerCase().split(/\s+/).filter(w => w);
       const all = data.dishes.filter(isShown);
-      const found = words.length ? all.filter(d => words.every(w => `${d.code} ${d.name}`.toLowerCase().includes(w))) : all.filter(d => d.groupId === lastGroup);
+      const colors = new Map(data.groups.map(g => [g.groupId, g.color]));
+      const found = words.length ? all.filter(d => words.every(w => `${d.code} ${d.name} ${secondNameOf(d) ?? ""}`.toLowerCase().includes(w))) : all.filter(d => d.groupId === lastGroup);
       groups.classList.toggle("searching", words.length > 0);
       badges = new Map(found.map(dish => [dish.itemId, h("b", { class: "sale-item-count" })]));
       renderBadges();
       show(dishes, found.map(dish => {
         const isGone = dish.sizes.every(size => isSoldOut(dish, size));
-        return h("button", { type: "button", class: "sale-item", disabled: isGone, onclick: () => choose(dish) },
-          h("strong", {}, dish.name), h("span", {}, isGone ? t("sold-out") : priceOf(dish)), badges.get(dish.itemId));
+        return h("button", { type: "button", class: `sale-item${colorOf(colors.get(dish.groupId))}`, disabled: isGone, onclick: () => choose(dish) },
+          h("strong", {}, names(dish.name, secondNameOf(dish))), h("span", {}, isGone ? t("sold-out") : priceOf(dish)), badges.get(dish.itemId));
       }),
       found.length === 0 && h("p", { class: "empty" }, all.length ? t("nothing-found") : [t("empty-menu"), " ", api.person().role === "Owner" && t("empty-menu-owner")]));
     }

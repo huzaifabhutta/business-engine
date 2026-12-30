@@ -9,4 +9,8 @@ namespace Engine.Contracts.Receipts;
 /// <param name="Tax">The tax on this line.</param>
 /// <param name="Total">What the customer pays for this line.</param>
 public sealed record ReceiptLine(
-    string Name, decimal Quantity, decimal UnitPrice, decimal Discount, decimal TaxRatePercent, decimal Tax, decimal Total);
+    string Name, decimal Quantity, decimal UnitPrice, decimal Discount, decimal TaxRatePercent, decimal Tax, decimal Total)
+{
+    /// <summary>The item's name in the second language of the business at the time of sale, or null.</summary>
+    public string? SecondName { get; init; }
+}

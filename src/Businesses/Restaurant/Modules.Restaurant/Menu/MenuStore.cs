@@ -1,3 +1,4 @@
+using Engine.Contracts.Catalog;
 using Engine.Contracts.Modules;
 
 namespace Modules.Restaurant.Menu;
@@ -63,9 +64,20 @@ internal static class MenuStore
     /// <summary>Added later: since when guests can order a dish without a break. Nobody knows this for the dishes from before, but it is a while.</summary>
     public const string Dates = "ALTER TABLE restaurant_dishes ADD COLUMN added_on TEXT NULL;";
 
+    /// <summary>Added later: how a part of the menu looks, and its name in the second language.</summary>
+    public const string Looks =
+        """
+        ALTER TABLE restaurant_menu_groups ADD COLUMN second_name TEXT NULL;
+        ALTER TABLE restaurant_menu_groups ADD COLUMN color TEXT NULL;
+        """;
+
     public static Task<IReadOnlyList<MenuGroup>> ReadGroupsAsync(IModuleTables tables, CancellationToken cancel) => tables.QueryAsync(
         "SELECT * FROM restaurant_menu_groups WHERE business_id = @business ORDER BY position, name",
-        r => new MenuGroup(r.Id("group_id"), r.Text("name"), (int)r.Number("position"), r.Number("is_active") == 1), cancel);
+        r => new MenuGroup(r.Id("group_id"), r.Text("name"), (int)r.Number("position"), r.Number("is_active") == 1)
+        {
+            SecondName = r.TextOrNull("second_name"),
+            Color = r.TextOrNull("color") is { } color ? Enum.Parse<GroupColor>(color) : null,
+        }, cancel);
 
     public static async Task<IReadOnlyList<Dish>> ReadDishesAsync(IModuleTables tables, CancellationToken cancel)
     {
@@ -148,10 +160,13 @@ internal static class MenuStore
 
         await tables.ExecuteAsync(
             """
-            INSERT INTO restaurant_menu_groups (business_id, group_id, name, position, is_active) VALUES (@business, @group, @name, @position, @active)
-            ON CONFLICT (business_id, group_id) DO UPDATE SET name = excluded.name, position = excluded.position, is_active = excluded.is_active
+            INSERT INTO restaurant_menu_groups (business_id, group_id, name, position, is_active, second_name, color)
+            VALUES (@business, @group, @name, @position, @active, @second, @color)
+            ON CONFLICT (business_id, group_id) DO UPDATE SET name = excluded.name, position = excluded.position, is_active = excluded.is_active,
+              second_name = excluded.second_name, color = excluded.color
             """,
-            cancel, ("group", group.GroupId), ("name", group.Name), ("position", (long)group.Position), ("active", group.IsActive ? 1L : 0L)).ConfigureAwait(false);
+            cancel, ("group", group.GroupId), ("name", group.Name), ("position", (long)group.Position), ("active", group.IsActive ? 1L : 0L),
+            ("second", group.SecondName), ("color", group.Color?.ToString())).ConfigureAwait(false);
     }
 
     public static async Task SaveAsync(Dish dish, DateOnly today, IModuleTables tables, CancellationToken cancel)

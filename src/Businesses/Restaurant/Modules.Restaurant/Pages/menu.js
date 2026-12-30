@@ -3,12 +3,14 @@
 import * as api from "../../shared/api.js";
 import { count, fromPaisa, rupees, toPaisa } from "../../shared/amounts.js";
 import { action, field, h, openSheet, say, show } from "../../shared/dom.js";
+import { colorOf, names, secondNameOf } from "../../shared/parts.js";
 import { presentation } from "../../shared/presentation.js";
 import { explain, t } from "../../shared/words.js";
 import { data, placeOf, refresh } from "./data.js";
 import { dishPicture, forgetPictures } from "./dish-pictures.js";
 
 const problem = error => say(error.isWrongPrice ? t("price-wrong") : explain(error), "bad");
+const Colors = ["Red", "Gray", "Yellow", "Green", "Teal", "Pink"];
 const nextPosition = list => Math.max(0, ...list.map(one => one.position)) + 1;
 
 export const menuPage = {
@@ -38,17 +40,17 @@ export const menuPage = {
 
     function renderList() {
       const words = search.value.toLowerCase().split(/\s+/).filter(word => word);
-      const isFound = one => words.every(word => `${one.code ?? ""} ${one.name}`.toLowerCase().includes(word));
+      const isFound = one => words.every(word => `${one.code ?? ""} ${one.name} ${secondNameOf(one) ?? ""}`.toLowerCase().includes(word));
       const dishesOf = group => data.dishes.filter(d => d.groupId === group.groupId && isFound(d));
       const groups = data.groups.filter(group => words.length === 0 || dishesOf(group).length > 0);
       const extras = data.extras.filter(isFound);
       show(list, words.length > 0 && groups.length + extras.length === 0 && h("p", { class: "empty" }, t("no-dish-found")),
       groups.map(group => h("section", { class: group.isActive ? null : "off" },
-        h("h1", {}, group.name, " ", h("button", { type: "button", class: "quiet", onclick: () => editGroup(group) }, t("change")), !group.isActive && h("span", { class: "badge" }, t("hidden")),
+        h("h1", {}, group.color && h("span", { class: `swatch${colorOf(group.color)}` }), group.color && " ", group.name, group.secondName && [" · ", h("bdi", {}, group.secondName)], " ", h("button", { type: "button", class: "quiet", onclick: () => editGroup(group) }, t("change")), !group.isActive && h("span", { class: "badge" }, t("hidden")),
           group.isActive && data.places.length > 0 && !placeOf(group.groupId) && h("span", { class: "badge" }, t("no-place"))),
         h("div", { class: "rows" }, dishesOf(group).map(dish =>
           h("button", { type: "button", class: dish.isActive ? "row" : "row off", onclick: () => editDish(dish).catch(problem) },
-            h("span", { class: "with-picture" }, dishPicture(dish.itemId), h("strong", {}, dish.name)), h("span", { class: "prices" }, dish.sizes.map(s => h("span", {}, s.name && `${s.name} `, h("b", {}, rupees(toPaisa(s.price))))))))))),
+            h("span", { class: "with-picture" }, dishPicture(dish.itemId), h("strong", {}, names(dish.name, secondNameOf(dish)))), h("span", { class: "prices" }, dish.sizes.map(s => h("span", {}, s.name && `${s.name} `, h("b", {}, rupees(toPaisa(s.price))))))))))),
       extras.length > 0 && h("section", {}, h("h1", {}, t("extras")), h("div", { class: "rows" }, extras.map(extra =>
         h("button", { type: "button", class: extra.isActive ? "row" : "row off", onclick: () => editExtra(extra) },
           h("strong", {}, extra.name), h("span", { class: "prices" }, data.groups.filter(g => extra.groupIds.includes(g.groupId)).map(g => g.name).join(", "), " ", h("b", {}, rupees(toPaisa(extra.price)))))))));
@@ -76,13 +78,19 @@ async function saved(close) {
   say(t("saved"));
 }
 
+const secondNameInput = value => h("input", { maxlength: 60, value: value ?? "", autocomplete: "off", dir: "auto" });
+
 function editGroup(group) {
   const name = h("input", { required: true, maxlength: 60, value: group?.name ?? "", autocomplete: "off" });
+  const secondName = secondNameInput(group?.secondName);
   const isActive = h("input", { type: "checkbox", checked: group?.isActive ?? true });
+  let color = group?.color ?? null;
+  const colors = h("fieldset", {}, h("legend", {}, t("color")), h("div", { class: "segments" }, [null, ...Colors].map(one => h("label", {},
+    h("input", { type: "radio", name: "color", checked: one === color, onchange: () => { color = one; } }), h("span", { class: colorOf(one).trim() || null }, t(`color.${one ?? "None"}`))))));
   openSheet(group?.name ?? t("new-group"), close => h("form", { onsubmit: action(async () => {
-    await api.send("restaurant.SaveMenuGroup", { group: { groupId: group?.groupId ?? api.newId(), name: name.value, position: group?.position ?? nextPosition(data.groups), isActive: isActive.checked } });
+    await api.send("restaurant.SaveMenuGroup", { group: { groupId: group?.groupId ?? api.newId(), name: name.value, position: group?.position ?? nextPosition(data.groups), isActive: isActive.checked, secondName: secondName.value.trim() || null, color } });
     await saved(close);
-  }, problem) }, field(t("name"), name), h("label", { class: "check" }, isActive, t("is-shown")), h("button", { class: "main" }, t("save"))));
+  }, problem) }, field(t("name"), name), field(t("second-name"), secondName), colors, h("label", { class: "check" }, isActive, t("is-shown")), h("button", { class: "main" }, t("save"))));
 }
 
 async function editDish(dish) {
@@ -90,6 +98,7 @@ async function editDish(dish) {
   const costs = new Map(dish ? (await api.ask("restaurant.ReadCosts")).map(c => [c.sizeId, c.cost]) : []);
   const itemId = dish?.itemId ?? api.newId();
   const name = h("input", { required: true, maxlength: 60, value: dish?.name ?? "", autocomplete: "off" });
+  const secondName = secondNameInput(secondNameOf(dish));
   const usedCodes = [...data.items.values()].map(i => i.code);
   const nextCode = String(Math.max(0, ...usedCodes.filter(c => /^\d{1,6}$/.test(c)).map(Number)) + 1);
   const code = h("input", { required: true, maxlength: 20, value: dish?.code ?? nextCode, autocomplete: "off", dir: "ltr" });
@@ -120,7 +129,7 @@ async function editDish(dish) {
       itemId, code: code.value.trim(), name: name.value.trim(), unit: dish?.unit ?? "piece", taxCategory: category.value,
       // The engine treats a price below that of the item as a discount, so the item has the lowest of all sizes.
       price: fromPaisa(Math.min(...all.map(s => toPaisa(s.price)))), priceBasis: includesTax.checked ? "IncludesTax" : "ExcludesTax",
-      isStockTracked: dish?.isStockTracked ?? false, isActive: true, attributes: dish?.attributes ?? {},
+      isStockTracked: dish?.isStockTracked ?? false, isActive: true, attributes: { ...dish?.attributes, "second-name": secondName.value.trim() },
     };
     await api.send("SaveItem", { item: newItem });
     const place = dish?.groupId === group.value ? dish.position : nextPosition(data.dishes.filter(d => d.groupId === group.value));
@@ -129,7 +138,7 @@ async function editDish(dish) {
     await forGuests.save(itemId);
     await saved(close);
   }, problem) },
-  field(t("name"), name), h("div", { class: "pair" }, field(t("part"), group), field(t("code"), code)),
+  field(t("name"), name), field(t("second-name"), secondName), h("div", { class: "pair" }, field(t("part"), group), field(t("code"), code)),
   h("fieldset", {}, h("legend", {}, t("sizes")), sizes, h("small", {}, t("sizes-hint")), h("small", {}, t("cost-hint")), h("button", { type: "button", onclick: () => addSize(null) }, t("add-size"))),
   h("div", { class: "pair" }, field(t("tax-category"), category), h("label", { class: "check" }, includesTax, t("includes-tax"))),
   forGuests.element,

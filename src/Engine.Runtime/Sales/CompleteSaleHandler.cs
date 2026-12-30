@@ -1,3 +1,4 @@
+using Engine.Contracts.Items;
 using Engine.Contracts.Receipts;
 using Engine.Contracts.Sales;
 using Engine.Contracts.Security;
@@ -67,7 +68,7 @@ public sealed class CompleteSaleHandler(DocumentRecorder recorder) : CommandHand
             line.LineId, null, line.ItemId, line.VariantId, line.StockTag, line.Name, new Quantity(line.Quantity), new Money(line.UnitPrice),
             items[line.ItemId].PriceBasis, result.Discount, result.Net, result.Tax, line.TaxCategory, result.Rate)
         {
-            Attributes = line.Attributes,
+            Attributes = WithSecondName(line.Attributes, items[line.ItemId]),
         });
         return new FinishedDocument([.. lines], [.. sale.Payments.Select(p => new FinishedPayment(p.Method, new Money(p.Amount), p.Reference))])
         {
@@ -86,6 +87,10 @@ public sealed class CompleteSaleHandler(DocumentRecorder recorder) : CommandHand
             Labels = moment.Modules.Labels.ForReceipt(settings.Language),
         };
     }
+
+    /// <summary>A receipt is printed again years later, so it needs the names of today.</summary>
+    private static IReadOnlyDictionary<string, string>? WithSecondName(IReadOnlyDictionary<string, string>? attributes, Item item) =>
+        item.SecondName is { } name ? new Dictionary<string, string>(attributes ?? new Dictionary<string, string>()) { [ItemAttributes.SecondName] = name } : attributes;
 
     private static async Task TakeFromStockAsync(
         FinishedDocument document, Dictionary<Guid, Item> items, EntryStamp stamp, IEngineTransaction transaction, CancellationToken cancel)

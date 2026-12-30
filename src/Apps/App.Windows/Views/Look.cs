@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using App.Screens;
+using Engine.Contracts.Catalog;
 
 namespace App.Windows.Views;
 
@@ -32,6 +33,17 @@ internal static class Look
     public static readonly Brush Late = Brush("late");
     public static readonly Brush Wait = Brush("wait");
     public static readonly Brush WaitSoft = Brush("wait-soft");
+
+    /// <summary>The colours of groups, each with the colour of the words on it.</summary>
+    public static readonly IReadOnlyDictionary<GroupColor, (Brush Fill, Brush Words)> Groups = new Dictionary<GroupColor, (Brush, Brush)>
+    {
+        [GroupColor.Red] = (Brush("group-red"), OnDark),
+        [GroupColor.Gray] = (Brush("group-gray"), OnDark),
+        [GroupColor.Yellow] = (Brush("group-yellow"), Ink),
+        [GroupColor.Green] = (Brush("group-green"), OnDark),
+        [GroupColor.Teal] = (Brush("group-teal"), OnDark),
+        [GroupColor.Pink] = (Brush("group-pink"), OnDark),
+    };
 
     /// <summary>The fonts are inside the program. Letters that the first one does not have come from the next.</summary>
     public static readonly FontFamily Family = new(new Uri("pack://application:,,,/"), "./Fonts/#Archivo, ./Fonts/#Noto Nastaliq Urdu, Segoe UI");

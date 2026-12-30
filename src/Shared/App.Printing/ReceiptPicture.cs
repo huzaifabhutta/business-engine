@@ -95,6 +95,7 @@ public static class ReceiptPicture
             foreach (var line in receipt.Lines)
             {
                 writer.Pair(line.Name, Amount(line.Total - line.Tax), _usual);
+                WriteSecondName(line);
                 var price = $"{Count(line.Quantity)} × {Amount(line.UnitPrice)}";
                 if (line.Discount == 0) writer.Row(new Cell(price, _small, 1, Side.Start, IsNumber: true));
                 else writer.Row(new Cell(price, _small, 1, Side.Start, IsNumber: true), new Cell($"{Word("Discount")} {Amount(line.Discount)}", _small, 1, Side.End));
@@ -110,7 +111,13 @@ public static class ReceiptPicture
                 WriteColumns(
                     line.Name, Count(line.Quantity), Amount(line.UnitPrice), line.Discount == 0 ? "-" : Amount(line.Discount), Amount(line.Total - line.Tax),
                     _usual, areNumbers: true);
+                WriteSecondName(line);
             }
+        }
+
+        private void WriteSecondName(ReceiptLine line)
+        {
+            if (line.SecondName is { } name) writer.Row(new Cell(name, _small, 1, Side.Start));
         }
 
         private void WriteColumns(string item, string quantity, string price, string discount, string net, TextStyle style, bool areNumbers) => writer.Row(

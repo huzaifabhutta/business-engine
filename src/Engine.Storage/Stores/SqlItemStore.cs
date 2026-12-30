@@ -1,5 +1,6 @@
 using System.Data.Common;
 using System.Text.Json;
+using Engine.Contracts.Items;
 using Engine.Core.Billing;
 using Engine.Runtime.Items;
 using Engine.Runtime.Items.Presentation;
@@ -26,7 +27,7 @@ internal sealed class SqlItemStore(SqlScope scope) : IItemStore
         cancel, ("id", item.ItemId), ("code", item.Code), ("name", item.Name), ("unit", item.Unit), ("category", item.TaxCategory),
         ("price", SqlAmounts.ToPaisa(item.Price)), ("basis", item.PriceBasis.ToString()), ("tracked", item.IsStockTracked ? 1L : 0L),
         ("active", item.IsActive ? 1L : 0L), ("attributes", JsonSerializer.Serialize(item.Attributes, EngineJson.Options)),
-        ("business", scope.BusinessId), ("search", SearchText.From($"{item.Code} {item.Name}")));
+        ("business", scope.BusinessId), ("search", SearchText.From($"{item.Code} {item.Name} {item.Attributes.GetValueOrDefault(ItemAttributes.SecondName)}")));
 
     public Task<Item?> FindAsync(Guid itemId, CancellationToken cancel) => FindWhereAsync("item_id", itemId, cancel);
 

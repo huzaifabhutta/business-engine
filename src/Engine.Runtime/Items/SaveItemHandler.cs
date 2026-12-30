@@ -1,3 +1,4 @@
+using Engine.Contracts.Items;
 using Engine.Contracts.Security;
 using Engine.Core.Amounts;
 using Engine.Core.Refusals;
@@ -20,7 +21,7 @@ public sealed class SaveItemHandler : CommandHandler<SaveItem, Guid>
     protected override async Task<Guid> HandleAsync(
         SaveItem command, SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel)
     {
-        var item = command.Item;
+        var item = WithCleanName(command.Item);
         if (string.IsNullOrWhiteSpace(item.Code) || string.IsNullOrWhiteSpace(item.Name))
             throw new RefusedException("item.name-missing", "An item needs a code and a name.");
         moment.Modules.CheckAttributes(item.Attributes);
@@ -35,5 +36,15 @@ public sealed class SaveItemHandler : CommandHandler<SaveItem, Guid>
         await transaction.Events.AddAsync("item.saved", moment, item, cancel).ConfigureAwait(false);
         await transaction.Audit.AddAsync(moment.Context, "item.saved", item.ItemId, new { before, after = item }, cancel).ConfigureAwait(false);
         return item.ItemId;
+    }
+
+    /// <summary>An empty second name is none.</summary>
+    private static Item WithCleanName(Item item)
+    {
+        if (item.SecondName is not { } name) return item;
+        var attributes = new Dictionary<string, string>(item.Attributes);
+        if (string.IsNullOrWhiteSpace(name)) attributes.Remove(ItemAttributes.SecondName);
+        else attributes[ItemAttributes.SecondName] = name.Trim();
+        return item with { Attributes = attributes };
     }
 }

@@ -30,6 +30,14 @@
   --wait: #efb22b;
   --wait-soft: #fcefcf;
 
+  /* What people find an item by. The words on yellow are dark, and on all others white. */
+  --group-red: #b92c1c;
+  --group-gray: #3b3836;
+  --group-yellow: #efb22b;
+  --group-green: #38713a;
+  --group-teal: #0a6a80;
+  --group-pink: #b1356f;
+
   /* A receipt looks as it does on paper. */
   --paper: #ffffff;
   --print: #000000;

@@ -1,3 +1,4 @@
+using Engine.Contracts.Items;
 using Engine.Contracts.Jobs;
 using Engine.Contracts.Orders;
 using Engine.Contracts.Receipts;
@@ -5,6 +6,7 @@ using Engine.Contracts.Reports;
 using Engine.Contracts.Returns;
 using Engine.Contracts.Sales;
 using Engine.Contracts.Security;
+using Engine.Runtime.Items;
 using Engine.Storage.Tests.Sales;
 using Modules.Restaurant.Kitchen;
 using Modules.Restaurant.Orders;
@@ -63,6 +65,33 @@ public sealed class PaidOrderTests(PostgresServer server)
 
         Assert.Equal([new("Table", "1")], (await diner.Till.SendAsync(new IssueReceipt(table.SaleId, ReceiptMedium.Digital))).Notes);
         Assert.Equal([new("Contact", "Ahmed")], (await diner.Till.SendAsync(new IssueReceipt(away.SaleId, ReceiptMedium.Digital))).Notes);
+    }
+
+    [Theory]
+    [OnEachDatabase]
+    public async Task A_receipt_has_the_second_name_of_a_dish_as_it_was_when_paid_and_so_has_its_credit_note(DatabaseKind kind)
+    {
+        await using var diner = await Diner.OpenAsync(kind, server);
+        await NameAsync("نان");
+        var paid = await PayAsync(diner, diner.Order(diner.One, Diner.Line(diner.Naan, diner.Plain), Diner.Line(diner.Karahi, diner.Full)));
+        await NameAsync("سادہ نان");
+        var receipt = await diner.Till.SendAsync(new IssueReceipt(paid.SaleId, ReceiptMedium.Digital));
+        Assert.Equal([("Naan", "نان"), ("Chicken Karahi", null)], receipt.Lines.Select(l => (l.Name, l.SecondName)));
+
+        diner.Site.Role = StaffRole.Manager;
+        ReturnLine[] naan = [new(paid.Lines[0].LineId, 1, false)];
+        var back = await diner.Site.AskAsync(new PriceReturn(paid.SaleId, naan));
+        var note = new ReturnDraft(Guid.NewGuid(), paid.SaleId, naan, [Till.Pay(PaymentMethod.Cash, back.Total)], "Cold");
+        await diner.Till.SendAsync(new ReturnGoods(note));
+        Assert.Equal("نان", Assert.Single((await diner.Till.SendAsync(new IssueReceipt(note.ReturnId, ReceiptMedium.Digital))).Lines).SecondName);
+
+        async Task NameAsync(string name)
+        {
+            var role = diner.Site.Role;
+            diner.Site.Role = StaffRole.Owner;
+            await diner.Till.SendAsync(new SaveItem(diner.Naan with { Attributes = new Dictionary<string, string> { [ItemAttributes.SecondName] = name } }));
+            diner.Site.Role = role;
+        }
     }
 
     [Theory]

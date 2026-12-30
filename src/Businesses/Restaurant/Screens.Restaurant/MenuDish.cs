@@ -10,5 +10,7 @@ internal sealed record MenuDish(Dish Dish, ItemInfo Item)
 
     public string Name => Item.Name;
 
+    public string? SecondName => Item.Attributes.GetValueOrDefault(ItemAttributes.SecondName);
+
     public IReadOnlyList<DishSize> Sizes => Dish.Sizes;
 }

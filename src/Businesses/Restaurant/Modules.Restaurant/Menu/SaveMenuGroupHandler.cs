@@ -11,7 +11,11 @@ internal sealed class SaveMenuGroupHandler : IModuleCommandHandler<SaveMenuGroup
 
     public async Task<Guid> HandleAsync(SaveMenuGroup command, ModuleContext context, CancellationToken cancel)
     {
-        var group = command.Group with { Name = Names.Clean(command.Group.Name) };
+        var group = command.Group with
+        {
+            Name = Names.Clean(command.Group.Name),
+            SecondName = string.IsNullOrWhiteSpace(command.Group.SecondName) ? null : Names.Clean(command.Group.SecondName),
+        };
         var others = await MenuStore.ReadGroupsAsync(context.Tables, cancel).ConfigureAwait(false);
         if (others.Any(g => g.GroupId != group.GroupId && g.IsActive && group.IsActive && Names.AreSame(g.Name, group.Name)))
             throw new CommandRefusedException("restaurant.name-used", $"The menu already has {group.Name}.");

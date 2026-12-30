@@ -26,12 +26,12 @@ internal static class SampleReceipts
         language == "ur"
             ?
             [
-                new ReceiptLine("چکن کڑاہی (فل)", 1, 2_400, 200, 16, 352, 2_552), new ReceiptLine("تندوری نان", 6, 40, 0, 16, 38.40m, 278.40m),
+                new ReceiptLine("چکن کڑاہی (فل)", 1, 2_400, 200, 16, 352, 2_552) { SecondName = "Chicken Karahi" }, new ReceiptLine("تندوری نان", 6, 40, 0, 16, 38.40m, 278.40m),
                 new ReceiptLine("مٹن بریانی اسپیشل رائتہ اور سلاد کے ساتھ", 2.5m, 650, 0, 5, 81.25m, 1_706.25m),
             ]
             :
             [
-                new ReceiptLine("Chicken Karahi (full)", 1, 2_400, 200, 16, 352, 2_552), new ReceiptLine("Tandoori naan", 6, 40, 0, 16, 38.40m, 278.40m),
+                new ReceiptLine("Chicken Karahi (full)", 1, 2_400, 200, 16, 352, 2_552) { SecondName = "چکن کڑاہی" }, new ReceiptLine("Tandoori naan", 6, 40, 0, 16, 38.40m, 278.40m),
                 new ReceiptLine("Special mutton biryani with raita and fresh salad", 2.5m, 650, 0, 5, 81.25m, 1_706.25m),
             ],
         200, 4_065, 471.65m, 4_536.65m, [new Payment(PaymentMethod.Cash, 4_000, null), new Payment(PaymentMethod.Raast, 536.65m, "R-1")],

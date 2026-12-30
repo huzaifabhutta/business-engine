@@ -47,6 +47,7 @@ public sealed class RestaurantModule : IModule
         registry.AddStructureStep("dish-dates", MenuStore.Dates);
         registry.AddStructureStep("costs", CostStore.Structure);
         registry.AddStructureStep("rooms", TableStore.Rooms);
+        registry.AddStructureStep("menu-looks", MenuStore.Looks);
         registry.AddSettings(
             "restaurant_areas", "restaurant_tables", "restaurant_menu_groups", "restaurant_dishes", "restaurant_sizes", "restaurant_extras",
             "restaurant_extra_groups", "restaurant_places", "restaurant_place_groups", "restaurant_costs",

@@ -13,7 +13,7 @@ internal sealed class MenuCatalog : ICatalogSource
         var dishes = await MenuStore.ReadDishesAsync(context.Tables, cancel).ConfigureAwait(false);
         var extras = (await MenuStore.ReadExtrasAsync(context.Tables, cancel).ConfigureAwait(false)).Where(e => e.IsActive).ToArray();
         return new CatalogOffers(
-            [.. groups.Select(g => new CatalogGroup(g.GroupId, g.Name))],
+            [.. groups.Select(g => new CatalogGroup(g.GroupId, g.Name) { SecondName = g.SecondName, Color = g.Color })],
             [
                 .. from g in groups
                    from d in dishes
