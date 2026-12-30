@@ -22,6 +22,9 @@ internal sealed class DataFolder : IDisposable
 
     private DataFolder(string path, FileStream claim, SecretFiles secrets) => (_path, _claim, _secrets) = (path, claim, secrets);
 
+    /// <summary>The name of the folder with the records of the time of testing.</summary>
+    public const string TestName = "test";
+
     public string Database => Path.Combine(_path, "site.db");
 
     public string Logs => Path.Combine(_path, LogsName);
@@ -41,7 +44,9 @@ internal sealed class DataFolder : IDisposable
 
             // Only at the very beginning. A folder with files of other people, such as a shared one, has to stay open for them.
             if (!Directory.EnumerateFileSystemEntries(path).Any()) protection?.CloseFolder(path);
-            return new DataFolder(path, new FileStream(Path.Combine(path, "in-use"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None), new SecretFiles(protection, OperatingSystem.IsWindows()));
+            var folder = new DataFolder(path, new FileStream(Path.Combine(path, "in-use"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None), new SecretFiles(protection, OperatingSystem.IsWindows()));
+            folder.FinishLiveOrClose();
+            return folder;
         }
         catch (IOException problem)
         {
@@ -114,15 +119,74 @@ internal sealed class DataFolder : IDisposable
     {
         SafeFile.Write(Marker, "Records are being replaced.");
         string[] old = [.. new[] { NodeIdFile, Database, $"{Database}-wal", $"{Database}-shm" }.Where(File.Exists)];
-        var name = now.UtcDateTime.ToString("'before-'yyyyMMdd'T'HHmmss'Z'", CultureInfo.InvariantCulture);
-        var aside = Path.Combine(_path, name);
-        for (var i = 2; Directory.Exists(aside); i++) aside = Path.Combine(_path, $"{name}-{i}");
+        var aside = FindFreeName(now);
         if (old.Length > 0) Directory.CreateDirectory(aside);
         foreach (var file in old) File.Move(file, Path.Combine(aside, Path.GetFileName(file)));
         File.Move(candidate.File, Database);
         SafeFile.Write(NodeIdFile, $"{nodeId}");
         File.Delete(Marker);
         return old.Length > 0 ? aside : null;
+    }
+
+    /// <summary>A place for the real database of a site that goes live.</summary>
+    public CandidateFile CreateReal() => new(RealFile, isKept: false);
+
+    /// <summary>From now on the site is live. The files themselves change places at the next start, when nobody has them open.</summary>
+    /// <param name="real">The complete database. Nobody may have it open.</param>
+    /// <param name="nodeId">The ID that this computer has in it.</param>
+    /// <param name="now">The time.</param>
+    public void BeginLive(CandidateFile real, Guid nodeId, DateTimeOffset now)
+    {
+        // Such as after a backup of the time of testing was restored.
+        if (Directory.Exists(TestFolder)) Directory.Move(TestFolder, FindFreeName(now));
+        real.Keep();
+        SafeFile.Write(LiveMarker, $"{nodeId}");
+    }
+
+    private string TestFolder => Path.Combine(_path, TestName);
+
+    private string RealFile => Path.Combine(_path, "site.db.real");
+
+    private string LiveMarker => Path.Combine(_path, "going-live");
+
+    private void FinishLiveOrClose()
+    {
+        try
+        {
+            FinishLive();
+        }
+        catch
+        {
+            Dispose();
+            throw;
+        }
+    }
+
+    /// <summary>Puts the real database in its place. Each step may be the last one before a power cut, and then the next start goes on from there.</summary>
+    private void FinishLive()
+    {
+        if (!File.Exists(LiveMarker)) return;
+
+        // While the real one waits, everything else is from the time of testing.
+        if (File.Exists(RealFile))
+        {
+            Directory.CreateDirectory(TestFolder);
+            if (Directory.Exists(Backups)) Directory.Move(Backups, Path.Combine(TestFolder, "backups"));
+            foreach (var file in new[] { NodeIdFile, $"{Database}-wal", $"{Database}-shm", Database }.Where(File.Exists))
+                File.Move(file, Path.Combine(TestFolder, Path.GetFileName(file)));
+            File.Move(RealFile, Database);
+        }
+
+        SafeFile.Write(NodeIdFile, File.ReadAllText(LiveMarker));
+        File.Delete(LiveMarker);
+    }
+
+    private string FindFreeName(DateTimeOffset now)
+    {
+        var name = now.UtcDateTime.ToString("'before-'yyyyMMdd'T'HHmmss'Z'", CultureInfo.InvariantCulture);
+        var free = Path.Combine(_path, name);
+        for (var i = 2; Directory.Exists(free); i++) free = Path.Combine(_path, $"{name}-{i}");
+        return free;
     }
 
     private string Marker => Path.Combine(_path, "being-replaced");

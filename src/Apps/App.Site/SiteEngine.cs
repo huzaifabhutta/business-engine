@@ -8,6 +8,7 @@ using Engine.Runtime.Commands;
 using Engine.Runtime.Modules;
 using Engine.Runtime.Security;
 using Engine.Runtime.Settings;
+using Engine.Runtime.Taxes;
 using Engine.Storage;
 
 namespace App.Site;
@@ -23,11 +24,12 @@ internal static class SiteEngine
     /// <param name="printing">The printers, or null if this program only repairs something.</param>
     /// <param name="sharing">Lets other devices connect, or null for the same reason.</param>
     /// <param name="wish">Takes the wish for a backup, or null for the same reason.</param>
+    /// <param name="live">Begins the real records, or null for the same reason.</param>
     /// <returns>The engine.</returns>
-    public static CommandEngine Create(SqliteDatabase database, SiteNodeOptions options, ModuleHost modules, LoggedNotices notices, SitePrinting? printing = null, SiteSharing? sharing = null, BackupWish? wish = null) =>
+    public static CommandEngine Create(SqliteDatabase database, SiteNodeOptions options, ModuleHost modules, LoggedNotices notices, SitePrinting? printing = null, SiteSharing? sharing = null, BackupWish? wish = null, ILiveStart? live = null) =>
         new(database, options.Time, modules,
         [
-            .. CreateHandlers(new SystemIdSource(options.Time), notices, modules, options.Time, options.Connectors, options.PinRounds)
+            .. CreateHandlers(new SystemIdSource(options.Time), notices, modules, options.Time, options.Connectors, options.PinRounds, live)
                 .Select(h => h is SetUpSiteHandler setUp ? new OnlySiteHandler(setUp, database) : h),
             .. printing is null ? [] : CreatePrinterHandlers(printing, options.Spooler is not null),
             .. sharing is null ? Array.Empty<ICommandHandler>() : [new ShareOverNetworkHandler(sharing)],
@@ -40,9 +42,9 @@ internal static class SiteEngine
 
     /// <summary>Everything that the engine can carry out at a site.</summary>
     public static IReadOnlyList<ICommandHandler> CreateHandlers(
-        IIdSource ids, LoggedNotices notices, ModuleHost modules, TimeProvider time, IReadOnlyList<ITaxConnector> connectors, int pinRounds = PinHasher.StandardRounds)
+        IIdSource ids, LoggedNotices notices, ModuleHost modules, TimeProvider time, IReadOnlyList<ITaxConnector> connectors, int pinRounds = PinHasher.StandardRounds, ILiveStart? live = null)
     {
         var secrets = new SystemSecretSource();
-        return EngineHandlers.CreateAll(ids, secrets, new PinHasher(secrets, pinRounds), notices, modules, time, connectors);
+        return EngineHandlers.CreateAll(ids, secrets, new PinHasher(secrets, pinRounds), notices, modules, time, connectors, live);
     }
 }

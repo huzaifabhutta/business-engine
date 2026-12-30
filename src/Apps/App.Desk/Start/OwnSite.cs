@@ -25,7 +25,8 @@ public sealed class OwnSite(SiteNodeOptions options, ISiteService service) : ISi
     /// <inheritdoc/>
     public async Task StartAsync(CancellationToken cancel)
     {
-        if (_site is not null) return;
+        if (_site is { HasFailed: false }) return;
+        await DisposeAsync().ConfigureAwait(false);
 
         // An invented business is never taken for the real one, and the other way round.
         if (!options.IsDemonstration)
@@ -46,7 +47,7 @@ public sealed class OwnSite(SiteNodeOptions options, ISiteService service) : ISi
     /// <inheritdoc/>
     public async Task<SiteState> ReadAsync(CancellationToken cancel)
     {
-        if (_site is not null) return SiteState.Running;
+        if (_site is { } site) return site.HasFailed ? SiteState.Stopped : SiteState.Running;
         if (options.IsDemonstration) return SiteState.Stopped;
         if (await Task.Run(service.Read, cancel).ConfigureAwait(false) is { } state) return state;
         return await AnswersAsync(cancel).ConfigureAwait(false) ? SiteState.RunningElsewhere : SiteState.Stopped;

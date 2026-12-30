@@ -15,4 +15,7 @@ public enum ContinueReason
 
     /// <summary>From the cloud, which has everything that the computer before had sent.</summary>
     Replaced,
+
+    /// <summary>From the time of testing. Only the settings came along.</summary>
+    WentLive,
 }

@@ -2967,7 +2967,7 @@
                   "type": "object",
                   "properties": {
                     "result": {
-                      "type": "integer"
+                      "type": "boolean"
                     },
                     "next": {
                       "type": [

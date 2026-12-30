@@ -70,6 +70,8 @@ public sealed class TaxConnectionScreenTests : IDisposable
         await technician.PressAsync(DeskKey.F8);
         await technician.SeesAsync("== Go live ==");
         await technician.SeesAsync("This cannot be undone.");
+        await technician.SeesAsync("Test sales are not copied.");
+        await technician.SeesAsync("First install the PRA program again for real sales.");
         await technician.SeesAsync("Ayesha");
         Assert.DoesNotContain("Hamza", await technician.ReadAsync(), StringComparison.Ordinal);
         await technician.TypeAsync("200001");
@@ -81,8 +83,13 @@ public sealed class TaxConnectionScreenTests : IDisposable
         Assert.True((await node.Counter.AskAsync(new ReadTaxConnection())).IsTest);
         await technician.TypeAsync(Cashier.OwnerPin);
         await technician.PressAsync(DeskKey.Enter);
-        await technician.SeesAsync("The branch is live.");
+        await technician.SeesAsync("The branch is live. Sign in again.");
+
+        // The real database has the same staff with the same PINs.
+        await technician.SignInAsync("Usman", Cashier.StaffPin);
+        await technician.PressAsync(DeskKey.F7);
         await technician.SeesAsync("Every new invoice is real");
+        await node.Counter.SignInAsync(node.Staff[StaffRole.Owner], new SecretText(Cashier.OwnerPin));
         Assert.False((await node.Counter.AskAsync(new ReadTaxConnection())).IsTest);
         await technician.PressInVainAsync(DeskKey.F8);
 

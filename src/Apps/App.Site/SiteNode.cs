@@ -3,6 +3,7 @@ using App.Screens;
 using App.Shipped;
 using App.Site.Backups;
 using App.Site.Health;
+using App.Site.Live;
 using App.Site.Logs;
 using App.Site.Printing;
 using App.Site.Sharing;
@@ -125,7 +126,8 @@ public sealed partial class SiteNode : IAsyncDisposable
             sharing = new SiteSharing(folder, options, web.Services.GetRequiredService<ILogger<SiteSharing>>());
             var shared = sharing;
             var wish = new BackupWish();
-            var commands = SiteEngine.Create(database, options, modules, notices, printing, sharing, wish);
+            var live = new LiveStart(database, folder, options, modules);
+            var commands = SiteEngine.Create(database, options, modules, notices, printing, sharing, wish, live);
             var queries = new QueryEngine(database, options.Time, modules, [.. EngineHandlers.CreateQueries(options.Connectors), new ReadPrintersHandler(printing), new ListLocalPrintersHandler(options.Spooler), new ReadSharingHandler(sharing), new ReadSupportReportHandler(folder.Database, folder.Logs, options)]);
             var api = new EngineApi(commands, queries, database, modules, options.Time, web.Services.GetRequiredService<ILogger<EngineApi>>(),
                 carriedOut: printing.Note);
@@ -168,7 +170,7 @@ public sealed partial class SiteNode : IAsyncDisposable
             var download = options is { EndsWithInput: true, Programs: not null, Cloud: not null } && key is not null
                 ? new UpdateDownload(database, options, nodeId, key, web.Services.GetRequiredService<ILogger<UpdateDownload>>()) : null;
             IAsyncDisposable?[] background = [updates, download, health, backup, taxes, printing, sending];
-            return new SiteNode(folder, source, web, sharing, api, queries, [.. background.OfType<IAsyncDisposable>()]) { Printing = printing, Backups = backups, UpdateReady = updates?.Ready };
+            return new SiteNode(folder, source, web, sharing, api, queries, [.. background.OfType<IAsyncDisposable>()]) { Printing = printing, Backups = backups, UpdateReady = updates?.Ready, LiveReady = live.Ready };
         }
         catch (IOException problem) when (problem.InnerException is AddressInUseException)
         {
@@ -212,6 +214,9 @@ public sealed partial class SiteNode : IAsyncDisposable
 
     /// <summary>Ends when the launcher should install an update now, or null if there is no launcher.</summary>
     internal Task? UpdateReady { get; private init; }
+
+    /// <summary>Ends when an owner went live. Then the node has to be started again, and begins with the real database.</summary>
+    internal Task LiveReady { get; private init; } = Task.Delay(Timeout.Infinite);
 
     /// <summary>Waits until Windows, or someone at the keyboard, stops the program.</summary>
     /// <returns>A task that ends then.</returns>

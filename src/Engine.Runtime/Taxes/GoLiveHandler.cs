@@ -10,14 +10,19 @@ namespace Engine.Runtime.Taxes;
 
 /// <summary>Carries out <see cref="GoLive"/>.</summary>
 /// <param name="connectors">The tax authorities that the program can send to.</param>
-public sealed class GoLiveHandler(IReadOnlyList<ITaxConnector> connectors) : CommandHandler<GoLive, int>
+/// <param name="start">Begins the real records, or null where no site can go live, such as in the cloud.</param>
+public sealed class GoLiveHandler(IReadOnlyList<ITaxConnector> connectors, ILiveStart? start) : CommandHandler<GoLive, bool>
 {
     /// <inheritdoc/>
     public override string Permission => EnginePermissions.ChangeSettings;
 
     /// <inheritdoc/>
-    protected override async Task<int> HandleAsync(GoLive command, SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel)
+    public override bool HasEvent => false;
+
+    /// <inheritdoc/>
+    protected override async Task<bool> HandleAsync(GoLive command, SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel)
     {
+        if (start is null) throw new RefusedException("tax.live-elsewhere", "A site goes live at its own computer.");
         if (moment.Settings.Mode == OperatingMode.Live) throw new RefusedException("tax.live-already", "This site already makes real invoices.");
         var known = await TaxConnectionReader.ReadAsync(connectors, moment, transaction, cancel).ConfigureAwait(false);
         if (moment.Settings.Submission is not { } submission || known.Stations.Count == 0 || known.Categories.Any(c => c.Classification is null)
@@ -28,12 +33,14 @@ public sealed class GoLiveHandler(IReadOnlyList<ITaxConnector> connectors) : Com
 
         if (!known.AreRatesConfirmed) throw new RefusedException("tax.rate-unconfirmed", "Real sales need tax rates that somebody has confirmed.");
         await CheckNothingIsOpenAsync(moment, transaction, cancel).ConfigureAwait(false);
-        return await TaxConnectionChange.ApplyAsync(
-            new TaxSubmission(OperatingMode.Live, command.Registrations, submission.Classifications), "tax.went-live", connectors, moment, transaction, cancel)
-            .ConfigureAwait(false);
+        var real = await TaxConnectionChange.CheckAsync(
+            new TaxSubmission(OperatingMode.Live, command.Registrations, submission.Classifications), connectors, moment, transaction, cancel).ConfigureAwait(false);
+        await transaction.Audit.AddAsync(moment.Context, "tax.went-live", null, new { real.Registrations, real.Classifications }, cancel).ConfigureAwait(false);
+        await start.PrepareAsync(real, moment, cancel).ConfigureAwait(false);
+        return true;
     }
 
-    /// <summary>What began as a test must not end as a real invoice, and no closing may add the two together.</summary>
+    /// <summary>What began as a test must be ended there, because the real database knows nothing about it.</summary>
     private static async Task CheckNothingIsOpenAsync(SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel)
     {
         if ((await transaction.Orders.ReadOpenAsync(cancel).ConfigureAwait(false)).Count > 0
@@ -43,6 +50,6 @@ public sealed class GoLiveHandler(IReadOnlyList<ITaxConnector> connectors) : Com
         }
 
         if ((await transaction.Documents.ListAsync(moment.BusinessDate, cancel).ConfigureAwait(false)).Count > 0)
-            throw new RefusedException("tax.live-day-open", "Close the day first, so that its test sales stay apart from the real ones.");
+            throw new RefusedException("tax.live-day-open", "Close the day first, so that nothing is left to do in the test database.");
     }
 }

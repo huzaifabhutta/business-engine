@@ -55,6 +55,9 @@ internal sealed class TestSite : IAsyncDisposable
 
     public NoticeList Notices { get; } = new();
 
+    /// <summary>Notes who goes live.</summary>
+    public NotedStart Live { get; } = new();
+
     /// <summary>One person for each role.</summary>
     public IReadOnlyDictionary<StaffRole, Guid> Staff { get; private set; } = Enum.GetValues<StaffRole>().ToDictionary(r => r, _ => Guid.NewGuid());
 
@@ -125,7 +128,7 @@ internal sealed class TestSite : IAsyncDisposable
     public void Use(params ICommandHandler[] handlers) => Engine = new CommandEngine(
         Database, Time, Modules,
         [
-            .. EngineHandlers.CreateAll(new SystemIdSource(Time), Secrets, FastHasher, Notices, Modules, Time, Connectors), .. handlers,
+            .. EngineHandlers.CreateAll(new SystemIdSource(Time), Secrets, FastHasher, Notices, Modules, Time, Connectors, Live), .. handlers,
         ]);
 
     /// <summary>Starts a program with these modules on the same database, and creates their tables.</summary>

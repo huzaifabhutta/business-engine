@@ -386,6 +386,15 @@ public sealed class Desk : Observable, IAsyncDisposable
         Begin();
     }
 
+    /// <summary>The site begins with other records, in which nobody is signed in yet.</summary>
+    /// <param name="message">Why everyone has to sign in again.</param>
+    internal void StartAgain(string message)
+    {
+        Client.Forget();
+        Begin();
+        Say(message);
+    }
+
     private async Task SignOutAsync()
     {
         // The site also ends the connection for changes. Whoever listened to it would begin again too, and disturb the next person.

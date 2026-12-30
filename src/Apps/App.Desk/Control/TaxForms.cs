@@ -47,6 +47,8 @@ internal sealed class TaxForms(Desk desk, StaffInfo person, Func<Task> saved)
             desk.Words["tax-link.go-live"],
             [
                 new(string.Empty, desk.Words["tax-link.final", ("name", known.Authority)], FactKind.Warning),
+                new(string.Empty, desk.Words["tax-link.copied"]),
+                new(string.Empty, desk.Words["tax-link.real-program", ("name", known.Authority)]),
                 new(string.Empty, desk.Words["tax-link.new-numbers", ("name", known.Authority)]),
             ],
             [.. fields.Values], StaffRole.Owner, new(desk.Words["tax-link.go-live"], true), () => fields.Values.All(f => f.Trimmed.Length > 0),
@@ -78,7 +80,13 @@ internal sealed class TaxForms(Desk desk, StaffInfo person, Func<Task> saved)
         {
             if (!await helper.DoAsync(form, send).ConfigureAwait(true)) return;
             desk.Close(form);
-            desk.Say(desk.Words[save.IsFinal ? "tax-link.is-live" : "tax-link.saved"]);
+            if (save.IsFinal)
+            {
+                desk.StartAgain(desk.Words["tax-link.is-live"]);
+                return;
+            }
+
+            desk.Say(desk.Words["tax-link.saved"]);
             await saved().ConfigureAwait(true);
         }
     }

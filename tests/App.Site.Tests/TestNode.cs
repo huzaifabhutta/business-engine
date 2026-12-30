@@ -25,6 +25,7 @@ internal sealed class TestNode : IAsyncDisposable
     private static readonly ConcurrentDictionary<string, Lazy<Task<byte[]>>> Prepared = [];
     private readonly DirectoryInfo _folder = Directory.CreateTempSubdirectory("engine-node");
     private readonly List<Screen> _screens = [];
+    private RunningSite _running = null!;
 
     private TestNode()
     {
@@ -38,7 +39,8 @@ internal sealed class TestNode : IAsyncDisposable
 
     public IReadOnlyDictionary<StaffRole, Guid> Staff { get; } = Enum.GetValues<StaffRole>().ToDictionary(r => r, _ => Guid.NewGuid());
 
-    public SiteNode Node { get; private set; } = null!;
+    /// <summary>The node that works at present. After going live, it is another one.</summary>
+    public SiteNode Node => _running.Node;
 
     /// <summary>The counter, where the owner is signed in.</summary>
     public Screen Counter { get; private set; } = null!;
@@ -59,7 +61,7 @@ internal sealed class TestNode : IAsyncDisposable
         if (change is not null) node.Change = change;
         await File.WriteAllBytesAsync(Path.Combine(node.Folder, "site.db"), await Prepared.GetOrAdd(string.Join(',', modules.Select(m => m.Name)), _ => new(() => PrepareAsync(modules))).Value);
         await File.WriteAllTextAsync(Path.Combine(node.Folder, "node-id"), $"{Guid.NewGuid()}");
-        node.Node = await SiteNode.StartAsync(node.Options(modules), TestContext.Current.CancellationToken);
+        await node.RunAsync(node.Options(modules));
         return node;
     }
 
@@ -138,13 +140,19 @@ internal sealed class TestNode : IAsyncDisposable
     public async Task RestartAsync(Func<Task>? whileStopped = null, params IModule[] modules)
     {
         var address = Node.Address;
-        await Node.DisposeAsync();
+        await _running.DisposeAsync();
         if (whileStopped is not null) await whileStopped();
-        Node = await SiteNode.StartAsync(Options(modules) with { Address = address.ToString() }, TestContext.Current.CancellationToken);
+        await RunAsync(Options(modules) with { Address = address.ToString() });
     }
 
     /// <summary>Starts a node that was stopped.</summary>
-    public async Task RestartOnNewAddressAsync() => Node = await SiteNode.StartAsync(Options(), TestContext.Current.CancellationToken);
+    public async Task RestartOnNewAddressAsync()
+    {
+        await _running.DisposeAsync();
+        await RunAsync(Options());
+    }
+
+    private async Task RunAsync(SiteNodeOptions options) => _running = await RunningSite.StartAsync(options, _ => { }, TestContext.Current.CancellationToken);
 
     /// <summary>Changes the database behind the engine's back, on a connection of its own. The engine's may be for reading only.</summary>
     public async Task DamageAsync(string sql)
@@ -156,9 +164,9 @@ internal sealed class TestNode : IAsyncDisposable
     }
 
     /// <summary>Reads one text behind the engine's back, or null if there is none.</summary>
-    public async Task<string?> ReadTextAsync(string sql)
+    public async Task<string?> ReadTextAsync(string sql, string file = "site.db")
     {
-        await using var connection = new SqliteConnection($"Data Source={Path.Combine(Folder, "site.db")};Pooling=False");
+        await using var connection = new SqliteConnection($"Data Source={Path.Combine(Folder, file)};Pooling=False");
         await connection.OpenAsync();
         await using var command = new SqliteCommand(sql, connection);
         return await command.ExecuteScalarAsync() as string;
@@ -183,7 +191,7 @@ internal sealed class TestNode : IAsyncDisposable
     public async ValueTask DisposeAsync()
     {
         foreach (var screen in _screens) screen.Dispose();
-        await Node.DisposeAsync();
+        await _running.DisposeAsync();
         if (_folder.Exists) _folder.Delete(recursive: true);
     }
 }

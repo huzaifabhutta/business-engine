@@ -4,6 +4,7 @@ using Engine.Contracts.Sales;
 using Engine.Contracts.Security;
 using Engine.Contracts.Settings;
 using Engine.Contracts.Tax;
+using Engine.Core.Taxes;
 using Engine.Runtime.Settings;
 using Engine.Runtime.Taxes;
 using Engine.Storage.Tests.Orders;
@@ -62,7 +63,7 @@ public sealed class TaxConnectionTests(PostgresServer server)
 
     [Theory]
     [OnEachDatabase]
-    public async Task An_owner_goes_live_with_other_numbers_and_every_sale_from_then_on_is_real(DatabaseKind kind)
+    public async Task An_owner_goes_live_with_other_numbers_than_those_for_testing(DatabaseKind kind)
     {
         await using var till = await ReadyAsync(kind);
         var test = await TaxedTill.SellAsync(till);
@@ -70,15 +71,25 @@ public sealed class TaxConnectionTests(PostgresServer server)
         await CloseAsync(till);
 
         Assert.Equal("settings.tax-registration-used", await till.RefusalAsync(new GoLive(Numbers)));
-        await till.SendAsync(new GoLive(RealNumbers));
+        Assert.Null(till.Site.Live.Connection);
+        Assert.True(await till.SendAsync(new GoLive(new Dictionary<string, string> { ["1"] = " 700001 ", ["2"] = " " })));
 
-        var real = await TaxedTill.SellAsync(till);
-        Assert.True((await till.DocumentAsync(test.SaleId))!.IsTestMode);
-        Assert.False((await till.DocumentAsync(real.SaleId))!.IsTestMode);
-        var connection = await till.Site.AskAsync(new ReadTaxConnection());
-        Assert.False(connection.IsTest);
-        Assert.Equal("700001", Assert.Single(connection.Stations).Registration);
+        var real = till.Site.Live.Connection!;
+        Assert.Equal((OperatingMode.Live, "700001"), (real.Mode, Assert.Single(real.Registrations).Value));
+        Assert.Equal(Codes, real.Classifications);
+
+        // The test records themselves stay what they are, and only say who went live.
+        Assert.True((await till.Site.AskAsync(new ReadTaxConnection())).IsTest);
+        Assert.Equal(1, await till.Site.Raw.ReadAsync<int>("SELECT COUNT(*) FROM audit_entries WHERE action = 'tax.went-live'"));
+    }
+
+    [Fact]
+    public async Task A_site_that_is_live_does_not_go_live_again()
+    {
+        await using var till = await ReadyAsync(DatabaseKind.Sqlite);
+        await BecomeLiveAsync(till);
         Assert.Equal("tax.live-already", await till.RefusalAsync(new GoLive(RealNumbers)));
+        Assert.False((await till.DocumentAsync((await TaxedTill.SellAsync(till)).SaleId))!.IsTestMode);
     }
 
     [Fact]
@@ -125,7 +136,7 @@ public sealed class TaxConnectionTests(PostgresServer server)
         Assert.Equal("permission.missing", await till.RefusalAsync(new GoLive(RealNumbers)));
 
         till.Site.Role = StaffRole.Owner;
-        await till.SendAsync(new GoLive(RealNumbers));
+        await BecomeLiveAsync(till);
         var changed = new SaveTaxConnection(new Dictionary<string, string> { ["1"] = "700002" }, Codes);
         foreach (var role in new[] { StaffRole.Technician, StaffRole.Manager })
         {
@@ -149,6 +160,14 @@ public sealed class TaxConnectionTests(PostgresServer server)
         await till.SendAsync(new ApplySettings(settings));
         Assert.Equal("settings.tax-connection-separate", await till.RefusalAsync(new ApplySettings(settings with { Submission = null })));
         Assert.Equal("settings.tax-connection-separate", await till.RefusalAsync(new ApplySettings(TaxedTill.Live(till, null))));
+    }
+
+    /// <summary>Stands for the real database that the program of a site makes.</summary>
+    private static async Task BecomeLiveAsync(Till till)
+    {
+        await using var transaction = await till.Site.Database.BeginAsync(till.Site.Business, till.Site.Site, CancellationToken.None);
+        await transaction.Tax.AddConnectionAsync(new TaxSubmission(OperatingMode.Live, RealNumbers, Codes), till.Site.User, CancellationToken.None);
+        await transaction.CommitAsync();
     }
 
     /// <summary>A site that tries things out and could go live.</summary>

@@ -24,14 +24,9 @@ public static class SiteProgram
             var site = await RunningSite.StartAsync(options, Console.WriteLine, CancellationToken.None).ConfigureAwait(false);
             await using (site.ConfigureAwait(false))
             {
-                if (!options.EndsWithInput)
-                {
-                    await site.Node.WaitForStopAsync().ConfigureAwait(false);
-                    return SiteExit.Done;
-                }
-
-                var update = site.Node.UpdateReady ?? Task.Delay(Timeout.Infinite);
-                return await Task.WhenAny(site.Node.WaitForStopAsync(), WaitForInputEndAsync(), update).ConfigureAwait(false) == update ? SiteExit.InstallUpdate : SiteExit.Done;
+                var stopped = site.WaitForStopAsync();
+                if (options.EndsWithInput && await Task.WhenAny(stopped, WaitForInputEndAsync()).ConfigureAwait(false) != stopped) return SiteExit.Done;
+                return await stopped.ConfigureAwait(false) ? SiteExit.InstallUpdate : SiteExit.Done;
             }
         }
         catch (IOException problem)

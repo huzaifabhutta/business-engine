@@ -43,9 +43,10 @@ public static class EngineHandlers
     /// <param name="modules">The modules that can be switched on.</param>
     /// <param name="time">The clock.</param>
     /// <param name="connectors">The tax authorities that the program can send to.</param>
+    /// <param name="live">Begins the real records of a site, or null where no site can go live.</param>
     /// <returns>All handlers.</returns>
     public static IReadOnlyList<ICommandHandler> CreateAll(IIdSource ids, ISecretSource secrets, PinHasher hasher, INoticeReceiver notices, ModuleHost modules, TimeProvider time,
-        IReadOnlyList<ITaxConnector>? connectors = null)
+        IReadOnlyList<ITaxConnector>? connectors = null, ILiveStart? live = null)
     {
         var recorder = new DocumentRecorder(notices);
         return
@@ -59,7 +60,7 @@ public static class EngineHandlers
             new IssueInvoiceHandler(ids, recorder), new ReceiveInvoicePaymentHandler(ids, recorder), new CancelInvoiceHandler(ids, recorder),
             new MoveCashHandler(), new OpenDrawerHandler(), new ChangeStockHandler(), new ReceiveCustomerPaymentHandler(), new CloseDayHandler(),
             new StartTaxRequestHandler(), new RecordTaxResultHandler(time), new SendInvoiceAgainHandler(), new EnterTaxNumberHandler(connectors ?? []),
-            new SaveTaxConnectionHandler(connectors ?? []), new GoLiveHandler(connectors ?? []),
+            new SaveTaxConnectionHandler(connectors ?? []), new GoLiveHandler(connectors ?? [], live),
             new IssueReceiptHandler(), new QueueJobHandler(), new MarkJobHandler(), new RecordJobStateHandler(time),
         ];
     }
