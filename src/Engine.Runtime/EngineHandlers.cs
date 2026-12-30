@@ -59,6 +59,7 @@ public static class EngineHandlers
             new IssueInvoiceHandler(ids, recorder), new ReceiveInvoicePaymentHandler(ids, recorder), new CancelInvoiceHandler(ids, recorder),
             new MoveCashHandler(), new OpenDrawerHandler(), new ChangeStockHandler(), new ReceiveCustomerPaymentHandler(), new CloseDayHandler(),
             new StartTaxRequestHandler(), new RecordTaxResultHandler(time), new SendInvoiceAgainHandler(), new EnterTaxNumberHandler(connectors ?? []),
+            new SaveTaxConnectionHandler(connectors ?? []), new GoLiveHandler(connectors ?? []),
             new IssueReceiptHandler(), new QueueJobHandler(), new MarkJobHandler(), new RecordJobStateHandler(time),
         ];
     }
@@ -86,13 +87,15 @@ public static class EngineHandlers
     }
 
     /// <summary>Creates one handler for each query.</summary>
+    /// <param name="connectors">The tax authorities that the program can send to.</param>
     /// <returns>All handlers.</returns>
-    public static IReadOnlyList<IQueryHandler> CreateQueries() =>
+    public static IReadOnlyList<IQueryHandler> CreateQueries(IReadOnlyList<ITaxConnector>? connectors = null) =>
     [
         new ReadClosingHandler(), new ListDevicesHandler(),
         new RunReportHandler(), new ListReportsHandler(), new ReadFindingsHandler(), new PriceSaleHandler(), new PriceInvoiceHandler(), new PriceReturnHandler(), new ListSalesHandler(), new ReadOpenDayHandler(),
         new FindItemsHandler(), new ListItemsHandler(), new ListSoldOutHandler(), new ReadCatalogHandler(), new PrepareLinesHandler(), new ReadItemDescriptionHandler(), new FindContactsHandler(), new ListOpenOrdersHandler(), new ListRequestsHandler(), new ListCallsHandler(), new ListWaitingJobsHandler(), new ListChangesHandler(),
         new ReadSyncStateHandler(), new ReadSiteProfileHandler(), new ListStaffNamesHandler(), new ReadHealthHandler(), new ReadTaxResultHandler(), new ReadTaxBacklogHandler(),
+        new ReadTaxConnectionHandler(connectors ?? []), new CheckTaxServiceHandler(connectors ?? []),
     ];
 
     /// <summary>What can only be asked over the internet, in the cloud.</summary>

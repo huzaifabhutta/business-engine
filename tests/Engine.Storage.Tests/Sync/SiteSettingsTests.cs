@@ -5,6 +5,7 @@ using Engine.Contracts.Receipts;
 using Engine.Contracts.Sales;
 using Engine.Contracts.Security;
 using Engine.Contracts.Settings;
+using Engine.Contracts.Tax;
 using Engine.Core.Amounts;
 using Engine.Runtime.Items;
 using Engine.Runtime.Security;
@@ -198,6 +199,20 @@ public sealed class SiteSettingsTests(PostgresServer server)
         Assert.Equal("Changed in the cloud", await NameAsync());
 
         async Task<string> NameAsync() => (await pair.Till.ReadAsync(t => t.Settings.FindLatestAsync(Cancel)))!.BusinessName;
+    }
+
+    /// <summary>The program of the authority runs at the site, and every station has a number of its own.</summary>
+    [Fact]
+    public async Task Each_site_enters_its_own_numbers_for_the_tax_authority_and_keeps_them_when_new_settings_arrive()
+    {
+        await using var pair = await OpenManagedAsync();
+        await pair.Till.SendAsync(new SaveTaxConnection(new Dictionary<string, string> { ["1"] = "100005" }, Sample.Submission.Classifications));
+        await pair.SendAllAsync();
+        await pair.SendToCloudAsync(new SaveStaffMember(Guid.NewGuid(), "Nadia", StaffRole.Operator));
+        Assert.True(await pair.DownloadAsync());
+
+        Assert.Equal("100005", (await pair.Till.Site.AskAsync(new ReadTaxConnection())).Stations.Single(s => s.Code == "1").Registration);
+        await pair.CheckSameAsync("tax_connections");
     }
 
     [Fact]

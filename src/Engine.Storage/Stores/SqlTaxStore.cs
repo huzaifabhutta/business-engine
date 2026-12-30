@@ -1,5 +1,8 @@
+using System.Text.Json;
 using Engine.Contracts.Sales;
 using Engine.Contracts.Tax;
+using Engine.Runtime.Json;
+using Engine.Runtime.Settings;
 using Engine.Runtime.Storage;
 using Engine.Storage.Sql;
 
@@ -98,6 +101,25 @@ internal sealed class SqlTaxStore(SqlScope scope) : ITaxStore
 
         return null;
     }
+
+    public async Task<int> AddConnectionAsync(TaxSubmission submission, Guid userId, CancellationToken cancel)
+    {
+        var version = (await scope.Session.QueryAsync(
+            "SELECT COALESCE(MAX(version), 0) + 1 FROM tax_connections WHERE business_id = @business AND site_id = @site",
+            r => r.GetInt64(0), cancel, ("business", scope.BusinessId), ("site", scope.SiteId)).ConfigureAwait(false)).Single();
+        await scope.Session.ExecuteAsync(
+            """
+            INSERT INTO tax_connections (business_id, site_id, version, submission_json, user_id, saved_at)
+            VALUES (@business, @site, @version, @submission, @user, @at)
+            """,
+            cancel, ("business", scope.BusinessId), ("site", scope.SiteId), ("version", version), ("submission", JsonSerializer.Serialize(submission, EngineJson.Options)),
+            ("user", userId), ("at", SqlText.From(scope.Time.GetUtcNow()))).ConfigureAwait(false);
+        return (int)version;
+    }
+
+    public async Task<bool> HasConnectionAsync(CancellationToken cancel) => (await scope.Session.QueryAsync(
+        "SELECT 1 FROM tax_connections WHERE business_id = @business AND site_id = @site LIMIT 1", _ => true,
+        cancel, ("business", scope.BusinessId), ("site", scope.SiteId)).ConfigureAwait(false)).Count > 0;
 
     public async Task<bool> IsUnansweredAsync(Guid documentId, CancellationToken cancel) => (await scope.Session.QueryAsync(
         "SELECT 1 FROM tax_exchanges WHERE document_id = @id AND status IS NULL", _ => true, cancel, ("id", documentId)).ConfigureAwait(false)).Count > 0;

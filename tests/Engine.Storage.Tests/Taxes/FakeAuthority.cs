@@ -34,6 +34,10 @@ internal sealed class FakeAuthority : ITaxConnector
 
     public string? FindGap(TaxDocument document) => Gap;
 
+    public bool IsRegistration(string registration) => registration.All(char.IsAsciiDigit);
+
+    public bool IsClassification(string classification) => classification.Length == 8 && classification.All(char.IsAsciiDigit);
+
     public TaxResult? Recognise(string taxNumber) =>
         taxNumber.StartsWith("T-", StringComparison.Ordinal) ? new TaxResult(TaxStatus.Issued, taxNumber, $"qr:{taxNumber}", null) : null;
 

@@ -195,6 +195,18 @@ public sealed class AccessTableTests(PostgresServer server)
         Assert.Equal(OnlyOwners, await TryAsAllAsync(till, () => till.SendAsync(new SetPin(another, new SecretText("7391")))));
     }
 
+    [Fact]
+    public async Task Everyone_except_an_operator_connects_the_tax_authority_but_only_owners_go_live()
+    {
+        await using var till = await Till.OpenAsync(DatabaseKind.Sqlite, server);
+        var (numbers, codes) = (Sample.Submission.Registrations, Sample.Submission.Classifications);
+        Assert.Equal("yes no yes yes", await TryAsAllAsync(till, () => till.SendAsync(new SaveTaxConnection(numbers, codes))));
+
+        // The owner is refused for another reason, because the rates are not confirmed here.
+        Assert.Equal("tax.rate-unconfirmed", (await Assert.ThrowsAsync<CommandRefusedException>(() => TryAsAllAsync(till, () => till.SendAsync(new GoLive(numbers))))).Code);
+        Assert.Equal(StaffRole.Owner, till.Site.Role);
+    }
+
     [Theory]
     [OnEachDatabase]
     public async Task Nobody_deletes_a_sale(DatabaseKind kind)

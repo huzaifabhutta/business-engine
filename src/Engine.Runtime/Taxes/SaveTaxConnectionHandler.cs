@@ -1,0 +1,25 @@
+using Engine.Contracts.Security;
+using Engine.Contracts.Tax;
+using Engine.Core.Taxes;
+using Engine.Runtime.Commands;
+using Engine.Runtime.Settings;
+using Engine.Runtime.Storage;
+
+namespace Engine.Runtime.Taxes;
+
+/// <summary>Carries out <see cref="SaveTaxConnection"/>.</summary>
+/// <param name="connectors">The tax authorities that the program can send to.</param>
+public sealed class SaveTaxConnectionHandler(IReadOnlyList<ITaxConnector> connectors) : CommandHandler<SaveTaxConnection, int>
+{
+    /// <inheritdoc/>
+    public override string Permission => EnginePermissions.ConnectTax;
+
+    /// <inheritdoc/>
+    protected override Task<int> HandleAsync(SaveTaxConnection command, SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel)
+    {
+        // A wrong number would send real invoices in the name of another station.
+        if (moment.Settings.Mode == OperatingMode.Live) moment.Require(EnginePermissions.ChangeSettings);
+        return TaxConnectionChange.ApplyAsync(
+            new TaxSubmission(moment.Settings.Mode, command.Registrations, command.Classifications), "tax.connection-saved", connectors, moment, transaction, cancel);
+    }
+}

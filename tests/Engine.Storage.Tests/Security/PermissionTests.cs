@@ -45,7 +45,7 @@ public sealed class PermissionTests(PostgresServer server)
         var allowed = Commands.OfType<ISiteCommandHandler>().Select(h => (h.CommandType, h.Permission))
             .Concat(EngineHandlers.CreateQueries().Select(h => (h.QueryType, h.Permission)))
             .Where(n => RolePermissions.Has(StaffRole.Technician, n.Permission)).Select(n => n.Item1.Name).Order(StringComparer.Ordinal);
-        Assert.Equal(["ApproveDevice", "BlockDevice", "ListDevices", "ListReports", "SetPin", "SignIn", "SignOut"], allowed);
+        Assert.Equal(["ApproveDevice", "BlockDevice", "CheckTaxService", "ListDevices", "ListReports", "ReadTaxConnection", "SaveTaxConnection", "SetPin", "SignIn", "SignOut"], allowed);
     }
 
     [Theory]

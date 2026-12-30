@@ -33,6 +33,9 @@ public static class EnginePermissions
     /// <summary>See which invoices have no tax number, and decide what happens to them.</summary>
     public const string ManageTax = "tax.manage";
 
+    /// <summary>Enter the numbers and codes for the tax authority while the site is testing, and see whether its program answers.</summary>
+    public const string ConnectTax = "tax.connect";
+
     /// <summary>See the reports of the own site.</summary>
     public const string ViewReports = "reports.view";
 

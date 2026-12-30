@@ -302,7 +302,6 @@ public sealed class Desk : Observable, IAsyncDisposable
         Follow(TakeCareAsync(_session.Token));
     }
 
-    /// <summary>Asks again who waits, and says so above every screen.</summary>
     /// <summary>A technician sees the control panel and nothing of the business. The site would refuse the rest as well.</summary>
     private async Task LookAfterComputerAsync()
     {
@@ -316,6 +315,7 @@ public sealed class Desk : Observable, IAsyncDisposable
             : new NoticeScreen(Words["desk.technician"], new Fact(string.Empty, Words["desk.technician-hint"]))).ConfigureAwait(true);
     }
 
+    /// <summary>Asks again who waits, and says so above every screen.</summary>
     internal async Task ReadGuestsAsync()
     {
         if (_work is not { } work) return;

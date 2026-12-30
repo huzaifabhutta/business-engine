@@ -31,6 +31,13 @@ public sealed class ApplySettingsHandler(ModuleHost modules) : CommandHandler<Ap
             throw new RefusedException("settings.tax-registration-used", $"The number {used} was already used {(submission.Mode == OperatingMode.Test ? "for real sales" : "for testing")}.");
         }
 
+        // Otherwise they would be saved without having any effect.
+        if (await transaction.Tax.HasConnectionAsync(cancel).ConfigureAwait(false)
+            && (command.Settings.Mode != moment.Settings.Mode || command.Settings.Submission?.IsSameAs(moment.Settings.Submission) != true))
+        {
+            throw new RefusedException("settings.tax-connection-separate", "The connection to the tax authority is entered at the site itself.");
+        }
+
         // Someone else may have no PIN yet. Then nobody could sign in as an owner any more.
         if (!command.Settings.IsOwner(moment.Operator.UserId))
             throw new RefusedException("settings.own-role", "You cannot take away your own role as an owner.");

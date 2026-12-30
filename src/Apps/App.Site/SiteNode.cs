@@ -125,7 +125,7 @@ public sealed partial class SiteNode : IAsyncDisposable
             sharing = new SiteSharing(folder, options, web.Services.GetRequiredService<ILogger<SiteSharing>>());
             var shared = sharing;
             var commands = SiteEngine.Create(database, options, modules, notices, printing, sharing);
-            var queries = new QueryEngine(database, options.Time, modules, [.. EngineHandlers.CreateQueries(), new ReadPrintersHandler(printing), new ListLocalPrintersHandler(options.Spooler), new ReadSharingHandler(sharing)]);
+            var queries = new QueryEngine(database, options.Time, modules, [.. EngineHandlers.CreateQueries(options.Connectors), new ReadPrintersHandler(printing), new ListLocalPrintersHandler(options.Spooler), new ReadSharingHandler(sharing)]);
             var api = new EngineApi(commands, queries, database, modules, options.Time, web.Services.GetRequiredService<ILogger<EngineApi>>(),
                 carriedOut: printing.Note);
             if (!options.IsTrial)

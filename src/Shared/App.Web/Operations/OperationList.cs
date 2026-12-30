@@ -41,7 +41,7 @@ public static class OperationList
     ];
 
     // They are about the numbers and the connections of the site's own computer.
-    private static readonly HashSet<Type> OnlyAtTheSite = [typeof(ListChanges), typeof(ReadSyncState), typeof(ReadHealth), typeof(ReadTaxResult), typeof(ReadTaxBacklog), typeof(ListRequests), typeof(ListCalls)];
+    private static readonly HashSet<Type> OnlyAtTheSite = [typeof(ListChanges), typeof(ReadSyncState), typeof(ReadHealth), typeof(ReadTaxResult), typeof(ReadTaxBacklog), typeof(ReadTaxConnection), typeof(CheckTaxService), typeof(ListRequests), typeof(ListCalls)];
 
     /// <summary>Creates the list.</summary>
     /// <param name="commands">Which commands there are.</param>

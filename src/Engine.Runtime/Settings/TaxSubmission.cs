@@ -10,6 +10,12 @@ namespace Engine.Runtime.Settings;
 public sealed record TaxSubmission(
     OperatingMode Mode, IReadOnlyDictionary<string, string> Registrations, IReadOnlyDictionary<string, string> Classifications)
 {
+    /// <summary>Compares every number and code.</summary>
+    /// <param name="other">Another connection, or null.</param>
+    /// <returns>True if invoices would go out in the same way.</returns>
+    internal bool IsSameAs(TaxSubmission? other) =>
+        other is not null && Mode == other.Mode && AreSame(Registrations, other.Registrations) && AreSame(Classifications, other.Classifications);
+
     /// <summary>Refuses what could send a real sale to a trial connection, or the other way round.</summary>
     /// <param name="mode">The mode of the site.</param>
     internal void Check(OperatingMode mode)
@@ -20,4 +26,7 @@ public sealed record TaxSubmission(
         if (Registrations.Values.Concat(Classifications.Values).Any(string.IsNullOrWhiteSpace))
             throw new RefusedException("settings.tax-number-missing", "A number or code for the tax authority is empty.");
     }
+
+    private static bool AreSame(IReadOnlyDictionary<string, string> one, IReadOnlyDictionary<string, string> other) =>
+        one.Count == other.Count && one.All(o => other.GetValueOrDefault(o.Key) == o.Value);
 }

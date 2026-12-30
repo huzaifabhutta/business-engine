@@ -11,6 +11,16 @@ public interface ITaxConnector
     /// <returns>One of <see cref="TaxReasons"/>, or null if it can be sent.</returns>
     string? FindGap(TaxDocument document);
 
+    /// <summary>Tells whether a number could be one that the authority gives to a station. Whether it really did, only the authority knows.</summary>
+    /// <param name="registration">What a person typed.</param>
+    /// <returns>False if it must be a mistake.</returns>
+    bool IsRegistration(string registration);
+
+    /// <summary>Tells whether a code could be one of the authority's codes for goods and services.</summary>
+    /// <param name="classification">What a person typed.</param>
+    /// <returns>False if it must be a mistake.</returns>
+    bool IsClassification(string classification);
+
     /// <summary>Asks whether the authority's service works, without sending anything.</summary>
     /// <param name="cancel">Stops waiting.</param>
     /// <returns>False also if there is no connection.</returns>

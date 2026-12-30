@@ -1,4 +1,5 @@
 using Engine.Contracts.Tax;
+using Engine.Runtime.Settings;
 
 namespace Engine.Runtime.Storage;
 
@@ -58,6 +59,18 @@ public interface ITaxStore
     /// <param name="cancel">Stops the search.</param>
     /// <returns>The first one, or null if all are fine.</returns>
     Task<string?> FindUsedInOtherModeAsync(IEnumerable<string> registrations, bool isTestMode, CancellationToken cancel);
+
+    /// <summary>Adds a version of the connection to the tax authority. From now on it goes before what stands in the settings.</summary>
+    /// <param name="submission">The numbers and codes, and whether they are for real sales.</param>
+    /// <param name="userId">Who entered them.</param>
+    /// <param name="cancel">Stops the work.</param>
+    /// <returns>1 for the first version.</returns>
+    Task<int> AddConnectionAsync(TaxSubmission submission, Guid userId, CancellationToken cancel);
+
+    /// <summary>Tells whether the site entered its connection to the tax authority itself.</summary>
+    /// <param name="cancel">Stops the search.</param>
+    /// <returns>False if only the settings know one, or if there is none.</returns>
+    Task<bool> HasConnectionAsync(CancellationToken cancel);
 
     /// <summary>Tells whether something was sent, or was about to be, without an answer being saved.</summary>
     /// <param name="documentId">The sale or credit note.</param>

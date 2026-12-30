@@ -5,13 +5,13 @@ namespace Engine.Runtime.Security;
 /// <summary>What each role may do, as in specification section 11.</summary>
 public static class RolePermissions
 {
-    private static readonly string[] Technician = [EnginePermissions.Everyone, EnginePermissions.ManageDevices];
+    private static readonly string[] Technician = [EnginePermissions.Everyone, EnginePermissions.ManageDevices, EnginePermissions.ConnectTax];
     private static readonly string[] Operator = [EnginePermissions.Everyone, EnginePermissions.Prepare, EnginePermissions.Sell];
 
     private static readonly string[] Manager =
     [
         .. Operator, EnginePermissions.LargeDiscount, EnginePermissions.Return, EnginePermissions.CancelStarted, EnginePermissions.OldReceipts,
-        EnginePermissions.ChangeStock, EnginePermissions.ManageDevices, EnginePermissions.ManageTax, EnginePermissions.ViewReports,
+        EnginePermissions.ChangeStock, EnginePermissions.ManageDevices, EnginePermissions.ManageTax, EnginePermissions.ConnectTax, EnginePermissions.ViewReports,
     ];
 
     private static readonly string[] Owner = [.. Manager, EnginePermissions.ViewAllSites, EnginePermissions.ManageSettlements, EnginePermissions.ChangeSettings];

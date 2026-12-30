@@ -32,6 +32,8 @@ internal static class MixedWork
     public static async Task DoAsync(Till till)
     {
         await till.SendAsync(new MoveCash(till.Site.Device, CashMoveKind.OpeningFloat, 5_000, null));
+        if ((await till.ReadAsync(t => t.Settings.FindLatestAsync(CancellationToken.None)))!.Submission is { } submission)
+            await till.SendAsync(new SaveTaxConnection(submission.Registrations, submission.Classifications));
         await till.SendAsync(new PlaceOrder(new OrderDraft(
             Guid.NewGuid(), "counter", [Till.Line(till.Large, 1)], new Fulfilment(FulfilmentMethod.Immediate, null, null, null), [])));
         await till.SendAsync(new ChangeAvailability(till.Small.ItemId, null, Availability.SoldOutToday));

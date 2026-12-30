@@ -386,6 +386,10 @@ Each authority has a tax connector. The engine gives it a completed sale or cred
 
 **Testing.** The settings for sending are either for testing or for real sales, and must be the same as the mode of the site. A number of the authority that was used in one mode is refused in the other. Invoices made for testing are never sent by a site that really sells.
 
+**Connecting.** Each station has a number from the authority, and each tax category has a code. They are entered at the site, also when the cloud manages all other settings, because every site has its own. While the site is testing, a technician may do it. The program checks the form of each number, and whether the authority's service answers, without sending an invoice.
+
+**Going live** is one step of an owner, and there is no way back. It needs numbers that were never used for testing, a code for every tax category and confirmed rates. No order or invoice may be open, and the day must have no sales yet, so that no closing adds tests to real sales.
+
 Punjab's service runs on the site PC, so sending is always done by the **site node**, never the cloud.
 
 Rates are data, not code. Every rate has a start date and a "confirmed by" field. A business cannot go live on an unconfirmed rate.
@@ -943,6 +947,8 @@ public interface IFindingSource
 | Change prices, staff, settings | No | No | No | Yes |
 | Delete a sale | No | No | No | No |
 | Devices, displays, printers and sharing | Yes | No | Yes | Yes |
+| Enter numbers and codes for the tax authority while testing | Yes | No | Yes | Yes |
+| Go live, or change those numbers afterwards | No | No | No | Yes |
 
 - The engine checks permissions, not the screen. A command or query that names no permission cannot be built.
 - **Discount limit:** a setting, 10% of the full price at first. Discounts on the bill, on a line and a price below the item's price count together. Above it, a manager approves the amount for one order with their own PIN, before the customer hears the total. The sale stays that of the operator, and both names stand in the report.

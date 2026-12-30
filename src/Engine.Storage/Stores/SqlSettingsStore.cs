@@ -30,19 +30,33 @@ internal sealed class SqlSettingsStore(SqlScope scope) : ISettingsStore
     public async Task<SiteSettings?> FindLatestAsync(CancellationToken cancel)
     {
         var latest = await scope.Session.QueryAsync(
-            "SELECT settings_json FROM site_settings WHERE business_id = @business AND site_id = @site ORDER BY version DESC LIMIT 1",
-            r => JsonSerializer.Deserialize<SiteSettings>(r.GetString(0), EngineJson.Options)!,
+            """
+            SELECT settings_json, (SELECT submission_json FROM tax_connections WHERE business_id = @business AND site_id = @site ORDER BY version DESC LIMIT 1)
+            FROM site_settings WHERE business_id = @business AND site_id = @site ORDER BY version DESC LIMIT 1
+            """,
+            r => Read(r.GetString(0), r.GetStringOrNull(1)),
             cancel, ("business", scope.BusinessId), ("site", scope.SiteId)).ConfigureAwait(false);
         return latest.Count == 0 ? null : latest[0];
     }
 
     public async Task<IReadOnlyList<SettingsOfSite>> ReadAllSitesAsync(CancellationToken cancel) => await scope.Session.QueryAsync(
         """
-        SELECT s.site_id, s.settings_json FROM site_settings s
+        SELECT s.site_id, s.settings_json,
+          (SELECT c.submission_json FROM tax_connections c WHERE c.business_id = @business AND c.site_id = s.site_id ORDER BY c.version DESC LIMIT 1)
+        FROM site_settings s
         JOIN (SELECT site_id, MAX(version) AS version FROM site_settings WHERE business_id = @business GROUP BY site_id) newest
           ON newest.site_id = s.site_id AND newest.version = s.version
         WHERE s.business_id = @business
         """,
-        r => new SettingsOfSite(r.GetGuid(0), JsonSerializer.Deserialize<SiteSettings>(r.GetString(1), EngineJson.Options)!),
+        r => new SettingsOfSite(r.GetGuid(0), Read(r.GetString(1), r.GetStringOrNull(2))),
         cancel, ("business", scope.BusinessId)).ConfigureAwait(false);
+
+    /// <summary>What a site entered for its tax authority goes before the settings, because the cloud may manage those for all sites together.</summary>
+    private static SiteSettings Read(string settings, string? connection)
+    {
+        var read = JsonSerializer.Deserialize<SiteSettings>(settings, EngineJson.Options)!;
+        if (connection is null) return read;
+        var submission = JsonSerializer.Deserialize<TaxSubmission>(connection, EngineJson.Options)!;
+        return read with { Mode = submission.Mode, Submission = submission };
+    }
 }

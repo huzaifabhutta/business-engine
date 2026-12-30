@@ -5,6 +5,7 @@ using Engine.Contracts.Orders;
 using Engine.Contracts.Receipts;
 using Engine.Contracts.Sales;
 using Engine.Contracts.Security;
+using Engine.Contracts.Tax;
 using Engine.Runtime.Items.Presentation;
 using Engine.Runtime.Taxes;
 using Engine.Storage.Sql;
@@ -97,6 +98,7 @@ public sealed class SeparationTests(PostgresServer server)
         site.Submission = Sample.Submission;
         var till = await Till.OpenAsync(site);
         await till.SendAsync(new SignIn(TestSite.OwnerPin));
+        await till.SendAsync(new SaveTaxConnection(Sample.Submission.Registrations, Sample.Submission.Classifications));
         for (var i = 1; i <= sales; i++)
         {
             await till.SendAsync(new PlaceOrder(OrderTests.Draft(till)));

@@ -36,9 +36,15 @@ public sealed class PunjabConnector : ITaxConnector, IDisposable
     /// <inheritdoc/>
     public string? FindGap(TaxDocument document)
     {
-        if (!IsNumber(document.Registration, 1, 18)) return TaxReasons.RegistrationMissing;
-        return document.Lines.All(l => IsNumber(l.Classification, 8, 8)) ? null : TaxReasons.ClassificationMissing;
+        if (!IsRegistration(document.Registration)) return TaxReasons.RegistrationMissing;
+        return document.Lines.All(l => l.Classification is { } code && IsClassification(code)) ? null : TaxReasons.ClassificationMissing;
     }
+
+    /// <inheritdoc/>
+    public bool IsRegistration(string registration) => IsNumber(registration, 1, 18);
+
+    /// <inheritdoc/>
+    public bool IsClassification(string classification) => IsNumber(classification, 8, 8);
 
     /// <inheritdoc/>
     public string Write(TaxDocument document) => PunjabInvoice.Write(document);
