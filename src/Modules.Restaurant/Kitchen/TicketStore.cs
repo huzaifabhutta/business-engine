@@ -8,6 +8,19 @@ namespace Modules.Restaurant.Kitchen;
 /// <summary>The tickets that places see on their screens.</summary>
 internal static class TicketStore
 {
+    /// <summary>
+    /// In no order. If they were asked for in the order of their numbers, SQLite would read all tickets there ever were, and every screen of a
+    /// kitchen would become slower each day.
+    /// </summary>
+    public const string OpenTickets =
+        "SELECT * FROM restaurant_tickets WHERE business_id = @business AND site_id = @site AND place_id = @place AND done_at IS NULL";
+
+    public const string FinishedTickets =
+        """
+        SELECT * FROM restaurant_tickets WHERE business_id = @business AND site_id = @site AND place_id = @place AND done_at IS NOT NULL
+        ORDER BY done_at DESC, number DESC LIMIT @most
+        """;
+
     public const string Structure =
         """
         CREATE TABLE restaurant_tickets (
@@ -42,16 +55,10 @@ internal static class TicketStore
 
     public static async Task<IReadOnlyList<KitchenTicket>> ReadAsync(Guid placeId, IModuleTables tables, CancellationToken cancel)
     {
-        var open = await tables.QueryAsync(
-            "SELECT * FROM restaurant_tickets WHERE business_id = @business AND site_id = @site AND place_id = @place AND done_at IS NULL ORDER BY number",
-            Read, cancel, ("place", placeId)).ConfigureAwait(false);
+        var open = await tables.QueryAsync(OpenTickets, Read, cancel, ("place", placeId)).ConfigureAwait(false);
         var finished = await tables.QueryAsync(
-            """
-            SELECT * FROM restaurant_tickets WHERE business_id = @business AND site_id = @site AND place_id = @place AND done_at IS NOT NULL
-            ORDER BY done_at DESC, number DESC LIMIT @most
-            """,
-            Read, cancel, ("place", placeId), ("most", MostFinished)).ConfigureAwait(false);
-        return [.. open, .. finished];
+            FinishedTickets, Read, cancel, ("place", placeId), ("most", MostFinished)).ConfigureAwait(false);
+        return [.. open.OrderBy(t => t.Number), .. finished];
     }
 
     /// <summary>Adds a ticket with the next number of the site. The engine lets only one change of a site through at a time.</summary>

@@ -2,4 +2,7 @@
   <ItemGroup>
     <ProjectReference Include="../Engine.Contracts/Engine.Contracts.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Engine.Storage.Tests" />
+  </ItemGroup>
 </Project>

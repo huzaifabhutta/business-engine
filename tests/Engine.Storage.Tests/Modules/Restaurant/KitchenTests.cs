@@ -10,6 +10,7 @@ using Engine.Runtime.Json;
 using Engine.Runtime.Orders;
 using Engine.Runtime.Settings;
 using Engine.Runtime.Storage;
+using Microsoft.Data.Sqlite;
 using Modules.Restaurant.Kitchen;
 using Modules.Restaurant.Orders;
 
@@ -207,6 +208,24 @@ public sealed class KitchenTests(PostgresServer server)
 
         async Task<IEnumerable<(long, DateTimeOffset?)>> StatesAsync() =>
             (await diner.Site.AskAsync(new ListKitchenTickets(kitchen.PlaceId))).Select(t => (t.Number, t.DoneAt));
+    }
+
+    /// <summary>A screen asks after every order. Reading all tickets of the past each time would make it slower every day.</summary>
+    [Fact]
+    public async Task A_kitchen_screen_never_reads_the_tickets_of_the_past()
+    {
+        await using var diner = await Diner.OpenAsync(DatabaseKind.Sqlite, server);
+        await using var connection = new SqliteConnection(diner.Site.Raw.AppConnection);
+        await connection.OpenAsync(TestContext.Current.CancellationToken);
+        foreach (var query in new[] { TicketStore.OpenTickets, TicketStore.FinishedTickets })
+        {
+            await using var command = connection.CreateCommand();
+            command.CommandText = $"EXPLAIN QUERY PLAN {query}";
+            foreach (var name in new[] { "@business", "@site", "@place", "@most" }) command.Parameters.AddWithValue(name, 1);
+            await using var plan = await command.ExecuteReaderAsync(TestContext.Current.CancellationToken);
+            Assert.True(await plan.ReadAsync(TestContext.Current.CancellationToken));
+            Assert.Matches(@"USING INDEX restaurant_tickets_(open|done) \(business_id=\? AND site_id=\? AND place_id=\?", plan.GetString(3));
+        }
     }
 
     /// <summary>Reads what the printers would print, as "place: title: dishes", and empties the queue.</summary>
