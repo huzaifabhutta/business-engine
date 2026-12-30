@@ -10,6 +10,7 @@ namespace Engine.Contracts.Reports;
 /// <param name="SiteId">The site.</param>
 /// <param name="OperatorId">Who made it.</param>
 /// <param name="BusinessDate">The business day it counts towards.</param>
+/// <param name="CompletedAt">When it was made, in the time of the site.</param>
 /// <param name="InvoiceNumber">The document's number.</param>
 /// <param name="Lines">What was sold or returned.</param>
 /// <param name="Payments">How it was paid, or paid back.</param>
@@ -17,7 +18,8 @@ namespace Engine.Contracts.Reports;
 /// <param name="Tax">The tax.</param>
 /// <param name="Total">Net and tax together.</param>
 public sealed record SaleRecord(
-    Guid DocumentId, DocumentKind Kind, Guid? OrderId, Guid SiteId, Guid OperatorId, DateOnly BusinessDate, string InvoiceNumber,
+    Guid DocumentId, DocumentKind Kind, Guid? OrderId, Guid SiteId, Guid OperatorId, DateOnly BusinessDate, DateTimeOffset CompletedAt,
+    string InvoiceNumber,
     IReadOnlyList<SaleRecordLine> Lines, IReadOnlyList<Payment> Payments, decimal Net, decimal Tax, decimal Total)
 {
     /// <summary>What the tax authority said. This can still change after the day is closed.</summary>

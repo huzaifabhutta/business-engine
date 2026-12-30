@@ -64,7 +64,7 @@ Closed on 28 December 2026. All criteria are proven by tests that run on every c
 - AC-2: `Only_a_fully_paid_sale_can_exist`. Without full payment there is no finished document, and without one there is no receipt.
 - AC-3: `Each_tax_status_has_its_own_words`, in English and Urdu.
 - AC-4: `Notes_are_added_without_changing_any_amount`.
-- AC-5: `Four_reports_agree_exactly_over_random_sales_and_returns`, 1,000 sets of about 100 documents.
+- AC-5: `Five_reports_agree_exactly_over_random_sales_and_returns`, 1,000 sets of about 100 documents.
 - AC-6: `LabelBookTests`.
 
 Changes to the design: the new library `Engine.Runtime` (specification section 3), and more fields on `SaleRecord` and `Receipt` (section 10.4). The Urdu words were written by Claude and need a check by a native reader.

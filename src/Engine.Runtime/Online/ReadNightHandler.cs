@@ -37,7 +37,7 @@ public sealed class ReadNightHandler : QueryHandler<ReadNight, NightReport>
     {
         var request = new ReportRequest(moment.Context.BusinessId, [site.SiteId], date, date);
         var reader = await OneDayReader.ReadAsync(
-            new LimitedReportReader(transaction.Reports, request, new NoTables(), site.Settings.Staff), request, cancel).ConfigureAwait(false);
+            new LimitedReportReader(transaction.Reports, request, new NoTables(), site.Settings), request, cancel).ConfigureAwait(false);
         async Task<Figures> RunAsync(IReport report) => new(await report.RunAsync(request, reader, cancel).ConfigureAwait(false));
 
         var sales = await RunAsync(new SalesSummaryReport()).ConfigureAwait(false);

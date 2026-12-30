@@ -43,6 +43,7 @@ internal sealed class ReportCells(DeskWords words, IReadOnlyList<StaffInfo> staf
             _ => column.Name switch
             {
                 "PaymentMethod" => words[$"method.{text.Split('.')[1]}"],
+                "Weekday" => words[$"weekday.{text}"],
                 "Exception" => words[$"exception.{text}"],
                 "Channel" => words.Find(text) ?? text,
                 _ => text,

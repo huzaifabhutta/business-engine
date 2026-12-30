@@ -92,6 +92,7 @@ export function reportsPage(site, hidden = []) {
     if (column.kind === "Date") return h("bdi", {}, dayText(value));
     if (column.kind === "Person") return site.staff.find(s => s.userId === value)?.name ?? "–";
     if (column.name === "PaymentMethod") return t(`method.${value.split(".")[1]}`);
+    if (column.name === "Weekday") return t(`weekday.${value}`);
     if (column.name === "Exception") return t(`exception.${value}`);
     return column.name === "Channel" && isKnown(value) ? t(value) : value;
   }

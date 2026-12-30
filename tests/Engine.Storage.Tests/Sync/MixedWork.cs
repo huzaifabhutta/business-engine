@@ -22,7 +22,7 @@ namespace Engine.Storage.Tests.Sync;
 internal static class MixedWork
 {
     public static readonly string[] Reports =
-        ["SalesSummary", "SalesByItem", "Payments", "Tax", "DailyClosing", "Exceptions", "Stock", "restaurant.sales-by-dish"];
+        ["SalesSummary", "SalesByItem", "SalesByHour", "Payments", "Tax", "DailyClosing", "Exceptions", "Stock", "restaurant.sales-by-dish"];
 
     /// <summary>Works, and closes the day.</summary>
     public static async Task DoAsync(Till till)

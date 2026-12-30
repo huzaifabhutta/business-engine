@@ -25,7 +25,7 @@ public sealed class ReportSpeedTests(PostgresServer server)
         var (report, table) = await MeasureAsync(() => till.Site.AskAsync(Report(till, "SalesByItem")));
         Assert.Equal(60_000 * 696m, table.Rows.Sum(r => (decimal)r[5]!));
         var slowest = 0.0;
-        foreach (var name in new[] { "DailyClosing", "SalesSummary", "Payments", "Tax", "Exceptions", "Stock" })
+        foreach (var name in new[] { "DailyClosing", "SalesSummary", "SalesByHour", "Payments", "Tax", "Exceptions", "Stock" })
             slowest = Math.Max(slowest, (await MeasureAsync(() => till.Site.AskAsync(Report(till, name)))).Seconds);
 
         // Reports run without a break, on another thread, while the sales are made.

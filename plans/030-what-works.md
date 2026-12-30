@@ -1,6 +1,6 @@
 # 030 What works and what does not
 
-Status: todo
+Status: doing
 Depends on: 029
 Requirements: RPT-11, RPT-12, RPT-13
 Needs from owner: none
@@ -45,8 +45,8 @@ The reports show tables, and the owner has to find out what they mean. Nobody co
 ## Tasks
 
 ### T1 Sales by weekday and hour
-- [ ] T1.1: A report shows bills and total by weekday and hour in the time of the site, and agrees with the other reports
-- [ ] T1.2: Sales after midnight count for the evening before, and come after its other hours
+- [x] T1.1: A report shows bills and total by weekday and hour in the time of the site, and agrees with the other reports
+- [x] T1.2: Sales after midnight count for the evening before, and come after its other hours
 
 ### T2 How long kitchens need
 - [ ] T2.1: A report shows for each kitchen how many orders it finished and how long it usually needed, by business day

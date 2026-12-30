@@ -10,14 +10,17 @@ namespace Engine.Runtime.Reports;
 /// <param name="records">The records.</param>
 /// <param name="allowed">What the person may see.</param>
 /// <param name="tables">The tables of the module that the report belongs to.</param>
-/// <param name="staff">The names of people who hold cash.</param>
+/// <param name="settings">The time zone of the site, and the names of people who hold cash.</param>
 internal sealed class LimitedReportReader(
-    IReportStore records, ReportRequest allowed, IModuleTables tables, IReadOnlyList<StaffMember> staff) : IReportReader
+    IReportStore records, ReportRequest allowed, IModuleTables tables, SiteSettings settings) : IReportReader
 {
     public IModuleTables OwnTables => tables;
 
-    public IAsyncEnumerable<SaleRecord> ReadSalesAsync(ReportRequest request, CancellationToken cancel) =>
-        records.ReadSalesAsync(Check(request), cancel);
+    public IAsyncEnumerable<SaleRecord> ReadSalesAsync(ReportRequest request, CancellationToken cancel)
+    {
+        var zone = settings.ToBusinessDay().TimeZone;
+        return records.ReadSalesAsync(Check(request), cancel).Select(r => r with { CompletedAt = TimeZoneInfo.ConvertTime(r.CompletedAt, zone) });
+    }
 
     public async Task<IReadOnlyList<ClosingRecord>> ReadClosingsAsync(ReportRequest request, CancellationToken cancel) =>
         [.. (await records.ReadClosingsAsync(Check(request), cancel).ConfigureAwait(false)).Select(WithName)];
@@ -35,5 +38,5 @@ internal sealed class LimitedReportReader(
 
     private ClosingRecord WithName(ClosingRecord record) => record.HolderName.Length > 0
         ? record
-        : record with { HolderName = staff.FirstOrDefault(s => s.UserId == record.HolderId)?.Name ?? record.HolderId.ToString() };
+        : record with { HolderName = settings.Staff.FirstOrDefault(s => s.UserId == record.HolderId)?.Name ?? record.HolderId.ToString() };
 }

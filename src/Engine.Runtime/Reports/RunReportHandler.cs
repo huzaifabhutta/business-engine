@@ -37,7 +37,7 @@ public sealed class RunReportHandler : QueryHandler<RunReport, ReportTable>
 
         // The business comes from the checked sender and never from the question.
         var request = new ReportRequest(moment.Context.BusinessId, query.SiteIds, query.From, query.To);
-        return await report.RunAsync(request, new LimitedReportReader(transaction.Reports, request, tables, moment.Settings.Staff), cancel).ConfigureAwait(false);
+        return await report.RunAsync(request, new LimitedReportReader(transaction.Reports, request, tables, moment.Settings), cancel).ConfigureAwait(false);
     }
 
     private static (IReport Report, IModuleTables Tables) Find(string name, SiteMoment moment, IEngineTransaction transaction)

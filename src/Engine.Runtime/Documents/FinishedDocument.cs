@@ -98,7 +98,7 @@ public sealed record FinishedDocument
     {
         var sign = Kind == DocumentKind.CreditNote ? -1 : 1;
         return new SaleRecord(
-            DocumentId, Kind, OrderId, SiteId, OperatorId, BusinessDate, InvoiceNumber,
+            DocumentId, Kind, OrderId, SiteId, OperatorId, BusinessDate, CompletedAt, InvoiceNumber,
             [.. Lines.Select(l => new SaleRecordLine(
                 l.LineId, l.ItemId, l.VariantId, l.StockTag, l.Name, sign * l.Quantity.Value,
                 sign * l.Discount.Amount, sign * l.Net.Amount, sign * l.Tax.Amount, l.TaxRate.Percent))],

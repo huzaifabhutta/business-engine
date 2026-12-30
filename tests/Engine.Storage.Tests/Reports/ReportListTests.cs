@@ -13,7 +13,7 @@ public sealed class ReportListTests(PostgresServer server)
         await using var site = await TestSite.CreateAsync(DatabaseKind.Sqlite, server);
         await site.InstallAsync(new ClothingModule());
         var till = await Till.OpenAsync(site, ClothingModule.ModuleName);
-        string[] standard = ["DailyClosing", "SalesSummary", "SalesByItem", "Payments", "Tax", "Exceptions", "Stock"];
+        string[] standard = ["DailyClosing", "SalesSummary", "SalesByItem", "SalesByHour", "Payments", "Tax", "Exceptions", "Stock"];
 
         Assert.Equal([.. standard, "clothing.sales-by-size"], await ListAsync(till));
         await site.SwitchAsync();

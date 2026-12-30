@@ -8,7 +8,7 @@ public static class StandardReports
     /// <summary>One of each, in the order of the list.</summary>
     public static IReadOnlyList<IReport> All { get; } =
     [
-        new DailyClosingReport(), new SalesSummaryReport(), new SalesByItemReport(), new PaymentsReport(), new TaxReport(), new ExceptionsReport(),
+        new DailyClosingReport(), new SalesSummaryReport(), new SalesByItemReport(), new SalesByHourReport(), new PaymentsReport(), new TaxReport(), new ExceptionsReport(),
         new StockReport(),
     ];
 }

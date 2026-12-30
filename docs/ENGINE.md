@@ -295,6 +295,7 @@ The engine supplies the reports every business needs:
 | Daily closing | Section 7, for each cash holder |
 | Sales summary | Sales, returns, discounts, tax and total, by day and site |
 | Sales by item | Quantity and amount for each item and variant |
+| Sales by hour | Bills and total by weekday and hour, to see busy and quiet times |
 | Payments by method | Cash, card, Raast, wallets, customer credit |
 | Tax | Taxable amount and tax by rate, and sales still without a tax number |
 | Exceptions | Discounts, prices below the item's price, returns, cancellations, duplicate receipts and drawers opened without a sale, by operator |
@@ -769,8 +770,8 @@ public sealed record ReportRequest(Guid BusinessId, IReadOnlyList<Guid> SiteIds,
 
 /// <summary>Credit notes have negative quantities and amounts, so adding records up gives the net figures.</summary>
 public sealed record SaleRecord(
-    Guid DocumentId, DocumentKind Kind, Guid? OrderId, Guid SiteId, Guid OperatorId, DateOnly BusinessDate, string InvoiceNumber,
-    IReadOnlyList<SaleRecordLine> Lines, IReadOnlyList<Payment> Payments, decimal Net, decimal Tax, decimal Total)
+    Guid DocumentId, DocumentKind Kind, Guid? OrderId, Guid SiteId, Guid OperatorId, DateOnly BusinessDate, DateTimeOffset CompletedAt,
+    string InvoiceNumber, IReadOnlyList<SaleRecordLine> Lines, IReadOnlyList<Payment> Payments, decimal Net, decimal Tax, decimal Total)
 {
     /// <summary>Can still change after the day is closed.</summary>
     public TaxStatus TaxStatus { get; init; }

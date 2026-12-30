@@ -147,7 +147,7 @@ internal sealed class SqlReportStore(SqlScope scope) : IReportStore
 
         return await scope.Session.QueryAsync(
             $"""
-            SELECT d.document_id, d.kind, d.order_id, d.operator_id, d.invoice_number, d.net_paisa, d.tax_paisa, t.status
+            SELECT d.document_id, d.kind, d.order_id, d.operator_id, d.invoice_number, d.net_paisa, d.tax_paisa, t.status, d.completed_at
             FROM documents d LEFT JOIN document_tax t ON t.document_id = d.document_id WHERE {OfThisDay} ORDER BY d.completed_at, d.invoice_number
             """,
             r =>
@@ -157,7 +157,7 @@ internal sealed class SqlReportStore(SqlScope scope) : IReportStore
                 var sign = kind == DocumentKind.CreditNote ? -1 : 1;
                 var (net, tax) = (sign * SqlAmounts.ToMoney(r.GetInt64(5)).Amount, sign * SqlAmounts.ToMoney(r.GetInt64(6)).Amount);
                 return new SaleRecord(
-                    id, kind, r.GetGuidOrNull(2), site, r.GetGuid(3), SqlText.ToDate(date), r.GetString(4),
+                    id, kind, r.GetGuidOrNull(2), site, r.GetGuid(3), SqlText.ToDate(date), SqlText.ToTime(r.GetString(8)), r.GetString(4),
                     [
                         .. lines[id].Select(l => l with
                         {

@@ -8,10 +8,10 @@ namespace Engine.Runtime.Tests.Reports;
 
 public sealed class SalesReportsTests
 {
-    private static readonly IReport[] Reports = [new SalesSummaryReport(), new SalesByItemReport(), new PaymentsReport(), new TaxReport()];
+    private static readonly IReport[] Reports = [new SalesSummaryReport(), new SalesByItemReport(), new PaymentsReport(), new TaxReport(), new SalesByHourReport()];
 
     [Fact]
-    public void Four_reports_agree_exactly_over_random_sales_and_returns() => RandomCases.Run(1_000, random =>
+    public void Five_reports_agree_exactly_over_random_sales_and_returns() => RandomCases.Run(1_000, random =>
     {
         var documents = RandomSales.Create(random, 100);
         var tables = Reports.Select(r => Run(r, documents)).ToArray();
@@ -48,6 +48,22 @@ public sealed class SalesReportsTests
 
         var row = Assert.Single(Run(new SalesSummaryReport(), [sale]).Rows);
         Assert.Equal(new DateOnly(2026, 12, 27), row[0]);
+    }
+
+    [Fact]
+    public void Hours_follow_the_business_day_so_one_in_the_morning_comes_after_the_evening()
+    {
+        // The example is sold at one in the night after Sunday, the 27th.
+        FinishedDocument At(int day, int hour, int minute = 0) => Sale() with
+        {
+            CompletedAt = new DateTimeOffset(2026, 12, day, hour, minute, 0, TimeSpan.FromHours(5)),
+            BusinessDate = new DateOnly(2026, 12, day),
+        };
+        var back = Document([Line(1, 100, 100, 16)], [Paid(116)], DocumentKind.CreditNote) with { CompletedAt = At(27, 23).CompletedAt };
+        var rows = Run(new SalesByHourReport(), [Sale(), At(27, 23), At(27, 13), At(20, 23, 59), back, At(21, 9)]).Rows;
+        Assert.Equal(
+            [("Monday", "09:00", 1m, 232m), ("Sunday", "13:00", 1m, 232m), ("Sunday", "23:00", 2m, 348m), ("Sunday", "01:00", 1m, 232m)],
+            rows.Select(r => ((string)r[0]!, (string)r[1]!, (decimal)r[2]!, (decimal)r[3]!)));
     }
 
     [Fact]
