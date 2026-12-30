@@ -39,10 +39,12 @@ public sealed class ProfileScreenTests(Browser browser)
         await Assertions.Expect(rates.Last).ToContainTextAsync("Replaced");
         await FitsAsync(owner);
         await owner.PictureAsync($"profile-en-{width}");
+        await Readable.CheckAsync(owner, "business profile");
         await owner.PressAsync("اردو");
         await owner.SeesAsync("ٹیکس کی شرحیں");
         await FitsAsync(owner);
         await owner.PictureAsync($"profile-ur-{width}");
+        await Readable.CheckAsync(owner, "business profile in Urdu");
 
         await CashScreenTests.PayInCashAsync(counter, "5", naan: 0);
         await counter.GoToAsync("Orders");

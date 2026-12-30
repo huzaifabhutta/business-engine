@@ -26,12 +26,14 @@ public sealed class EmployeeScreenTests(Browser browser)
         await owner.FillAsync("Name", "Danish");
         await owner.ChooseAsync("Manager");
         await owner.PictureAsync($"employees-add-{width}");
+        await Readable.CheckAsync(owner, "add employee");
         await owner.PressExactlyAsync("Save");
         var row = owner.Page.Locator(".employee", new() { HasText = "Danish" });
         await Assertions.Expect(row).ToContainTextAsync("Manager");
         if (language == "ur") await owner.PressAsync("اردو");
         await Assertions.Expect(row).ToBeVisibleAsync();
         await owner.PictureAsync($"employees-list-{width}");
+        await Readable.CheckAsync(owner, "employees");
         Assert.True(await owner.Page.EvaluateAsync<bool>("document.documentElement.scrollWidth <= innerWidth"));
         if (language == "ur") await owner.PressAsync("English");
 

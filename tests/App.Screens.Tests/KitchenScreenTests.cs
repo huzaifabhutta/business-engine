@@ -148,7 +148,7 @@ public sealed class KitchenScreenTests(Browser browser)
             await kitchen.GoToAsync("Kitchen");
             await Assertions.Expect(kitchen.Page.Locator(".job-head")).ToHaveTextAsync(words);
             colours.Add(await kitchen.Page.Locator(".job-head").EvaluateAsync<string>("e => getComputedStyle(e).backgroundColor"));
-            if (minutes > 0) await Readable.CheckAsync(kitchen, $"kitchen after {minutes} minutes");
+            if (minutes > 0) await Readable.CheckBothAsync(kitchen, $"kitchen after {minutes} minutes");
         }
 
         Assert.Equal((colours[0], colours[2], 3), (colours[1], colours[3], colours.Distinct().Count()));

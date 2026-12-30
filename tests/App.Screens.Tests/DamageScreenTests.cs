@@ -34,11 +34,13 @@ public sealed class DamageScreenTests(Browser browser)
         await Assertions.Expect(tablet.Page.Locator("details .code").First).ToBeVisibleAsync();
         await tablet.SeesAsync("BusinessEngine --replace");
         await tablet.PictureAsync($"damage-1-{width}");
+        await Readable.CheckAsync(tablet, "damaged records");
         await tablet.PressExactlyAsync("اردو");
         await tablet.SeesAsync("فروخت رک گئی ہے۔");
         await Assertions.Expect(tablet.Page.Locator(".steps li")).ToHaveCountAsync(3);
         Assert.True(await tablet.Page.EvaluateAsync<bool>("document.documentElement.scrollWidth <= innerWidth"));
         await tablet.PictureAsync($"damage-2-urdu-{width}");
+        await Readable.CheckAsync(tablet, "damaged records in Urdu");
         await tablet.PressExactlyAsync("English");
 
         // The same person goes on without a new PIN.

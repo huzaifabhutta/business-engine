@@ -29,6 +29,7 @@ public sealed class SharingScreenTests(Browser browser)
 
         if (language == "ur") await manager.PressAsync("اردو");
         await manager.PictureAsync($"sharing-on-{width}");
+        await Readable.CheckAsync(manager, "sharing");
         await manager.Page.GetByRole(AriaRole.Button, new() { Name = language == "ur" ? "وائی فائی رسائی بند کریں" : "Stop Wi-Fi access" }).ClickAsync();
         await Assertions.Expect(manager.Page.GetByText(address)).ToHaveCountAsync(0);
         Assert.False(File.Exists(Path.Combine(restaurant.Node.Folder, "shared-over-network")));
@@ -53,11 +54,13 @@ public sealed class SharingScreenTests(Browser browser)
         await tablet.SeesAsync((await restaurant.Node.Counter.AskAsync(new ReadSharing())).Fingerprint!);
         await tablet.SeesAsync("The certificate is not installed on this device yet");
         await tablet.PictureAsync($"offer-{width}-en");
+        await Readable.CheckAsync(tablet, "first connection");
         await tablet.PressAsync("اردو");
         await tablet.SeesAsync("اس ڈیوائس پر سرٹیفکیٹ ابھی انسٹال نہیں۔");
         await tablet.SeesAsync(words);
         Assert.True(await tablet.Page.EvaluateAsync<bool>("document.documentElement.scrollWidth <= innerWidth"));
         await tablet.PictureAsync($"offer-{width}-ur");
+        await Readable.CheckAsync(tablet, "first connection in Urdu");
         await tablet.PressAsync("English");
 
         // It tries again and again, and stays here as long as the browser would only show a warning.

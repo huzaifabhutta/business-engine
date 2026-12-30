@@ -72,7 +72,8 @@ public sealed class FindingScreenTests(Browser browser)
             await Assertions.Expect(sections).ToHaveCountAsync(3);
         }
 
-        await owner.PressExactlyAsync("1 week");
+        // The button is marked before the page has asked.
+        await owner.Page.RunAndWaitForResponseAsync(() => owner.PressExactlyAsync("1 week"), "**/ReadFindings");
         await Assertions.Expect(owner.Page.GetByRole(AriaRole.Button, new() { Name = "1 week" })).ToHaveAttributeAsync("aria-pressed", "true");
         Assert.Equal((4, 1), (asked[0], asked[^1]));
     }

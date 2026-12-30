@@ -264,7 +264,7 @@ input.pin.pin { padding-inline: 0; font-size: 28px; font-weight: 800; letter-spa
 .pay-panel .cash { max-width: 44rem; }
 .cash-given { display: grid; gap: 12px; align-content: start; }
 .cash-given input { min-height: 56px; font-size: 24px; font-weight: 800; }
-.cash .keys button { min-height: 56px; }
+.cash .keys button { min-height: 56px; line-height: 1.2; }
 .pay-foot { position: sticky; bottom: 0; display: grid; gap: 8px; padding-block: 8px; background: var(--floor); }
 @media (min-width: 1100px) {
   .pay-panel .cash { grid-template-columns: minmax(0, 1fr) 17rem; }
@@ -429,7 +429,7 @@ select.report-names { display: none; }
 .size-row .cost { grid-column: 1 / 3; display: grid; grid-template-columns: 1fr 8rem; align-items: center; gap: 16px; color: var(--soft-ink); }
 
 /* A low screen, such as a laptop with the bars of the browser */
-@media (max-height: 760px) and (min-width: 901px) {
+@media (max-height: 820px) and (min-width: 901px) {
   header { padding-block: 8px 0; gap: 4px; }
   header nav > * { min-height: 47px; gap: 1px; padding-block: 2px; font-size: 12.5px; }
   header nav .icon { width: 17px; height: 17px; }
@@ -469,15 +469,15 @@ select.report-names { display: none; }
 
   /* Once a way of paying is chosen, the money needs the whole screen. The dishes are one tap away. */
   .page-pay:has(.pay.chosen) :is(.lines, .ticket-foot) { display: none; }
-  .page-pay .ticket-head { min-height: 0; }
+  .page-pay { display: flex; flex-direction: column; align-items: stretch; }
+  .page-pay > * { flex: none; }
   .pay { padding: 12px; overflow: visible; }
   .pay-totals button { padding: 10px 12px; }
   .pay-totals strong { font-size: 24px; }
   .pay, .pay-panel, .pay-panel form { gap: 10px; }
   .cash-given { gap: 8px; }
   .cash-given small { display: none; }
-  .cash-given .notes { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
-  .cash-given .notes button { flex-shrink: 0; }
+  .cash-given .notes button { flex: 1 0 auto; padding-inline: 4px; font-size: var(--text-small); text-align: center; }
   .cash .keys button { min-height: 48px; }
   .toggle { display: block; position: fixed; inset-inline: 0; bottom: var(--bar); min-height: 64px; font-size: 18px; }
   .ticket-open button.toggle { background: var(--ink-2); color: var(--on-dark); }

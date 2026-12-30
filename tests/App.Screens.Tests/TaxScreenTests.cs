@@ -109,6 +109,7 @@ public sealed class TaxScreenTests(Browser browser)
         await manager.SeesAsync("The tax authority software on this computer does not respond.");
         await CheckWidthAsync(manager);
         await manager.PictureAsync($"tax-3-manager-{width}");
+        await Readable.CheckAsync(manager, "tax invoices");
 
         // Another one is paid while the page is open.
         await Assertions.Expect(Row(manager, 5)).ToHaveCountAsync(0);
@@ -161,6 +162,7 @@ public sealed class TaxScreenTests(Browser browser)
         await manager.SeesAsync("اس کمپیوٹر پر ٹیکس ادارے کا سافٹ ویئر جواب نہیں دے رہا۔");
         await CheckWidthAsync(manager);
         await manager.PictureAsync($"tax-6-urdu-{width}");
+        await Readable.CheckAsync(manager, "tax invoices in Urdu");
         await manager.PressAsync("دوبارہ بھیجیں");
         await manager.SeesAsync("دو بار بھیجنے پر ٹیکس دو بار ادا کرنا ہو گا۔");
         await manager.PictureAsync($"tax-7-urdu-again-{width}");

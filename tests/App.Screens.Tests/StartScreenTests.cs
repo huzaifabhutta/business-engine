@@ -62,6 +62,7 @@ public sealed class StartScreenTests(Browser browser)
         var manager = await node.AddAsync("Hamza", RestaurantNode.StaffPin);
         var tablet = await node.AddUnknownAsync(820, 1180);
         await tablet.PictureAsync("start-1-connect");
+        await Readable.CheckAsync(tablet, "connect");
         await tablet.FillAsync("Device name", "Roof tablet");
         await tablet.PressAsync("Request approval");
         await tablet.SeesAsync("Waiting for approval");

@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.Playwright;
 
 namespace App.Screens.Tests;
@@ -25,11 +26,27 @@ public sealed class FontTests(Browser browser)
         var chrome = await tablet.Page.Context.NewCDPSessionAsync(tablet.Page);
         await chrome.SendAsync("DOM.enable");
         await chrome.SendAsync("CSS.enable");
-        var root = (await chrome.SendAsync("DOM.getDocument"))!.Value.GetProperty("root").GetProperty("nodeId").GetInt32();
-        var node = (await chrome.SendAsync("DOM.querySelector", new() { ["nodeId"] = root, ["selector"] = selector }))!.Value.GetProperty("nodeId").GetInt32();
-        var fonts = (await chrome.SendAsync("CSS.getPlatformFontsForNode", new() { ["nodeId"] = node }))!.Value.GetProperty("fonts");
+        var fonts = await AskAsync();
         var font = Assert.Single(fonts.EnumerateArray());
         Assert.True(font.GetProperty("isCustomFont").GetBoolean(), font.GetRawText());
         return font.GetProperty("familyName").GetString()!;
+
+        // The page may draw itself again between finding a part of it and asking about that part.
+        async Task<JsonElement> AskAsync()
+        {
+            for (var attempt = 1; ; attempt++)
+            {
+                try
+                {
+                    var root = (await chrome.SendAsync("DOM.getDocument"))!.Value.GetProperty("root").GetProperty("nodeId").GetInt32();
+                    var node = (await chrome.SendAsync("DOM.querySelector", new() { ["nodeId"] = root, ["selector"] = selector }))!.Value.GetProperty("nodeId").GetInt32();
+                    return (await chrome.SendAsync("CSS.getPlatformFontsForNode", new() { ["nodeId"] = node }))!.Value.GetProperty("fonts");
+                }
+                catch (PlaywrightException problem) when (attempt < 5 && problem.Message.Contains("Could not find node", StringComparison.Ordinal))
+                {
+                    await Task.Delay(100);
+                }
+            }
+        }
     }
 }

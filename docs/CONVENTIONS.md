@@ -59,7 +59,7 @@ Easy to expand does not mean built for everything. More code is more to break.
 - Urdu has the same formal register, and one Urdu term for one English term. `WordingTests` finds replaced terms in both languages.
 - Amounts are counted in paisa as whole numbers. The engine sends them as text.
 - What a person typed is kept until the engine has confirmed it, and only what was sent counts as confirmed.
-- A new or changed page is played in Chrome by a test, and its pictures are looked at in tablet and desktop width, in both languages. `SCREEN_PICTURES=folder` keeps them.
+- A new or changed page is played in Chrome by a test, and its pictures are looked at in tablet and desktop width, in both languages. `Readable.CheckAsync` measures it at 390, 768, 1024 and 1366 pixels: contrast, size of buttons, words that do not fit, and parts that are out of sight or cover each other. `SCREEN_PICTURES=folder` keeps them.
 
 ## 5. Tests
 

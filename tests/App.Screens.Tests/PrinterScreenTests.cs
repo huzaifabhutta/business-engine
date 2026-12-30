@@ -41,6 +41,7 @@ public sealed class PrinterScreenTests(Browser browser)
         await SaveAsync(manager, () => manager.Page.GetByLabel("Tablet 1").SelectOptionAsync("Till"));
         await SaveAsync(manager, () => manager.Page.GetByLabel("The cash drawer of this device").CheckAsync());
         await manager.PictureAsync($"printers-2-linked-{width}");
+        await Readable.CheckBothAsync(manager, "printers");
         await Assertions.Expect(manager.Page.GetByLabel("Bar with a screen")).ToHaveCountAsync(0);
 
         // An order somewhere else must not close a list that is open. The next change of a kitchen draws it again.
