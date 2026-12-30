@@ -58,6 +58,18 @@ public sealed class BackupMakerTests(PostgresServer server)
     }
 
     [Fact]
+    public async Task Many_on_one_day_do_not_push_out_the_nights_before()
+    {
+        await using var till = await Till.OpenAsync(DatabaseKind.Sqlite, server);
+        var folder = Path.Combine(till.Site.Raw.Folder, "backups");
+        for (var day = 0; day < 14; day++) await Maker(till.Site).MakeAsync(Night.AddDays(day), Cancel);
+        for (var minute = 1; minute <= 5; minute++) await Maker(till.Site).MakeAsync(Night.AddDays(13).AddMinutes(minute), Cancel);
+        Assert.Equal(
+            [Night.AddDays(13).AddMinutes(5), .. Enumerable.Range(0, 13).Select(d => Night.AddDays(d)).Reverse()],
+            new BackupFolder(folder).List().Select(b => b.MadeAt));
+    }
+
+    [Fact]
     public async Task The_last_fourteen_stay_and_files_of_others_are_never_touched()
     {
         await using var till = await Till.OpenAsync(DatabaseKind.Sqlite, server);

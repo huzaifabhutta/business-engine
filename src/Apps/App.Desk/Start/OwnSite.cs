@@ -1,5 +1,6 @@
 using App.Desk.Control;
 using App.Site;
+using App.Site.Logs;
 using Microsoft.AspNetCore.Http;
 
 namespace App.Desk.Start;
@@ -56,6 +57,19 @@ public sealed class OwnSite(SiteNodeOptions options, ISiteService service) : ISi
     {
         if (_site is null && !options.IsDemonstration) await Task.Run(service.TurnOff).ConfigureAwait(false);
         await Task.Run(() => DisposeAsync().AsTask()).ConfigureAwait(false);
+    }
+
+    /// <inheritdoc/>
+    public IReadOnlyList<ReportedFault> ReadFaults(DateTimeOffset since, CancellationToken cancel)
+    {
+        try
+        {
+            return FaultReader.Read(Path.Combine(options.DataFolder, DataFolder.LogsName), since, cancel);
+        }
+        catch (Exception problem) when (problem is IOException or UnauthorizedAccessException)
+        {
+            return [];
+        }
     }
 
     /// <inheritdoc/>

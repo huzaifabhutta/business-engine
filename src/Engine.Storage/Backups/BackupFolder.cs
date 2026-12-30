@@ -31,7 +31,16 @@ public sealed class BackupFolder(string path)
     /// <param name="newest">The one that was just made. It stays, also if the clock was wrong before.</param>
     internal void RemoveOld(string newest)
     {
-        foreach (var old in List().Where(b => b.File != newest).Skip(Kept - 1)) File.Delete(old.File);
+        var backups = List().ToList();
+        while (backups.Count > Kept)
+        {
+            // Whoever asks for many on one day must not push out the nights before. A newer one of the same day holds the same and more.
+            var others = backups.Where(b => b.File != newest).Reverse().ToArray();
+            var old = others.FirstOrDefault(o => backups.Any(b => b.MadeAt > o.MadeAt && b.MadeAt.UtcDateTime.Date == o.MadeAt.UtcDateTime.Date)) ?? others[0];
+            File.Delete(old.File);
+            backups.Remove(old);
+        }
+
         foreach (var file in Directory.EnumerateFiles(path, $"backup-*{Unfinished}")) File.Delete(file);
     }
 

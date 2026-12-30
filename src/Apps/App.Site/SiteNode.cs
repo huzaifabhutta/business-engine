@@ -124,8 +124,9 @@ public sealed partial class SiteNode : IAsyncDisposable
             printing = new SitePrinting(folder, options, web.Services.GetRequiredService<ILogger<SitePrinting>>());
             sharing = new SiteSharing(folder, options, web.Services.GetRequiredService<ILogger<SiteSharing>>());
             var shared = sharing;
-            var commands = SiteEngine.Create(database, options, modules, notices, printing, sharing);
-            var queries = new QueryEngine(database, options.Time, modules, [.. EngineHandlers.CreateQueries(options.Connectors), new ReadPrintersHandler(printing), new ListLocalPrintersHandler(options.Spooler), new ReadSharingHandler(sharing)]);
+            var wish = new BackupWish();
+            var commands = SiteEngine.Create(database, options, modules, notices, printing, sharing, wish);
+            var queries = new QueryEngine(database, options.Time, modules, [.. EngineHandlers.CreateQueries(options.Connectors), new ReadPrintersHandler(printing), new ListLocalPrintersHandler(options.Spooler), new ReadSharingHandler(sharing), new ReadSupportReportHandler(folder.Database, folder.Logs, options)]);
             var api = new EngineApi(commands, queries, database, modules, options.Time, web.Services.GetRequiredService<ILogger<EngineApi>>(),
                 carriedOut: printing.Note);
             if (!options.IsTrial)
@@ -156,7 +157,7 @@ public sealed partial class SiteNode : IAsyncDisposable
             var secrets = new SystemSecretSource();
             backup = new NightlyBackup(
                 database, backups, () => new BackupMaker(source, folder.WorkFile, backups, folder.ReadRecoveryKey(secrets), secrets, options.ReadFreeSpace),
-                options.BackupTimes, options.Time, web.Services.GetRequiredService<ILogger<NightlyBackup>>());
+                options.BackupTimes, options.Time, web.Services.GetRequiredService<ILogger<NightlyBackup>>(), wish);
             var health = new HealthWatch(
                 database, () => HealthWatch.Look(folder.Database, options.ReadFreeSpace, backups, backup.Problem, errors.CountLastDay(), options.Time.GetUtcNow()),
                 options.HealthTimes, options.Time, web.Services.GetRequiredService<ILogger<HealthWatch>>());
@@ -251,8 +252,8 @@ public sealed partial class SiteNode : IAsyncDisposable
         return OperationList.Create(
             new CommandEngine(
                 null!, TimeProvider.System, modules,
-                SiteEngine.CreateHandlers(new SystemIdSource(TimeProvider.System), new LoggedNotices(null), modules, TimeProvider.System, []).Concat(SiteEngine.CreatePrinterHandlers(null!, false)).Append(new ShareOverNetworkHandler(null!))).Handlers,
-            new QueryEngine(null!, TimeProvider.System, modules, [.. EngineHandlers.CreateQueries(), new ReadPrintersHandler(null!), new ListLocalPrintersHandler(null), new ReadSharingHandler(null!)]), null!);
+                SiteEngine.CreateHandlers(new SystemIdSource(TimeProvider.System), new LoggedNotices(null), modules, TimeProvider.System, []).Concat(SiteEngine.CreatePrinterHandlers(null!, false)).Append(new ShareOverNetworkHandler(null!)).Append(new MakeBackupHandler(null!))).Handlers,
+            new QueryEngine(null!, TimeProvider.System, modules, [.. EngineHandlers.CreateQueries(), new ReadPrintersHandler(null!), new ListLocalPrintersHandler(null), new ReadSharingHandler(null!), new ReadSupportReportHandler(null!, null!, new SiteNodeOptions("."))]), null!);
     }
 
     private static WebApplication CreateWeb(SiteNodeOptions options, DataFolder folder, ErrorCounter errors)

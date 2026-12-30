@@ -7,6 +7,7 @@ using App.Desk.Parts;
 using App.Desk.Start;
 using App.Desk.Words;
 using App.Screens;
+using App.Site.Logs;
 using App.Site.Printing;
 using Engine.Contracts.Health;
 using Engine.Contracts.Security;
@@ -50,6 +51,7 @@ public sealed class Desk : Observable, IAsyncDisposable
         Words = new DeskWords(options.Businesses);
         Words.Language = options.Store.Read(LanguageName) ?? "en";
         _screen = new NoticeScreen(string.Empty);
+        Sign = options.Control is { } control ? new ServerSign(Words, control) : null;
     }
 
     /// <summary>The open screen.</summary>
@@ -80,6 +82,9 @@ public sealed class Desk : Observable, IAsyncDisposable
     /// <summary>Where one can go from everywhere.</summary>
     public IReadOnlyList<DeskAction> Navigation { get; private set; } = [];
 
+    /// <summary>How the server is, for the sign beside the clock. Null if this is not the main computer.</summary>
+    public ServerSign? Sign { get; }
+
     /// <summary>Whether everything reads from right to left.</summary>
     public bool IsRightToLeft => Words.IsRightToLeft;
 
@@ -92,6 +97,10 @@ public sealed class Desk : Observable, IAsyncDisposable
     internal ClientTimes Times => _options.Times;
 
     internal IDeskStore Store => _options.Store;
+
+    internal IReadOnlyList<ReportedFault> ReadFaults(DateTimeOffset since, CancellationToken cancel) => _options.ReadFaults(since, cancel);
+
+    internal string? SaveFile(string name, string text) => _options.SaveFile(name, text);
 
     /// <summary>Whether this is the main computer, which has a control panel.</summary>
     internal bool IsMainComputer => _options.Control is not null;
@@ -114,7 +123,20 @@ public sealed class Desk : Observable, IAsyncDisposable
     public string? Trouble => IsConnected ? null : Words["offline"];
 
     /// <summary>Prepares what is needed, and then looks for the site.</summary>
-    public void Start() => Run(new DeskStep(_options, PrepareAsync));
+    public void Start()
+    {
+        Run(new DeskStep(_options, PrepareAsync));
+        if (Sign is { } sign) Follow(WatchAsync(sign, _end.Token));
+    }
+
+    /// <summary>Shows how other devices connect. Somebody who answers a question at present is not disturbed.</summary>
+    public void ShowControl() => Run(new DeskStep(nameof(ShowControl), async () => await OpenControlAsync().ConfigureAwait(true)));
+
+    /// <summary>Shows the question whether to restart the server.</summary>
+    public void AskToRestart() => Run(new DeskStep(nameof(ShowControl), async () =>
+    {
+        if (Sign is { MayRestart: true } && await OpenControlAsync().ConfigureAwait(true) is { } screen) await screen.AskToRestartAsync().ConfigureAwait(true);
+    }));
 
     /// <summary>Someone wants to end the app. If others depend on it, they are asked once more.</summary>
     /// <param name="end">Ends it.</param>
@@ -128,7 +150,13 @@ public sealed class Desk : Observable, IAsyncDisposable
         }
 
         if (_dialogs.OfType<LeaveForm>().Any()) return;
-        Open(new LeaveForm(Words, end));
+        LeaveForm? form = null;
+        form = new LeaveForm(Words, end, _options.Hide is not { } hide ? null : () =>
+        {
+            Close(form!);
+            hide();
+        });
+        Open(form);
     }
 
     /// <summary>Takes a key.</summary>
@@ -417,6 +445,23 @@ public sealed class Desk : Observable, IAsyncDisposable
             if (_work is null) EndSession();
             return GoAsync(new ControlScreen(this, control, mayChange, back));
         });
+    }
+
+    /// <summary>Goes to the control panel, unless a question is open.</summary>
+    private async Task<ControlScreen?> OpenControlAsync()
+    {
+        if (Dialog is not null) return null;
+        if (_screen is not ControlScreen && Navigation.FirstOrDefault(a => a.Key == DeskKey.F10) is { } page) await page.RunAsync().ConfigureAwait(true);
+        return _screen as ControlScreen;
+    }
+
+    private async Task WatchAsync(ServerSign sign, CancellationToken cancel)
+    {
+        while (!cancel.IsCancellationRequested)
+        {
+            await sign.ReadAsync(Client, cancel).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ContinueOnCapturedContext);
+            await Task.Delay(_options.Times.Care, cancel).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ContinueOnCapturedContext);
+        }
     }
 
     private void EndSession()

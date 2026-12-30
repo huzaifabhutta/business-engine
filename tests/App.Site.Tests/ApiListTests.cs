@@ -28,7 +28,7 @@ public sealed class ApiListTests
         string[] missing = ["/v1/queries/ListSites", "/v1/queries/ReadNight", "/v1/queries/ReadSupport", "/v1/queries/ReadStatement", "/v1/queries/ReadSettlements", "/v1/queries/ReadMissingMoney", .. new[] { "ReceiveSettings", "ContinueSite", "RenewAccess", "RecoverRecords", "StartTaxRequest", "RecordTaxResult", "RecordJobState", "InviteFirstOwner", "InviteOwner", "JoinOnline", "SignInOnline", "CopyReceipt", "AllowSupport", "EndSupport", "VisitBusiness", "EnterSettlement", "ImportSettlements", "SaveSettlementTerms", "MatchSettlement", "UndoSettlementMatch", "SetSettlementAside", "BringSettlementBack", "RequestOrder", "RequestChoices", "CallStaff", "EndCalls", "WithdrawRequest", "AnswerRequests", "ReceiveRequests" }.Select(n => $"/v1/commands/{n}")];
         var all = Find(typeof(ICommand<>), "commands").Concat(Find(typeof(IQuery<>), "queries")).ToArray();
         Assert.Subset(all.ToHashSet(), missing.ToHashSet());
-        var expected = all.Except(missing).Concat(["/v1/commands/SavePrinters", "/v1/commands/PrintTestPage", "/v1/queries/ReadPrinters", "/v1/queries/ListLocalPrinters", "/v1/commands/ShareOverNetwork", "/v1/queries/ReadSharing"]).ToArray();
+        var expected = all.Except(missing).Concat(["/v1/commands/SavePrinters", "/v1/commands/PrintTestPage", "/v1/queries/ReadPrinters", "/v1/queries/ListLocalPrinters", "/v1/commands/ShareOverNetwork", "/v1/queries/ReadSharing", "/v1/commands/MakeBackup", "/v1/queries/ReadSupportReport"]).ToArray();
         Assert.Contains("/v1/commands/clothing.SaveVariant", expected);
         Assert.Equal(expected.Order(), addresses.Where(a => a.Contains("/commands/", StringComparison.Ordinal) || a.Contains("/queries/", StringComparison.Ordinal)).Order());
 

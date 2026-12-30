@@ -58,6 +58,14 @@ internal sealed class MainWindow : Window
         Draw();
     }
 
+    /// <summary>Brings the window to the front, also if it was hidden.</summary>
+    public void Bring()
+    {
+        Show();
+        if (WindowState == WindowState.Minimized) WindowState = WindowState.Maximized;
+        Activate();
+    }
+
     /// <summary>Windows itself ends, so nobody is asked. The records survive that as they survive a power cut.</summary>
     public void EndAtOnce() => _mayClose = true;
 

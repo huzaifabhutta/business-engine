@@ -8,6 +8,7 @@ using App.Desk.Words;
 using App.Screens;
 using App.Site;
 using App.Site.Health;
+using App.Site.Logs;
 using App.Site.Printing;
 using App.Site.Sharing;
 using App.Site.Tests;
@@ -217,13 +218,175 @@ public sealed class ControlTests : IDisposable
         service.Refusal = null;
         await person.PressAsync(DeskKey.F6);
 
-        // This one only says that it runs.
+        // This one only says that it runs. It knows no manager either, so nobody is asked for a PIN.
         await person.SeesAsync("Started, but it does not respond.");
         Assert.Equal(SiteState.Running, service.State);
         await person.PressAsync(DeskKey.F6, DeskKey.Enter);
         await person.SeesAsync("The branch server is stopped");
         Assert.Equal(SiteState.Stopped, service.State);
         Assert.False(site.IsInside);
+    }
+
+    [Fact]
+    public async Task Only_a_manager_stops_the_server_and_everyone_may_restart_it()
+    {
+        // Windows runs the server as a service here.
+        await using var node = await OpenNodeAsync();
+        var switched = new List<bool>();
+        var service = new FakeService { State = SiteState.Running, Switched = switched.Add };
+        await using var cashier = await SignInAsync(node, "Sana", service: service);
+        await cashier.PressAsync(DeskKey.F10);
+        await cashier.SeesAsync("Running since");
+        await cashier.PressAsync(DeskKey.F6);
+        await cashier.SeesAsync("To solve a problem, restart the server instead.");
+        await cashier.PressInVainAsync(DeskKey.Enter);
+        await cashier.TypeAsync("11111111");
+        await cashier.PressAsync(DeskKey.Enter);
+        await cashier.SeesAsync("== Stop server ==");
+        Assert.Empty(switched);
+
+        // The other button of the same question.
+        await cashier.PressAsync(DeskKey.F8);
+        await cashier.SeesAsync("Running since");
+        Assert.Equal([false, true], switched);
+        await cashier.PressAsync(DeskKey.F8);
+        await cashier.SeesAsync("All devices lose the connection for a moment");
+        await cashier.PressAsync(DeskKey.Enter);
+        Assert.Equal([false, true, false, true], switched);
+
+        await cashier.PressAsync(DeskKey.F6);
+        await cashier.TypeAsync(Cashier.StaffPin);
+        await cashier.PressAsync(DeskKey.Enter);
+        await cashier.SeesAsync("The branch server is stopped");
+        Assert.Equal([false, true, false, true, false], switched);
+        await cashier.SeesAsync("· Sana");
+    }
+
+    [Fact]
+    public async Task A_manager_makes_a_backup_and_prints_a_test_page_from_the_status()
+    {
+        await using var node = await OpenNodeAsync();
+        await node.Counter.SendAsync(new SavePrinters([new("Till", "127.0.0.1:1", "80mm")], [], []));
+        await using var manager = await SignInAsync(node, "Hamza");
+        await manager.PressAsync(DeskKey.F10);
+        await manager.SeesAsync("Back up now");
+        await manager.ClickAsync("Status", "Backup");
+        await manager.SeesAsync("The backup is made while work continues.");
+        await manager.PressAsync(DeskKey.Enter);
+        await manager.SeesAsync("Backup started.");
+        await manager.SeesAsync("Last backup ");
+        Assert.Single(node.Node.Backups!.List());
+
+        await manager.ClickAsync("Printers", "Till");
+        await manager.SeesAsync("== Print test page: Till ==");
+        await manager.PressAsync(DeskKey.Enter);
+        await manager.SeesAsync("Test page sent.");
+        await manager.SeesAsync("Till: not connected");
+    }
+
+    [Fact]
+    public async Task The_report_for_support_is_shown_before_it_is_saved_and_names_nobody()
+    {
+        await using var node = await OpenNodeAsync();
+        await node.Counter.SendAsync(new SavePrinters([new("Till of Hamza", "127.0.0.1:1", "80mm")], [], []));
+        await node.Counter.SendAsync(new PrintTestPage("Till of Hamza"));
+        (string Name, string Text)? saved = null;
+        var now = DateTimeOffset.UtcNow;
+        await using var manager = await SignInAsync(node, "Hamza", change: options => options with
+        {
+            ReadFaults = (since, _) => [new ReportedFault(now, 3, "Error", "Desk", "System.InvalidOperationException", "App.Desk.Desk.GoAsync")],
+            SaveFile = (name, text) =>
+            {
+                saved = (name, text);
+                return $"C:\\Desktop\\{name}";
+            },
+        });
+        await manager.PressAsync(DeskKey.F10);
+        await manager.SeesAsync("Branch server · Version");
+        await manager.SeesAsync("Till of Hamza: not connected");
+        await manager.PressAsync(DeskKey.ControlH);
+        await manager.SeesAsync("Sales, customers, names of employees, PINs, keys");
+        await manager.SeesAsync("System.InvalidOperationException, App.Desk.Desk.GoAsync, 3 times");
+        await manager.SeesAsync("Free storage");
+        Assert.DoesNotContain("The server gave no details", await manager.ReadAsync(), StringComparison.Ordinal);
+        Assert.Null(saved);
+        await manager.PressAsync(DeskKey.F5);
+        await manager.SeesAsync("Report saved: C:");
+        Assert.Matches(@"^support-\d{4}-\d\d-\d\d-\d{4}\.txt$", saved!.Value.Name);
+        foreach (var part in new[] { "Server ", "Sharing ", "Printers ", "Tax ", "Backup ", $"{node.Site}", ProgramVersion.Current, "Problem, Off, 1" }) Assert.Contains(part, saved.Value.Text, StringComparison.Ordinal);
+        foreach (var hidden in new[] { "Hamza", "Ayesha", "Sana", "Sample Business", Cashier.StaffPin, Cashier.OwnerPin, "127.0.0.1", node.Counter.Key.Reveal() })
+            Assert.DoesNotContain(hidden, saved.Value.Text, StringComparison.OrdinalIgnoreCase);
+        await manager.PressAsync(DeskKey.Escape);
+        await manager.SeesAsync("== Control panel ==");
+    }
+
+    [Fact]
+    public async Task A_report_can_also_be_made_while_the_server_is_stopped()
+    {
+        Directory.CreateDirectory(Path.Combine(_folder.FullName, "logs"));
+        await File.WriteAllTextAsync(
+            Path.Combine(_folder.FullName, "logs", $"{DateTime.UtcNow:yyyy-MM-dd}-001.log"),
+            $$"""{"time":"{{DateTime.UtcNow:O}}","level":"Error","source":"App.Site.SiteNode","message":"Bilal","code":"site.not-started"}""", TestContext.Current.CancellationToken);
+        await using var site = new OwnSite(Options(), new FakeService { State = SiteState.Stopped });
+        await using var person = await StartAsync(site, prepares: false);
+        await person.PressAsync(DeskKey.F10);
+        await person.SeesAsync("The branch server is stopped");
+        await person.PressAsync(DeskKey.ControlH);
+        await person.SeesAsync("The server gave no details.");
+        await person.SeesAsync("App.Site.SiteNode, site.not-started");
+        Assert.DoesNotContain("Bilal", await person.ReadAsync(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task The_sign_beside_the_clock_knows_the_state_and_leads_to_the_control_panel()
+    {
+        var service = new FakeService { State = SiteState.Running };
+        await using var node = await OpenNodeAsync();
+        await using var cashier = await SignInAsync(node, "Sana", service: service);
+        await WaitForSignAsync(cashier, SignLevel.Good, "Everything works");
+        await node.Counter.SendAsync(new SavePrinters([new("Till", "127.0.0.1:1", "80mm")], [], []));
+        await node.Counter.SendAsync(new PrintTestPage("Till"));
+        await WaitForSignAsync(cashier, SignLevel.Attention, "Problems: 1");
+
+        await cashier.LookAsync(d =>
+        {
+            d.AskToRestart();
+            return true;
+        });
+        await cashier.SeesAsync("== Restart server ==");
+
+        // A question stays open, whatever somebody presses beside the clock.
+        await cashier.LookAsync(d =>
+        {
+            d.ShowControl();
+            return true;
+        });
+        await cashier.SeesAsync("== Restart server ==");
+        await cashier.PressAsync(DeskKey.Escape);
+        await cashier.SeesAsync("== Control panel ==");
+        service.State = SiteState.Stopped;
+        await WaitForSignAsync(cashier, SignLevel.Stopped, "The branch server is stopped");
+        Assert.False(await cashier.LookAsync(d => d.Sign!.MayRestart));
+
+        await using var second = await Cashier.StartAsync(node.Node.Address);
+        Assert.Null(await second.LookAsync(d => d.Sign));
+    }
+
+    [Fact]
+    public async Task Whoever_closes_the_window_can_keep_the_server_running()
+    {
+        await using var site = new OwnSite(Options(), new FakeService());
+        var (hidden, ended) = (0, 0);
+        await using var person = await StartAsync(site, change: options => options with { Hide = () => hidden++ });
+        await person.SeesAsync("Business profile, step 1 of 4");
+        await person.LeaveAsync(() => ended++);
+        await person.SeesAsync("use the icon beside the clock");
+        await person.PressAsync(DeskKey.F8);
+        Assert.Equal((1, 0, true), (hidden, ended, site.IsInside));
+        Assert.Null(await person.LookAsync(d => d.Dialog));
+        await person.LeaveAsync(() => ended++);
+        await person.PressAsync(DeskKey.Enter);
+        Assert.Equal((1, 1), (hidden, ended));
     }
 
     [Fact]
@@ -322,6 +485,17 @@ public sealed class ControlTests : IDisposable
         await second.SignInAsync("Hamza", Cashier.StaffPin);
     }
 
+    private static async Task WaitForSignAsync(Cashier person, SignLevel level, string text)
+    {
+        for (var i = 0; i < 400; i++)
+        {
+            if (await person.LookAsync(d => (d.Sign!.Level, d.Sign.Text)) is var now && now.Level == level && now.Text.Contains(text, StringComparison.Ordinal)) return;
+            await Task.Delay(20, TestContext.Current.CancellationToken);
+        }
+
+        Assert.Fail($"The sign never says {level}: {text}");
+    }
+
     private static Task<IReadOnlyList<App.Printing.DotImage>> PictureAsync(Cashier manager) => manager.LookAsync(d => ((ControlScreen)d.Screen).Picture);
 
     private static async Task AddTechnicianAsync(TestNode node)
@@ -340,10 +514,10 @@ public sealed class ControlTests : IDisposable
     }
 
     /// <summary>The system runs beside the app.</summary>
-    private async Task<Cashier> SignInAsync(TestNode node, string person, BadLine? line = null)
+    private async Task<Cashier> SignInAsync(TestNode node, string person, BadLine? line = null, FakeService? service = null, Func<DeskOptions, DeskOptions>? change = null)
     {
-        var site = new OwnSite(new SiteNodeOptions(_folder.FullName) { Address = node.Node.Address.ToString() }, new FakeService());
-        var cashier = await StartAsync(site, line: line);
+        var site = new OwnSite(new SiteNodeOptions(_folder.FullName) { Address = node.Node.Address.ToString() }, service ?? new FakeService());
+        var cashier = await StartAsync(site, line: line, change: change);
         await cashier.SeesAsync("Device name");
         await cashier.TypeAsync("Counter PC");
         await cashier.PressAsync(DeskKey.Enter);
@@ -353,7 +527,7 @@ public sealed class ControlTests : IDisposable
         return cashier;
     }
 
-    private static Task<Cashier> StartAsync(OwnSite site, bool prepares = true, BadLine? line = null) => Cashier.StartAsync(site.Address, line: line, change: options => options with
+    private static Task<Cashier> StartAsync(OwnSite site, bool prepares = true, BadLine? line = null, Func<DeskOptions, DeskOptions>? change = null) => Cashier.StartAsync(site.Address, line: line, change: options => (change?.Invoke(options) ?? options) with
     {
         Prepare = prepares ? site.StartAsync : _ => Task.CompletedTask,
         Control = site,

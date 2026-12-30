@@ -11,6 +11,11 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
+    <!-- All of what .NET has for Windows. WPF, which draws the window, has no icon beside the clock. -->
+    <FrameworkReference Include="Microsoft.WindowsDesktop.App" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="../App.Desk/App.Desk.csproj" />
     <ProjectReference Include="../../Businesses/Screens.Shipped/Screens.Shipped.csproj" />
   </ItemGroup>

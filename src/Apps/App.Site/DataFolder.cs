@@ -13,6 +13,9 @@ namespace App.Site;
 /// <summary>The folder of a site node. Only one program at a time may use it.</summary>
 internal sealed class DataFolder : IDisposable
 {
+    /// <summary>The name of the folder with the logs.</summary>
+    public const string LogsName = "logs";
+
     private readonly string _path;
     private readonly FileStream _claim;
     private readonly SecretFiles _secrets;
@@ -21,7 +24,7 @@ internal sealed class DataFolder : IDisposable
 
     public string Database => Path.Combine(_path, "site.db");
 
-    public string Logs => Path.Combine(_path, "logs");
+    public string Logs => Path.Combine(_path, LogsName);
 
     /// <summary>Where the backups go if nobody chose another place.</summary>
     public string Backups => Path.Combine(_path, "backups");

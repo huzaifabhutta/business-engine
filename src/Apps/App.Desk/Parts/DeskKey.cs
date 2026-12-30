@@ -57,6 +57,9 @@ public enum DeskKey
     /// <summary>Control and R, for reports.</summary>
     ControlR,
 
+    /// <summary>Control and H, for the report for support.</summary>
+    ControlH,
+
     /// <summary>A function key.</summary>
     F1,
 

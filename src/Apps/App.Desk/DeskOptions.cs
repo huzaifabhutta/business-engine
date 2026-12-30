@@ -1,5 +1,6 @@
 using App.Desk.Connection;
 using App.Desk.Control;
+using App.Site.Logs;
 
 namespace App.Desk;
 
@@ -13,6 +14,15 @@ public sealed record DeskOptions(Uri Address, IDeskStore Store)
 
     /// <summary>Hears of a fault that should not happen, so that it is written down.</summary>
     public Action<Exception> Failed { get; init; } = _ => { };
+
+    /// <summary>Reads the faults of this app since a moment, for the report for support.</summary>
+    public Func<DateTimeOffset, CancellationToken, IReadOnlyList<ReportedFault>> ReadFaults { get; init; } = (_, _) => [];
+
+    /// <summary>Asks where to save a text and saves it. Gets the proposed name and the text, and answers the place, or null if the person changed their mind.</summary>
+    public Func<string, string, string?> SaveFile { get; init; } = (_, _) => null;
+
+    /// <summary>Hides the window while the system goes on, or null if there is no sign beside the clock to bring it back.</summary>
+    public Action? Hide { get; init; }
 
     /// <summary>Runs before the app looks for the site, for example to start it. An <see cref="IOException"/> says why that is not possible.</summary>
     public Func<CancellationToken, Task> Prepare { get; init; } = _ => Task.CompletedTask;

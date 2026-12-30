@@ -9,6 +9,7 @@ using App.Updates.Programs;
 using App.Windows.Printing;
 using App.Windows.Running;
 using App.Windows.Secrets;
+using Microsoft.Win32;
 using Screens.Shipped;
 using DeskApp = App.Desk.Desk;
 
@@ -90,11 +91,7 @@ internal static class Program
         {
             var window = CreateWindow(start.OtherComputer, site, folder, faults, launcher => next = launcher);
             app.SessionEnding += (_, _) => window.EndAtOnce();
-            only.WhenCalled(() => window.Dispatcher.BeginInvoke(() =>
-            {
-                if (window.WindowState == WindowState.Minimized) window.WindowState = WindowState.Maximized;
-                window.Activate();
-            }));
+            only.WhenCalled(() => window.Dispatcher.BeginInvoke(window.Bring));
         };
         app.Run();
         return next;
@@ -118,15 +115,30 @@ internal static class Program
             HoldsSite = () => own.IsInside,
             OpenPage = page => Process.Start(new ProcessStartInfo(page.AbsoluteUri) { UseShellExecute = true })?.Dispose(),
             Failed = faults.Write,
+            ReadFaults = faults.Read,
+            SaveFile = AskAndSave,
+            Hide = otherComputer is null ? () => window!.Hide() : null,
             Businesses = ShippedScreens.All,
         });
+        ServerIcon? icon = null;
         window = new MainWindow(desk, async () =>
         {
+            icon?.Dispose();
             await desk.DisposeAsync().ConfigureAwait(true);
             await own.DisposeAsync().ConfigureAwait(true);
         });
         window.Show();
+        if (desk.Sign is { } sign) icon = new ServerIcon(desk, sign, window.Bring);
         desk.Start();
         return window;
+    }
+
+    /// <summary>Asks where to save a text.</summary>
+    private static string? AskAndSave(string name, string text)
+    {
+        var question = new SaveFileDialog { FileName = name, DefaultExt = ".txt", Filter = "*.txt|*.txt", InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory) };
+        if (question.ShowDialog() != true) return null;
+        File.WriteAllText(question.FileName, text);
+        return question.FileName;
     }
 }

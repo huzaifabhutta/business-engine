@@ -62,6 +62,17 @@ Open **Control panel** (F10), then **Tax connection** (F7). A technician, a mana
 
 When all four are done, an owner presses **Go live** (F8) and enters the POS IDs for real sales. Finish all orders and close the day before that. It cannot be undone, so do not try it out on a computer that is only for testing.
 
+### The control panel and the icon beside the clock
+
+**Control panel** (F10) shows whether the branch server, Wi-Fi sharing, printers, tax connection, online copy and backup work, and what to do if not. It opens without signing in.
+
+- **Restart server** (F8) solves most problems. Devices lose the connection for a moment and reconnect by themselves.
+- **Stop server** (F6) needs the PIN of a manager, because nobody can take orders until it is started again.
+- **Backup** in the list makes a backup at once, and a printer in the list prints a test page. Both need a manager or a technician.
+- **Support** (Ctrl H) shows a report for whoever helps you, and saves it as a file. It has no sales, customers, names, PINs or keys. Read it before you send it.
+
+The icon beside the clock says the same in one glance: a green tick, a yellow exclamation mark, or a red cross while the server is stopped. Windows may hide it behind the small arrow. A right click offers **Open**, **Show QR code for devices** and **Restart server**. The icon is there while the app is open.
+
 ## 5. A phone, tablet or kitchen screen
 
 They need no installation, only the same Wi-Fi.
@@ -98,6 +109,9 @@ Please try these, in the demonstration or in your own restaurant:
 - [ ] A phone takes an order, and a second one shows it as the kitchen, with sound.
 - [ ] **Insights** makes sense to you, and each sentence opens its report.
 - [ ] The status under **F10**: switch off the Wi-Fi or the printer, and it says what is wrong and what to do.
+- [ ] The icon beside the clock: it turns yellow when the printer is off and red when the server is stopped, and each of its three choices works.
+- [ ] **Restart server** while a phone is connected: the phone goes on by itself.
+- [ ] **Support** under **F10** saves a file, and you find nothing private in it.
 - [ ] After restarting the laptop, a phone can connect without anyone opening the app.
 - [ ] With an 80 mm receipt printer, if you have one: add it in the browser under **Settings**, then print a receipt, also in Urdu.
 - [ ] Removing the program and installing it again: your own restaurant still has all its records.

@@ -1,3 +1,5 @@
+using App.Site.Logs;
+
 namespace App.Desk.Control;
 
 /// <summary>Starts and stops the system of this computer.</summary>
@@ -18,4 +20,10 @@ public interface ISiteControl
     /// <returns>A task that ends when everything is saved and closed.</returns>
     /// <exception cref="IOException">It cannot be stopped from here. The message says why.</exception>
     Task StopAsync();
+
+    /// <summary>Reads what went wrong from the logs, for the time when the system itself does not answer.</summary>
+    /// <param name="since">The oldest moment.</param>
+    /// <param name="cancel">Stops reading.</param>
+    /// <returns>The faults, or none if this person may not read the logs.</returns>
+    IReadOnlyList<ReportedFault> ReadFaults(DateTimeOffset since, CancellationToken cancel);
 }

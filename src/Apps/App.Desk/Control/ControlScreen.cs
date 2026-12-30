@@ -21,6 +21,7 @@ internal sealed class ControlScreen : DeskScreen, IPictureScreen
 
     private readonly Desk _desk;
     private readonly ISiteControl _control;
+    private readonly ServerForms _forms;
     private readonly bool _mayChange;
     private readonly ListPart _parts;
     private readonly ListPart _devices;
@@ -44,13 +45,14 @@ internal sealed class ControlScreen : DeskScreen, IPictureScreen
     public ControlScreen(Desk desk, ISiteControl control, bool mayChange, Func<Task>? back)
     {
         (_desk, _control, _mayChange, Back) = (desk, control, mayChange, back);
-        _parts = new ListPart(desk.Words["part.status"], row => row.Subject is SitePart.Tax && MayConnectTax ? ConnectTaxAsync() : Task.CompletedTask) { Shape = ListShape.Wide };
+        _forms = new ServerForms(desk, control, ChangeAsync);
+        _parts = new ListPart(desk.Words["part.status"], row => OpenPartAsync(row.Subject)) { Shape = ListShape.Wide };
         _devices = new ListPart(desk.Words["devices"], row =>
         {
             new DeviceForm(desk).Open(_known.Single(d => d.DeviceId.Equals(row.Subject)));
             return Task.CompletedTask;
         });
-        _printers = new ListPart(desk.Words["printers"]) { WhenEmpty = desk.Words["desk.control.no-printers"] };
+        _printers = new ListPart(desk.Words["printers"], row => _forms.AskToPrintAsync((string)row.Subject!)) { WhenEmpty = desk.Words["desk.control.no-printers"] };
     }
 
     public override string Title => _desk.Words["desk.control"];
@@ -79,14 +81,22 @@ internal sealed class ControlScreen : DeskScreen, IPictureScreen
         .. _state switch
         {
             SiteState.Stopped => [new(_desk.Words["desk.control.start"], DeskKey.F6, StartAsync) { IsMain = true }],
-            SiteState.Running => [new(_desk.Words["desk.control.stop"], DeskKey.F6, AskToStopAsync) { IsDanger = true }],
+            SiteState.Running =>
+            [
+                new(_desk.Words["desk.control.restart"], DeskKey.F8, _forms.AskToRestartAsync),
+                new(_desk.Words["desk.control.stop"], DeskKey.F6, _forms.AskToStopAsync) { IsDanger = true },
+            ],
             _ => Array.Empty<DeskAction>(),
         },
         .. MayConnectTax ? [new(_desk.Words["part.Tax"], DeskKey.F7, ConnectTaxAsync)] : Array.Empty<DeskAction>(),
+        .. _status.Count == 0 ? Array.Empty<DeskAction>() : [new(_desk.Words["support-file"], DeskKey.ControlH, ShowSupportAsync)],
         .. Back is null ? Array.Empty<DeskAction>() : [new(_desk.Words["sign-in.back"], DeskKey.Escape, Back)],
     ];
 
     internal override Func<Task>? Back { get; }
+
+    /// <summary>Asks whether to restart the server.</summary>
+    internal Task AskToRestartAsync() => _forms.AskToRestartAsync();
 
     private bool MayConnectTax => _mayChange && _state is (SiteState.Running or SiteState.RunningElsewhere);
 
@@ -171,7 +181,8 @@ internal sealed class ControlScreen : DeskScreen, IPictureScreen
     private void Show(IReadOnlyList<PartState> parts)
     {
         _status = parts;
-        _parts.Fill(PartRows.Describe(_desk.Words, parts, _desk.Time.LocalTimeZone));
+        _parts.Fill(PartRows.Describe(_desk.Words, parts, _desk.Time.LocalTimeZone)
+            .Select(row => row.Subject is SitePart.Backup && MayBackUp ? row with { Value = _desk.Words["desk.control.back-up"] } : row));
     }
 
     private async Task ReadAllAsync(int turn)
@@ -220,8 +231,20 @@ internal sealed class ControlScreen : DeskScreen, IPictureScreen
         await ReadAsync().ConfigureAwait(true);
     }
 
-    private Task ConnectTaxAsync() => _desk.Person is { } person
-        ? _desk.GoAsync(new TaxConnectionScreen(_desk, person, () => _desk.GoAsync(new ControlScreen(_desk, _control, _mayChange, Back)))) : Task.CompletedTask;
+    private bool MayBackUp => _mayChange && _status.Any(p => p.Part == SitePart.Backup && p.Code is not ("unknown" or "not-set-up"));
+
+    private Task OpenPartAsync(object? part) => part switch
+    {
+        SitePart.Tax when MayConnectTax => ConnectTaxAsync(),
+        SitePart.Backup when MayBackUp => _forms.AskToBackUpAsync(),
+        _ => Task.CompletedTask,
+    };
+
+    private Task ConnectTaxAsync() => _desk.Person is { } person ? _desk.GoAsync(new TaxConnectionScreen(_desk, person, ReturnAsync)) : Task.CompletedTask;
+
+    private Task ShowSupportAsync() => _desk.GoAsync(new SupportScreen(_desk, _control, _status, _mayChange, ReturnAsync));
+
+    private Task ReturnAsync() => _desk.GoAsync(new ControlScreen(_desk, _control, _mayChange, Back));
 
     private Task StartAsync() => ChangeAsync(() => _control.StartAsync(_desk.Session));
 
@@ -245,20 +268,5 @@ internal sealed class ControlScreen : DeskScreen, IPictureScreen
         }
 
         await ReadAsync().ConfigureAwait(true);
-    }
-
-    private Task AskToStopAsync()
-    {
-        var form = new DeskForm(_desk.Words["desk.control.stop"]);
-        form.Say(new Fact(string.Empty, _desk.Words["desk.control.stop-hint"], FactKind.Warning));
-        form.Do = [new(_desk.Words["desk.control.stop"], DeskKey.Enter, StopAsync) { IsDanger = true }];
-        _desk.Open(form);
-        return Task.CompletedTask;
-
-        Task StopAsync()
-        {
-            _desk.Close(form);
-            return ChangeAsync(_control.StopAsync);
-        }
     }
 }

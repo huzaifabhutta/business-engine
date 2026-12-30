@@ -16,6 +16,9 @@ public sealed partial class TradeWordTests
         ["guest"] = "Whoever orders on their own phone, in every kind of business.",
     };
 
+    /// <summary>Two types of .NET for the icon beside the clock. Only these names are left out, and the word in them stays forbidden.</summary>
+    private static readonly string[] NamesOfWindows = ["ContextMenuStrip", "ToolStripMenuItem"];
+
     [Fact]
     public void No_file_of_the_applications_and_of_what_they_share_names_a_kind_of_business()
     {
@@ -38,7 +41,7 @@ public sealed partial class TradeWordTests
     public void A_word_of_one_trade_is_found_wherever_it_stands(string text, string expected) => Assert.Equal([expected], TradeWordsIn(text));
 
     private static IEnumerable<string> TradeWordsIn(string text) =>
-        ArchitectureRules.WordsIn([text]).Where(w => !Allowed.ContainsKey(w) && !Allowed.ContainsKey(w.TrimEnd('s'))).Concat(UrduWords.Where(w => text.Contains(w, StringComparison.Ordinal)));
+        ArchitectureRules.WordsIn([NamesOfWindows.Aggregate(text, (rest, name) => rest.Replace(name, string.Empty, StringComparison.Ordinal))]).Where(w => !Allowed.ContainsKey(w) && !Allowed.ContainsKey(w.TrimEnd('s'))).Concat(UrduWords.Where(w => text.Contains(w, StringComparison.Ordinal)));
 
     private static IEnumerable<string> FilesIn(string folder) =>
         Directory.GetFiles(folder, "*", SearchOption.AllDirectories).Select(f => Path.GetRelativePath(Repository.Root, f).Replace('\\', '/'))
