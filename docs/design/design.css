@@ -1,0 +1,11 @@
+@import url("https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,400..800&family=Noto+Nastaliq+Urdu:wght@500;700&display=swap");
+/* Shared by all screens except the till, which was drawn first and has the same values. */
+:root{--ink:#191a1a;--ink2:#3a3d3c;--mid:#5c6060;--floor:#d9dcda;--sheet:#fff;--under:#eef0ef;--pay:#00743a;--ready:#1558c9;--late:#c4261a;--wait:#efb22b;
+--karahi:#b92c1c;--bbq:#3b3836;--tandoor:#efb22b;--rice:#38713a;--drinks:#0a6a80;--sweet:#b1356f}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;background:var(--sheet);color:var(--ink);font:500 16px/1.35 Archivo,Arial,sans-serif;font-variant-numeric:tabular-nums;overflow:hidden}
+button,input,select{font:inherit;color:inherit}button{border:0;background:none;padding:0;cursor:pointer;text-align:start}
+h1,h2,h3,p{margin:0;font-size:inherit}h2{font-size:22px;font-weight:700}small{font-size:14px;color:var(--mid)}
+:focus-visible{outline:3px solid var(--ready);outline-offset:-3px}
+.ur{font-family:"Noto Nastaliq Urdu",serif;direction:rtl;line-height:2;font-weight:500}.dark{color:var(--ink)!important}
+.big{font-weight:800;font-stretch:80%;line-height:1}.r{text-align:end}.grow{flex:1}
