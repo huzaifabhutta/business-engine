@@ -16,7 +16,7 @@ This builds the program, makes an invented restaurant with eight weeks of sales,
 | Person | Role | Good for trying |
 |---|---|---|
 | Ayesha | Owner | Menu, reports, PINs |
-| Hamza | Manager | Cancelling, returns, table plan |
+| Hamza | Manager | Cancelling, returns, floor plan |
 | Sana, Nadia | Cashier | Paying, cash, closing the day |
 | Imran, Adeel, Kiran | Cashier | Taking orders |
 

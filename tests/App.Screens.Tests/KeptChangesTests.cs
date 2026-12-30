@@ -109,7 +109,7 @@ public sealed class KeptChangesTests(Browser browser)
         await Assertions.Expect(sana.Page.Locator(".page-order")).ToBeVisibleAsync();
         await Assertions.Expect(sana.Lines).ToHaveCountAsync(1);
         await sana.PressExactlyAsync("Back");
-        await Assertions.Expect(sana.TableCard("6")).ToContainTextAsync("Rs 90");
+        await sana.TableSaysAsync("6", "Rs 90");
     }
 
     [Fact]
@@ -156,7 +156,7 @@ public sealed class KeptChangesTests(Browser browser)
         await tablet.PressExactlyAsync("Drinks");
         await tablet.PressAsync("Mint Margarita");
         await tablet.PressExactlyAsync("Back");
-        await Assertions.Expect(tablet.TableCard("3")).ToContainTextAsync("Not saved");
+        await tablet.TableSaysAsync("3", "Not saved");
 
         await tablet.Page.ReloadAsync();
         await tablet.PressTableAsync("3");

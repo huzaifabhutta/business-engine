@@ -34,7 +34,7 @@ public sealed class PayScreenTests(Browser browser)
         await counter.PictureAsync("pay-3-receipt");
 
         await counter.PressExactlyAsync("Done");
-        await Assertions.Expect(counter.TableCard("4")).ToContainTextAsync("Free");
+        await counter.TableSaysAsync("4", "Free");
         Assert.Equal([new(PaymentMethod.Cash, 2_088, null)], (await SalesAsync(node)).Single().Payments);
     }
 
@@ -121,7 +121,7 @@ public sealed class PayScreenTests(Browser browser)
         await counter.PressAsync("Charge Rs 2,134.40");
         await Assertions.Expect(Receipt(counter)).ToContainTextAsync("LHR-2-000002");
         await counter.PressExactlyAsync("Done");
-        await Assertions.Expect(counter.TableCard("4")).ToContainTextAsync("Free");
+        await counter.TableSaysAsync("4", "Free");
 
         Assert.Equal([2_134.40m, 92.80m], (await SalesAsync(node)).Select(s => s.Total));
         Assert.Empty(await node.Node.Counter.AskAsync(new ListOpenOrders()));
@@ -252,6 +252,7 @@ public sealed class PayScreenTests(Browser browser)
     /// <summary>Opens a table, orders one dish and some naan, and saves it.</summary>
     internal static async Task OrderAsync(Tablet tablet, string table, string dish, string size, int naan = 0)
     {
+        await tablet.ShowTableAsync(table);
         await tablet.PressTableAsync(table);
         await tablet.PressExactlyAsync("Karahi & Handi");
         await tablet.PressAsync(dish);

@@ -88,7 +88,7 @@ public sealed class EmployeeScreenTests(Browser browser)
 
         await node.Node.Counter.SendAsync(new RemoveStaffMember(node.Node.Staff[StaffRole.Operator]));
 
-        await Assertions.Expect(owner.TableCard("5")).ToContainTextAsync("Sana");
+        await owner.TableSaysAsync("5", "Sana");
         await owner.GoToAsync("Orders");
         await Assertions.Expect(owner.Page.Locator(".bill")).ToContainTextAsync("Sana");
         await owner.GoToAsync("Reports");

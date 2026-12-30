@@ -5,6 +5,7 @@
 .tables { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
 .table { position: relative; display: grid; align-content: space-between; justify-items: start; gap: 6px; min-height: 116px; padding: 12px 14px; }
 .table-name { font-size: 28px; font-weight: 800; font-stretch: 80%; line-height: 1.1; overflow-wrap: anywhere; }
+.long-name { font-size: 20px; }
 .table-more { font-size: var(--text-small); font-weight: 500; }
 .table.free .table-more { color: var(--soft-ink); }
 .table.taken { background: var(--ink); color: var(--on-dark); }
@@ -104,6 +105,16 @@
 .room .table-name { font-size: max(15px, calc(28 * var(--u))); }
 .room .long-name { font-size: max(13px, calc(17 * var(--u))); padding: 2px; }
 .room .round-table { border-radius: 50%; }
+
+/* Working in it. The whole room is seen without scrolling, however wide the screen is. */
+.floor-room { width: 100%; max-width: calc((100dvh - 150px) * 960 / 590); margin-inline: auto; }
+.room .table { gap: 2px; }
+.room .table-more, .room .table-top { font-size: max(12px, calc(14 * var(--u))); }
+.room .sign, .room .badge { padding: 1px 6px; font-size: max(12px, calc(13 * var(--u))); }
+.room .table-top { position: absolute; inset: 4px 8px auto; display: flex; justify-content: space-between; gap: 8px; }
+.area-sign { margin-inline-start: 8px; padding: 2px 6px; font-size: var(--text-small); color: var(--on-dark); }
+.area-sign.ready { background: var(--ready); }
+.area-sign.late { background: var(--late); }
 
 /* Arranging it */
 .floor-plan, .plan-room { display: grid; gap: var(--gap); align-content: start; min-width: 0; }

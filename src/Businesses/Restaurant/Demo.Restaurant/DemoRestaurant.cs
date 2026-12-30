@@ -93,14 +93,16 @@ internal sealed class DemoRestaurant(DemoClock clock)
     private async Task AddTablesAsync(CancellationToken cancel)
     {
         var tables = new List<Table>();
-        foreach (var (name, count, seats) in new[] { ("Hall", 10, 4), ("Family Hall", 6, 6), ("Roof", 6, 4) })
+        foreach (var (name, seats, places, parts) in DemoRooms.All)
         {
             var area = new Area(Guid.NewGuid(), name, tables.Count, true);
             await SendAsync(new SaveArea(area), Owner, cancel).ConfigureAwait(false);
-            tables.AddRange(Enumerable.Range(tables.Count + 1, count).Select(number => new Table(Guid.NewGuid(), area.AreaId, $"{number}", seats, true)));
+            Table[] here = [.. places.Select((place, i) => new Table(Guid.NewGuid(), area.AreaId, $"{tables.Count + i + 1}", seats, true) { Place = place })];
+            await SendAsync(
+                new ArrangeArea(area.AreaId, here, [.. parts.Select(p => new RoomPart(Guid.NewGuid(), area.AreaId, p.Kind, p.X, p.Y, p.Width, p.Height))], []), Owner, cancel).ConfigureAwait(false);
+            tables.AddRange(here);
         }
 
-        foreach (var table in tables) await SendAsync(new SaveTable(table), Owner, cancel).ConfigureAwait(false);
         Tables = tables;
     }
 

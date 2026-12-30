@@ -52,7 +52,7 @@ public sealed class GuestStaffTests(PostgresServer server, Browser browser) : IA
         await order.GetByRole(AriaRole.Button, new() { Name = "Accept" }).ClickAsync();
         await Assertions.Expect(waiter.Page.Locator("dialog")).ToHaveCountAsync(0);
         await Assertions.Expect(line).ToBeHiddenAsync();
-        await Assertions.Expect(waiter.TableCard("1")).ToContainTextAsync("Guest order");
+        await waiter.TableSaysAsync("1", "Guest order");
         Assert.Single(await _place.Site.AskAsync(new ListOpenOrders()));
 
         // The next one is refused with a reason. What was typed stays while something else arrives.

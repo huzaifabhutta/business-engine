@@ -3,10 +3,13 @@
 import "./icons.js";
 import "./words.js";
 import { data, refresh } from "./data.js";
-import { floorPage, othersPage } from "./floor.js";
+import { othersPage } from "./floor.js";
 import { orderPage } from "./order.js";
 import { payPage } from "./pay.js";
 import { visitors } from "./visitors.js";
+
+// It is made with React. What it needs is read once the page is opened.
+const floorPage = { name: "tables", title: "tables", load: () => import("../../react/restaurant/floor.js").then(file => file.floorPage) };
 
 export function workplace(site) {
   data.site = site;

@@ -1,4 +1,4 @@
-// Where the guests sit, and the orders that have no table.
+// The orders of a table, and the ones that have no table.
 
 import * as api from "../../shared/api.js";
 import { rupees } from "../../shared/amounts.js";
@@ -7,59 +7,16 @@ import { nameOf } from "../../shared/names.js";
 import { explain, t } from "../../shared/words.js";
 import { changesCooking, cookingSign, readCooking, stateOf } from "./cooking.js";
 import { data, minutesSince, ordersOfTable, totalOf } from "./data.js";
-import { soldOutButton } from "./sold-out.js";
 import { createDraft, draftsOfTable, keepDrafts, newDrafts } from "./draft.js";
 
 const problem = error => say(explain(error), "bad");
-const isOwner = () => ["Manager", "Owner"].includes(api.person()?.role);
 
 // Nobody of the staff wrote down what guests ordered themselves.
 const waiterOf = order => nameOf(order.content.attributes?.waiter) ?? t("by-guest");
 const goTo = orderId => { location.hash = `#/order/${orderId}`; };
 
-// The page can be drawn once more just after somebody signed out. Then there is no person.
-const me = () => api.person()?.userId ?? null;
-
-// Who wants to see only their own tables. The next person on this tablet sees all of them again.
-let onlyFor = null;
-const isMine = table => draftsOfTable(table.tableId).length > 0 || ordersOfTable(table.tableId).some(order => order.content.attributes?.waiter === me());
-
-export const floorPage = {
-  name: "tables",
-  title: "tables",
-  open: page => keepFresh(page, function render() {
-    // A table that was taken off the plan is still shown while guests sit there.
-    const all = data.tables.filter(table => table.isActive || ordersOfTable(table.tableId).length);
-    const taken = all.filter(table => ordersOfTable(table.tableId).length).length;
-    const isOnlyMine = onlyFor !== null && onlyFor === me();
-    const shown = isOnlyMine ? all.filter(isMine) : all;
-    const areas = data.areas.map(area => ({ area, tables: shown.filter(table => table.areaId === area.areaId) })).filter(a => a.tables.length);
-    const choice = (words, isChosen, userId) => h("button", { type: "button", "aria-pressed": isChosen ? "true" : "false", onclick: () => { onlyFor = userId; render(); } }, t(words));
-    show(page, all.length > 0 && h("div", { class: "floor-head" },
-      h("div", { class: "groups" }, choice("all-tables", !isOnlyMine, null), choice("my-tables", isOnlyMine, me())),
-      h("p", {}, h("span", { class: "dot free" }), t("tables-free", { count: all.length - taken }), h("span", { class: "dot taken" }), t("tables-taken", { count: taken }))),
-      areas.map(({ area, tables }) => h("section", {}, h("h1", {}, area.name), h("div", { class: "tables" }, tables.map(card)))),
-      all.length === 0 && h("p", { class: "empty" }, t("no-tables"), " ", isOwner() && t("no-tables-owner")),
-      all.length > 0 && shown.length === 0 && h("p", { class: "empty" }, t("no-tables-of-mine")),
-      data.dishes.length > 0 && h("div", { class: "actions" }, soldOutButton()));
-  }),
-};
-
-function card(table) {
-  const orders = ordersOfTable(table.tableId);
-  const isUnsaved = draftsOfTable(table.tableId).length > 0;
-  const first = orders[0];
-  const state = stateOf(orders);
-  return h("button", { type: "button", class: `table ${first ? `taken ${state ?? ""}` : "free"}`, "data-table": table.name, onclick: () => openTable(table) },
-    h("span", { class: "table-head" }, h("span", { class: "table-name" }, table.name), h("span", { class: "signs" }, cookingSign(state), isUnsaved && h("span", { class: "badge" }, t("not-sent")))),
-    first
-      ? [h("span", { class: "table-total" }, rupees(orders.reduce((sum, o) => sum + totalOf(o.content.lines), 0))),
-        h("span", { class: "table-more" }, orders.length > 1 ? t("order-count", { count: orders.length }) : waiterOf(first), " · ",
-          t("minutes", { count: minutesSince(first.placedAt) }))]
-      : h("span", { class: "table-more" }, t("free"), " · ", t("seats", { count: table.seats })));
-}
-
-function openTable(table) {
+/** The orders of a table, or a new one. With several, somebody has to choose. */
+export function openTable(table) {
   const orders = ordersOfTable(table.tableId);
   const unsaved = draftsOfTable(table.tableId);
   const startNew = () => goTo(createDraft("dine-in", { table: table.tableId }).orderId);

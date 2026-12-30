@@ -96,7 +96,7 @@ public sealed class KitchenScreenTests(Browser browser)
         await waiter.FillAsync("PIN", RestaurantNode.StaffPin);
         await waiter.PressExactlyAsync("Void item");
         await waiter.SeesAsync("Order cancelled");
-        await Assertions.Expect(waiter.TableCard("3")).ToContainTextAsync("Free");
+        await waiter.TableSaysAsync("3", "Free");
         await Assertions.Expect(Tickets(kitchen)).ToHaveCountAsync(4);
     }
 

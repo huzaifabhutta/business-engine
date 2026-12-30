@@ -3,7 +3,7 @@
 import * as api from "../../shared/api.js";
 import { lineTotal } from "../../shared/amounts.js";
 
-export const data = { site: null, orders: [], areas: [], tables: [], groups: [], dishes: [], extras: [], places: [], soldOut: [], items: new Map() };
+export const data = { site: null, orders: [], areas: [], tables: [], parts: [], groups: [], dishes: [], extras: [], places: [], soldOut: [], items: new Map() };
 
 const tableChanges = ["restaurant.save-area", "restaurant.save-table", "restaurant.arrange-area"];
 
@@ -42,7 +42,7 @@ export function newestOnly(ask, use) {
 
 export const readOrders = newestOnly(() => api.ask("ListOpenOrders"), orders => { data.orders = orders; });
 
-const readTables = newestOnly(() => api.ask("restaurant.ListTables"), plan => { ({ areas: data.areas, tables: data.tables } = plan); });
+const readTables = newestOnly(() => api.ask("restaurant.ListTables"), plan => { ({ areas: data.areas, tables: data.tables, parts: data.parts = [] } = plan); });
 
 const readPlaces = newestOnly(() => api.ask("restaurant.ListPlaces"), places => { data.places = places; });
 

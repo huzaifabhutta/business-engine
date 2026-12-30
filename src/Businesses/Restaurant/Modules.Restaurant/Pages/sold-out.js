@@ -7,12 +7,14 @@ import { data, findSoldOut, isShown, isSoldOut, readSoldOut } from "./data.js";
 
 const problem = error => say(explain(error), "bad");
 
-export const soldOutButton = () => {
+export function soldOutWords() {
   const count = data.dishes.filter(isShown).filter(d => d.sizes.some(s => isSoldOut(d, s))).length;
-  return h("button", { type: "button", onclick: openSoldOut }, count ? `${t("availability")} · ${count}` : t("availability"));
-};
+  return count ? `${t("availability")} · ${count}` : t("availability");
+}
 
-function openSoldOut() {
+export const soldOutButton = () => h("button", { type: "button", onclick: openSoldOut }, soldOutWords());
+
+export function openSoldOut() {
   const search = h("input", { type: "search", placeholder: t("find-dish"), "aria-label": t("find-dish"), autocomplete: "off", oninput: () => { find(); render(); } });
   const list = h("div", { class: "rows" });
   let found = [];

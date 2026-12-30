@@ -75,7 +75,7 @@ public sealed class TaxScreenTests(Browser browser)
         await StartPaymentAsync(counter);
         await counter.SeesAsync("Waiting for the tax number");
         await counter.PressExactlyAsync("Done");
-        await Assertions.Expect(counter.TableCard("4")).ToContainTextAsync("Free");
+        await counter.TableSaysAsync("4", "Free");
         await WaitAsync(node, 0, 0);
         await counter.GoToAsync("Orders");
         await counter.PressAsync("LHR-2-000001");

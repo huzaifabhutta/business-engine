@@ -47,8 +47,8 @@ public sealed class OrderScreenTests(Browser browser)
         await tablet.Page.Locator(".table-choices").GetByText("7", new() { Exact = true }).ClickAsync();
         await tablet.SeesAsync("Table 7");
         await tablet.PressExactlyAsync("Back");
-        await Assertions.Expect(tablet.TableCard("7")).ToContainTextAsync("Rs 2,220.50");
-        await Assertions.Expect(tablet.TableCard("4")).ToContainTextAsync("Free");
+        await tablet.TableSaysAsync("7", "Rs 2,220.50");
+        await tablet.TableSaysAsync("4", "Free");
 
         await tablet.PressTableAsync("2");
         await tablet.PressExactlyAsync("Drinks");
@@ -62,7 +62,7 @@ public sealed class OrderScreenTests(Browser browser)
         await tablet.SeesAsync("Table 7");
         await tablet.PictureAsync($"{device}-5-joined");
         await tablet.PressExactlyAsync("Back");
-        await Assertions.Expect(tablet.TableCard("7")).ToContainTextAsync("Rs 2,500.50");
+        await tablet.TableSaysAsync("7", "Rs 2,500.50");
         await tablet.PictureAsync($"{device}-6-tables-taken");
 
         var open = Assert.Single(await node.Node.Counter.AskAsync(new ListOpenOrders()));
@@ -149,7 +149,7 @@ public sealed class OrderScreenTests(Browser browser)
         await tablet.FillAsync("Reason for cancellation", "Guests left");
         await tablet.Page.Locator("dialog button.danger").ClickAsync();
         await tablet.SeesAsync("Order cancelled");
-        await Assertions.Expect(tablet.TableCard("5")).ToContainTextAsync("Free");
+        await tablet.TableSaysAsync("5", "Free");
         Assert.Empty(await node.Node.Counter.AskAsync(new ListOpenOrders()));
 
         async Task<(decimal Quantity, int Lines)> ReadAsync()

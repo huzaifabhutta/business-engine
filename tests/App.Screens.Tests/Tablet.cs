@@ -84,9 +84,25 @@ public sealed class Tablet : IAsyncDisposable
 
     public Task SeesAsync(string words) => Assertions.Expect(Page.GetByText(words).First).ToBeVisibleAsync();
 
+    /// <summary>Opens the room where a table stands. A phone lists all rooms at once.</summary>
+    public async Task ShowTableAsync(string name)
+    {
+        await Assertions.Expect(Page.Locator("[data-table]").First).ToBeVisibleAsync();
+        foreach (var room in await Page.Locator(".floor-head .groups button").AllAsync())
+        {
+            if (await TableCard(name).CountAsync() > 0) return;
+            await room.ClickAsync();
+            await Assertions.Expect(room).ToHaveAttributeAsync("aria-pressed", "true");
+        }
+    }
+
     public Task PressTableAsync(string name) => TableCard(name).ClickAsync();
 
     public ILocator TableCard(string name) => Page.Locator($"[data-table='{name}']");
+
+    /// <summary>What a table says in words. A small one has room for its number and a sign only, and tells the rest to whoever cannot see the colours.</summary>
+    public Task TableSaysAsync(string name, string words) =>
+        Assertions.Expect(TableCard(name)).ToHaveAccessibleNameAsync(new Regex(Regex.Escape(words).Replace("\\ ", "\\s", StringComparison.Ordinal)));
 
     /// <summary>What was ordered, one text per line.</summary>
     public ILocator Lines => Page.Locator(".lines li");

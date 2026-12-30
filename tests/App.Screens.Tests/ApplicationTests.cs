@@ -58,7 +58,7 @@ public sealed class ApplicationTests(Browser browser)
                 await tablet.PressAsync("Naan Rs 40");
                 await tablet.PressAsync("Send order");
                 await tablet.PressExactlyAsync("Back");
-                await Assertions.Expect(tablet.TableCard("4")).ToContainTextAsync("Rs 40");
+                await tablet.TableSaysAsync("4", "Rs 40");
                 break;
             case "display":
                 await node.ConnectDisplayAsync(tablet);

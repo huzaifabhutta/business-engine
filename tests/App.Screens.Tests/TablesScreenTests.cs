@@ -1,5 +1,6 @@
 using Microsoft.Playwright;
 using Modules.Restaurant.Kitchen;
+using Modules.Restaurant.Tables;
 
 namespace App.Screens.Tests;
 
@@ -26,7 +27,7 @@ public sealed class TablesScreenTests(Browser browser)
 
         await sana.PressExactlyAsync("My tables");
         await Assertions.Expect(sana.Page.Locator("[data-table]")).ToHaveCountAsync(1);
-        await Assertions.Expect(sana.TableCard("3")).ToContainTextAsync("Sana");
+        await sana.TableSaysAsync("3", "Sana");
         await sana.SeesAsync("10 free");
 
         // It is still so after an order was looked at, but not for the next person.
@@ -67,7 +68,7 @@ public sealed class TablesScreenTests(Browser browser)
         await waiter.Page.Clock.SetFixedTimeAsync(DateTime.UtcNow.AddMinutes(16));
         await waiter.GoToAsync("Takeaway and phone");
         await waiter.GoToAsync("Tables");
-        await Assertions.Expect(waiter.TableCard("3")).ToContainTextAsync("16 min");
+        await waiter.TableSaysAsync("3", "16 min");
         await Assertions.Expect(waiter.TableCard("3").Locator(".sign")).ToHaveCountAsync(0);
         await Assertions.Expect(waiter.TableCard("8").Locator(".sign")).ToHaveTextAsync("Cooking");
 
@@ -75,6 +76,53 @@ public sealed class TablesScreenTests(Browser browser)
 
         async Task FinishAsync(Place place, bool isDone) => await node.Node.Counter.SendAsync(new FinishKitchenTicket(
             (await node.Node.Counter.AskAsync(new ListKitchenTickets(place.PlaceId))).First(k => k.DoneAt is null == isDone).Number, isDone));
+    }
+
+    [Fact]
+    public async Task A_tablet_shows_each_room_as_it_is_and_what_happens_in_the_other_ones()
+    {
+        await using var node = await RestaurantNode.OpenAsync(browser);
+        await node.OpenKitchensAsync();
+        var plan = await node.Node.Counter.AskAsync(new ListTables());
+        var roof = plan.Areas.Single(a => a.Name == "Roof").AreaId;
+        var tables = plan.Tables.Where(t => t.AreaId == roof).Select(t => t.Name == "12" ? t with { Name = "Window", Place = new(600, 420, TableShape.Round, false) } : t).ToArray();
+        await node.Node.Counter.SendAsync(new ArrangeArea(roof, tables, [new(Guid.NewGuid(), roof, RoomPartKind.Kitchen, 700, 60, 200, 110)], []));
+
+        var waiter = await node.AddAsync("Sana", RestaurantNode.StaffPin, 1024, 768);
+        await Assertions.Expect(waiter.Page.Locator("[data-table]")).ToHaveCountAsync(8);
+        await waiter.PressExactlyAsync("Roof");
+        await Assertions.Expect(waiter.Page.Locator("[data-table]")).ToHaveCountAsync(4);
+        await waiter.SeesAsync("Kitchen");
+        var (room, window) = ((await waiter.Page.Locator(".room").BoundingBoxAsync())!, (await waiter.TableCard("Window").BoundingBoxAsync())!);
+        Assert.Equal(600 / 960f, (window.X - room.X) / room.Width, 2);
+        Assert.Equal(420 / 590f, (window.Y - room.Y) / room.Height, 2);
+
+        // The room stays open, and the food for the other one is not forgotten.
+        await OrderAsync(waiter, "Window", "Send order", "Drinks", "Mint Margarita");
+        await Assertions.Expect(waiter.TableCard("Window").Locator(".sign")).ToHaveTextAsync("Cooking");
+        await waiter.TableSaysAsync("Window", "Rs 280");
+        await waiter.PressAsync("Hall");
+        await waiter.PressTableAsync("1");
+        await waiter.PressExactlyAsync("Back");
+        var bar = (await node.Node.Counter.AskAsync(new ListPlaces()))[1];
+        await node.Node.Counter.SendAsync(new FinishKitchenTicket((await node.Node.Counter.AskAsync(new ListKitchenTickets(bar.PlaceId)))[0].Number, true));
+        await waiter.PressAsync("Roof Ready");
+        await Assertions.Expect(waiter.TableCard("Window").Locator(".sign")).ToHaveTextAsync("Ready");
+        await waiter.PictureAsync("room-of-the-waiter");
+        await Readable.CheckBothAsync(waiter, "Tables");
+    }
+
+    [Fact]
+    public async Task A_phone_lists_the_tables_in_the_order_in_which_they_stand()
+    {
+        await using var node = await RestaurantNode.OpenAsync(browser);
+        var plan = await node.Node.Counter.AskAsync(new ListTables());
+        var (roof, tables) = (plan.Areas.Single(a => a.Name == "Roof").AreaId, plan.Tables.OrderBy(t => t.Seats).ThenBy(t => t.Name, StringComparer.Ordinal).ToArray());
+        var moved = tables.Where(t => t.AreaId == roof).Select((t, i) => t with { Place = new(60 + (240 * (i % 2)), i < 2 ? 400 : 60, TableShape.Straight, false) }).ToArray();
+        await node.Node.Counter.SendAsync(new ArrangeArea(roof, moved, [], []));
+        var phone = await node.AddAsync("Sana", RestaurantNode.StaffPin, 390, 844);
+        await Assertions.Expect(phone.Page.Locator("section").Last.Locator(".table-name")).ToHaveTextAsync([.. moved[2..].Concat(moved[..2]).Select(t => t.Name)]);
+        await phone.PictureAsync("tables-of-a-phone");
     }
 
     [Fact]

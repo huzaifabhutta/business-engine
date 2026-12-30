@@ -69,7 +69,7 @@ public sealed class GuestEveningTests(PostgresServer server, Browser browser)
         await waiter.PressAsync("Accept call");
         await zara.SeesAsync("A member of staff is on the way.");
 
-        await Assertions.Expect(counter.TableCard("1")).ToContainTextAsync("Rs 1,880");
+        await counter.TableSaysAsync("1", "Rs 1,880");
         await counter.PressTableAsync("1");
         await counter.PressExactlyAsync("Pay");
         await counter.PictureAsync("evening-guest-3-pay");

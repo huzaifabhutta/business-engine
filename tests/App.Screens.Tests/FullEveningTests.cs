@@ -106,7 +106,8 @@ public sealed class FullEveningTests(Browser browser)
     {
         var net = Karahi + (NaanOf(order) * Naan);
         await counter.GoToAsync("Tables");
-        await Assertions.Expect(counter.TableCard(TableOf(order))).ToContainTextAsync("Rs");
+        await counter.ShowTableAsync(TableOf(order));
+        await counter.TableSaysAsync(TableOf(order), "Rs");
         await counter.PressTableAsync(TableOf(order));
         await counter.PressExactlyAsync("Pay");
         (decimal Cash, decimal Digital) paid;
