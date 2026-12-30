@@ -1,0 +1,110 @@
+# Trying it on a Windows computer
+
+You need Windows 10 or 11 (64-bit) and about 1 GB of free space. Nothing else has to be installed first.
+
+**This was built and checked on a Mac. No version has run on a real Windows computer yet**, so your test is the first one. If something goes wrong, the last part of this page says what to send.
+
+## 1. Download
+
+1. On the laptop, open the [releases of this repository](https://github.com/huzaifabhutta/business-engine/releases) and sign in to GitHub. The repository is private, so without signing in you only see "404".
+2. Under **Assets**, download the file that ends with **x64.exe**. Only for a laptop with an ARM processor (Snapdragon), take **arm64.exe**. *Settings > System > About > System type* says which one you have.
+
+You can also copy the file from the Mac with a USB stick.
+
+## 2. Install
+
+1. Open the file. The browser or Windows may warn you, because the program has no bought certificate yet:
+   - In the browser: **…** beside the download > **Keep** > **Show more** > **Keep anyway**.
+   - "Windows protected your PC": **More info** > **Run anyway**.
+   - "Do you want to allow this app…": **Yes**.
+2. Press **Install**, wait, and press **Finish**.
+
+It now starts together with the computer. The start menu has two new entries:
+
+| Entry | What it is |
+|---|---|
+| **Business Engine Demonstration** | An invented restaurant with eight weeks of sales. Begin here |
+| **Business Engine** | Your own restaurant. It is empty, and asks you to set it up |
+
+Both can be open at the same time, and they never mix their records.
+
+## 3. The invented restaurant
+
+1. Open **Business Engine Demonstration**. The first start of each day makes the eight weeks, so "Starting…" can stay for a minute or two.
+2. If it asks for a name for this computer, type any. It is let in by itself.
+3. Choose a person. The PIN of everyone is **2468**.
+
+| Person | Role |
+|---|---|
+| Ayesha | Owner |
+| Hamza | Manager |
+| Sana, Nadia | Cashiers |
+| Imran, Adeel, Kiran | Waiters |
+
+The window is for the counter: tables, orders, paying, cash and reports. Each button shows its key, such as **F3** for cash. Everything else opens in the browser at <http://127.0.0.1:5090>: the menu, staff, printers, devices, and **What works**, which says what goes well and what does not.
+
+## 4. Your own restaurant
+
+Open **Business Engine**. It asks for the name, the address, the tax and your PIN, in four steps. It begins in test mode, and every bill says so. In the browser, it is at <http://127.0.0.1:5080>.
+
+## 5. A phone, tablet or kitchen screen
+
+They need no installation, only the same Wi-Fi.
+
+1. In Windows, make the Wi-Fi a **private** network: *Settings > Network & internet > Wi-Fi > properties of your network > Private network*.
+2. In the app, sign in as the owner and press **F10** (control panel) > **Share over Wi-Fi**.
+3. Scan the picture with the phone, or type the address below it into its browser. The phone leads you through trusting this computer. That is needed once.
+4. In your own restaurant, allow the new device under **Settings** in the browser. The demonstration lets every device in by itself.
+
+## 6. What to test
+
+Please try these, in the demonstration or in your own restaurant:
+
+- [ ] It installs, and both entries of the start menu open.
+- [ ] The text is sharp and nothing is cut off, in English and in Urdu.
+- [ ] An order at a table, one more dish, and paying in cash with change.
+- [ ] A takeaway order that is paid by card.
+- [ ] Closing the day with counted cash.
+- [ ] A phone takes an order, and a second one shows it as the kitchen, with sound.
+- [ ] **What works** makes sense to you, and each sentence opens its report.
+- [ ] After restarting the laptop, a phone can connect without anyone opening the app.
+- [ ] With an 80 mm receipt printer, if you have one: add it in the browser under **Settings**, then print a receipt, also in Urdu.
+- [ ] Removing the program and installing it again: your own restaurant still has all its records.
+
+## 7. Removing it
+
+*Settings > Apps > Installed apps > Business Engine > Uninstall.* Your records stay in `C:\ProgramData\BusinessEngine`. Delete that folder yourself only if you do not need them any more. The invented restaurant is in `%LOCALAPPDATA%\BusinessEngine Demonstration`.
+
+## If something goes wrong
+
+Send a picture of the screen, what you did just before, and these files. Type the folder into the address line of the Explorer:
+
+| Folder | What it says |
+|---|---|
+| `C:\ProgramData\BusinessEngine\logs` | The system of your own restaurant, and `launcher.log` about installing and starting |
+| `%LOCALAPPDATA%\BusinessEngine\app\logs` | The window of your own restaurant |
+| `%LOCALAPPDATA%\BusinessEngine Demonstration\logs` | The system of the invented restaurant |
+| `%LOCALAPPDATA%\BusinessEngine\app-demonstration\logs` | Its window |
+
+- **"Another program already uses …"**: another window of the same restaurant is still open, or a different program uses that port.
+- **The phone cannot connect**: check that both are in the same Wi-Fi, and that Windows calls it a private network.
+- **"The system is off"**: press **F10** > **Start the system**.
+
+## From the source code
+
+Only for changing the program. In PowerShell:
+
+```powershell
+winget install Git.Git
+winget install Microsoft.DotNet.SDK.10
+# Close PowerShell and open it again, then:
+git clone https://github.com/huzaifabhutta/business-engine.git
+cd business-engine
+dotnet run --project src/App.Windows -c Release -- --demo --address http://127.0.0.1:5090
+```
+
+Without `--demo --address …`, it opens your own restaurant, and runs its system inside the window if the program is not installed. `dotnet run --project src/App.Site -c Release -- --demo` starts only the pages for the browser, at <http://127.0.0.1:5080>.
+
+## About this Setup file
+
+It was made for tests with `tools/build_setup.sh test`, so it never installs updates by itself. For a new version, download the new file and open it. It keeps all records. Files for customers are made as `docs/RELEASING.md` says.

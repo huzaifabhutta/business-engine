@@ -1,0 +1,4 @@
+# Also on Windows, every text has the line ends that the tests, the scripts and the format check expect.
+* text=auto eol=lf
+*.png binary
+*.ico binary

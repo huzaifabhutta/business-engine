@@ -17,7 +17,7 @@ This builds the program, makes an invented restaurant with eight weeks of sales,
 |---|---|---|
 | Ayesha | Owner | Menu, reports, PINs |
 | Hamza | Manager | Cancelling, returns, table plan |
-| Sana | Cashier | Paying, cash, closing the day |
+| Sana, Nadia | Cashier | Paying, cash, closing the day |
 | Imran, Adeel, Kiran | Cashier | Taking orders |
 
 Everything is invented, and every receipt says that it is a test. The data is in a folder of its own and is made again when you start it on another day.
@@ -25,6 +25,10 @@ Everything is invented, and every receipt says that it is a test. The data is in
 To connect a tablet or phone in the same network, open **Settings** as Ayesha and press **Share over Wi-Fi**. Scan the picture with the tablet, or type the address below it into its browser. The tablet then leads you through trusting this computer, which is needed once. From then on, everything between them is encrypted.
 
 ## On Windows
+
+**[docs/WINDOWS.md](docs/WINDOWS.md) leads you step by step through installing and testing it on a Windows computer.** The file to install is under the releases of this repository.
+
+To make that file yourself, on a Mac or Linux:
 
 ```
 tools/build_setup.sh test

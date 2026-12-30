@@ -130,11 +130,12 @@ Section "Install"
   !insertmacro Do '"$SYSDIR\sc.exe" sdset "${PRODUCT}" "D:(A;;CCLCSWRPWPDTLOCRRC;;;SY)(A;;CCDCLCSWRPWPDTLOCRSDRCWDWO;;;BA)(A;;CCLCSWRPWPLOCRRC;;;IU)(A;;CCLCSWLOCRRC;;;SU)"'
 
   ; Only for networks that Windows calls private. Nothing listens there before a manager shares the program. 5443 is encrypted, and 5080
-  ; only offers the certificate for it.
+  ; only offers the certificate for it. The invented restaurant has 5090 and 5453, so that it can be open beside the real business.
   !insertmacro Do '"$SYSDIR\netsh.exe" advfirewall firewall delete rule name="${PRODUCT}"'
-  !insertmacro Do '"$SYSDIR\netsh.exe" advfirewall firewall add rule name="${PRODUCT}" dir=in action=allow protocol=TCP localport=5080,5443 profile=private,domain'
+  !insertmacro Do '"$SYSDIR\netsh.exe" advfirewall firewall add rule name="${PRODUCT}" dir=in action=allow protocol=TCP localport=5080,5443,5090,5453 profile=private,domain'
 
   CreateShortcut "$SMPROGRAMS\${PRODUCT}.lnk" "$INSTDIR\${PROGRAM}"
+  CreateShortcut "$SMPROGRAMS\${PRODUCT} Demonstration.lnk" "$INSTDIR\${PROGRAM}" "--demo --address http://127.0.0.1:5090"
   CreateShortcut "$DESKTOP\${PRODUCT}.lnk" "$INSTDIR\${PROGRAM}"
   WriteRegStr HKLM "${UNINSTALL_KEY}" "DisplayName" "${PRODUCT}"
   WriteRegStr HKLM "${UNINSTALL_KEY}" "DisplayVersion" "${VERSION}"
@@ -162,6 +163,7 @@ Section "Uninstall"
   !insertmacro Do '"$SYSDIR\sc.exe" delete "${PRODUCT}"'
   !insertmacro Do '"$SYSDIR\netsh.exe" advfirewall firewall delete rule name="${PRODUCT}"'
   Delete "$SMPROGRAMS\${PRODUCT}.lnk"
+  Delete "$SMPROGRAMS\${PRODUCT} Demonstration.lnk"
   Delete "$DESKTOP\${PRODUCT}.lnk"
   RMDir /r "$INSTDIR\versions"
   Delete "$INSTDIR\${PROGRAM}"
