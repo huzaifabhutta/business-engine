@@ -62,7 +62,7 @@ internal sealed class RestaurantWork : IDeskPlaces
 
     public Task GoBackAsync(IReadOnlyDictionary<string, string>? attributes) => GoBackAsync(FloorData.TableIdOf(attributes) is not null);
 
-    public Task PayAsync(OrderInfo order) => Desk.GoAsync(new PayScreen(this, order));
+    public Task PayAsync(OrderInfo order, PaymentMode? mode = null) => Desk.GoAsync(new PayScreen(this, order, mode));
 
     public Task PayAsync(Guid orderId) => Data.FindOrder(orderId) is { } order ? PayAsync(order) : Task.CompletedTask;
 

@@ -7,30 +7,48 @@ using DeskApp = App.Desk.Desk;
 
 namespace App.Windows.Views;
 
-/// <summary>A list, as rows, tiles or tabs.</summary>
+/// <summary>A list, in every shape except a drawing.</summary>
 internal sealed class RowsView : PartView
 {
     /// <summary>How wide a tile is at least.</summary>
     public const double TileWidth = 200;
+    private const double TileHeight = 104;
+    private const double RailHeight = 64;
+    private const double TotalHeight = 84;
+    private const double ChoiceHeight = 46;
+    private const double CountSize = 32;
     private readonly DeskApp _desk;
     private readonly ListPart _part;
     private readonly StackPanel _all = new();
+    private readonly UniformGrid _rail = new() { Columns = 1 };
     private readonly List<Button> _buttons = [];
     private IReadOnlyList<Row>? _drawn;
 
     public RowsView(DeskApp desk, ListPart part) : base(part)
     {
         (_desk, _part) = (desk, part);
-        Margin = new Thickness(0, 0, 0, Look.Gap);
-        Child = _all;
+        if (IsRail)
+        {
+            Child = _rail;
+        }
+        else
+        {
+            Margin = new Thickness(0, 0, 0, IsTotals ? 0 : Look.Gap);
+            Child = _all;
+        }
+
         SizeChanged += (_, _) => Fit();
         Draw();
     }
 
     /// <summary>A few tabs need no room of their own.</summary>
-    public override bool IsLarge => _part.Shape != ListShape.Tabs;
+    public override bool IsLarge => _part.Shape is ListShape.Rows or ListShape.Tiles;
 
     public bool IsTiled => _part.Shape == ListShape.Tiles;
+
+    public bool IsRail => _part.Shape == ListShape.Rail;
+
+    public bool IsTotals => _part.Shape == ListShape.Totals;
 
     /// <summary>Whether its name is the heading of what stands around it.</summary>
     public bool IsHeaded
@@ -45,19 +63,35 @@ internal sealed class RowsView : PartView
         }
     }
 
+    /// <summary>What can be done with the chosen row. It stands below that row while keys work on this list.</summary>
+    public FrameworkElement? Below
+    {
+        get;
+        set
+        {
+            if (field == value) return;
+            Detach();
+            field = value;
+            PlaceBelow();
+        }
+    }
+
     protected override void Draw()
     {
         // The same rows stay, so that a finger that is on one does not lose it.
         if (_drawn is null || !_drawn.SequenceEqual(_part.Rows)) DrawRows();
         for (var i = 0; i < _buttons.Count; i++) DrawChoice(_buttons[i], _part.Rows[i], _part.Shape == ListShape.Rows && i % 2 == 0 ? Look.Under : Look.Sheet);
+        PlaceBelow();
     }
 
     private void DrawRows()
     {
+        Detach();
         _drawn = _part.Rows;
         _all.Children.Clear();
+        _rail.Children.Clear();
         _buttons.Clear();
-        _all.Children.Add(Look.Text(_part.Label, IsHeaded ? Look.Title : Look.Small, isBold: true));
+        if (!IsRail && !IsTotals) _all.Children.Add(Look.Text(_part.Label, IsHeaded ? Look.Title : Look.Small, isBold: true));
         if (_part.Rows.Count == 0 && _part.WhenEmpty is { } empty) _all.Children.Add(Look.Text(empty, colour: Look.SoftInk));
         string? group = null;
         Panel? place = null;
@@ -67,15 +101,43 @@ internal sealed class RowsView : PartView
             {
                 group = row.Group;
                 if (group is not null) _all.Children.Add(Look.Text(group, Look.Small, Look.SoftInk, isBold: true));
-                _all.Children.Add(place = CreatePlace());
+                place = CreatePlace();
+                if (!IsRail) _all.Children.Add(place);
             }
 
-            var button = Look.Button(_part.Shape switch { ListShape.Tiles => DrawTile(row), ListShape.Tabs => DrawTab(row), _ => DrawRow(row) }, () => Click(row));
-            if (_part.Shape != ListShape.Tabs) button.HorizontalContentAlignment = HorizontalAlignment.Stretch;
-            if (_part.Shape == ListShape.Rows) button.Margin = default;
-            if (_part.Shape == ListShape.Tiles) button.MinHeight = 84;
+            var button = Look.Button(DrawContent(row), () => Click(row));
+            Shape(button);
             _buttons.Add(button);
             place.Children.Add(button);
+        }
+    }
+
+    private FrameworkElement DrawContent(Row row) => _part.Shape switch
+    {
+        ListShape.Tiles => DrawTile(row, choice => _desk.Click(_part, row, choice)),
+        ListShape.Tabs => DrawTab(row),
+        ListShape.Rail => DrawNames(row, Look.Normal),
+        ListShape.Totals => DrawTotal(row, _part.Key),
+        _ => DrawRow(row),
+    };
+
+    private void Shape(Button button)
+    {
+        if (_part.Shape != ListShape.Tabs) button.HorizontalContentAlignment = HorizontalAlignment.Stretch;
+        switch (_part.Shape)
+        {
+            case ListShape.Rows:
+                button.Margin = default;
+                break;
+            case ListShape.Tiles:
+                (button.MinHeight, button.VerticalContentAlignment, button.Margin) = (TileHeight, VerticalAlignment.Stretch, new Thickness(3));
+                break;
+            case ListShape.Rail:
+                (button.MinHeight, button.Margin) = (RailHeight, default);
+                break;
+            case ListShape.Totals:
+                button.MinHeight = TotalHeight;
+                break;
         }
     }
 
@@ -88,9 +150,30 @@ internal sealed class RowsView : PartView
     private Panel CreatePlace() => _part.Shape switch
     {
         ListShape.Tiles => new UniformGrid { Columns = _part.Columns },
+        ListShape.Totals => new UniformGrid { Columns = 2 },
         ListShape.Tabs => new WrapPanel(),
+        ListShape.Rail => _rail,
         _ => new StackPanel(),
     };
+
+    private void Detach() => (Below?.Parent as Panel)?.Children.Remove(Below);
+
+    private void PlaceBelow()
+    {
+        if (Below is null) return;
+        var chosen = _part.IsActive && _part.Chosen is { } row ? _buttons.ElementAtOrDefault(_part.Rows.ToList().IndexOf(row)) : null;
+        if (chosen?.Parent is not Panel place)
+        {
+            Detach();
+            return;
+        }
+
+        // It stays if it is there already, so that a finger that is on it does not lose it.
+        var index = place.Children.IndexOf(chosen) + 1;
+        if (index < place.Children.Count && ReferenceEquals(place.Children[index], Below)) return;
+        Detach();
+        place.Children.Insert(place.Children.IndexOf(chosen) + 1, Below);
+    }
 
     /// <summary>Tells the list how many tiles stand beside each other, so that the arrows go where the eye expects.</summary>
     private void Fit()
@@ -104,13 +187,16 @@ internal sealed class RowsView : PartView
     {
         var isChosen = ReferenceEquals(row, _part.Chosen);
 
-        // Black is chosen or occupied. The words inside take the colour of the button.
+        // Black is chosen or occupied, and in a rail the chosen part has the colour of what it opens. The words take the colour of the button.
         var isDark = row.IsOn || (isChosen && _part.Shape == ListShape.Tabs);
-        (button.Background, button.Foreground) = isDark ? (Look.Ink, Look.OnDark) : row.Color is { } color ? Look.Groups[color] : (plain, Look.Ink);
+        (button.Background, button.Foreground) = IsTotals ? row.IsFaint ? (Look.Floor, Look.InkOnFixture) : (Look.Pay, Look.OnDark)
+            : IsRail && isChosen ? (Look.Sheet, Look.Ink)
+            : isDark ? (Look.Ink, Look.OnDark)
+            : row.Color is { } color ? Look.Groups[color] : (plain, Look.Ink);
         button.BorderBrush = _part.IsActive ? Look.Ready : Look.Edge;
 
         // The same room in both cases, so that nothing jumps.
-        var edge = isChosen ? Look.Focus : 0;
+        var edge = isChosen && (_part.IsActive || _part.Shape is ListShape.Tabs or ListShape.Tiles) ? Look.Focus : 0;
         button.BorderThickness = new Thickness(edge);
         button.Padding = new Thickness(Look.Gap - edge, 7 - edge, Look.Gap - edge, 7 - edge);
         if (!isChosen || !_part.IsActive) return;
@@ -118,27 +204,80 @@ internal sealed class RowsView : PartView
         else button.Loaded += (_, _) => button.BringIntoView();
     }
 
-    public static StackPanel DrawTile(Row row)
+    /// <summary>Something to press, with its names, its price or its sizes, and how many were taken already.</summary>
+    /// <param name="row">What it is.</param>
+    /// <param name="take">Takes one of its choices. Without it, they are not shown.</param>
+    public static Grid DrawTile(Row row, Action<RowChoice>? take = null)
     {
-        var tile = new StackPanel();
-        tile.Children.Add(Write(WithCount(row), Look.Title));
-        if (row.SecondTitle is { } second) tile.Children.Add(Write(second, Look.Normal));
+        var top = DrawNames(row, Look.Normal);
+        if (row.Taken is not null) top.Margin = new Thickness(0, 0, CountSize, 0);
 
         // On a colour, faint words are hard to read.
-        if (row.Detail is { } detail) tile.Children.Add(Write(detail, Look.Small, isSoft: row.Color is null));
-        if (row.Value is { } value) tile.Children.Add(Write(value, Look.Normal));
-        if (row.Badge is { } badge) tile.Children.Add(Look.Badge(badge, row.Tone));
+        if (row.Detail is { } detail && row.Color is null) top.Children.Add(Write(detail, Look.Small, isSoft: true));
+        var end = new StackPanel { VerticalAlignment = VerticalAlignment.Bottom };
+        if (row.Badge is { } badge) end.Children.Add(Look.Badge(badge, row.Tone));
+        if (take is not null && row.Choices.Count > 0) end.Children.Add(DrawChoices(row.Choices, take));
+        else if (row.Value is { } value) end.Children.Add(Write(value, Look.Normal));
+        var tile = new Grid { RowDefinitions = { new RowDefinition(), new RowDefinition { Height = GridLength.Auto } }, Children = { top, end } };
+        Grid.SetRow(end, 1);
+        if (row.Taken is { } taken)
+        {
+            var count = new Border
+            {
+                Child = new TextBlock { Text = taken, FontSize = Look.Normal, FontWeight = FontWeights.ExtraBold, Foreground = Look.Ink, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
+                Background = Look.Sheet,
+                MinWidth = CountSize,
+                Height = CountSize,
+                Padding = new Thickness(6, 0, 6, 0),
+                HorizontalAlignment = HorizontalAlignment.Right,
+                VerticalAlignment = VerticalAlignment.Top,
+            };
+            tile.Children.Add(count);
+        }
+
         return tile;
+    }
+
+    /// <summary>The sizes of an item, each with its price. One press takes it.</summary>
+    private static UniformGrid DrawChoices(IReadOnlyList<RowChoice> choices, Action<RowChoice> take)
+    {
+        var place = new UniformGrid { Columns = Math.Min(choices.Count, 2), Margin = new Thickness(-6, 4, -6, 0) };
+        foreach (var choice in choices)
+        {
+            var words = new StackPanel { Children = { Write(choice.Label, Look.Tiny), Write(choice.Value, Look.Normal) } };
+            var button = Look.Button(words, () => take(choice), Look.Shade, Look.OnDark);
+            (button.MinHeight, button.Padding, button.Margin) = (ChoiceHeight, new Thickness(6, 2, 6, 2), new Thickness(1));
+            (button.HorizontalContentAlignment, button.IsEnabled) = (HorizontalAlignment.Stretch, choice.IsEnabled);
+            place.Children.Add(button);
+        }
+
+        return place;
+    }
+
+    private static StackPanel DrawNames(Row row, double size)
+    {
+        var names = new StackPanel();
+        names.Children.Add(Write(WithCount(row), size));
+        if (row.SecondTitle is { } second) names.Children.Add(Write(second, Look.Small));
+        return names;
     }
 
     private static StackPanel DrawTab(Row row)
     {
-        var tab = new StackPanel();
-        tab.Children.Add(Write(WithCount(row), Look.Normal));
-        if (row.SecondTitle is { } second) tab.Children.Add(Write(second, Look.Small));
+        var tab = DrawNames(row, Look.Normal);
         if (row.Value is { } value) tab.Children.Add(Write(value, Look.Title));
         if (row.Detail is { } detail) tab.Children.Add(Write(detail, Look.Small, isSoft: true));
         return tab;
+    }
+
+    /// <summary>An amount that takes money when it is pressed.</summary>
+    private static StackPanel DrawTotal(Row row, DeskKey? key)
+    {
+        var total = new StackPanel();
+        total.Children.Add(Write(key is { } pressed ? $"{row.Title}   {Keys.NameOf(pressed)}" : row.Title, Look.Small));
+        if (row.Value is { } value) total.Children.Add(Write(value, Look.Title));
+        if (row.Detail is { } detail) total.Children.Add(Write(detail, Look.Tiny, isSoft: true));
+        return total;
     }
 
     private static DockPanel DrawRow(Row row)
@@ -154,8 +293,8 @@ internal sealed class RowsView : PartView
 
         if (row.Count is { } count)
         {
-            var number = Write($"{count} ×", Look.Normal);
-            number.MinWidth = 44;
+            var number = Write(count, Look.Normal);
+            number.MinWidth = 34;
             DockPanel.SetDock(number, Dock.Left);
             line.Children.Add(number);
         }

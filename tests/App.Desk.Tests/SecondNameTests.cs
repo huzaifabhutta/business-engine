@@ -26,6 +26,6 @@ public sealed class SecondNameTests
         await cashier.SeesAsync("* Sweet Lassi · میٹھی لسی · LASSI · Rs 200");
         Assert.Equal(GroupColor.Teal, await cashier.LookAsync(d => d.Screen.Parts.OfType<ListPart>().Single(p => p.Label == "Menu").Chosen!.Color));
         await cashier.PressAsync(DeskKey.Enter);
-        Assert.Equal(["1 · Sweet Lassi · Rs 200 · New"], await cashier.RowsAsync("Order"));
+        Assert.Equal(["1 · Sweet Lassi · Rs 200"], await cashier.RowsAsync("Order"));
     }
 }

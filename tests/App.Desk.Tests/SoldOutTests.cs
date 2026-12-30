@@ -36,7 +36,7 @@ public sealed class SoldOutTests
         Assert.Equal(2, (await cashier.RowsAsync("Order")).Length);
 
         await node.Counter.SendAsync(new ChangeAvailability(naan, null, Availability.Available));
-        await cashier.SeesAsync("1 · Roghni Naan · Rs 90 · New");
+        await cashier.SeesAsync("1 · Roghni Naan · Rs 90");
         await cashier.PressAsync(DeskKey.F5);
         await cashier.SeesAsync("* Order saved");
         Assert.Equal(2, Assert.Single(await node.Counter.AskAsync(new ListOpenOrders())).Content.Lines.Count);

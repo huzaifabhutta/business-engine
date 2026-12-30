@@ -36,6 +36,15 @@ public sealed record Row(string Title)
     /// <summary>Where it stands in the drawing of its group. Null in other lists, or if it found no place there.</summary>
     public RowSpot? Spot { get; init; }
 
+    /// <summary>Ways to take it at once, without a question. Empty if there is only one.</summary>
+    public IReadOnlyList<RowChoice> Choices { get; init; } = [];
+
+    /// <summary>How many of it somebody took already.</summary>
+    public string? Taken { get; init; }
+
+    /// <summary>Whether something else has to be done first. A press says what.</summary>
+    public bool IsFaint { get; init; }
+
     /// <summary>What it stands for, so that it stays chosen when the list is made again.</summary>
     internal object? Subject { get; init; }
 }

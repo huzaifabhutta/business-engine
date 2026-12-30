@@ -16,7 +16,7 @@ internal sealed class PaymentPanel
     private static readonly PaymentMethod[] Digital = [PaymentMethod.Card, PaymentMethod.Raast, PaymentMethod.Wallet];
     private static readonly decimal[] Notes = [100, 500, 1_000, 5_000];
     private readonly DeskWords _words;
-    private readonly SalePrice _price;
+    private readonly BillTotals _totals;
     private readonly IReadOnlyList<Payment> _advances;
     private readonly bool _canTake;
     private readonly Func<IReadOnlyList<Payment>, decimal, Task> _finish;
@@ -47,7 +47,7 @@ internal sealed class PaymentPanel
         Func<IReadOnlyList<Payment>, Task>? print = null, OrderInvoice? invoice = null)
     {
         (_print, _invoice) = (print, invoice);
-        (_words, _price, _advances, _canTake, _finish, _changed) = (words, price, advances, canTake, finish, changed);
+        (_words, _totals, _advances, _canTake, _finish, _changed) = (words, new BillTotals(price, advances), advances, canTake, finish, changed);
         _modes = new ListPart(words["pay"], row => ChooseAsync((PaymentMode)row.Subject!)) { Shape = ListShape.Tabs };
         RenderModes();
 
@@ -57,7 +57,7 @@ internal sealed class PaymentPanel
             Shape = ListShape.Tabs,
             OpensWith = DeskKey.Space,
         };
-        _notes.Fill(LikelyNotes(DueFor(PaymentMethod.Cash)).Select(n => new Row(words.Rupees(n)) { Subject = n }));
+        _notes.Fill(LikelyNotes(_totals.DueFor(PaymentMethod.Cash)).Select(n => new Row(words.Rupees(n)) { Subject = n }));
 
         _methods = new ListPart(words["column.PaymentMethod"]) { Shape = ListShape.Tabs };
         _methods.Fill(Digital.Select(m => new Row(words[$"method.{m}"]) { Subject = m }));
@@ -110,24 +110,20 @@ internal sealed class PaymentPanel
 
     /// <summary>The tax can be another one than on the printed invoice.</summary>
     private Fact[] Replacement =>
-        _invoice is not null && Due + _advances.Sum(a => a.Amount) != _invoice.Total ? [new(string.Empty, _words["pay.invoice-replaced"], FactKind.Warning)] : [];
+        _invoice is not null && Due + _totals.Paid != _invoice.Total ? [new(string.Empty, _words["pay.invoice-replaced"], FactKind.Warning)] : [];
 
     /// <summary>What is still to be paid after the advance payments.</summary>
     private decimal Due => _mode switch
     {
-        PaymentMode.Cash => DueFor(PaymentMethod.Cash),
-        PaymentMode.Digital => DueFor(PaymentMethod.Card),
-        _ => DueFor([.. _shares.Select(s => s.Chosen)]),
+        PaymentMode.Cash => _totals.DueFor(PaymentMethod.Cash),
+        PaymentMode.Digital => _totals.DueFor(PaymentMethod.Card),
+        _ => _totals.DueFor([.. _shares.Select(s => s.Chosen)]),
     };
 
     private decimal? Change => _received.Trimmed.Length == 0 ? 0 : Amounts.Read(_received.Text) - Due;
 
-    private SaleTotal TotalFor(params IEnumerable<PaymentMethod> methods) =>
-        _advances.Select(a => a.Method).Concat(methods).All(m => m is not PaymentMethod.Cash and not PaymentMethod.CustomerCredit) ? _price.Digital : _price.Cash;
-
-    private decimal DueFor(params PaymentMethod[] methods) => TotalFor(methods).Total - _advances.Sum(a => a.Amount);
-
-    private Task ChooseAsync(PaymentMode mode)
+    /// <summary>The customer said how they pay.</summary>
+    public Task ChooseAsync(PaymentMode mode)
     {
         _mode = mode;
         RenderModes();
@@ -148,8 +144,8 @@ internal sealed class PaymentPanel
         {
             Subject = mode,
             IsOn = _mode == mode,
-            Value = _words.Rupees(DueFor(method)),
-            Detail = _words["pay.tax", ("amount", _words.Rupees(TotalFor(method).Tax))],
+            Value = _words.Rupees(_totals.DueFor(method)),
+            Detail = _words["pay.tax", ("amount", _words.Rupees(_totals.For(method).Tax))],
         };
     }
 
@@ -194,7 +190,7 @@ internal sealed class PaymentPanel
         }
 
         PaymentShare[] open = [.. _shares.Where(s => s.IsOpen)];
-        var left = DueFor([.. _shares.Select(s => s.Chosen)]) - _shares.Where(s => !s.IsOpen).Sum(s => s.Value ?? 0);
+        var left = _totals.DueFor([.. _shares.Select(s => s.Chosen)]) - _shares.Where(s => !s.IsOpen).Sum(s => s.Value ?? 0);
         var equal = Amounts.ShareEqually(Math.Max(left, 0), Math.Max(open.Length, 1));
         for (var i = 0; i < open.Length; i++) open[i].Fill(equal[i]);
         _changed(null);

@@ -32,6 +32,7 @@ internal static class Look
     public static readonly Brush Fixture = Brush("fixture");
     public static readonly Brush Edge = Brush("edge");
     public static readonly Brush Veil = Brush("veil");
+    public static readonly Brush Shade = Brush("shade");
     public static readonly Brush Pay = Brush("pay");
     public static readonly Brush Ready = Brush("ready");
     public static readonly Brush Late = Brush("late");

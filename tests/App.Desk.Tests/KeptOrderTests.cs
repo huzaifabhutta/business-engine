@@ -175,7 +175,7 @@ public sealed class KeptOrderTests
         await again.PressAsync(DeskKey.F5);
         await again.SeesAsync("* Order saved");
         await again.OpenTableAsync("3");
-        Assert.Equal(["1 · Mint Margarita · Rs 280 · New"], await again.RowsAsync("Order"));
+        Assert.Equal(["1 · Mint Margarita · Rs 280"], await again.RowsAsync("Order"));
         await again.PressAsync(DeskKey.F5);
         await again.SeesAsync("* Order saved");
         Assert.Equal([2m, 1m], (await node.Counter.AskAsync(new ListOpenOrders())).OrderBy(o => o.PlacedAt).Select(o => o.Content.Lines.Single().Quantity));

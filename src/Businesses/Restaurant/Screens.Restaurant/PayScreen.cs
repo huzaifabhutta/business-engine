@@ -19,12 +19,16 @@ internal sealed class PayScreen : DeskScreen
     private readonly Guid _saleId;
     private OrderInfo _order;
     private PaymentPanel? _panel;
+    private PaymentMode? _mode;
     private bool _isLeaving;
     private decimal? _triedChange;
 
-    public PayScreen(RestaurantWork work, OrderInfo order)
+    /// <param name="work">What the screens share.</param>
+    /// <param name="order">What the guests ordered.</param>
+    /// <param name="mode">How they pay, if they said so already.</param>
+    public PayScreen(RestaurantWork work, OrderInfo order, PaymentMode? mode = null)
     {
-        (_work, _words, _order) = (work, work.Desk.Words, order);
+        (_work, _words, _order, _mode) = (work, work.Desk.Words, order, mode);
         _saleId = work.Desk.Client.CreateId();
     }
 
@@ -116,6 +120,8 @@ internal sealed class PayScreen : DeskScreen
         }
 
         _panel = new PaymentPanel(_words, price, order.Content.Advances, _work.Site.IsStation, PayAsync, Show, Invoice is null ? PrintInvoiceAsync : null, Invoice);
+        if (_mode is { } mode && Invoice is null && _work.Site.IsStation) await _panel.ChooseAsync(mode).ConfigureAwait(true);
+        _mode = null;
         Refresh();
     }
 

@@ -19,6 +19,12 @@ public sealed class DeskAction(string label, DeskKey key, Func<Task> run, Func<b
     /// <summary>Whether it takes money.</summary>
     public bool IsPay { get; init; }
 
+    /// <summary>Whether it is about the chosen row of a list, and stands below that row.</summary>
+    public bool IsForRow { get; init; }
+
+    /// <summary>Whether only its key is needed, because something else on the screen does the same when it is pressed.</summary>
+    public bool IsKeyOnly { get; init; }
+
     /// <summary>Whether it goes to a page, and does nothing else.</summary>
     public bool IsPage { get; init; }
 

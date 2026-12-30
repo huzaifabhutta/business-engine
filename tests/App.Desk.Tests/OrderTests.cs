@@ -44,12 +44,12 @@ public sealed class OrderTests
         await cashier.TypeAsync("Less spicy");
         await cashier.SeesAsync("Rs 4,101");
         await cashier.PressAsync(DeskKey.Enter);
-        Assert.Equal(["2 · Roghni Naan · Rs 180 · New", "2 · Chicken Karahi, Full, Boneless · Less spicy · Rs 4,101 · New"], await cashier.RowsAsync("Order"));
+        Assert.Equal(["2 · Roghni Naan · Rs 180", "2 · Chicken Karahi, Full, Boneless · Less spicy · Rs 4,101"], await cashier.RowsAsync("Order"));
         await cashier.SeesAsync("Subtotal Rs 4,281");
 
         await cashier.PressAsync(DeskKey.F5);
         await cashier.SeesAsync("* Order saved");
-        Assert.DoesNotContain("New", string.Concat(await cashier.RowsAsync("Order")), StringComparison.Ordinal);
+        await cashier.DoesNotSeeAsync("New items");
         var order = Assert.Single(await node.Counter.AskAsync(new ListOpenOrders()));
         Assert.Equal(("dine-in", $"{node.Staff[StaffRole.Operator]}"), (order.Content.Channel, order.Content.Attributes!["waiter"]));
         Assert.Equal([("Roghni Naan", 2m, 90m), ("Chicken Karahi, Full, Boneless", 2m, 2_050.50m)], order.Content.Lines.Select(l => (l.Name, l.Quantity, l.UnitPrice)));
@@ -69,7 +69,7 @@ public sealed class OrderTests
         await cashier.PressAsync(DeskKey.PageDown);
         Assert.Equal(["Naan", "Roghni Naan"], (await cashier.RowsAsync("Menu")).Select(r => r.Split(" · ")[0]));
         await cashier.PressAsync(DeskKey.Down, DeskKey.Enter, DeskKey.Enter);
-        Assert.Equal(["2 · Roghni Naan · Rs 180 · New"], await cashier.RowsAsync("Order"));
+        Assert.Equal(["2 · Roghni Naan · Rs 180"], await cashier.RowsAsync("Order"));
 
         // The next table begins with the same part of the menu, and Enter in an empty field adds nothing.
         await cashier.OpenTableAsync("3");
@@ -93,7 +93,7 @@ public sealed class OrderTests
             await cashier.PressAsync(DeskKey.Enter);
         }
 
-        Assert.Equal(["2 · Paneer Handi, Half · Less spicy · Rs 1,780 · New", "1 · Paneer Handi, Half · Rs 890 · New"], await cashier.RowsAsync("Order"));
+        Assert.Equal(["2 · Paneer Handi, Half · Less spicy · Rs 1,780", "1 · Paneer Handi, Half · Rs 890"], await cashier.RowsAsync("Order"));
     }
 
     [Fact]

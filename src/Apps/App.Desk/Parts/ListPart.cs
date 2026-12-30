@@ -38,6 +38,15 @@ public sealed class ListPart(string label, Func<Row, Task>? open = null) : Part(
     /// <summary>The key that opens a row. A list to switch things on and off uses another one than Enter.</summary>
     public DeskKey OpensWith { get; init; } = DeskKey.Enter;
 
+    /// <summary>The key that also leads to what the rows do, if there is one.</summary>
+    public DeskKey? Key { get; init; }
+
+    /// <summary>Whether a first click only chooses a row, and one on the chosen row opens it.</summary>
+    public bool IsChosenFirst { get; init; }
+
+    /// <summary>What a press on one of the choices of a row does.</summary>
+    internal Func<Row, RowChoice, Task>? Take { get; init; }
+
     /// <summary>Runs after another row was chosen.</summary>
     internal Action? Moved { get; set; }
 
@@ -69,14 +78,29 @@ public sealed class ListPart(string label, Func<Row, Task>? open = null) : Part(
     }
 
     /// <summary>What a click on a row does.</summary>
-    internal DeskStep Click(Row row) => new((this, OpensWith), () =>
+    /// <param name="row">The row.</param>
+    /// <param name="wasActive">Whether keys worked on this list before the click.</param>
+    internal DeskStep Click(Row row, bool wasActive = true) => new((this, OpensWith), () =>
     {
         // It can be gone since the finger went down.
         var index = Find(r => ReferenceEquals(r, row));
         if (index < 0 && row.Subject is { } subject) index = Find(r => subject.Equals(r.Subject));
         if (index < 0) return Task.CompletedTask;
+        var wasChosen = index == _index && wasActive;
         Move(index);
+        if (IsChosenFirst && !wasChosen) return Task.CompletedTask;
         return open?.Invoke(_rows[index]) ?? Task.CompletedTask;
+    });
+
+    /// <summary>What a press on one of the choices of a row does.</summary>
+    internal DeskStep Click(Row row, RowChoice choice) => new((this, OpensWith), () =>
+    {
+        // What is for sale can have changed since the finger went down.
+        if (Find(r => row.Subject?.Equals(r.Subject) == true) is not (>= 0 and var index)) return Task.CompletedTask;
+        Move(index);
+        return _rows[index].Choices.FirstOrDefault(c => Equals(c.Subject, choice.Subject)) is { IsEnabled: true } now
+            ? Take?.Invoke(_rows[index], now) ?? Task.CompletedTask
+            : Task.CompletedTask;
     });
 
     internal override DeskStep? Press(DeskKey key)
@@ -89,10 +113,10 @@ public sealed class ListPart(string label, Func<Row, Task>? open = null) : Part(
             DeskKey.Down when Shape == ListShape.Plan => FindBeside(0, 1),
             DeskKey.Left when Shape == ListShape.Plan => FindBeside(-1, 0),
             DeskKey.Right when Shape == ListShape.Plan => FindBeside(1, 0),
-            DeskKey.Up when Shape != ListShape.Tabs => FindLine(-1),
-            DeskKey.Down when Shape != ListShape.Tabs => FindLine(1),
-            DeskKey.Left when Shape != ListShape.Rows => _index - 1,
-            DeskKey.Right when Shape != ListShape.Rows => _index + 1,
+            DeskKey.Up when Shape is not (ListShape.Tabs or ListShape.Totals) => FindLine(-1),
+            DeskKey.Down when Shape is not (ListShape.Tabs or ListShape.Totals) => FindLine(1),
+            DeskKey.Left when Shape is not (ListShape.Rows or ListShape.Rail) => _index - 1,
+            DeskKey.Right when Shape is not (ListShape.Rows or ListShape.Rail) => _index + 1,
             DeskKey.PageUp => FindGroup(-1),
             DeskKey.PageDown => FindGroup(1),
             _ => null,

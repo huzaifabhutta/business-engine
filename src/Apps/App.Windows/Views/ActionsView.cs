@@ -23,7 +23,7 @@ internal sealed class ActionsView(Func<IReadOnlyList<DeskAction>> read, Action<D
             Children.Add(_main);
         }
 
-        var actions = read();
+        DeskAction[] actions = [.. read().Where(a => !a.IsForRow && !a.IsKeyOnly)];
 
         // The same buttons stay, so that a finger that is on one does not lose it.
         string[] signs = [.. actions.Select(a => $"{a.Key} {a.IsEnabled} {a.IsMain} {a.IsPay} {a.IsDanger} {a.Label}")];

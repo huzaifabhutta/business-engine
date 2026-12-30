@@ -112,12 +112,14 @@ internal sealed class Cashier : IAsyncDisposable
     public Task PressWithoutWaitingAsync(DeskKey key) => _window.DoAsync(() => _desk.Press(key));
 
     /// <summary>Touches a row, or clicks it.</summary>
-    public async Task ClickAsync(string list, string title)
+    public async Task ClickAsync(string list, string title, string? choice = null)
     {
         await _window.DoAsync(() =>
         {
             var part = Top.Parts.OfType<ListPart>().Single(p => p.Label == list);
-            _desk.Click(part, part.Rows.First(r => r.Title == title));
+            var row = part.Rows.First(r => r.Title == title);
+            if (choice is null) _desk.Click(part, row);
+            else _desk.Click(part, row, row.Choices.Single(c => c.Label == choice));
             return true;
         });
         await WaitAsync(() => !_desk.IsBusy, () => $"The click on {title} never ends.");

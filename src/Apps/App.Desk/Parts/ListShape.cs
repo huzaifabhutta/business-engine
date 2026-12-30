@@ -12,6 +12,12 @@ public enum ListShape
     /// <summary>Small buttons in one line, such as categories.</summary>
     Tabs,
 
+    /// <summary>Tall buttons below each other at the edge, such as groups of items.</summary>
+    Rail,
+
+    /// <summary>Two amounts beside each other that take money when somebody presses them.</summary>
+    Totals,
+
     /// <summary>Each row where it stands in a drawing. Every group has a drawing of its own, and one of them is open.</summary>
     Plan,
 }

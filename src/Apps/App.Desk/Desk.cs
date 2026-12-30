@@ -159,8 +159,22 @@ public sealed class Desk : Observable, IAsyncDisposable
     {
         ArgumentNullException.ThrowIfNull(list);
         ArgumentNullException.ThrowIfNull(row);
+        var wasActive = list.IsActive;
         Activate(list);
-        Run(list.Click(row));
+        Run(list.Click(row, wasActive));
+    }
+
+    /// <summary>Someone touched one of the choices of a row.</summary>
+    /// <param name="list">The list.</param>
+    /// <param name="row">The row.</param>
+    /// <param name="choice">The choice.</param>
+    public void Click(ListPart list, Row row, RowChoice choice)
+    {
+        ArgumentNullException.ThrowIfNull(list);
+        ArgumentNullException.ThrowIfNull(row);
+        ArgumentNullException.ThrowIfNull(choice);
+        Activate(list);
+        Run(list.Click(row, choice));
     }
 
     /// <summary>Someone touched a part, so keys work on it now.</summary>

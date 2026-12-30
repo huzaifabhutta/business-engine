@@ -1,7 +1,9 @@
 using App.Desk.Connection;
 using App.Desk.Dialogs;
 using App.Desk.Parts;
+using App.Desk.Payments;
 using App.Desk.Words;
+using Engine.Contracts.Sales;
 using Engine.Contracts.Security;
 using Modules.Restaurant.Menu;
 
@@ -18,6 +20,9 @@ internal sealed class OrderScreen : DeskScreen
     private readonly ListPart _groups;
     private readonly ListPart _dishes;
     private readonly ListPart _lines;
+    private readonly ListPart _totals;
+    private (SaleLine[] Lines, decimal Discount)? _asked;
+    private BillTotals? _bill;
 
     // Remembered, because an order that was cancelled or joined can no longer say whether it had a table.
     private bool _hasTable;
@@ -30,11 +35,13 @@ internal sealed class OrderScreen : DeskScreen
         _dishes = new ListPart(_words["menu"], row => ChooseAsync((MenuDish)row.Subject!))
         {
             Shape = ListShape.Tiles,
+            Take = (row, size) => Add((MenuDish)row.Subject!, new DishChoice((DishSize)size.Subject!, [], 1, string.Empty)),
             WhenEmpty = work.Data.Dishes.Count == 0 ? emptyMenu : _words["nothing-found"],
         };
-        _search = new TextPart(_words["find-dish"]) { Longest = 60, List = _dishes, Typed = RenderDishes };
-        _groups = new ListPart(_words["groups"]) { Shape = ListShape.Tabs, Moved = OpenGroup };
-        _lines = new ListPart(_words["desk.order"], _ => EditAsync()) { WhenEmpty = _words["order-empty"], Moved = () => Refresh() };
+        _search = new TextPart(_words["find-dish"]) { Longest = 60, List = _dishes, Typed = () => RenderDishes() };
+        _groups = new ListPart(_words["groups"]) { Shape = ListShape.Rail, Moved = OpenGroup };
+        _lines = new ListPart(_words["desk.order"], _ => EditAsync()) { WhenEmpty = _words["order-empty"], IsChosenFirst = true, Moved = () => Refresh() };
+        _totals = new ListPart(_words["pay"], row => PayAsync((PaymentMode)row.Subject!)) { Shape = ListShape.Totals, Key = DeskKey.F6 };
         order.IsOpen = true;
         RenderMenu();
         if (work.LastGroup is { } last) _groups.Choose(r => r.Subject is Guid id && id == last);
@@ -48,14 +55,17 @@ internal sealed class OrderScreen : DeskScreen
         get
         {
             var facts = new List<Fact>();
-            if (_work.Data.NameOf(_work.Drafts.AttributesOf(_order)) is { } waiter) facts.Add(new Fact(string.Empty, _words["served-by", ("name", waiter)], FactKind.Hint));
+            var since = _work.Data.FindOrder(_order.OrderId) is { } saved ? _work.Minutes(saved.PlacedAt) : null;
+            var waiter = _work.Data.NameOf(_work.Drafts.AttributesOf(_order)) is { } name ? _words["served-by", ("name", name)] : null;
+            if (waiter is not null || since is not null) facts.Add(new Fact(string.Empty, string.Join(" · ", new[] { waiter, since }.OfType<string>()), FactKind.Hint));
             if (_order.Fulfilment.Address is { } address) facts.Add(new Fact(_words["address"], address));
-            facts.Add(new Fact(_words["total"], _words.Rupees(LineTotals.TotalOf(_work.Drafts.LinesOf(_order).Select(l => l.Content))), FactKind.Large));
+            facts.Add(new Fact(_words["total"], _words.Rupees(LineTotals.TotalOf(_work.Drafts.LinesOf(_order).Select(l => l.Content)))));
+            if (Discount is { } discount && DiscountAmount > 0) facts.Add(new Fact(discount.NameIn(_words), _words.Rupees(DiscountAmount, "\u2212")));
             return facts;
         }
     }
 
-    public override IReadOnlyList<Part> Parts => [_search, _groups, _dishes, _lines];
+    public override IReadOnlyList<Part> Parts => [_search, _groups, _dishes, _lines, _totals];
 
     public override IReadOnlyList<DeskAction> Actions
     {
@@ -64,13 +74,14 @@ internal sealed class OrderScreen : DeskScreen
             var hasLines = _lines.Rows.Count > 0;
             return
             [
-                new(_words[_work.Data.IsKitchenTold ? "send-order" : "save-order"], DeskKey.F5, SaveAsync, () => hasLines && _order.HasChanges) { IsMain = _order.HasChanges || _order.IsNew },
-                new(_words["pay"], DeskKey.F6, () => IfSavedAsync(() => _work.PayAsync(_work.Data.FindOrder(_order.OrderId)!)), () => !_order.IsNew && hasLines) { IsMain = !_order.HasChanges },
+                new(_words["note"], DeskKey.Enter, EditAsync, () => hasLines && ReferenceEquals(Active, _lines)) { IsForRow = true },
+                new(_words[_work.Data.IsKitchenTold ? "send-order" : "save-order"], DeskKey.F5, SaveAsync, () => hasLines && _order.HasChanges) { IsMain = true },
+                new(_words["pay"], DeskKey.F6, () => PayAsync(null), () => !_order.IsNew && hasLines) { IsKeyOnly = true },
                 new(_words["move"], DeskKey.F7, () => IfSavedAsync(ChooseTables), () => !_order.IsNew),
                 new(_words["cancel-order"], DeskKey.F8, _ending.CancelAsync, () => !_order.IsNew) { IsDanger = true },
-                new(_words["desk.one-more"], DeskKey.Plus, () => StepAsync(1), () => hasLines),
-                new(_words["desk.one-less"], DeskKey.Minus, () => StepAsync(-1), () => ChosenLine is { Content.Quantity: > 1 }),
-                new(_words["remove"], DeskKey.Delete, RemoveAsync, () => hasLines && ReferenceEquals(Active, _lines)),
+                new(_words["desk.one-more"], DeskKey.Plus, () => StepAsync(1), () => hasLines) { IsForRow = true },
+                new(_words["desk.one-less"], DeskKey.Minus, () => StepAsync(-1), () => ChosenLine is { Content.Quantity: > 1 }) { IsForRow = true },
+                new(_words["remove"], DeskKey.Delete, RemoveAsync, () => hasLines && ReferenceEquals(Active, _lines)) { IsForRow = true, IsDanger = true },
             ];
         }
     }
@@ -85,7 +96,7 @@ internal sealed class OrderScreen : DeskScreen
     private OrderLine? ChosenLine => _lines.Chosen?.Subject is Guid id ? _work.Drafts.LinesOf(_order).FirstOrDefault(l => l.Content.LineId == id) : null;
 
     internal override DeskStep? PressOther(DeskKey key) => key is DeskKey.PageUp or DeskKey.PageDown
-        ? _groups.Press(key == DeskKey.PageUp ? DeskKey.Left : DeskKey.Right)
+        ? _groups.Press(key == DeskKey.PageUp ? DeskKey.Up : DeskKey.Down)
         : null;
 
     internal override async Task UpdateAsync(string? type)
@@ -117,7 +128,7 @@ internal sealed class OrderScreen : DeskScreen
         else RenderDishes();
     }
 
-    private void RenderDishes()
+    private void RenderDishes(bool isNewSearch = true)
     {
         var words = _search.Text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
         var found = words.Length > 0
@@ -125,8 +136,11 @@ internal sealed class OrderScreen : DeskScreen
                 .OrderByDescending(d => d.Item.Code.Equals(_search.Trimmed, StringComparison.OrdinalIgnoreCase))
             : _work.Data.Dishes.Where(d => d.GroupId.Equals(_groups.Chosen?.Subject));
         var colors = _work.Data.Groups.ToDictionary(g => g.GroupId, g => g.Color);
+        var before = _dishes.Rows.ToDictionary(r => ((MenuDish)r.Subject!).Dish.ItemId, r => r.Choices);
         _dishes.Fill(found.Select(d => new Row(d.Name)
         {
+            Choices = Keep(ChoicesOf(d), before.GetValueOrDefault(d.Dish.ItemId)),
+            Taken = TakenOf(d),
             SecondTitle = d.SecondName,
             Color = colors.GetValueOrDefault(d.GroupId),
             Detail = d.Item.Code,
@@ -134,8 +148,17 @@ internal sealed class OrderScreen : DeskScreen
             Badge = SizesOf(d).Count == 0 ? _words["sold-out"] : null,
             Subject = d,
         }));
-        if (words.Length > 0) _dishes.Choose(_ => true);
+        if (words.Length > 0 && isNewSearch) _dishes.Choose(_ => true);
     }
+
+    /// <summary>One press on a size adds it. Whoever wants more than that presses the name.</summary>
+    private RowChoice[] ChoicesOf(MenuDish dish) => dish.Sizes.Count < 2 ? [] :
+        [.. dish.Sizes.Select(s => new RowChoice(s.Name ?? dish.Name, _words.Rupees(s.Price), !_work.Data.IsSoldOut(dish.Dish.ItemId, s.SizeId)) { Subject = s })];
+
+    /// <summary>The same list stays the same object, so that a window draws nothing again that did not change.</summary>
+    private static IReadOnlyList<RowChoice> Keep(RowChoice[] now, IReadOnlyList<RowChoice>? before) => before is not null && now.SequenceEqual(before) ? before : now;
+
+    private string? TakenOf(MenuDish dish) => _work.Drafts.LinesOf(_order).Where(l => l.Content.ItemId == dish.Dish.ItemId).Sum(l => l.Content.Quantity) is > 0 and var count ? DeskWords.Count(count) : null;
 
     /// <summary>The sizes that are not sold out.</summary>
     private IReadOnlyList<DishSize> SizesOf(MenuDish dish) => [.. dish.Sizes.Where(s => !_work.Data.IsSoldOut(dish.Dish.ItemId, s.SizeId))];
@@ -149,33 +172,90 @@ internal sealed class OrderScreen : DeskScreen
     private void RenderOrder()
     {
         _hasTable = FloorData.TableIdOf(_work.Drafts.AttributesOf(_order)) is not null;
-        _lines.Fill(_work.Drafts.LinesOf(_order).Select(l => new Row(l.Content.Name)
+        var lines = _work.Drafts.LinesOf(_order);
+        _lines.Fill(lines.Select(l => new Row(l.Content.Name)
         {
+            Group = _words[l.IsNew ? "lines-new" : _work.Data.IsKitchenTold ? "lines-sent" : "lines-saved"],
             Count = DeskWords.Count(l.Content.Quantity),
             Detail = OrderDrafts.NoteOf(l.Content) is { Length: > 0 } note ? note : null,
             Value = _words.Rupees(LineTotals.TotalOf(l.Content)),
-            Badge = l.IsNew && _work.Data.IsSoldOut(l.Content.ItemId, l.Content.VariantId) ? _words["sold-out"] : l.IsNew ? _words["new-line"] : l.IsChanged ? _words["not-sent"] : null,
+            Badge = l.IsNew && _work.Data.IsSoldOut(l.Content.ItemId, l.Content.VariantId) ? _words["sold-out"] : l.IsChanged && !l.IsNew ? _words["not-sent"] : null,
             Subject = l.Content.LineId,
         }));
+        RenderDishes(isNewSearch: false);
+        AskPrice([.. lines.Select(l => l.Content)]);
+        RenderTotals();
         Refresh();
     }
+
+    private DiscountChoice? Discount => _work.Discounts.GetValueOrDefault(_order.OrderId);
+
+    private decimal DiscountAmount => Discount?.AmountOf(LineTotals.TotalOf(_work.Drafts.LinesOf(_order).Select(l => l.Content))) ?? 0;
+
+    /// <summary>The guests want to know both totals before they say how they pay. The engine works them out, also before the order is saved.</summary>
+    private void AskPrice(SaleLine[] lines)
+    {
+        var discount = DiscountAmount;
+        if (_asked is { } last && last.Discount == discount && last.Lines.SequenceEqual(lines)) return;
+        var asked = (lines, discount);
+        (_asked, _bill) = (asked, null);
+        if (lines.Length > 0) _work.Desk.Follow(ReadAsync());
+
+        async Task ReadAsync()
+        {
+            try
+            {
+                var price = await _work.Desk.Client.AskAsync(new PriceSale(lines, discount) { SubjectId = _order.OrderId }, _work.Desk.Session).ConfigureAwait(true);
+                if (_asked is not { } now || !ReferenceEquals(now.Lines, lines)) return;
+                _bill = new BillTotals(price, _work.Data.FindOrder(_order.OrderId)?.Content.Advances ?? []);
+                RenderTotals();
+            }
+            catch (Exception problem) when (problem is SiteRefusedException or NoConnectionException or OperationCanceledException)
+            {
+                // The next change asks again, and so does the payment.
+                if (_asked is { } now && ReferenceEquals(now.Lines, lines)) _asked = null;
+            }
+        }
+    }
+
+    private void RenderTotals()
+    {
+        if (_lines.Rows.Count == 0)
+        {
+            _totals.Fill([]);
+            return;
+        }
+
+        _totals.Fill([Total(PaymentMode.Cash, "pay.cash", PaymentMethod.Cash), Total(PaymentMode.Digital, "pay.digital", PaymentMethod.Card)]);
+
+        Row Total(PaymentMode mode, string key, PaymentMethod method) => new(_words[key])
+        {
+            Subject = mode,
+            Value = _bill is null ? "–" : _words.Rupees(_bill.DueFor(method)),
+            Detail = _bill is null ? null : _words["pay.tax", ("amount", _words.Rupees(_bill.For(method).Tax))],
+            IsFaint = _order.IsNew || _order.HasChanges,
+        };
+    }
+
+    private Task PayAsync(PaymentMode? mode) => IfSavedAsync(() => _work.PayAsync(_work.Data.FindOrder(_order.OrderId)!, mode));
 
     private Task ChooseAsync(MenuDish dish)
     {
         var extras = _work.Data.Extras.Where(e => e.GroupIds.Contains(dish.GroupId)).ToArray();
         var sizes = SizesOf(dish);
         if (sizes.Count == 0) _work.Desk.Say($"{dish.Name}: {_words["sold-out"]}", isBad: true);
-        else if (dish.Sizes.Count == 1 && extras.Length == 0) Add(new DishChoice(sizes[0], [], 1, string.Empty));
-        else new DishForm(_work.Desk, dish, sizes, extras, Add).Open();
+        else if (dish.Sizes.Count == 1 && extras.Length == 0) return Add(dish, new DishChoice(sizes[0], [], 1, string.Empty));
+        else new DishForm(_work.Desk, dish, sizes, extras, choice => Add(dish, choice)).Open();
         return Task.CompletedTask;
+    }
 
-        void Add(DishChoice choice)
-        {
-            var line = _work.Drafts.Add(_order, _work.Drafts.CreateLine(dish, choice.Size, choice.Extras, choice.Quantity, choice.Note));
-            _search.Text = string.Empty;
-            RenderOrder();
-            _lines.Choose(r => line.Equals(r.Subject));
-        }
+    private Task Add(MenuDish dish, DishChoice choice)
+    {
+        var line = _work.Drafts.Add(_order, _work.Drafts.CreateLine(dish, choice.Size, choice.Extras, choice.Quantity, choice.Note));
+        _search.Text = string.Empty;
+        RenderOrder();
+        _lines.Choose(r => line.Equals(r.Subject));
+        return Task.CompletedTask;
     }
 
     private Task EditAsync()

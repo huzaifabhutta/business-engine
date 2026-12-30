@@ -22,7 +22,11 @@ internal sealed class ScreenView : Decorator, IDisposable
     private readonly TextBlock _title = Look.Text(string.Empty, Look.Title, isBold: true);
     private readonly Button _back;
     private readonly DockPanel _top;
+    private const double RailWidth = 148;
+    private const int LongTitle = 12;
     private readonly FactsView _facts = new();
+    private readonly FactsView _hints = new();
+    private readonly ActionStrip _strip;
     private readonly ActionsView _actions;
     private readonly PictureView _picture = new();
     private readonly Grid _body = new();
@@ -37,6 +41,7 @@ internal sealed class ScreenView : Decorator, IDisposable
     {
         (_desk, _screen, _isDialog) = (desk, screen, isDialog);
         _actions = new ActionsView(() => _screen.Actions, desk.Click);
+        _strip = new ActionStrip(() => _screen.Actions, desk.Click);
         _back = Look.Button(isDialog ? "✕  Esc" : desk.IsRightToLeft ? "→  Esc" : "←  Esc", () => desk.Press(DeskKey.Escape));
         _back.Margin = new Thickness(0, 0, Look.Gap, 0);
         DockPanel.SetDock(_back, isDialog ? Dock.Right : Dock.Left);
@@ -72,8 +77,14 @@ internal sealed class ScreenView : Decorator, IDisposable
     {
         _title.Text = Look.Clean(_screen.Title);
         _back.Visibility = _isDialog || (_screen.HasBack && _screen.Actions.All(a => a.Key != DeskKey.Escape)) ? Visibility.Visible : Visibility.Collapsed;
-        _facts.Draw(_screen.Facts);
+        var hasRail = _screen.Parts.Any(p => p is ListPart { Shape: ListShape.Rail });
+        _hints.Draw(hasRail ? [.. _screen.Facts.Where(f => f.Kind == FactKind.Hint)] : []);
+        _facts.Draw(hasRail ? [.. _screen.Facts.Where(f => f.Kind != FactKind.Hint)] : _screen.Facts);
         _actions.Draw();
+        _strip.Draw();
+
+        // The number of a table is read from far away. A long name would push the lines away.
+        _title.FontSize = hasRail && _screen.Title.Length <= LongTitle ? Look.Huge : Look.Title;
         var pages = (_screen as IPictureScreen)?.Picture ?? [];
         _picture.Draw(pages);
 
@@ -140,11 +151,13 @@ internal sealed class ScreenView : Decorator, IDisposable
 
         // A drawing has its own names above it, and goes to the edge.
         var isPlan = main is PlanView;
-        var work = Follow(new DockPanel { Margin = new Thickness(isPlan ? 0 : Look.Gap * 1.5) });
-        if (!isPlan) work.Children.Add(_top);
+        var rail = views.OfType<RowsView>().FirstOrDefault(v => v.IsRail);
+        var totals = views.OfType<RowsView>().FirstOrDefault(v => v.IsTotals);
+        var work = Follow(new DockPanel { Margin = new Thickness(isPlan ? 0 : rail is null ? Look.Gap * 1.5 : Look.Gap) });
+        if (!isPlan && rail is null) work.Children.Add(_top);
         var few = Follow(new StackPanel());
         var side = Follow(new DockPanel { Margin = new Thickness(Look.Gap * 1.5) });
-        foreach (var view in views.Where(v => !v.IsLarge)) few.Children.Add(view);
+        foreach (var view in views.Where(v => !v.IsLarge && v != rail && v != totals)) few.Children.Add(view);
         if (main is null && !hasPicture)
         {
             work.Children.Add(Scroll(few));
@@ -156,9 +169,18 @@ internal sealed class ScreenView : Decorator, IDisposable
             work.Children.Add(main is null ? _picture : main is TableView or PlanView ? main : Scroll(main));
         }
 
+        if (rail is not null)
+        {
+            // What the order is called stands above its lines, and the groups of items stand at the edge.
+            var head = Follow(new StackPanel { Margin = new Thickness(0, 0, 0, Look.Gap), Children = { _top, _hints } });
+            DockPanel.SetDock(head, Dock.Top);
+            side.Children.Add(head);
+        }
+
         var end = Follow(new StackPanel());
         end.Children.Add(_facts);
         end.Children.Add(_actions);
+        if (totals is not null) end.Children.Add(totals);
 
         // Lists need the room more than a code that a tablet reads.
         if (hasPicture && main is not null) end.Children.Add(_picture);
@@ -167,14 +189,28 @@ internal sealed class ScreenView : Decorator, IDisposable
         var lists = Follow(new StackPanel());
         foreach (var view in beside)
         {
-            if (view is RowsView rows) rows.IsHeaded = true;
+            if (view is RowsView rows) (rows.IsHeaded, rows.Below) = (rail is null, _screen.Actions.Any(a => a.IsForRow) ? _strip : null);
             lists.Children.Add(view);
         }
 
         side.Children.Add(Scroll(lists));
         _sheet = new Border { Background = Look.Sheet, Child = side };
         Grid.SetColumn(_sheet, 1);
-        _body.Children.Add(work);
+        if (rail is null)
+        {
+            _body.Children.Add(work);
+        }
+        else
+        {
+            var edge = Scroll(rail);
+            var both = Follow(new DockPanel());
+            edge.Width = RailWidth;
+            DockPanel.SetDock(edge, Dock.Left);
+            both.Children.Add(edge);
+            both.Children.Add(work);
+            _body.Children.Add(both);
+        }
+
         _body.Children.Add(_sheet);
     }
 
