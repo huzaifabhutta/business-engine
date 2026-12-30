@@ -102,7 +102,7 @@ public sealed class InvoiceTests
     {
         await using var node = await Cashier.OpenRestaurantAsync();
         await using var cashier = await PayTests.OpenBillAsync(node, "karahi chicken");
-        await cashier.PressAsync(DeskKey.F5, DeskKey.ControlP, DeskKey.Enter, DeskKey.F3);
+        await cashier.PressAsync(DeskKey.F5, DeskKey.ControlP, DeskKey.Enter, DeskKey.F4);
         await cashier.SeesAsync("Table 4 · LHR-2-000001");
         await cashier.PressAsync(DeskKey.Enter);
         await cashier.GoToAsync("Counted total");

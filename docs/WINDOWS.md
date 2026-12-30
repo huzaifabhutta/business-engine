@@ -41,7 +41,7 @@ Both can be open at the same time, and they never mix their records.
 | Sana, Nadia | Cashiers |
 | Imran, Adeel, Kiran | Waiters |
 
-The window is for the counter: tables, orders, paying, cash and reports. The tables stand as you arranged them in the browser, and a colour says which one needs somebody: blue for food that is ready, red for food that is late, yellow for guests who wait to pay. Type a number to find a table, or go there with the arrows. Each button shows its key, such as **F3** for cash. **Back Office** opens the rest in the browser at <http://127.0.0.1:5090>: the menu, employees, printers, devices, and **Insights**, which shows what improved and what declined.
+The window is for the counter: tables, orders, paying, receipts, cash and reports. The tables stand as you arranged them in the browser, and a colour says which one needs somebody: blue for food that is ready, red for food that is late, yellow for guests who wait to pay. Type a number to find a table, or go there with the arrows. Each button shows its key, such as **F3** for receipts. **Back Office** opens the rest in the browser at <http://127.0.0.1:5090>: the menu, employees, printers, devices, and **Insights**, which shows what improved and what declined.
 
 ## 4. Your own restaurant
 
@@ -78,7 +78,8 @@ Please try these, in the demonstration or in your own restaurant:
 - [ ] Press **Half** or **Full** on a dish to add it at once, or its name to add a note or an extra. Below the order you see what it costs in cash and by card, and a press on one of them goes to that payment.
 - [ ] Take cash with the digits on the screen, and with the banknotes: each press adds one note, and **Exact amount** needs no change.
 - [ ] **Print invoice** before the money, as guests expect it. The table turns yellow until you open it and note the payment. Pay another way than printed, and a new invoice comes out.
-- [ ] A takeaway order that is paid by card.
+- [ ] A takeaway order that is paid by card, from the page **Takeaway and phone**, where the bill stands beside the list.
+- [ ] Find that receipt again under **Receipts**, and pay a part of it back. A cashier needs the PIN of a manager for it.
 - [ ] Closing the day with counted cash.
 - [ ] A phone takes an order, and a second one shows it as the kitchen, with sound.
 - [ ] **Insights** makes sense to you, and each sentence opens its report.

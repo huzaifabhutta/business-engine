@@ -30,7 +30,7 @@ public sealed class ListPart(string label, Func<Row, Task>? open = null) : Part(
     public string? Summary { get; internal set; }
 
     /// <summary>What to say when there is nothing.</summary>
-    public string? WhenEmpty { get; init; }
+    public string? WhenEmpty { get; internal set; }
 
     /// <summary>Whether it is shown now.</summary>
     public override bool IsShown => _rows.Count > 0 || WhenEmpty is not null;
@@ -112,8 +112,8 @@ public sealed class ListPart(string label, Func<Row, Task>? open = null) : Part(
             DeskKey.Right when Shape == ListShape.Plan => FindBeside(1, 0),
             DeskKey.Up when Shape is not (ListShape.Tabs or ListShape.Totals) => FindLine(-1),
             DeskKey.Down when Shape is not (ListShape.Tabs or ListShape.Totals) => FindLine(1),
-            DeskKey.Left when Shape is not (ListShape.Rows or ListShape.Rail or ListShape.Notes) => _index - 1,
-            DeskKey.Right when Shape is not (ListShape.Rows or ListShape.Rail or ListShape.Notes) => _index + 1,
+            DeskKey.Left when Shape is not (ListShape.Rows or ListShape.Wide or ListShape.Rail or ListShape.Notes) => _index - 1,
+            DeskKey.Right when Shape is not (ListShape.Rows or ListShape.Wide or ListShape.Rail or ListShape.Notes) => _index + 1,
             DeskKey.PageUp => FindGroup(-1),
             DeskKey.PageDown => FindGroup(1),
             _ => null,

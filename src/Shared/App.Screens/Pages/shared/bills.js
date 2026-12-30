@@ -14,6 +14,7 @@ const isReturn = bill => bill.kind === "CreditNote";
 
 // Nobody pays back what was never paid. An invoice of this kind is cancelled at its order.
 const isPaid = bill => !bill.state || bill.state === "Paid";
+const placeOf = bill => bill.notes.map(note => `${t(`receipt.${note.label}`)} ${note.value}`).join(", ");
 const amountOf = bill => rupees((isReturn(bill) ? -1 : 1) * toPaisa(bill.total));
 
 export function billsPage(site, { hasReceipts = true, findDay = null } = {}) {
@@ -47,11 +48,11 @@ export function billsPage(site, { hasReceipts = true, findDay = null } = {}) {
 
       function render() {
         const text = search.value.trim().toLowerCase();
-        const found = bills.filter(b => [b.invoiceNumber, nameOf(b.operatorId) ?? "", ...b.lines.map(l => l.name)].some(part => part.toLowerCase().includes(text)));
+        const found = bills.filter(b => [b.invoiceNumber, placeOf(b), nameOf(b.operatorId) ?? "", ...b.lines.map(l => l.name)].some(part => part.toLowerCase().includes(text)));
         show(list, found.length === 0 && h("p", { class: "empty" }, t(bills.length ? "bills.not-found" : "bills.none")),
           found.map(bill => h("button", { type: "button", class: "row bill", onclick: () => openBill(bill) },
             h("div", {}, h("strong", { dir: "ltr" }, bill.invoiceNumber), signOf(bill) && [" ", h("span", { class: "badge" }, signOf(bill))],
-              h("small", {}, h("bdi", {}, dateAndTime(bill.completedAt)), " · ", nameOf(bill.operatorId) ?? "–", bill.payments.length > 0 && [" · ", methodsOf(bill)])),
+              h("small", {}, bill.notes.length > 0 && [placeOf(bill), " · "], h("bdi", {}, dateAndTime(bill.completedAt)), " · ", nameOf(bill.operatorId) ?? "–", bill.payments.length > 0 && [" · ", methodsOf(bill)])),
             h("strong", {}, amountOf(bill)))));
       }
 

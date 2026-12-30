@@ -23,6 +23,9 @@ public sealed partial class CashScreenTests(Browser browser)
         await Assertions.Expect(counter.Page.Locator(".bill")).ToHaveCountAsync(2);
         await counter.FillAsync("Invoice number, item or name", "naan");
         await Assertions.Expect(counter.Page.Locator(".bill")).ToHaveCountAsync(1);
+        await counter.FillAsync("Invoice number, item or name", "table 4");
+        await Assertions.Expect(counter.Page.Locator(".bill")).ToHaveCountAsync(1);
+        await Assertions.Expect(counter.Page.Locator(".bill")).ToContainTextAsync("Table 4");
         await counter.PictureAsync("bills-1-list");
         await counter.PressAsync("LHR-2-000001");
         await counter.PressExactlyAsync("Reprint receipt");

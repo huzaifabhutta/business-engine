@@ -6,6 +6,9 @@ public enum ListShape
     /// <summary>One row below the other.</summary>
     Rows,
 
+    /// <summary>One row below the other, with its texts in columns. It needs the large part of a screen.</summary>
+    Wide,
+
     /// <summary>Large buttons beside each other, such as tables or dishes.</summary>
     Tiles,
 

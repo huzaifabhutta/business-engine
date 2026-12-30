@@ -15,6 +15,7 @@ internal sealed class RowsView : PartView
     private const double TileHeight = 104;
     private const double RailHeight = 64;
     private const double TotalHeight = 84;
+    private static readonly double[] WideShares = [3, 4, 1.6, 1.8];
     private const double ChoiceHeight = 46;
     private const double CountSize = 32;
     private readonly DeskApp _desk;
@@ -42,9 +43,11 @@ internal sealed class RowsView : PartView
     }
 
     /// <summary>A few tabs need no room of their own.</summary>
-    public override bool IsLarge => _part.Shape is ListShape.Rows or ListShape.Tiles;
+    public override bool IsLarge => _part.Shape is ListShape.Rows or ListShape.Wide or ListShape.Tiles;
 
     public bool IsTiled => _part.Shape == ListShape.Tiles;
+
+    public bool IsWide => _part.Shape == ListShape.Wide;
 
     public bool IsRail => _part.Shape == ListShape.Rail;
 
@@ -82,7 +85,7 @@ internal sealed class RowsView : PartView
     {
         // The same rows stay, so that a finger that is on one does not lose it.
         if (_drawn is null || !_drawn.SequenceEqual(_part.Rows)) DrawRows();
-        for (var i = 0; i < _buttons.Count; i++) DrawChoice(_buttons[i], _part.Rows[i], _part.Shape == ListShape.Rows && i % 2 == 0 ? Look.Under : Look.Sheet);
+        for (var i = 0; i < _buttons.Count; i++) DrawChoice(_buttons[i], _part.Rows[i], _part.Shape is ListShape.Rows or ListShape.Wide && i % 2 == 0 ? Look.Under : Look.Sheet);
         PlaceBelow();
     }
 
@@ -93,7 +96,7 @@ internal sealed class RowsView : PartView
         _all.Children.Clear();
         _column.Children.Clear();
         _buttons.Clear();
-        if (!IsRail && !IsNotes && !IsTotals) _all.Children.Add(Look.Text(_part.Label, IsHeaded ? Look.Title : Look.Small, isBold: true));
+        if (!IsRail && !IsNotes && !IsTotals && !IsWide) _all.Children.Add(Look.Text(_part.Label, IsHeaded ? Look.Title : Look.Small, isBold: true));
         if (_part.Rows.Count == 0 && _part.WhenEmpty is { } empty) _all.Children.Add(Look.Text(empty, colour: Look.SoftInk));
         string? group = null;
         Panel? place = null;
@@ -117,6 +120,7 @@ internal sealed class RowsView : PartView
     private FrameworkElement DrawContent(Row row) => _part.Shape switch
     {
         ListShape.Tiles => DrawTile(row, choice => _desk.Click(_part, row, choice)),
+        ListShape.Wide => DrawWide(row),
         ListShape.Tabs => DrawTab(row),
         ListShape.Rail => DrawNames(row, Look.Normal),
         ListShape.Totals => DrawTotal(row),
@@ -129,7 +133,7 @@ internal sealed class RowsView : PartView
         if (_part.Shape != ListShape.Tabs) button.HorizontalContentAlignment = HorizontalAlignment.Stretch;
         switch (_part.Shape)
         {
-            case ListShape.Rows:
+            case ListShape.Rows or ListShape.Wide:
                 button.Margin = default;
                 break;
             case ListShape.Tiles:
@@ -191,7 +195,7 @@ internal sealed class RowsView : PartView
         var isChosen = ReferenceEquals(row, _part.Chosen);
 
         // Black is chosen or occupied, and in a rail the chosen part has the colour of what it opens. The words take the colour of the button.
-        var isDark = row.IsOn || (isChosen && _part.Shape == ListShape.Tabs);
+        var isDark = row.IsOn || (isChosen && _part.Shape is ListShape.Tabs or ListShape.Wide);
         (button.Background, button.Foreground) = IsTotals ? row.IsFaint ? (Look.Floor, Look.InkOnFixture) : (Look.Pay, Look.OnDark)
             : IsNotes ? (row.Worth is { } worth ? Look.Notes.GetValueOrDefault(worth, Look.Ink) : Look.Ink, Look.OnDark)
             : IsRail && isChosen ? (Look.Sheet, Look.Ink)
@@ -282,6 +286,31 @@ internal sealed class RowsView : PartView
         if (row.Value is { } value) total.Children.Add(Write(value, Look.Title));
         if (row.Detail is { } detail) total.Children.Add(Write(detail, Look.Tiny, isSoft: true));
         return total;
+    }
+
+    /// <summary>A row across the large part of a screen. The same things stand below each other.</summary>
+    private static Grid DrawWide(Row row)
+    {
+        var line = new Grid { MinHeight = Look.Press };
+        foreach (var share in WideShares) line.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(share, GridUnitType.Star) });
+        var names = DrawNames(row, Look.Normal);
+        names.VerticalAlignment = VerticalAlignment.Center;
+        if (row.Detail is { } detail) names.Children.Add(Write(detail, Look.Small, isSoft: true));
+        Put(names, 0);
+        if (row.Middle is { } middle) Put(Write(middle, Look.Small), 1);
+        if (row.Badge is { } badge) Put(Look.Badge(badge, row.Tone), 2);
+        if (row.Value is not { } value) return line;
+        var amount = Write(value, Look.Normal);
+        amount.HorizontalAlignment = HorizontalAlignment.Right;
+        Put(amount, 3);
+        return line;
+
+        void Put(FrameworkElement content, int column)
+        {
+            content.Margin = new Thickness(0, 0, column < 3 ? Look.Gap : 0, 0);
+            Grid.SetColumn(content, column);
+            line.Children.Add(content);
+        }
     }
 
     /// <summary>A banknote comes on top of those before.</summary>

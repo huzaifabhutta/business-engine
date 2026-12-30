@@ -15,7 +15,7 @@ public sealed partial class ClosingTests
         await using var node = await Cashier.OpenRestaurantAsync();
         using var line = new BadLine();
         await using var cashier = await Cashier.SignInAsync(node, "Sana", station: "2", line: line);
-        await cashier.PressAsync(DeskKey.F3, DeskKey.F5);
+        await cashier.PressAsync(DeskKey.F4, DeskKey.F5);
         await cashier.PressInVainAsync(DeskKey.Enter);
         await cashier.TypeAsync("5,000");
         await cashier.PressAsync(DeskKey.Enter);
@@ -29,7 +29,7 @@ public sealed partial class ClosingTests
         await PayTests.OpenBillAsync(cashier, "karahi chicken");
         await cashier.PressAsync(DeskKey.F5, DeskKey.Enter);
         await cashier.SeesAsync("== Receipt LHR-2-000001 ==");
-        await cashier.PressAsync(DeskKey.F3);
+        await cashier.PressAsync(DeskKey.F4);
 
         // 5,000 - 500 + 2,088. Neither the screen nor any answer contains it until the closing.
         await cashier.SeesAsync("Not counted");
@@ -53,7 +53,7 @@ public sealed partial class ClosingTests
         Assert.All(line.Answers, answer => Assert.DoesNotMatch(Expected(), Chance().Replace(answer, string.Empty)));
 
         // A look at another screen and another language do not lose it.
-        await cashier.PressAsync(DeskKey.F1, DeskKey.F12, DeskKey.F12, DeskKey.F3);
+        await cashier.PressAsync(DeskKey.F1, DeskKey.F12, DeskKey.F12, DeskKey.F4);
         await cashier.SeesAsync("Counted: Rs 6,558");
         await cashier.PressAsync(DeskKey.F8);
         await cashier.SeesAsync("will be closed permanently");
@@ -74,7 +74,7 @@ public sealed partial class ClosingTests
         using var line = new BadLine { Only = "CloseDay" };
         await using var cashier = await Cashier.SignInAsync(node, "Hamza", station: "2", line: line);
         var day = (await node.Counter.AskAsync(new ReadOpenDay())).BusinessDate;
-        await cashier.PressAsync(DeskKey.F3, DeskKey.Enter);
+        await cashier.PressAsync(DeskKey.F4, DeskKey.Enter);
         await cashier.GoToAsync("Counted total");
         await cashier.TypeAsync("0");
         await cashier.PressAsync(DeskKey.Enter, DeskKey.F8);
@@ -98,7 +98,7 @@ public sealed partial class ClosingTests
         await using var node = await Cashier.OpenRestaurantAsync();
         using var line = new BadLine();
         await using var cashier = await Cashier.SignInAsync(node, "Sana", station: "2", line: line);
-        await cashier.SeesAsync("F3 Cash");
+        await cashier.SeesAsync("F4 Cash");
 
         // The first answer waits until something new made the screen ask again, and that second answer comes later still.
         var (isHeld, first, second, asked) = (new TaskCompletionSource(), new TaskCompletionSource(), new TaskCompletionSource(), 0);
@@ -108,7 +108,7 @@ public sealed partial class ClosingTests
             2 => Hold(first, second.Task),
             _ => Task.CompletedTask,
         } : Task.CompletedTask;
-        await cashier.PressWithoutWaitingAsync(DeskKey.F3);
+        await cashier.PressWithoutWaitingAsync(DeskKey.F4);
         await isHeld.Task.WaitAsync(TimeSpan.FromSeconds(8), TestContext.Current.CancellationToken);
         await node.Counter.SendAsync(new MoveCash(node.Counter.Device, CashMoveKind.PaidIn, 100, "Change"));
         try
@@ -134,7 +134,7 @@ public sealed partial class ClosingTests
         await using var node = await Cashier.OpenRestaurantAsync();
         using var line = new BadLine();
         await using var cashier = await Cashier.SignInAsync(node, "Sana", station: "2", line: line);
-        await cashier.PressAsync(DeskKey.F3);
+        await cashier.PressAsync(DeskKey.F4);
         await cashier.SeesAsync("Not counted");
 
         // Something happens elsewhere. What this computer reads about it is held back until the opening cash was entered.
@@ -170,7 +170,7 @@ public sealed partial class ClosingTests
         await using var node = await Cashier.OpenRestaurantAsync();
         await using var first = await Cashier.SignInAsync(node, "Sana", station: "2");
         await using var second = await Cashier.SignInAsync(node, "Hamza", station: "3");
-        await first.PressAsync(DeskKey.F3, DeskKey.F5);
+        await first.PressAsync(DeskKey.F4, DeskKey.F5);
         await first.TypeAsync("200");
         await first.PressAsync(DeskKey.Enter);
         await first.SeesAsync("(F5 Opening float)");
@@ -180,7 +180,7 @@ public sealed partial class ClosingTests
         await first.PressAsync(DeskKey.Enter);
         await first.SeesAsync("| F8 Close day");
 
-        await second.PressAsync(DeskKey.F3, DeskKey.F5);
+        await second.PressAsync(DeskKey.F4, DeskKey.F5);
         await second.TypeAsync("100");
         await second.PressAsync(DeskKey.Enter);
         await first.SeesAsync("| (F8 Close day)");
@@ -194,15 +194,15 @@ public sealed partial class ClosingTests
         await using var printer = new SimulatedPrinter();
         await using var node = await Cashier.OpenRestaurantAsync();
         await using var cashier = await Cashier.SignInAsync(node, "Sana", station: "2");
-        await cashier.PressAsync(DeskKey.F3);
+        await cashier.PressAsync(DeskKey.F4);
         Assert.DoesNotContain("Open drawer", await cashier.ReadAsync(), StringComparison.Ordinal);
         var device = (await node.Counter.AskAsync(new ListDevices())).Single(d => d.Name == "Counter PC").DeviceId;
         await node.Counter.SendAsync(new SavePrinters([new("Till", $"127.0.0.1:{printer.Port}", "80mm")], [], [new StationLink(device, "Till", false)]));
-        await cashier.PressAsync(DeskKey.F1, DeskKey.F3);
+        await cashier.PressAsync(DeskKey.F1, DeskKey.F4);
         await cashier.SeesAsync("Not counted");
         Assert.DoesNotContain("Open drawer", await cashier.ReadAsync(), StringComparison.Ordinal);
         await node.Counter.SendAsync(new SavePrinters([new("Till", $"127.0.0.1:{printer.Port}", "80mm")], [], [new StationLink(device, "Till", true)]));
-        await cashier.PressAsync(DeskKey.F1, DeskKey.F3, DeskKey.Plus);
+        await cashier.PressAsync(DeskKey.F1, DeskKey.F4, DeskKey.Plus);
         await cashier.PressInVainAsync(DeskKey.Enter);
         await cashier.TypeAsync("Change for a guest");
         await cashier.PressAsync(DeskKey.Enter);

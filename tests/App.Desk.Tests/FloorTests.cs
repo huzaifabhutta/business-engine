@@ -141,7 +141,7 @@ public sealed class FloorTests
         Assert.Equal(["Tables", "Takeaway and phone 0"], await PagesAsync());
         await cashier.AddAsync("roghni");
         await cashier.PressAsync(DeskKey.F5, DeskKey.F2);
-        await cashier.SeesAsync("Takeaway · 0 min · Rs 90");
+        await cashier.SeesAsync("Takeaway · 0 min · 1 Roghni Naan · Rs 90");
         Assert.Equal(["Tables", "Takeaway and phone* 1"], await PagesAsync());
 
         Task<string[]> PagesAsync() => cashier.LookAsync(d => d.Navigation.Where(a => a.IsPage)

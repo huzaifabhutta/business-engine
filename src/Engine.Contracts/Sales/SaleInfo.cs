@@ -1,3 +1,5 @@
+using Engine.Contracts.Receipts;
+
 namespace Engine.Contracts.Sales;
 
 /// <summary>A finished sale or credit note, as screens see it. All amounts are above zero, also on a credit note.</summary>
@@ -16,4 +18,7 @@ public sealed record SaleInfo(
 {
     /// <summary>How far it is, if it was an invoice before the money was there. The payments are then only those that were received.</summary>
     public InvoiceState? State { get; init; }
+
+    /// <summary>What modules know about it, such as where the customer sat. A credit note has those of its sale.</summary>
+    public IReadOnlyList<ReceiptNote> Notes { get; init; } = [];
 }

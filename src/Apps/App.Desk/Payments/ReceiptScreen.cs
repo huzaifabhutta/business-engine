@@ -32,6 +32,9 @@ internal sealed class ReceiptScreen(Desk desk, Guid documentId, decimal change, 
     private string? _printer;
     private Receipt? _receipt;
 
+    /// <summary>The words for the cash that the customer gets.</summary>
+    public string ChangeWord { get; init; } = "pay.change";
+
     public override string Title => _receipt is null ? _words["desk.receipt"] : $"{_words["desk.receipt"]} {_receipt.InvoiceNumber}";
 
     public IReadOnlyList<DotImage> Picture { get; private set; } = [];
@@ -41,7 +44,7 @@ internal sealed class ReceiptScreen(Desk desk, Guid documentId, decimal change, 
         get
         {
             var facts = new List<Fact>();
-            if (change > 0) facts.Add(new Fact(_words["pay.change"], _words.Rupees(change), FactKind.Large));
+            if (change > 0) facts.Add(new Fact(_words[ChangeWord], _words.Rupees(change), FactKind.Large));
             if (_receipt is null)
             {
                 facts.Add(new Fact(string.Empty, _words[_hasFailed ? "receipt.missing" : isKept ? "receipt.kept" : "receipt.waiting"], _hasFailed ? FactKind.Warning : FactKind.Plain));
@@ -144,8 +147,11 @@ internal sealed class ReceiptScreen(Desk desk, Guid documentId, decimal change, 
         await ShowAsync(await desk.Client.SendAsync(new IssueReceipt(documentId, ReceiptMedium.Paper), desk.Session).ConfigureAwait(true)).ConfigureAwait(true);
     }
 
-    private async Task FindPrinterAsync() =>
-        _printer = (await desk.Client.AskAsync(new ReadPrinters(), desk.Session).ConfigureAwait(true)).Stations.FirstOrDefault(s => s.DeviceId == desk.Client.Identity.DeviceId)?.Printer;
+    private async Task FindPrinterAsync() => _printer = await FindPrinterAsync(desk).ConfigureAwait(true);
+
+    /// <summary>The printer of this computer, or null if none is linked.</summary>
+    public static async Task<string?> FindPrinterAsync(Desk desk) =>
+        (await desk.Client.AskAsync(new ReadPrinters(), desk.Session).ConfigureAwait(true)).Stations.FirstOrDefault(s => s.DeviceId == desk.Client.Identity.DeviceId)?.Printer;
 
     private async Task ShowAsync(Receipt receipt)
     {

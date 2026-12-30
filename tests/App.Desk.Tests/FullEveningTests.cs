@@ -19,7 +19,7 @@ public sealed class FullEveningTests
         await node.Counter.SendAsync(new SavePlace(new Place(Guid.NewGuid(), "Main kitchen", 1, true, false, true, [.. groups.Select(g => g.GroupId)])));
         await using var waiter = await Cashier.SignInAsync(node, "Sana");
         await using var counter = await Cashier.SignInAsync(node, "Hamza", station: "2");
-        await counter.PressAsync(DeskKey.F3, DeskKey.F5);
+        await counter.PressAsync(DeskKey.F4, DeskKey.F5);
         await counter.TypeAsync("5000");
         await counter.PressAsync(DeskKey.Enter);
 
@@ -45,7 +45,7 @@ public sealed class FullEveningTests
         await waiter.PressAsync(DeskKey.Enter);
         await waiter.SeesAsync("Order cancelled");
 
-        await counter.PressAsync(DeskKey.F3, DeskKey.F7);
+        await counter.PressAsync(DeskKey.F4, DeskKey.F7);
         await counter.TypeAsync("750");
         await counter.GoToAsync("Reason");
         await counter.TypeAsync("Gas");

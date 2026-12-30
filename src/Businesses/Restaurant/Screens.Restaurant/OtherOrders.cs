@@ -11,14 +11,21 @@ internal sealed class OtherOrders
     private readonly RestaurantWork _work;
     private readonly DeskWords _words;
 
-    public OtherOrders(RestaurantWork work)
+    /// <param name="work">What the screens share.</param>
+    /// <param name="isWide">Whether the list has a page of its own, where a first click only chooses an order.</param>
+    public OtherOrders(RestaurantWork work, bool isWide = false)
     {
         (_work, _words) = (work, work.Desk.Words);
-        List = new ListPart(_words["others"], row => work.OpenOrderAsync((OrderChanges)row.Subject!)) { WhenEmpty = _words["no-orders"] };
+        List = new ListPart(_words["others"], row => work.OpenOrderAsync((OrderChanges)row.Subject!))
+        {
+            WhenEmpty = _words["no-orders"],
+            Shape = isWide ? ListShape.Wide : ListShape.Rows,
+            IsChosenFirst = isWide,
+        };
         Actions =
         [
-            new(_words["new-takeaway"], DeskKey.F5, StartTakeaway) { IsMain = true },
-            new(_words["new-phone"], DeskKey.F6, StartPhone) { IsMain = true },
+            new(_words["new-takeaway"], DeskKey.F5, StartTakeaway) { IsMain = !isWide },
+            new(_words["new-phone"], DeskKey.F6, StartPhone) { IsMain = !isWide },
         ];
         Render();
     }
@@ -41,6 +48,7 @@ internal sealed class OtherOrders
         return new Row(_work.TitleOf(content.Channel, content.Attributes))
         {
             Detail = $"{_words[content.Channel]}{where} · {_work.Minutes(order)}",
+            Middle = List.Shape == ListShape.Wide ? string.Join(", ", content.Lines.Select(l => $"{DeskWords.Count(l.Quantity)} {l.Name}")) : null,
             Value = _words.Rupees(RestaurantWork.AmountOf(order)),
             Badge = tone switch { RowTone.Late => _words["late"], RowTone.Ready => _words["ready"], RowTone.Due => _words["pay.awaiting"], _ => null },
             Tone = tone,

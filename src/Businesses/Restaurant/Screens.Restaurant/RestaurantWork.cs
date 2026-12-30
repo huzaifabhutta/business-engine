@@ -1,7 +1,9 @@
 using App.Desk;
 using App.Desk.Parts;
 using App.Desk.Payments;
+using App.Desk.Words;
 using Engine.Contracts.Orders;
+using Engine.Contracts.Sales;
 using Engine.Contracts.Security;
 using Modules.Restaurant.Orders;
 using Modules.Restaurant.Tables;
@@ -84,6 +86,18 @@ internal sealed class RestaurantWork : IDeskPlaces
 
     /// <summary>What the guests have to pay: with tax once the invoice is printed, and before it as the menu says.</summary>
     public static decimal AmountOf(OrderInfo order) => order.Invoice?.Due ?? LineTotals.TotalOf(order.Content.Lines);
+
+    /// <summary>One line of a bill to read.</summary>
+    public Row RowOf(SaleLine line) => new(line.Name)
+    {
+        Subject = line.LineId,
+        Count = DeskWords.Count(line.Quantity),
+        Detail = OrderDrafts.NoteOf(line) is { Length: > 0 } note ? note : null,
+        Value = Desk.Words.Rupees(LineTotals.TotalOf(line)),
+    };
+
+    /// <summary>What a discount takes off, or zero.</summary>
+    public decimal DiscountOn(Guid orderId, IEnumerable<SaleLine> lines) => Discounts.GetValueOrDefault(orderId)?.AmountOf(LineTotals.TotalOf(lines)) ?? 0;
 
     /// <summary>How long the guests have been here, or have been waiting to pay.</summary>
     public string Minutes(OrderInfo order) => Minutes(order.Invoice?.IssuedAt ?? order.PlacedAt);

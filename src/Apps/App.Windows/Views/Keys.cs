@@ -43,6 +43,7 @@ internal static class Keys
         if (key == Key.G && held == ModifierKeys.Control) return DeskKey.ControlG;
         if (key == Key.D && held == ModifierKeys.Control) return DeskKey.ControlD;
         if (key == Key.P && held == ModifierKeys.Control) return DeskKey.ControlP;
+        if (key == Key.R && held == ModifierKeys.Control) return DeskKey.ControlR;
         if ((held & (ModifierKeys.Control | ModifierKeys.Alt | ModifierKeys.Windows)) != 0) return null;
         if (key == Key.Tab && (held & ModifierKeys.Shift) != 0) return DeskKey.BackTab;
         return All.TryGetValue(key, out var found) ? found : null;
@@ -61,6 +62,7 @@ internal static class Keys
         DeskKey.ControlG => "Ctrl G",
         DeskKey.ControlD => "Ctrl D",
         DeskKey.ControlP => "Ctrl P",
+        DeskKey.ControlR => "Ctrl R",
         DeskKey.Plus => "+",
         DeskKey.Minus => "−",
         _ => $"{key}",

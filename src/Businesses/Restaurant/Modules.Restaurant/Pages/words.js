@@ -86,6 +86,7 @@ export const words = addWords({
   "use-table": ["Use table {name}", "میز {name} استعمال کریں"],
   "use-tables": ["Use {count} tables", "{count} میزیں استعمال کریں"],
   "merge-warning": ["{name} has an open order of {total}. Both become one order. This cannot be undone.", "{name} کا {total} کا آرڈر کھلا ہے۔ دونوں ایک آرڈر بن جائیں گے۔ یہ عمل واپس نہیں ہو سکتا۔"],
+  "open-order": ["Open order", "آرڈر کھولیں"],
   "save-first": ["Save the order first.", "پہلے آرڈر محفوظ کریں۔"],
   "cancel-order": ["Cancel order", "آرڈر منسوخ کریں"],
   "cancel-why": ["Reason for cancellation", "منسوخی کی وجہ"],

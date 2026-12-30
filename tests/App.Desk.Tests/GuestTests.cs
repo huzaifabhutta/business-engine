@@ -26,7 +26,7 @@ public sealed class GuestTests
         await ReceiveAsync(node, [order]);
         await cashier.SeesAsync("[ControlG Guest orders: 1]");
         await ReceiveAsync(node, [order], call);
-        foreach (var screen in new[] { DeskKey.F2, DeskKey.F3, DeskKey.F4, DeskKey.F1 })
+        foreach (var screen in new[] { DeskKey.F2, DeskKey.F3, DeskKey.F4, DeskKey.ControlR, DeskKey.F1 })
         {
             await cashier.PressForNewScreenAsync(screen);
             await cashier.SeesAsync("[ControlG Guest orders: 1 · Service calls: 1]");

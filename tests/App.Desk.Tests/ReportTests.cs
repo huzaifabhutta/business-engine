@@ -20,7 +20,7 @@ public sealed class ReportTests
         await using var cashier = await PayTests.OpenBillAsync(await Cashier.SignInAsync(node, "Hamza", station: "2"), "karahi chicken", "naan");
         await cashier.PressAsync(DeskKey.F5, DeskKey.Enter);
         await cashier.SeesAsync("== Receipt LHR-2-000001 ==");
-        await cashier.PressAsync(DeskKey.F4);
+        await cashier.PressAsync(DeskKey.ControlR);
         await cashier.SeesAsync("== Sales summary ==");
         await cashier.SeesAsync("Rs 2,134.40");
         Assert.Equal(
@@ -71,7 +71,7 @@ public sealed class ReportTests
 
         await hamza.PressAsync(DeskKey.F1);
         await hamza.SeesAsync(" · 5 · Sana · ");
-        await hamza.PressAsync(DeskKey.F4);
+        await hamza.PressAsync(DeskKey.ControlR);
         await hamza.ChooseAsync("Waiter sales");
         await hamza.SeesAsync("Sana");
     }
@@ -92,7 +92,7 @@ public sealed class ReportTests
         // When the connection for changes begins, everything is read again. Here only the days may be a reason to ask.
         using var line = new BadLine { Before = path => path.EndsWith("/changes", StringComparison.Ordinal) ? Task.Delay(Timeout.Infinite) : Task.CompletedTask };
         await using var cashier = await Cashier.SignInAsync(node, "Hamza", station: "2", line: line);
-        await cashier.PressAsync(DeskKey.F4);
+        await cashier.PressAsync(DeskKey.ControlR);
         await cashier.SeesAsync("* Today");
         await cashier.GoToAsync("From");
         var asked = line.Count("RunReport");
@@ -113,7 +113,7 @@ public sealed class ReportTests
         await using var cashier = await PayTests.OpenBillAsync(await Cashier.SignInAsync(node, "Hamza", station: "2", line: line), "naan");
         await cashier.PressAsync(DeskKey.F5, DeskKey.Enter);
         await cashier.SeesAsync("== Receipt");
-        await cashier.PressAsync(DeskKey.F4);
+        await cashier.PressAsync(DeskKey.ControlR);
         await cashier.SeesAsync("Rs 46.40");
         await cashier.GoToAsync("Date");
 
@@ -135,7 +135,7 @@ public sealed class ReportTests
     {
         await using var node = await Cashier.OpenNodeAsync();
         await using var cashier = await Cashier.SignInAsync(node, "Hamza");
-        await cashier.PressAsync(DeskKey.F4);
+        await cashier.PressAsync(DeskKey.ControlR);
         foreach (var report in new[] { "Sales by item", "Stock", "Sales summary" })
         {
             await cashier.GoToAsync("Reports");
@@ -155,7 +155,7 @@ public sealed class ReportTests
         await using var cashier = await PayTests.OpenBillAsync(await Cashier.SignInAsync(node, "Hamza", station: "2", line: line), "naan");
         await cashier.PressAsync(DeskKey.F5, DeskKey.Enter);
         await cashier.SeesAsync("== Receipt");
-        await cashier.PressAsync(DeskKey.F4);
+        await cashier.PressAsync(DeskKey.ControlR);
         await cashier.SeesAsync("Rs 46.40");
         line.Before = path => path.EndsWith("RunReport", StringComparison.Ordinal) ? Task.FromException(new HttpRequestException("No network.")) : Task.CompletedTask;
         await cashier.GoToAsync("Date");
@@ -172,7 +172,7 @@ public sealed class ReportTests
         using var line = new BadLine();
         await using var cashier = await Cashier.SignInAsync(node, "Hamza", station: "2", line: line);
         line.Before = path => path.EndsWith("ListReports", StringComparison.Ordinal) ? Task.FromException(new HttpRequestException("No network.")) : Task.CompletedTask;
-        await cashier.PressAsync(DeskKey.F4);
+        await cashier.PressAsync(DeskKey.ControlR);
         await cashier.SeesAsync("! No connection.");
         Assert.Empty(await cashier.RowsAsync("Reports"));
         line.Before = null;
@@ -198,7 +198,7 @@ public sealed class ReportTests
         var price = await node.Counter.AskAsync(new PriceSale(lines, 0));
         await node.SendInsideAsync(new CompleteSale(new SaleDraft(Guid.NewGuid(), null, lines, 0, [new Payment(PaymentMethod.Cash, price.Cash.Total, null)])));
         await using var cashier = await Cashier.SignInAsync(node, "Hamza");
-        await cashier.PressAsync(DeskKey.F4);
+        await cashier.PressAsync(DeskKey.ControlR);
         await cashier.GoToAsync("Reports");
         await cashier.ChooseAsync("Item sales");
         await cashier.SeesAsync("== Item sales ==");

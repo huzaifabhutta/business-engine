@@ -123,7 +123,7 @@ internal sealed class CashScreen : DeskScreen
 
     /// <summary>Nobody has paid them, so no drawer counts them.</summary>
     private void ShowDue(IReadOnlyList<DueInvoice> invoices) => _due.Fill(invoices.Select(i => new Row(
-        i.Notes.Count > 0 ? string.Join(", ", i.Notes.Select(n => $"{_words[$"receipt.{n.Label}"]} {n.Value}")) : i.InvoiceNumber)
+        _words.NotesOf(i.Notes) ?? i.InvoiceNumber)
     {
         Subject = i,
         Value = _words.Rupees(i.Amount),

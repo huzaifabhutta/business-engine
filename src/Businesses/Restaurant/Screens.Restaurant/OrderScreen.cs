@@ -3,7 +3,6 @@ using App.Desk.Dialogs;
 using App.Desk.Parts;
 using App.Desk.Payments;
 using App.Desk.Words;
-using Engine.Contracts.Sales;
 using Engine.Contracts.Security;
 using Modules.Restaurant.Menu;
 
@@ -20,9 +19,7 @@ internal sealed class OrderScreen : DeskScreen
     private readonly ListPart _groups;
     private readonly ListPart _dishes;
     private readonly ListPart _lines;
-    private readonly ListPart _totals;
-    private (SaleLine[] Lines, decimal Discount)? _asked;
-    private BillTotals? _bill;
+    private readonly OrderTotals _totals;
 
     // Remembered, because an order that was cancelled or joined can no longer say whether it had a table.
     private bool _hasTable;
@@ -41,7 +38,7 @@ internal sealed class OrderScreen : DeskScreen
         _search = new TextPart(_words["find-dish"]) { Longest = 60, List = _dishes, Typed = () => RenderDishes() };
         _groups = new ListPart(_words["groups"]) { Shape = ListShape.Rail, Moved = OpenGroup };
         _lines = new ListPart(_words["desk.order"], _ => EditAsync()) { WhenEmpty = _words["order-empty"], IsChosenFirst = true, Moved = () => Refresh() };
-        _totals = new ListPart(_words["pay"], row => PayAsync((PaymentMode)row.Subject!)) { Shape = ListShape.Totals };
+        _totals = new OrderTotals(_work, DeskKey.F6, mode => PayAsync(mode));
         order.IsOpen = true;
         RenderMenu();
         if (work.LastGroup is { } last) _groups.Choose(r => r.Subject is Guid id && id == last);
@@ -65,7 +62,7 @@ internal sealed class OrderScreen : DeskScreen
         }
     }
 
-    public override IReadOnlyList<Part> Parts => [_search, _groups, _dishes, _lines, _totals];
+    public override IReadOnlyList<Part> Parts => [_search, _groups, _dishes, _lines, _totals.List];
 
     public override IReadOnlyList<DeskAction> Actions
     {
@@ -183,60 +180,13 @@ internal sealed class OrderScreen : DeskScreen
             Subject = l.Content.LineId,
         }));
         RenderDishes(isNewSearch: false);
-        AskPrice([.. lines.Select(l => l.Content)]);
-        RenderTotals();
+        _totals.Show(_order.OrderId, [.. lines.Select(l => l.Content)], _order.IsNew || _order.HasChanges);
         Refresh();
     }
 
     private DiscountChoice? Discount => _work.Discounts.GetValueOrDefault(_order.OrderId);
 
-    private decimal DiscountAmount => Discount?.AmountOf(LineTotals.TotalOf(_work.Drafts.LinesOf(_order).Select(l => l.Content))) ?? 0;
-
-    /// <summary>The guests want to know both totals before they say how they pay. The engine works them out, also before the order is saved.</summary>
-    private void AskPrice(SaleLine[] lines)
-    {
-        var discount = DiscountAmount;
-        if (_asked is { } last && last.Discount == discount && last.Lines.SequenceEqual(lines)) return;
-        var asked = (lines, discount);
-        (_asked, _bill) = (asked, null);
-        if (lines.Length > 0) _work.Desk.Follow(ReadAsync());
-
-        async Task ReadAsync()
-        {
-            try
-            {
-                var price = await _work.Desk.Client.AskAsync(new PriceSale(lines, discount) { SubjectId = _order.OrderId }, _work.Desk.Session).ConfigureAwait(true);
-                if (_asked is not { } now || !ReferenceEquals(now.Lines, lines)) return;
-                _bill = new BillTotals(price, _work.Data.FindOrder(_order.OrderId)?.Content.Advances ?? []);
-                RenderTotals();
-            }
-            catch (Exception problem) when (problem is SiteRefusedException or NoConnectionException or OperationCanceledException)
-            {
-                // The next change asks again, and so does the payment.
-                if (_asked is { } now && ReferenceEquals(now.Lines, lines)) _asked = null;
-            }
-        }
-    }
-
-    private void RenderTotals()
-    {
-        if (_lines.Rows.Count == 0)
-        {
-            _totals.Fill([]);
-            return;
-        }
-
-        _totals.Fill([Total(PaymentMode.Cash, "pay.cash", PaymentMethod.Cash), Total(PaymentMode.Digital, "pay.digital", PaymentMethod.Card)]);
-
-        Row Total(PaymentMode mode, string key, PaymentMethod method) => new(_words[key])
-        {
-            Subject = mode,
-            Key = DeskKey.F6,
-            Value = _bill is null ? "–" : _words.Rupees(_bill.DueFor(method)),
-            Detail = _bill is null ? null : _words["pay.tax", ("amount", _words.Rupees(_bill.For(method).Tax))],
-            IsFaint = _order.IsNew || _order.HasChanges,
-        };
-    }
+    private decimal DiscountAmount => _work.DiscountOn(_order.OrderId, _work.Drafts.LinesOf(_order).Select(l => l.Content));
 
     private Task PayAsync(PaymentMode? mode) => IfSavedAsync(() => _work.PayAsync(_work.Data.FindOrder(_order.OrderId)!, mode));
 

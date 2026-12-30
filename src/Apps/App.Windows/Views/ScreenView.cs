@@ -86,7 +86,7 @@ internal sealed class ScreenView : Decorator, IDisposable
     {
         _title.Text = Look.Clean(_screen.Title);
         _back.Visibility = _isDialog || (_screen.HasBack && _screen.Actions.All(a => a.Key != DeskKey.Escape)) ? Visibility.Visible : Visibility.Collapsed;
-        _isBill = _screen.Parts.Any(p => p is ListPart { Shape: ListShape.Totals });
+        _isBill = _screen.Parts.Any(p => p is ListPart { Shape: ListShape.Totals }) && !_screen.Parts.Any(p => p is ListPart { Shape: ListShape.Wide });
         _hasRail = _screen.Parts.Any(p => p is ListPart { Shape: ListShape.Rail });
         var facts = _screen.Facts;
         _figures.Draw([.. facts.Where(f => f.Kind == FactKind.Figure)]);
@@ -157,7 +157,7 @@ internal sealed class ScreenView : Decorator, IDisposable
         // Tiles and tables need the room. Another list, such as the lines of the order, stands beside them. A table that is still to
         // come keeps its place, so that nothing jumps.
         var large = views.Where(v => v.IsLarge).ToArray();
-        var main = large.FirstOrDefault(v => v is TableView or PlanView or RowsView { IsTiled: true })
+        var main = large.FirstOrDefault(v => v is TableView or PlanView or RowsView { IsTiled: true } or RowsView { IsWide: true })
             ?? (_isBill || _screen.Parts.OfType<TablePart>().Any() ? null : large.FirstOrDefault());
         _body.ColumnDefinitions.Add(new ColumnDefinition());
         _body.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(SideWidth) });

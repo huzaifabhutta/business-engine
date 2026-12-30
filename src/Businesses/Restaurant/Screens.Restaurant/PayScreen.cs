@@ -88,13 +88,7 @@ internal sealed class PayScreen : DeskScreen
 
     private PriceSale Sale => new(_order.Content.Lines, DiscountAmount) { SubjectId = _order.Content.OrderId };
 
-    private void RenderLines() => _lines.Fill(_order.Content.Lines.Select(l => new Row(l.Name)
-    {
-        Subject = l.LineId,
-        Count = DeskWords.Count(l.Quantity),
-        Detail = OrderDrafts.NoteOf(l) is { Length: > 0 } note ? note : null,
-        Value = _words.Rupees(LineTotals.TotalOf(l)),
-    }));
+    private void RenderLines() => _lines.Fill(_order.Content.Lines.Select(_work.RowOf));
 
     private Task ChangeDiscountAsync()
     {

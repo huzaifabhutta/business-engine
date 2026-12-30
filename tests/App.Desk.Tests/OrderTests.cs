@@ -110,7 +110,7 @@ public sealed class OrderTests
         await cashier.SeesAsync("== Ali ==");
         await cashier.AddAsync("margarita");
         await cashier.PressAsync(DeskKey.F5, DeskKey.Escape);
-        await cashier.SeesAsync("Ali · Takeaway · 0 min · Rs 280");
+        await cashier.SeesAsync("Ali · Takeaway · 0 min · 1 Mint Margarita · Rs 280");
 
         // Someone who called before.
         await cashier.PressAsync(DeskKey.F6);
@@ -140,7 +140,7 @@ public sealed class OrderTests
         await cashier.SeesAsync("Address House 5, Model Town");
         await cashier.AddAsync("roghni");
         await cashier.PressAsync(DeskKey.F5, DeskKey.Escape);
-        await cashier.SeesAsync("Zara, 0321 7654321 · Phone order · Delivery: House 5, Model Town · 0 min · Rs 90");
+        await cashier.SeesAsync("Zara, 0321 7654321 · Phone order · Delivery: House 5, Model Town · 0 min · 1 Roghni Naan · Rs 90");
 
         var orders = await node.Counter.AskAsync(new ListOpenOrders());
         Assert.Equal(

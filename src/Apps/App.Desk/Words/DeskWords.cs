@@ -4,6 +4,7 @@ using System.Reflection;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using App.Screens;
+using Engine.Contracts.Receipts;
 
 namespace App.Desk.Words;
 
@@ -75,6 +76,16 @@ internal sealed partial class DeskWords(IEnumerable<DeskBusiness> businesses)
 
     /// <summary>A day, in the order that people here write it.</summary>
     public static string Day(DateOnly day) => day.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture);
+
+    /// <summary>A time of the day.</summary>
+    public static string Time(DateTime time) => time.ToString("HH:mm", CultureInfo.InvariantCulture);
+
+    /// <summary>A day as people type it, or null if it is none.</summary>
+    public static DateOnly? ReadDay(string text) =>
+        DateOnly.TryParseExact(text.Trim(), ["d-M-yyyy", "d/M/yyyy"], CultureInfo.InvariantCulture, DateTimeStyles.None, out var day) ? day : null;
+
+    /// <summary>What modules know about a receipt, such as a name, or null if they know nothing.</summary>
+    public string? NotesOf(IReadOnlyList<ReceiptNote> notes) => notes.Count == 0 ? null : string.Join(", ", notes.Select(n => $"{this[$"receipt.{n.Label}"]} {n.Value}"));
 
     /// <summary>A day and the time, as on a receipt.</summary>
     public static string DayAndTime(DateTime time) => time.ToString("dd-MM-yyyy HH:mm", CultureInfo.InvariantCulture);

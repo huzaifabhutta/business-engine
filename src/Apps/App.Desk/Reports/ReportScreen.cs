@@ -1,4 +1,3 @@
-using System.Globalization;
 using App.Desk.Parts;
 using App.Desk.Words;
 using Engine.Contracts.Cash;
@@ -72,7 +71,7 @@ internal sealed class ReportScreen : DeskScreen
     }
 
     /// <summary>The first and the last day, or null while someone is typing one.</summary>
-    private (DateOnly First, DateOnly Last)? Days => ReadDay(_first.Text) is { } first && ReadDay(_last.Text) is { } last ? (first, last) : null;
+    private (DateOnly First, DateOnly Last)? Days => DeskWords.ReadDay(_first.Text) is { } first && DeskWords.ReadDay(_last.Text) is { } last ? (first, last) : null;
 
     private string TitleOf(string name) => _words.Find($"report.{name}") ?? name;
 
@@ -147,7 +146,4 @@ internal sealed class ReportScreen : DeskScreen
         _table.Fill([], [], []);
         Refresh();
     }
-
-    private static DateOnly? ReadDay(string text) =>
-        DateOnly.TryParseExact(text.Trim(), ["d-M-yyyy", "d/M/yyyy"], CultureInfo.InvariantCulture, DateTimeStyles.None, out var day) ? day : null;
 }

@@ -18,6 +18,9 @@ public sealed record Row(string Title)
     /// <summary>More about it.</summary>
     public string? Detail { get; init; }
 
+    /// <summary>What stands between the title and the value in a wide row.</summary>
+    public string? Middle { get; init; }
+
     /// <summary>At the end of the row, such as an amount.</summary>
     public string? Value { get; init; }
 
