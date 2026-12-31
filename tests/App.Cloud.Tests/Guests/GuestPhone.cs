@@ -8,7 +8,7 @@ namespace App.Cloud.Tests.Guests;
 /// <summary>The phone of a guest. It has nothing but the code that it scanned.</summary>
 internal sealed class GuestPhone(Uri cloud, string code) : IDisposable
 {
-    private readonly HttpClient _http = new() { BaseAddress = cloud };
+    private readonly HttpClient _http = new(new SocketsHttpHandler { Expect100ContinueTimeout = TimeSpan.FromSeconds(30) }) { BaseAddress = cloud };
 
     public string Code { get; set; } = code;
 
@@ -49,8 +49,10 @@ internal sealed class GuestPhone(Uri cloud, string code) : IDisposable
 
     public async Task<string> SendTextAsync(string address, string text)
     {
-        using var content = new StringContent(text, System.Text.Encoding.UTF8, "application/json");
-        using var answer = await _http.PostAsync($"/v1/guest/{address}", content, Cancel);
+        // It asks before it sends. Otherwise the answer to a text that is too large can come while the rest is still on its way, and is lost.
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"/v1/guest/{address}") { Content = new StringContent(text, System.Text.Encoding.UTF8, "application/json") };
+        request.Headers.ExpectContinue = true;
+        using var answer = await _http.SendAsync(request, Cancel);
         return Refusal(await answer.Content.ReadFromJsonAsync<JsonElement>(Cancel));
     }
 
