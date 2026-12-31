@@ -89,8 +89,8 @@ export interface Business {
   /** What its modules write into the activity log, by group. */
   activities?: GroupActions;
 
-  /** The report that says what each item earns, and the permission that it needs. */
-  profitReport?: { name: string; needs: string };
+  /** The report that says what each item earns, the permission that it needs, the page with prices and costs, and the finding about what nobody buys. */
+  profitReport?: { name: string; needs: string; page: string; unsold: string };
   live?: Live;
 
   /** Where it prints, and which changes of it matter for that. */

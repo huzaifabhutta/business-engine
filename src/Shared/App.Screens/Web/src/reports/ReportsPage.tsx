@@ -44,11 +44,13 @@ const subjectOf: Record<string, Subject> = {
   SalesSummary: "sales", SalesByHour: "sales", SalesByItem: "items", Stock: "items", Exceptions: "operations", DailyClosing: "payments", Payments: "payments", UnmatchedMoney: "payments", Tax: "tax",
 };
 
+export function subjectOfReport(name: string, guide: Guide): Subject {
+  const wanted = { ...subjectOf, ...guide.reportSubjects }[name];
+  return subjects.find(s => s === wanted) ?? "other";
+}
+
 function Subjects({ names, guide, period }: { names: string[]; guide: Guide; period: Period }) {
-  const placed = (name: string): Subject => {
-    const wanted = { ...subjectOf, ...guide.reportSubjects }[name];
-    return subjects.find(s => s === wanted) ?? "other";
-  };
+  const placed = (name: string) => subjectOfReport(name, guide);
   return (
     <div className="subjects">
       {subjects.map(subject => {

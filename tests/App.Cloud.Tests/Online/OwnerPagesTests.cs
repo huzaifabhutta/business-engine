@@ -197,7 +197,7 @@ public sealed partial class OwnerPagesTests(PostgresServer server, Browser brows
         await Assertions.Expect(week).ToHaveCountAsync(1);
         await Assertions.Expect(week).ToContainTextAsync(Period("21-12-2026", "27-12-2026"));
         await Assertions.Expect(week.Locator(".week-total")).ToHaveTextAsync("Rs 12,180");
-        await Assertions.Expect(week.Locator(".tone-good a")).ToContainTextAsync("Total sales increased.");
+        await Assertions.Expect(week.Locator(".tone-good a")).ToContainTextAsync("Total sales increased");
         await Assertions.Expect(week.Locator(".warning")).ToHaveCountAsync(0);
         await CheckAsync(phone, "owner-12-last-week");
 
@@ -208,7 +208,7 @@ public sealed partial class OwnerPagesTests(PostgresServer server, Browser brows
         Assert.EndsWith("#/reports/SalesSummary/2026-12-21/2026-12-27", phone.Page.Url, StringComparison.Ordinal);
         await phone.GoToAsync("End of day");
         await phone.PressAsync("View insights");
-        await Assertions.Expect(phone.Page.Locator(".findings-summary")).ToContainTextAsync(Period("21-12-2026", "27-12-2026"));
+        await Assertions.Expect(phone.Page.Locator(".insights-lead")).ToContainTextAsync(Period("21-12-2026", "27-12-2026")["From ".Length..]);
 
         // Another day is about that day alone.
         await phone.GoToAsync("End of day");

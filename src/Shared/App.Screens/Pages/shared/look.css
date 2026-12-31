@@ -31,6 +31,14 @@
   --wait: #efb22b;
   --wait-soft: #fcefcf;
 
+  /* How much there is of something, from little to much. The figures on the first three are dark, and on the others white. */
+  --shade-1: #d5e3f8;
+  --shade-2: #a9c6f0;
+  --shade-3: #7ba8e8;
+  --shade-4: #3569bd;
+  --shade-5: #1f4f9f;
+  --shade-6: #123a80;
+
   /* What people find an item by. The words on yellow are dark, and on all others white. */
   --group-red: #b92c1c;
   --group-gray: #3b3836;

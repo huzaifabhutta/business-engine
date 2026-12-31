@@ -272,7 +272,7 @@ public sealed class DashboardScreenTests(Browser browser)
         await Assertions.Expect(manager.Page.Locator(".subjects")).ToContainTextAsync("Item sales");
         await Assertions.Expect(manager.Page.Locator(".subjects")).Not.ToContainTextAsync("profitability");
         await manager.GoToAsync("Insights");
-        await Assertions.Expect(manager.Page.Locator(".findings-summary")).ToBeVisibleAsync();
+        await Assertions.Expect(manager.Page.Locator(".insights-lead")).ToBeVisibleAsync();
         Assert.True(answers.Count > 8, $"Only {answers.Count} answers were read.");
         foreach (var answer in await Task.WhenAll(answers))
         {

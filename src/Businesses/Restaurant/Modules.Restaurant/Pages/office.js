@@ -37,7 +37,7 @@ export function open(site) {
       "restaurant.sales-by-table": "sales", "restaurant.sales-by-waiter": "sales", "restaurant.sales-by-dish": "items", "restaurant.profit-by-dish": "items",
       "restaurant.kitchen-times": "operations", "restaurant.cancelled-by-waiter": "operations",
     },
-    profitReport: { name: "restaurant.profit-by-dish", needs: "restaurant.manage-costs" },
+    profitReport: { name: "restaurant.profit-by-dish", needs: "restaurant.manage-costs", page: "menu", unsold: "restaurant.dish-hardly-sold" },
     activities: {
       items: ["restaurant.import-menu", "restaurant.save-dish", "restaurant.save-extra", "restaurant.save-menu-group", "restaurant.save-costs"],
       orders: ["restaurant.finish-kitchen-ticket", "restaurant.serve-tickets"],

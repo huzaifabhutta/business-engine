@@ -42,7 +42,7 @@ public sealed class ReadFindingsHandler : QueryHandler<ReadFindings, FindingList
         var earlier = await FiguresCounter.CountAsync(earlierPeriod, reader, cancel).ConfigureAwait(false);
         var comparison = Compare(figures, earlier);
         var isCompared = comparison == PeriodComparison.Compared;
-        var answer = new FindingList(period.From, to, isComplete, comparison, figures.Bills, figures.Total, isCompared ? earlier.Total : null, []);
+        var answer = new FindingList(period.From, to, isComplete, comparison, figures.Bills, FewestBills, figures.Total, isCompared ? earlier.Total : null, []);
         if (figures.Bills < FewestBills) return answer;
 
         var basis = new FindingBasis(

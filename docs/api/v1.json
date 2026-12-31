@@ -15875,6 +15875,9 @@
                         "bills": {
                           "type": "integer"
                         },
+                        "fewestBills": {
+                          "type": "integer"
+                        },
                         "total": {
                           "type": "string",
                           "pattern": "^-?\\d+(\\.\\d+)?$"
@@ -15952,6 +15955,7 @@
                         "isComplete",
                         "comparison",
                         "bills",
+                        "fewestBills",
                         "total",
                         "earlierTotal",
                         "findings"
