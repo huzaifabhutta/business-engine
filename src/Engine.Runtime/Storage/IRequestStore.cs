@@ -11,6 +11,12 @@ public interface IRequestStore
     /// <returns>False when it had no contact for a while, or never.</returns>
     Task<bool> IsOpenAsync(DateTimeOffset now, CancellationToken cancel);
 
+    /// <summary>Whether the site can also take a new order now. Without a valid licence, it only finishes what is open.</summary>
+    /// <param name="now">The time.</param>
+    /// <param name="cancel">Stops reading.</param>
+    /// <returns>False when it had no contact for a while, or when its licence has ended.</returns>
+    Task<bool> TakesOrdersAsync(DateTimeOffset now, CancellationToken cancel);
+
     /// <summary>Reads what one phone or computer asked for.</summary>
     /// <param name="sender">What it is known by.</param>
     /// <param name="since">Nothing older.</param>

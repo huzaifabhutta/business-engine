@@ -72,16 +72,17 @@ export function HealthLine() {
   const [health] = useAnswer(() => ask("ReadHealth"), 30_000, { isQuiet: true });
   const [isOpen, setOpen] = useState(false);
   if (!health) return null;
-  const { warnings, backupProblem } = health;
+  const { warnings, backupProblem, licensedUntil } = health;
+  const say = (code: string) => t(code as Word, { date: licensedUntil ? dateAndTime(licensedUntil).split(" ")[0] ?? "" : "" });
   return (
     <>
-      {warnings.length > 0 && <button type="button" className="health" onClick={() => setOpen(true)}>{warnings.map(code => <span key={code}>⚠ {t(code as Word)}</span>)}</button>}
+      {warnings.length > 0 && <button type="button" className="health" onClick={() => setOpen(true)}>{warnings.map(code => <span key={code}>⚠ {say(code)}</span>)}</button>}
       {isOpen && (
         <Sheet title={t("health")} onClose={() => setOpen(false)}>
           <div className="facts">
             {warnings.map(code => (
               <section key={code}>
-                <h3>{t(code as Word)}</h3><p>{t(`${code}.do` as Word)}</p>
+                <h3>{say(code)}</h3><p>{t(`${code}.do` as Word)}</p>
                 {code === "health.no-backup" && backupProblem && <p className="warning">{isKnown(backupProblem) ? t(backupProblem as Word) : t("health.code", { code: backupProblem })}</p>}
               </section>
             ))}

@@ -8,7 +8,7 @@ using Engine.Storage.Sync;
 using Engine.Sync;
 using Microsoft.Extensions.Logging;
 
-namespace App.Site;
+namespace App.Site.Licences;
 
 /// <summary>
 /// Renews the licence of this computer at the start and then every day, also before the site goes live. Nobody has to do anything, and as long as
@@ -31,6 +31,7 @@ internal sealed partial class LicenceRenewal : IAsyncDisposable
     private readonly (SecretText Cloud, string Computer) _keys;
     private readonly TimeProvider _time;
     private readonly ILogger<LicenceRenewal> _log;
+    private readonly Wish _wish;
     private readonly Task _work;
 
     /// <summary>Starts to renew.</summary>
@@ -40,15 +41,19 @@ internal sealed partial class LicenceRenewal : IAsyncDisposable
     /// <param name="nodeId">This computer.</param>
     /// <param name="keys">The key of the site for the cloud, and the public key of this computer.</param>
     /// <param name="time">The clock.</param>
+    /// <param name="wish">Knows when somebody wants a new one now.</param>
     /// <param name="pause">How often to look, and how long to wait at most after a failure. A computer that slept notices soon that a day has passed.</param>
     /// <param name="log">Where problems go.</param>
     public LicenceRenewal(
-        SqliteDatabase database, IEngine engine, Uri cloud, Guid nodeId, (SecretText Cloud, string Computer) keys, TimeProvider time, TimeSpan pause,
-        ILogger<LicenceRenewal> log)
+        SqliteDatabase database, IEngine engine, Uri cloud, Guid nodeId, (SecretText Cloud, string Computer) keys, TimeProvider time, Wish wish,
+        TimeSpan pause, ILogger<LicenceRenewal> log)
     {
-        (_database, _engine, _cloud, _nodeId, _keys, _time, _log) = (database, engine, cloud, nodeId, keys, time, log);
+        (_database, _engine, _cloud, _nodeId, _keys, _time, _wish, _log) = (database, engine, cloud, nodeId, keys, time, wish, log);
         _work = Task.Run(() => RunAsync(pause));
     }
+
+    /// <summary>Why the last renewal did not work, or null if it did or none was tried yet.</summary>
+    public string? Problem { get; private set; }
 
     /// <summary>Asks for a new licence now.</summary>
     /// <param name="cancel">Cancels the question.</param>
@@ -102,19 +107,22 @@ internal sealed partial class LicenceRenewal : IAsyncDisposable
         try
         {
             while (await _database.FindSiteAsync(_stop.Token).ConfigureAwait(false) is null) await Task.Delay(SyncSender.Pause, _time, _stop.Token).ConfigureAwait(false);
-            var (failures, renewed) = (0, DateTimeOffset.MinValue);
+            var (failures, renewed, isAsked) = (0, DateTimeOffset.MinValue, false);
             while (true)
             {
-                if ((_time.GetUtcNow() - renewed).Duration() >= Age)
+                if (isAsked || (_time.GetUtcNow() - renewed).Duration() >= Age)
                 {
+                    // The time from before, because the clock may be corrected while the answer is on its way.
+                    var asked = _time.GetUtcNow();
+
                     // A refusal ends only when support does something, so asking for it every few minutes would help nobody.
-                    var problem = await RenewAsync(_stop.Token).ConfigureAwait(false);
-                    failures = problem == Unreachable ? failures + 1 : 0;
-                    if (problem is null) renewed = _time.GetUtcNow();
+                    Problem = await RenewAsync(_stop.Token).ConfigureAwait(false);
+                    failures = Problem == Unreachable ? failures + 1 : 0;
+                    if (Problem is null) renewed = asked;
                 }
 
                 var wait = failures > 0 ? SyncSender.WaitAfter(failures, RandomNumberGenerator.GetInt32(50, 101)) : pause;
-                await Task.Delay(wait < pause ? wait : pause, _time, _stop.Token).ConfigureAwait(false);
+                isAsked = await _wish.WaitAsync(wait < pause ? wait : pause, _stop.Token).ConfigureAwait(false);
             }
         }
         catch (OperationCanceledException) when (_stop.IsCancellationRequested)

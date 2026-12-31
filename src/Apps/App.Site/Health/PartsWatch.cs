@@ -3,7 +3,9 @@ using App.Site.Sharing;
 using Engine.Contracts.Sync;
 using Engine.Contracts.Tax;
 using Engine.Core.Health;
+using Engine.Core.Licences;
 using Engine.Core.Taxes;
+using Engine.Runtime.Licences;
 using Engine.Runtime.Settings;
 using Engine.Runtime.Storage;
 using Engine.Storage;
@@ -22,9 +24,11 @@ namespace App.Site.Health;
 /// <param name="sharing">Knows the network.</param>
 /// <param name="backups">Where the backups are.</param>
 /// <param name="readBackupProblem">Reads why the last backup failed.</param>
+/// <param name="licences">Checks the licence, or null if this program asks for none, and reads why the last renewal failed.</param>
 /// <param name="options">The clock, the tax connections and the address of the cloud.</param>
 internal sealed class PartsWatch(
-    SqliteDatabase database, SitePrinting printing, SiteSharing sharing, BackupFolder backups, Func<string?> readBackupProblem, SiteNodeOptions options)
+    SqliteDatabase database, SitePrinting printing, SiteSharing sharing, BackupFolder backups, Func<string?> readBackupProblem,
+    (LicenceGuard? Guard, Func<string?> ReadProblem) licences, SiteNodeOptions options)
 {
     /// <summary>Where the main computer reads it.</summary>
     public const string Address = "/screens/parts.json";
@@ -63,7 +67,7 @@ internal sealed class PartsWatch(
         [
             LookAtServer(known?.Condition), LookAtSharing(), LookAtPrinters(),
             known is null ? new(SitePart.Tax, PartLevel.Off, "not-set-up") : await LookAtTaxAsync(known, cancel).ConfigureAwait(false),
-            LookAtCopy(known, now), LookAtBackup(known?.Condition, now),
+            LookAtCopy(known, now), LookAtBackup(known?.Condition, now), LookAtLicence(known),
         ];
     }
 
@@ -126,6 +130,21 @@ internal sealed class PartsWatch(
     }
 
     /// <summary>Asks the program of the authority on this computer. Nothing is sent.</summary>
+    private PartState LookAtLicence(Known? known)
+    {
+        if (licences.Guard is null) return new(SitePart.Licence, PartLevel.Off, "not-used");
+        if (known is null) return new(SitePart.Licence, PartLevel.Off, "not-set-up");
+        PartState SayLicence(PartLevel level, string code) => new(SitePart.Licence, level, code) { At = known.Licence?.ValidUntil, Name = licences.ReadProblem() };
+        return known.Licence?.State switch
+        {
+            LicenceState.Valid => SayLicence(PartLevel.Good, "valid"),
+            LicenceState.Ending => SayLicence(PartLevel.Warning, "ending"),
+            LicenceState.Ended => SayLicence(PartLevel.Problem, "ended"),
+            LicenceState.Missing => SayLicence(PartLevel.Problem, "missing"),
+            _ => SayLicence(PartLevel.Off, "testing"),
+        };
+    }
+
     private static async Task<bool> IsReadyAsync(ITaxConnector connector, CancellationToken cancel)
     {
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancel);
@@ -151,9 +170,10 @@ internal sealed class PartsWatch(
             return new Known(
                 settings, await transaction.Health.ReadAsync(cancel).ConfigureAwait(false), await transaction.SyncState.ReadAsync(cancel).ConfigureAwait(false),
                 await transaction.Tax.CountWaitingAsync(cancel).ConfigureAwait(false), first is [var waiting] ? waiting.Reason : null,
-                (await transaction.Tax.ListAsync(isWaiting: false, Most, cancel).ConfigureAwait(false)).Count);
+                (await transaction.Tax.ListAsync(isWaiting: false, Most, cancel).ConfigureAwait(false)).Count,
+                licences.Guard is { } guard ? await guard.ReadAsync(site, settings.Mode, options.Time.GetUtcNow(), transaction, cancel).ConfigureAwait(false) : null);
         }
     }
 
-    private sealed record Known(SiteSettings Settings, SiteCondition Condition, SyncState Copy, int Waiting, string? Reason, int Undecided);
+    private sealed record Known(SiteSettings Settings, SiteCondition Condition, SyncState Copy, int Waiting, string? Reason, int Undecided, LicenceCondition? Licence);
 }

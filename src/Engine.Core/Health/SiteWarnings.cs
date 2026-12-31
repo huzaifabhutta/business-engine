@@ -17,4 +17,13 @@ public static class SiteWarnings
 
     /// <summary>The cloud got nothing for a long time.</summary>
     public const string NotSynced = "health.not-synced";
+
+    /// <summary>The licence ends within a week, because it was not renewed or not paid.</summary>
+    public const string LicenceEnding = "health.licence-ending";
+
+    /// <summary>The licence has ended. Only what is open can still be finished.</summary>
+    public const string LicenceEnded = "health.licence-ended";
+
+    /// <summary>There is no licence for this computer.</summary>
+    public const string LicenceMissing = "health.licence-missing";
 }

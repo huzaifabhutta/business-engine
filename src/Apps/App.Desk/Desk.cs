@@ -734,9 +734,10 @@ public sealed class Desk : Observable, IAsyncDisposable
             {
                 var health = await Client.AskAsync(new ReadHealth(), cancel).ConfigureAwait(true);
                 var printers = await Client.AskAsync(new ReadPrinters(), cancel).ConfigureAwait(true);
+                var until = health.LicensedUntil is { } end ? DeskWords.Day(DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(end, Time.LocalTimeZone).DateTime)) : string.Empty;
                 Fact[] warnings =
                 [
-                    .. health.Warnings.Select(w => new Fact(Words[w], Words[$"{w}.do"], FactKind.Warning)),
+                    .. health.Warnings.Select(w => new Fact(Words[w, ("date", until)], Words[$"{w}.do"], FactKind.Warning)),
                     .. printers.Printers.Where(p => p.Problem is not null)
                         .Select(p => new Fact($"{p.Name}: {Words[$"printer.{p.Problem}"]}", Words[$"printer.{p.Problem}.do"], FactKind.Warning)),
                 ];

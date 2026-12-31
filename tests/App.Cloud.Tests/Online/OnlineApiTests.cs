@@ -119,7 +119,7 @@ public sealed class OnlineApiTests(PostgresServer server)
         await using var cloud = await OnlineCloud.StartAsync(server);
         var other = Guid.NewGuid();
         var otherSite = await cloud.AddSiteAsync(other, "Other");
-        await CloudNode.AllowAsync(SyncSenderTests.Options(cloud.Pair), other, otherSite, Cancel);
+        await CloudNode.AllowAsync(TestCloud.Options(cloud.Pair), other, otherSite, Cancel);
 
         foreach (var address in cloud.Node.Addresses.Where(a => a.RoutePattern.RawText!.StartsWith("/v1/sync/", StringComparison.Ordinal)))
         {
@@ -251,7 +251,7 @@ public sealed class OnlineApiTests(PostgresServer server)
     {
         await using var cloud = await OnlineCloud.StartAsync(server);
         using (var owner = await cloud.JoinAsync()) await owner.DoAsync("SaveItem", new { item = cloud.Pair.Till.Large });
-        await using (var again = await CloudNode.StartAsync(SyncSenderTests.Options(cloud.Pair), Cancel))
+        await using (var again = await CloudNode.StartAsync(TestCloud.Options(cloud.Pair), Cancel))
         {
             using var owner = new OnlineBrowser(new OnlineCloud(cloud.Pair, again));
             await owner.JoinAsync(await cloud.InviteAsync(cloud.Pair.Sender.BusinessId, cloud.Pair.Sender.SiteId), "ayesha@example.com");
@@ -259,17 +259,17 @@ public sealed class OnlineApiTests(PostgresServer server)
         }
 
         Assert.Equal(1, await cloud.Pair.Cloud.ReadAsync<int>($"SELECT COUNT(*) FROM audit_ends WHERE node_id = '{CloudNode.NodeId}'"));
-        await SyncSenderTests.SellAsync(cloud.Pair);
+        await TestCloud.SellAsync(cloud.Pair);
         await cloud.Pair.SendAllAsync();
         using var connection = new Engine.Sync.CloudConnection(cloud.Node.Address, cloud.Pair.Sender);
-        Assert.Empty((await SyncSenderTests.Sender(cloud.Pair, connection).CompareIfDueAsync(Cancel))!);
+        Assert.Empty((await TestCloud.Sender(cloud.Pair, connection).CompareIfDueAsync(Cancel))!);
     }
 
     [Fact]
     public async Task An_invitation_needs_the_name_of_an_owner_and_says_who_they_are()
     {
         await using var cloud = await OnlineCloud.StartAsync(server);
-        var (options, sender) = (SyncSenderTests.Options(cloud.Pair), cloud.Pair.Sender);
+        var (options, sender) = (TestCloud.Options(cloud.Pair), cloud.Pair.Sender);
         var refusal = await Assert.ThrowsAsync<CommandRefusedException>(() => CloudNode.InviteAsync(options, sender.BusinessId, sender.SiteId, "Hamza", Cancel));
         Assert.Contains("Ayesha", refusal.Message, StringComparison.Ordinal);
         Assert.StartsWith($"/#/join/{sender.BusinessId}/{sender.SiteId}/", await CloudNode.InviteAsync(options, sender.BusinessId, sender.SiteId, "AYESHA", Cancel), StringComparison.Ordinal);

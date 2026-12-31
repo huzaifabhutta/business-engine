@@ -56,9 +56,9 @@ public sealed class NightReportTests(PostgresServer server)
         await cloud.AddSiteAsync(owner.Business, "Another site");
         var (pair, time) = (cloud.Pair, cloud.Time);
         using var connection = new Engine.Sync.CloudConnection(cloud.Node.Address, pair.Sender);
-        var sender = SyncSenderTests.Sender(pair, connection);
+        var sender = TestCloud.Sender(pair, connection);
         await pair.Till.SendAsync(new MoveCash(pair.Till.Site.Device, CashMoveKind.OpeningFloat, 1_000, null));
-        await SyncSenderTests.SellAsync(pair);
+        await TestCloud.SellAsync(pair);
 
         async Task<string> ReadAsync(DateOnly? date = null)
         {
@@ -117,12 +117,12 @@ public sealed class NightReportTests(PostgresServer server)
         using var owner = await cloud.JoinAsync();
         var pair = cloud.Pair;
         using var connection = new Engine.Sync.CloudConnection(cloud.Node.Address, pair.Sender);
-        var sender = SyncSenderTests.Sender(pair, connection);
+        var sender = TestCloud.Sender(pair, connection);
         await cloud.AddSiteAsync(owner.Business, "Another site");
         var other = (await owner.AskAsync("ReadNight", new { date = Today })).GetProperty("sites")[0];
         Assert.Equal("Another site", other.GetProperty("name").GetString());
         Assert.Equal("2026-12-27 False", await ReadAsync(site: other.GetProperty("siteId").GetGuid()));
-        await SyncSenderTests.SellAsync(pair);
+        await TestCloud.SellAsync(pair);
         await sender.SendAllAsync(sayHello: true, Cancel);
         Assert.Equal("2026-12-27 True", await ReadAsync());
 

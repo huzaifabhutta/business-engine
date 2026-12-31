@@ -29,7 +29,7 @@ internal sealed class HandoverSite(SyncPair pair, CloudNode cloud, SiteNode site
         var pair = await SyncPair.OpenAsync(server, others);
         await pair.Till.Site.BecomeLiveAsync(Sample.Submission with { Mode = Engine.Core.Taxes.OperatingMode.Live, Registrations = new Dictionary<string, string> { ["1"] = "700001" } });
         if (prepare is not null) await prepare(pair.Till);
-        var options = SyncSenderTests.Options(pair) with { Time = TimeProvider.System };
+        var options = TestCloud.Options(pair) with { Time = TimeProvider.System };
         await pair.SendAllAsync();
         var cloud = await CloudNode.StartAsync(options, Cancel);
         var folder = pair.Till.Site.Raw.Folder;

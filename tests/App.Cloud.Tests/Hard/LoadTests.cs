@@ -35,12 +35,12 @@ public sealed partial class LoadTests(PostgresServer server)
         var seconds = int.TryParse(Environment.GetEnvironmentVariable("LOAD_SECONDS"), CultureInfo.InvariantCulture, out var asked) ? asked : 10;
         await using var pair = await SyncPair.OpenAsync(server);
         var setUp = (await pair.SendAllAsync()).SelectMany(b => b.Entries).ToArray();
-        await SyncSenderTests.SellAsync(pair);
+        await TestCloud.SellAsync(pair);
         var sale = (await pair.SendAllAsync()).SelectMany(b => b.Entries).ToArray();
         var eventsPerSale = sale.Count(e => e.Table == "events");
         Assert.True(eventsPerSale > 0);
 
-        await using var cloud = await CloudNode.StartAsync(SyncSenderTests.Options(pair), Cancel);
+        await using var cloud = await CloudNode.StartAsync(TestCloud.Options(pair), Cancel);
         var sites = await Task.WhenAll(Enumerable.Range(0, Sites).Select(_ => BusySite.OpenAsync(cloud, pair, setUp, sale)));
         if (asked > 0)
         {

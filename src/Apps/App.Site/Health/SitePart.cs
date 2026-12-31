@@ -23,4 +23,7 @@ public enum SitePart
 
     /// <summary>The backup of each night.</summary>
     Backup,
+
+    /// <summary>The licence of this computer.</summary>
+    Licence,
 }

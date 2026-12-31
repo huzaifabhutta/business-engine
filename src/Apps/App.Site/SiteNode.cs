@@ -3,6 +3,7 @@ using App.Screens;
 using App.Shipped;
 using App.Site.Backups;
 using App.Site.Health;
+using App.Site.Licences;
 using App.Site.Live;
 using App.Site.Logs;
 using App.Site.Practice;
@@ -134,14 +135,14 @@ public sealed partial class SiteNode : IAsyncDisposable
             printing = new SitePrinting(folder, options, web.Services.GetRequiredService<ILogger<SitePrinting>>());
             sharing = new SiteSharing(folder, options, web.Services.GetRequiredService<ILogger<SiteSharing>>());
             var shared = sharing;
-            var wish = new BackupWish();
+            var (wish, renewLicence) = (new Wish(), new Wish());
             var live = new LiveStart(database, folder, options, modules);
             var test = new TestDatabase(database, folder, options, web.Services.GetRequiredService<ILogger<TestDatabase>>());
             sharing.WhenOpened = test.Share;
             var computerKey = folder.FindComputerKey(options.LicenceKeys);
             var licences = computerKey is null ? null : new LicenceGuard(options.LicenceKeys, computerKey);
-            var commands = SiteEngine.Create(database, options, modules, notices, printing, sharing, wish, options.RealFolder is null ? live : null, test, licences);
-            var queries = new QueryEngine(database, options.Time, modules, [.. EngineHandlers.CreateQueries(modules, options.Connectors), new ReadPrintersHandler(printing), new DrawSampleReceiptHandler(), new ListLocalPrintersHandler(options.Spooler), new ReadSharingHandler(sharing), new ReadTestDatabaseHandler(test), new ReadSupportReportHandler(folder.Database, folder.Logs, options)]);
+            var commands = SiteEngine.Create(database, options, modules, notices, printing, sharing, wish, options.RealFolder is null ? live : null, test, licences, renewLicence);
+            var queries = new QueryEngine(database, options.Time, modules, [.. EngineHandlers.CreateQueries(modules, options.Connectors, licences), new ReadPrintersHandler(printing), new DrawSampleReceiptHandler(), new ListLocalPrintersHandler(options.Spooler), new ReadSharingHandler(sharing), new ReadTestDatabaseHandler(test), new ReadSupportReportHandler(folder.Database, folder.Logs, options)]);
             var api = new EngineApi(commands, queries, database, modules, options.Time, web.Services.GetRequiredService<ILogger<EngineApi>>(),
                 carriedOut: printing.Note);
             if (!options.IsTrial)
@@ -155,7 +156,8 @@ public sealed partial class SiteNode : IAsyncDisposable
             }
 
             NightlyBackup? backup = null;
-            var parts = new PartsWatch(database, printing, sharing, backups, () => backup?.Problem, options);
+            LicenceRenewal? renewal = null;
+            var parts = new PartsWatch(database, printing, sharing, backups, () => backup?.Problem, (licences, () => renewal?.Problem), options);
             var key = options.Cloud is null ? null : folder.ReadCloudKey();
             async Task<StartInfo?> FindStartAsync(CancellationToken stop) => await database.FindSiteAsync(stop).ConfigureAwait(false) is not { } site ? null :
                 new StartInfo(site.BusinessId, site.SiteId, shared.Info.Address, options.Cloud?.GetLeftPart(UriPartial.Authority))
@@ -190,8 +192,8 @@ public sealed partial class SiteNode : IAsyncDisposable
             var download = options is { EndsWithInput: true, Programs: not null, Cloud: not null } && key is not null
                 ? new UpdateDownload(database, options, nodeId, key, web.Services.GetRequiredService<ILogger<UpdateDownload>>()) : null;
             if (options.RealFolder is null) test.Start(new Uri(web.Urls.First()).Port);
-            var renewal = options is { Cloud: { } service, RealFolder: null } && key is not null && computerKey is not null
-                ? new LicenceRenewal(database, api.Engine, service, nodeId, (key, computerKey), options.Time, options.LicencePause, web.Services.GetRequiredService<ILogger<LicenceRenewal>>()) : null;
+            renewal = options is { Cloud: { } service, RealFolder: null } && key is not null && computerKey is not null
+                ? new LicenceRenewal(database, api.Engine, service, nodeId, (key, computerKey), options.Time, renewLicence, options.LicencePause, web.Services.GetRequiredService<ILogger<LicenceRenewal>>()) : null;
             IAsyncDisposable?[] background = [test, updates, download, health, backup, taxes, printing, sending, renewal];
             return new SiteNode(folder, source, web, sharing, api, queries, [.. background.OfType<IAsyncDisposable>()]) { Printing = printing, Backups = backups, Test = test, UpdateReady = updates?.Ready, LiveReady = live.Ready };
         }
@@ -300,7 +302,7 @@ public sealed partial class SiteNode : IAsyncDisposable
         return OperationList.Create(
             new CommandEngine(
                 null!, TimeProvider.System, modules,
-                SiteEngine.CreateHandlers(new SystemIdSource(TimeProvider.System), new LoggedNotices(null), modules, TimeProvider.System, []).Concat(SiteEngine.CreatePrinterHandlers(null!, false)).Append(new ShareOverNetworkHandler(null!)).Append(new MakeBackupHandler(null!)).Append(new OpenTestDatabaseHandler(null!))).Handlers,
+                SiteEngine.CreateHandlers(new SystemIdSource(TimeProvider.System), new LoggedNotices(null), modules, TimeProvider.System, []).Concat(SiteEngine.CreatePrinterHandlers(null!, false)).Append(new ShareOverNetworkHandler(null!)).Append(new MakeBackupHandler(null!)).Append(new RenewLicenceHandler(null!)).Append(new OpenTestDatabaseHandler(null!))).Handlers,
             new QueryEngine(null!, TimeProvider.System, modules, [.. EngineHandlers.CreateQueries(modules), new ReadPrintersHandler(null!), new DrawSampleReceiptHandler(), new ListLocalPrintersHandler(null), new ReadSharingHandler(null!), new ReadTestDatabaseHandler(null!), new ReadSupportReportHandler(null!, null!, new SiteNodeOptions("."))]), null!);
     }
 

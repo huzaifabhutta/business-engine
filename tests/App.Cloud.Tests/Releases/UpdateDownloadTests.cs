@@ -28,7 +28,7 @@ public sealed class UpdateDownloadTests(PostgresServer server) : IDisposable
     {
         await using var pair = await SyncPair.OpenAsync(server);
         var (shelf, options, _) = await PrepareAsync(pair);
-        await using var cloud = await CloudNode.StartAsync(SyncSenderTests.Options(pair) with { Releases = shelf }, Cancel);
+        await using var cloud = await CloudNode.StartAsync(TestCloud.Options(pair) with { Releases = shelf }, Cancel);
         await using var node = await SiteNode.StartAsync(options with { Cloud = cloud.Address }, Cancel);
         var updates = new UpdateFolder(options.DataFolder);
         shelf.Add(Pack("1.1.0"));
@@ -59,7 +59,7 @@ public sealed class UpdateDownloadTests(PostgresServer server) : IDisposable
         shelf.Add(Pack("1.1.0"));
         shelf.Add(Pack("1.0.0"));
         shelf.Offer("1.1.0", null);
-        await using var cloud = await CloudNode.StartAsync(SyncSenderTests.Options(pair) with { Releases = shelf }, Cancel);
+        await using var cloud = await CloudNode.StartAsync(TestCloud.Options(pair) with { Releases = shelf }, Cancel);
         await using var node = await SiteNode.StartAsync(options with { Cloud = cloud.Address }, Cancel);
         await Task.Delay(300, Cancel);
         Assert.False(Directory.Exists(new UpdateFolder(options.DataFolder).Path));
@@ -85,7 +85,7 @@ public sealed class UpdateDownloadTests(PostgresServer server) : IDisposable
         var part = Path.Combine(updates.Path, $"{Convert.ToHexString(SHA256.HashData(bytes))}.part");
 
         await File.WriteAllBytesAsync(part, new byte[length], Cancel);
-        await using var cloud = await CloudNode.StartAsync(SyncSenderTests.Options(pair) with { Releases = shelf }, Cancel);
+        await using var cloud = await CloudNode.StartAsync(TestCloud.Options(pair) with { Releases = shelf }, Cancel);
         await using var node = await SiteNode.StartAsync(options with { Cloud = cloud.Address }, Cancel);
         await WaitAsync(() => updates.Find() is not null);
 
@@ -105,7 +105,7 @@ public sealed class UpdateDownloadTests(PostgresServer server) : IDisposable
         var (shelf, _, sender) = await PrepareAsync(pair);
         var bytes = await File.ReadAllBytesAsync(shelf.Add(Pack("1.1.0")) is var info ? In($"shelf/{info.FileName()}") : string.Empty, Cancel);
         shelf.Offer("1.1.0", null);
-        await using var cloud = await CloudNode.StartAsync(SyncSenderTests.Options(pair) with { Releases = shelf }, Cancel);
+        await using var cloud = await CloudNode.StartAsync(TestCloud.Options(pair) with { Releases = shelf }, Cancel);
         var wire = new CountingWire();
         using var connection = new CloudConnection(cloud.Address, sender, wire);
 
@@ -133,7 +133,7 @@ public sealed class UpdateDownloadTests(PostgresServer server) : IDisposable
     {
         PackageWriter.CreateKey(In("private.pem"), In("public.pem"));
         var folder = pair.Till.Site.Raw.Folder;
-        var key = await CloudNode.AllowAsync(SyncSenderTests.Options(pair), pair.Sender.BusinessId, pair.Sender.SiteId, Cancel);
+        var key = await CloudNode.AllowAsync(TestCloud.Options(pair), pair.Sender.BusinessId, pair.Sender.SiteId, Cancel);
         await File.WriteAllTextAsync(Path.Combine(folder, "node-id"), $"{Guid.NewGuid()}", Cancel);
         await File.WriteAllTextAsync(Path.Combine(folder, "cloud-key"), key.Reveal(), Cancel);
         var programs = new ProgramFolder(In("Business Engine"));

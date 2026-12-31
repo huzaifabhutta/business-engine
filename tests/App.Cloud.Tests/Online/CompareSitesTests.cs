@@ -55,7 +55,7 @@ public sealed class CompareSitesTests(PostgresServer server)
 
         // Four hours without internet. The branch goes on selling, and nobody online may take that for a bad evening.
         cloud.Time.Now += TimeSpan.FromHours(4);
-        for (var i = 0; i < 3; i++) await SyncSenderTests.SellAsync(cloud.Pair);
+        for (var i = 0; i < 3; i++) await TestCloud.SellAsync(cloud.Pair);
         foreach (var figures in new[] { (await ReadAsync(owner))[0].GetProperty("day"), await owner.AskAsync("ReadDashboard", new { date = Today }) })
         {
             Assert.Equal((6, 4), (Bills(figures, "now"), Bills(figures, "before")));

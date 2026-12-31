@@ -18,7 +18,7 @@ internal sealed partial class NightlyBackup : IAsyncDisposable
     private readonly Func<BackupMaker> _createMaker;
     private readonly TimeProvider _time;
     private readonly ILogger _log;
-    private readonly BackupWish _wish;
+    private readonly Wish _wish;
     private readonly Task _work;
 
     /// <summary>Starts to wait for the night.</summary>
@@ -29,7 +29,7 @@ internal sealed partial class NightlyBackup : IAsyncDisposable
     /// <param name="time">The clock.</param>
     /// <param name="log">For support.</param>
     /// <param name="wish">Tells when somebody does not want to wait for the night.</param>
-    public NightlyBackup(SqliteDatabase database, BackupFolder folder, Func<BackupMaker> createMaker, BackupTimes times, TimeProvider time, ILogger<NightlyBackup> log, BackupWish wish)
+    public NightlyBackup(SqliteDatabase database, BackupFolder folder, Func<BackupMaker> createMaker, BackupTimes times, TimeProvider time, ILogger<NightlyBackup> log, Wish wish)
     {
         (_database, _folder, _createMaker, _time, _log, _wish) = (database, folder, createMaker, time, log, wish);
         _work = Task.Run(() => RunAsync(times));

@@ -13,6 +13,7 @@
     <ProjectReference Include="../../Engine.Sync/Engine.Sync.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="App.Cloud.Recovery.Tests" />
     <InternalsVisibleTo Include="App.Cloud.Tests" />
     <InternalsVisibleTo Include="App.Desk" />
     <InternalsVisibleTo Include="App.Desk.Control.Tests" />

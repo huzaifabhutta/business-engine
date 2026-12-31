@@ -1,9 +1,9 @@
 using System.Threading.Channels;
 
-namespace App.Site.Backups;
+namespace App.Site;
 
-/// <summary>Somebody does not want to wait for the night.</summary>
-internal sealed class BackupWish
+/// <summary>Somebody does not want to wait for what happens by itself later, such as the backup of the night.</summary>
+internal sealed class Wish
 {
     private readonly Channel<bool> _wishes = Channel.CreateBounded<bool>(new BoundedChannelOptions(1) { FullMode = BoundedChannelFullMode.DropWrite });
 

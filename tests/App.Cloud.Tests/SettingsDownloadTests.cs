@@ -20,19 +20,19 @@ public sealed class SettingsDownloadTests(PostgresServer server)
     public async Task A_price_changed_in_the_cloud_is_used_at_the_site_about_a_minute_later()
     {
         await using var pair = await SyncPair.OpenAsync(server);
-        await using var cloud = await CloudNode.StartAsync(SyncSenderTests.Options(pair), Cancel);
+        await using var cloud = await CloudNode.StartAsync(TestCloud.Options(pair), Cancel);
         using var connection = new CloudConnection(cloud.Address, pair.Sender);
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(Cancel);
         var (time, start, waited) = (pair.Till.Site.Time, default(DateTimeOffset?), TimeSpan.MaxValue);
         var received = new List<bool>();
         var sender = new SyncSender(
-            pair.Outbox, connection, (download, _) => { received.Add(download.IsComplete); return pair.Till.SendAsync(new ReceiveSettings(download)); }, SyncSenderTests.NoChange,
+            pair.Outbox, connection, (download, _) => { received.Add(download.IsComplete); return pair.Till.SendAsync(new ReceiveSettings(download)); }, TestCloud.NoChange,
             async (_, _) =>
             {
                 time.Now += SyncSender.Pause;
                 if (start is null)
                 {
-                    Assert.True(await CloudNode.ManageAsync(SyncSenderTests.Options(pair), pair.Sender.BusinessId, Cancel));
+                    Assert.True(await CloudNode.ManageAsync(TestCloud.Options(pair), pair.Sender.BusinessId, Cancel));
                     await pair.SendToCloudAsync(new SaveItem(pair.Till.Large with { Price = new Money(1_900) }));
                     start = time.Now;
                 }
@@ -64,12 +64,12 @@ public sealed class SettingsDownloadTests(PostgresServer server)
     public async Task A_download_that_is_cut_after_any_byte_leaves_the_old_settings_working()
     {
         await using var pair = await SyncPair.OpenAsync(server);
-        await using var cloud = await CloudNode.StartAsync(SyncSenderTests.Options(pair), Cancel);
+        await using var cloud = await CloudNode.StartAsync(TestCloud.Options(pair), Cancel);
         var wire = new CutWire();
         using var connection = new CloudConnection(cloud.Address, pair.Sender, wire);
-        var sender = SyncSenderTests.Sender(pair, connection);
+        var sender = TestCloud.Sender(pair, connection);
         await sender.SendAllAsync(sayHello: true, Cancel);
-        await CloudNode.ManageAsync(SyncSenderTests.Options(pair), pair.Sender.BusinessId, Cancel);
+        await CloudNode.ManageAsync(TestCloud.Options(pair), pair.Sender.BusinessId, Cancel);
         await pair.SendToCloudAsync(new SaveItem(pair.Till.Large with { Price = new Money(1_900) }));
         await pair.SendToCloudAsync(new SaveItem(pair.Till.Small with { Name = "Tiny" }));
         var newest = (await sender.SendAllAsync(sayHello: true, Cancel))!.SettingsVersion;
@@ -83,7 +83,7 @@ public sealed class SettingsDownloadTests(PostgresServer server)
             if (await Record.ExceptionAsync(() => sender.ReceiveSettingsAsync(newest, Cancel)) is null) break;
             if (cut % 100 != 0) continue;
             await CheckOldAsync();
-            await SyncSenderTests.SellAsync(pair);
+            await TestCloud.SellAsync(pair);
         }
 
         // Only the end of the compression was missing by then, so all settings were there.
@@ -104,7 +104,7 @@ public sealed class SettingsDownloadTests(PostgresServer server)
     public async Task The_site_program_applies_new_settings_and_tells_its_screens()
     {
         await using var pair = await SyncPair.OpenAsync(server);
-        var options = SyncSenderTests.Options(pair) with { Time = TimeProvider.System };
+        var options = TestCloud.Options(pair) with { Time = TimeProvider.System };
         await using var cloud = await CloudNode.StartAsync(options, Cancel);
         await pair.Till.Site.BecomeLiveAsync(Sample.Submission with { Mode = Engine.Core.Taxes.OperatingMode.Live, Registrations = new Dictionary<string, string> { ["1"] = "700001" } });
         await pair.SendAllAsync();
@@ -127,12 +127,12 @@ public sealed class SettingsDownloadTests(PostgresServer server)
     public async Task Only_a_known_site_of_a_business_in_the_cloud_gets_settings()
     {
         await using var pair = await SyncPair.OpenAsync(server);
-        await using var cloud = await CloudNode.StartAsync(SyncSenderTests.Options(pair), Cancel);
+        await using var cloud = await CloudNode.StartAsync(TestCloud.Options(pair), Cancel);
         await pair.SendAllAsync();
         using var known = new CloudConnection(cloud.Address, pair.Sender);
         Assert.Equal("settings.managed-at-site", (await Assert.ThrowsAsync<CloudRefusedException>(() => known.ReadSettingsAsync(0, Cancel))).Code);
 
-        await CloudNode.ManageAsync(SyncSenderTests.Options(pair), pair.Sender.BusinessId, Cancel);
+        await CloudNode.ManageAsync(TestCloud.Options(pair), pair.Sender.BusinessId, Cancel);
         Assert.NotEmpty((await known.ReadSettingsAsync(0, Cancel)).Rows);
         using var stranger = new CloudConnection(cloud.Address, pair.Sender with { Key = new SecretText(new string('x', 64)) });
         Assert.Equal("sync.unknown-site", (await Assert.ThrowsAsync<CloudRefusedException>(() => stranger.ReadSettingsAsync(0, Cancel))).Code);

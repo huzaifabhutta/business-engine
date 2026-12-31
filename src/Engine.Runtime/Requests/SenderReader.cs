@@ -34,7 +34,7 @@ public sealed class SenderReader(IEngineDatabase database, TimeProvider time)
             }
 
             return new SenderView(
-                await transaction.Requests.IsOpenAsync(now, cancel).ConfigureAwait(false), requests, [.. orders.Values],
+                await transaction.Requests.TakesOrdersAsync(now, cancel).ConfigureAwait(false), requests, [.. orders.Values],
                 [.. (await transaction.Calls.ReadAsync(now, cancel).ConfigureAwait(false)).Where(c => c.Call.Place == place)]);
         }
     }

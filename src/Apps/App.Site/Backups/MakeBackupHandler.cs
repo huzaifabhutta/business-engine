@@ -7,7 +7,7 @@ namespace App.Site.Backups;
 
 /// <summary>Carries out <see cref="MakeBackup"/>.</summary>
 /// <param name="wish">Wakes whoever makes the backups.</param>
-internal sealed class MakeBackupHandler(BackupWish wish) : CommandHandler<MakeBackup, bool>
+internal sealed class MakeBackupHandler(Wish wish) : CommandHandler<MakeBackup, bool>
 {
     /// <inheritdoc/>
     public override string Permission => EnginePermissions.ManageDevices;

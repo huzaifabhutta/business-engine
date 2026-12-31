@@ -6,6 +6,7 @@ using Engine.Core.Amounts;
 using Engine.Runtime.Items;
 using Engine.Runtime.Json;
 using Engine.Runtime.Requests;
+using Engine.Storage.Tests.Licences;
 using Engine.Storage.Tests.Sales;
 using Modules.Restaurant;
 using Modules.Restaurant.Kitchen;
@@ -139,6 +140,26 @@ public sealed class RequestAtSiteTests(PostgresServer server)
         Assert.True(await IsNewsAsync([Listed(till) with { IsAccepted = true }]));
 
         Task<bool> IsNewsAsync(ListedRequest[] list) => waiting.IsNewsAsync(new RequestList(list, string.Empty), CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task Without_a_licence_nobody_accepts_a_new_request_but_one_that_was_accepted_before_is_made()
+    {
+        using var licences = new TestLicences();
+        await using var till = await OpenAsync();
+        await till.Site.BecomeLiveAsync(null);
+        till.Site.Licences = licences.Guard;
+        till.Site.Use();
+        await licences.RenewAsync(till.Site);
+        var (accepted, late) = (Listed(till), Listed(till));
+        await till.SendAsync(new ReceiveRequests([accepted]));
+        await till.SendAsync(new AnswerRequest(accepted.Content.OrderId, true, null));
+
+        till.Site.Time.Now += TimeSpan.FromDays(35);
+        late = late with { RequestedAt = till.Site.Time.Now, AnswerBy = till.Site.Time.Now + OrderRequest.AnswerWithin };
+        Assert.Equal(1, await till.SendAsync(new ReceiveRequests([accepted with { IsAccepted = true }, late])));
+        Assert.Equal("licence.ended", await till.RefusalAsync(new AnswerRequest(late.Content.OrderId, true, null)));
+        await till.SendAsync(new AnswerRequest(late.Content.OrderId, false, "Closed today"));
     }
 
     private ListedRequest Listed(Till till)

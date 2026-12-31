@@ -3,8 +3,10 @@ using Engine.Contracts.Commands;
 using Engine.Contracts.Items;
 using Engine.Contracts.Orders;
 using Engine.Contracts.Sales;
+using Engine.Runtime.Calls;
 using Engine.Runtime.Json;
 using Engine.Runtime.Requests;
+using Engine.Storage.Sql;
 using Engine.Storage.Tests.Sales;
 
 namespace Engine.Storage.Tests.Requests;
@@ -44,6 +46,25 @@ public sealed class OrderRequestTests(PostgresServer server)
 
         await cloud.NoteContactAsync();
         await cloud.SendAsync(new RequestOrder(cloud.Example()));
+    }
+
+    [Fact]
+    public async Task After_the_end_of_its_licence_a_site_gets_no_new_requests_but_guests_can_still_call()
+    {
+        await using var cloud = await RequestCloud.OpenAsync(server);
+        var (site, reader) = (cloud.Till.Site, new RequestReader(cloud.Pair.CloudDatabase, cloud.Till.Site.Time));
+        await EndAsync(site.Time.Now.AddMinutes(1));
+        await cloud.SendAsync(new RequestOrder(cloud.Example()));
+        await EndAsync(site.Time.Now);
+        Assert.Equal("request.site-closed", await cloud.RefusalAsync(new RequestOrder(cloud.Example())));
+        Assert.False(await reader.IsOpenAsync(site.Business, site.Site, Cancel));
+        await cloud.SendAsync(new CallStaff(Guid.NewGuid(), "bill", "Room 5", null));
+
+        Task EndAsync(DateTimeOffset end) => cloud.Pair.Cloud.ExecuteAsOwnerAsync(
+            $"""
+            DELETE FROM issued_licences;
+            INSERT INTO issued_licences (business_id, site_id, is_stopped, last_number, valid_until) VALUES ('{site.Business}', '{site.Site}', 0, 1, '{SqlText.From(end)}')
+            """);
     }
 
     [Fact]

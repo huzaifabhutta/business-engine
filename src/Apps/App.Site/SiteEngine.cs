@@ -1,4 +1,5 @@
 using App.Site.Backups;
+using App.Site.Licences;
 using App.Site.Logs;
 using App.Site.Practice;
 using App.Site.Printing;
@@ -29,8 +30,9 @@ internal static class SiteEngine
     /// <param name="live">Begins the real records, or null for the same reason.</param>
     /// <param name="test">The test database beside a real one, or null for the same reason.</param>
     /// <param name="licences">Checks whether something new may begin, or null if this program asks for no licence.</param>
+    /// <param name="renewal">Takes the wish for a new licence, or null for the same reason as the backup.</param>
     /// <returns>The engine.</returns>
-    public static CommandEngine Create(SqliteDatabase database, SiteNodeOptions options, ModuleHost modules, LoggedNotices notices, SitePrinting? printing = null, SiteSharing? sharing = null, BackupWish? wish = null, ILiveStart? live = null, TestDatabase? test = null, LicenceGuard? licences = null) =>
+    public static CommandEngine Create(SqliteDatabase database, SiteNodeOptions options, ModuleHost modules, LoggedNotices notices, SitePrinting? printing = null, SiteSharing? sharing = null, Wish? wish = null, ILiveStart? live = null, TestDatabase? test = null, LicenceGuard? licences = null, Wish? renewal = null) =>
         new(database, options.Time, modules,
         [
             .. CreateHandlers(new SystemIdSource(options.Time), notices, modules, options.Time, options.Connectors, options.PinRounds, live, licences)
@@ -38,6 +40,7 @@ internal static class SiteEngine
             .. printing is null ? [] : CreatePrinterHandlers(printing, options.Spooler is not null),
             .. sharing is null ? Array.Empty<ICommandHandler>() : [new ShareOverNetworkHandler(sharing)],
             .. wish is null ? Array.Empty<ICommandHandler>() : [new MakeBackupHandler(wish)],
+            .. renewal is null ? Array.Empty<ICommandHandler>() : [new RenewLicenceHandler(renewal)],
             .. test is null ? Array.Empty<ICommandHandler>() : [new OpenTestDatabaseHandler(test)],
         ]);
 

@@ -13,7 +13,7 @@ public sealed class StoppedSendingTests(PostgresServer server)
     public async Task Sending_and_receiving_end_quietly_so_that_the_rest_of_the_program_can_stop_too()
     {
         await using var pair = await SyncPair.OpenAsync(server);
-        await RunAsync(pair, (connection, stop) => SyncSenderTests.Sender(pair, connection).RunAsync(stop));
+        await RunAsync(pair, (connection, stop) => TestCloud.Sender(pair, connection).RunAsync(stop));
         await RunAsync(pair, (connection, stop) => new RequestReceiver(
             new WaitingRequests(pair.Till.Site.Database, pair.Sender.BusinessId, pair.Sender.SiteId), connection, (_, _) => Task.CompletedTask,
             () => new TaskCompletionSource().Task, Task.Delay, () => 50, problem => throw problem).RunAsync(stop));

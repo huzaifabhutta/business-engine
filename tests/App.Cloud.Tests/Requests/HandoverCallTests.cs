@@ -35,7 +35,7 @@ public sealed class HandoverCallTests(PostgresServer server)
     {
         await using var pair = await SyncPair.OpenAsync(server);
         await pair.SendAllAsync();
-        await using var cloud = await CloudNode.StartAsync(SyncSenderTests.Options(pair) with { RequestHold = TimeSpan.FromSeconds(5) }, Cancel);
+        await using var cloud = await CloudNode.StartAsync(TestCloud.Options(pair) with { RequestHold = TimeSpan.FromSeconds(5) }, Cancel);
         using var connection = new CloudConnection(cloud.Address, pair.Sender);
         Task<RequestList> AskAsync(string? known) => connection.AskForRequestsAsync(new RequestQuestion([], known), Cancel);
 

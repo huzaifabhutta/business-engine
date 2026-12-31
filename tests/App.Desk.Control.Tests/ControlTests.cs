@@ -15,6 +15,8 @@ using App.Site.Tests;
 using Architecture.Tests;
 using Engine.Contracts.Devices;
 using Engine.Contracts.Security;
+using Engine.Core.Licences;
+using Engine.Runtime.Licences;
 using Modules.Restaurant;
 
 namespace App.Desk.Control.Tests;
@@ -35,7 +37,7 @@ public sealed class ControlTests : IDisposable
         await manager.PressAsync(DeskKey.F10);
         await manager.SeesAsync("Everything works");
         await manager.SeesAsync("Only this computer can connect at present.");
-        foreach (var part in new[] { "Branch server", "Wi-Fi sharing", "Printers", "Tax connection", "Online copy", "Backup" }) await manager.SeesAsync(part);
+        foreach (var part in new[] { "Branch server", "Wi-Fi sharing", "Printers", "Tax connection", "Online copy", "Backup", "Licence" }) await manager.SeesAsync(part);
         await manager.SeesAsync("No backup yet. The first backup runs tonight.");
         await manager.SeesAsync("Leave this computer switched on overnight.");
         await manager.SeesAsync($"Version {ProgramVersion.Current}");
@@ -89,6 +91,39 @@ public sealed class ControlTests : IDisposable
         await manager.PressAsync(DeskKey.F5);
         await manager.SeesAsync("Only this computer can connect at present.");
         Assert.Empty(await PictureAsync(manager));
+    }
+
+    [Fact]
+    public async Task A_manager_sees_until_when_the_licence_is_valid_and_renews_it_and_reads_why_it_did_not_work()
+    {
+        using var service = LicenceKey.Create();
+        await using var node = await OpenNodeAsync();
+        await File.WriteAllTextAsync(Path.Combine(node.Folder, "cloud-key"), new string('c', 40), TestContext.Current.CancellationToken);
+        var own = node.Change;
+        node.Change = options => own(options) with { LicenceKeys = [service.PublicKey], Cloud = new Uri("https://127.0.0.1:1") };
+        await node.RestartAsync(
+            () => node.DamageAsync("INSERT INTO site_settings (business_id, site_id, version, settings_json, applied_at) "
+                + "SELECT business_id, site_id, version + 1, REPLACE(settings_json, '\"Test\"', '\"Live\"'), applied_at FROM site_settings"),
+            new RestaurantModule());
+        using var folder = App.Site.DataFolder.LookInto(node.Folder, null);
+        var end = DateTimeOffset.UtcNow.AddDays(5);
+        var licence = new Licence(node.Business, node.Site, folder.FindComputerKey([service.PublicKey])!, 1, end.AddDays(-35), end);
+        await node.SendInsideAsync(new ReceiveLicence(service.Sign(licence)));
+
+        await using var manager = await SignInAsync(node, "Hamza");
+        await manager.PressAsync(DeskKey.F10);
+        var day = $"{TimeZoneInfo.ConvertTime(end, TimeZoneInfo.Local):dd-MM-yyyy}";
+        await manager.SeesAsync($"Ends on {day}");
+        await manager.SeesAsync("Last renewal: The online service did not respond. Check the internet connection.");
+        for (var i = 0; await manager.LookAsync(d => d.Warnings.All(w => w.Label != $"The licence ends on {day}.")) && i < 400; i++)
+            await Task.Delay(20, TestContext.Current.CancellationToken);
+        Assert.Contains(await manager.LookAsync(d => d.Warnings), w => w.Label == $"The licence ends on {day}." && w.Value.Contains("contact support", StringComparison.Ordinal));
+
+        await manager.GoToAsync("Status");
+        await manager.ChooseAsync("Licence");
+        await manager.PressAsync(DeskKey.Enter);
+        await manager.SeesAsync("Licence renewal requested.");
+        Assert.Equal("1", await node.ReadTextAsync("SELECT CAST(COUNT(*) AS TEXT) FROM audit_entries WHERE action = 'licence.asked'"));
     }
 
     [Fact]
@@ -424,6 +459,7 @@ public sealed class ControlTests : IDisposable
                 .SelectMany(m => m.Groups.Values.Skip(2).Where(g => g.Success).Select(g => (Enum.Parse<SitePart>(m.Groups[1].Value), g.Value))),
             .. Regex.Matches(source, """Say\(PartLevel\.\w+, (?:[^"]*\? )?"([a-z-]+)"(?: : "([a-z-]+)")?""")
                 .SelectMany(m => m.Groups.Values.Skip(1).Where(g => g.Success).Select(g => (SitePart.Tax, g.Value))),
+            .. Regex.Matches(source, """SayLicence\(PartLevel\.\w+, "([a-z-]+)""").Select(m => (SitePart.Licence, m.Groups[1].Value)),
             .. PartsWatch.Damaged().Concat(PartRows.Stopped).Concat(PartRows.Silent).Select(p => (p.Part, p.Code)),
         ];
         Assert.True(states.Distinct().Count() > 30, $"Only {states.Distinct().Count()} were found.");
@@ -432,7 +468,7 @@ public sealed class ControlTests : IDisposable
             var words = new DeskWords([]) { Language = language };
             Assert.All(states.Distinct(), state =>
             {
-                var row = Assert.Single(PartRows.Describe(words, [new PartState(state.Part, PartLevel.Off, state.Code) { Name = "PRA", Count = 2, At = DateTimeOffset.UnixEpoch }], TimeZoneInfo.Utc));
+                var row = Assert.Single(PartRows.Describe(words, [new PartState(state.Part, PartLevel.Off, state.Code) { Name = state.Part == SitePart.Licence ? null : "PRA", Count = 2, At = DateTimeOffset.UnixEpoch }], TimeZoneInfo.Utc));
                 Assert.DoesNotContain('{', $"{row.Title}{row.Middle}{row.Detail}");
                 if (state.Code != "running") Assert.EndsWith(language == "ur" ? "۔" : ".", row.Detail, StringComparison.Ordinal);
             });

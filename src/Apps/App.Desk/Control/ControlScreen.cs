@@ -4,6 +4,7 @@ using App.Desk.Payments;
 using App.Printing;
 using App.Printing.Layout;
 using App.Site.Health;
+using App.Site.Licences;
 using App.Site.Printing;
 using App.Site.Sharing;
 using Engine.Contracts.Devices;
@@ -185,7 +186,8 @@ internal sealed class ControlScreen : DeskScreen, IPictureScreen
     {
         _status = parts;
         _parts.Fill(PartRows.Describe(_desk.Words, parts, _desk.Time.LocalTimeZone)
-            .Select(row => row.Subject is SitePart.Backup && MayBackUp ? row with { Value = _desk.Words["desk.control.back-up"] } : row));
+            .Select(row => row.Subject is SitePart.Backup && MayBackUp ? row with { Value = _desk.Words["desk.control.back-up"] }
+                : row.Subject is SitePart.Licence && MayRenew ? row with { Value = _desk.Words["desk.control.renew"] } : row));
     }
 
     private async Task ReadAllAsync(int turn)
@@ -238,12 +240,21 @@ internal sealed class ControlScreen : DeskScreen, IPictureScreen
 
     private bool MayBackUp => _mayChange && _status.Any(p => p.Part == SitePart.Backup && p.Code is not ("unknown" or "not-set-up"));
 
+    private bool MayRenew => _mayChange && _status.Any(p => p.Part == SitePart.Licence && p.Code is not ("unknown" or "not-set-up" or "not-used"));
+
     private Task OpenPartAsync(object? part) => part switch
     {
         SitePart.Tax when MayConnectTax => ConnectTaxAsync(),
         SitePart.Backup when MayBackUp => _forms.AskToBackUpAsync(),
+        SitePart.Licence when MayRenew => RenewLicenceAsync(),
         _ => Task.CompletedTask,
     };
+
+    private async Task RenewLicenceAsync()
+    {
+        await _desk.Client.SendAsync(new RenewLicence(), _desk.Session).ConfigureAwait(true);
+        _desk.Say(_desk.Words["desk.control.renew-started"]);
+    }
 
     private Task ConnectTaxAsync() => _desk.Person is { } person ? _desk.GoAsync(new TaxConnectionScreen(_desk, person, ReturnAsync)) : Task.CompletedTask;
 

@@ -101,7 +101,7 @@ public sealed partial class OwnerPagesTests
     public async Task Every_page_says_since_when_the_branch_is_not_connected_and_shows_what_arrives_afterwards()
     {
         await using var cloud = await OnlineCloud.StartAsync(server);
-        await SyncSenderTests.SellAsync(cloud.Pair);
+        await TestCloud.SellAsync(cloud.Pair);
         await SendNowAsync(cloud);
         await using var phone = await JoinAsync(cloud);
         await phone.GoToAsync("Orders");
@@ -110,7 +110,7 @@ public sealed partial class OwnerPagesTests
         await Assertions.Expect(notice).ToHaveCountAsync(0);
 
         await ArrivedAsync(cloud, "2026-12-28T07:00:00.0000000Z");
-        await SyncSenderTests.SellAsync(cloud.Pair);
+        await TestCloud.SellAsync(cloud.Pair);
         await LookAgainAsync(phone);
         await Assertions.Expect(notice).ToContainTextAsync("Last contact: 28-12-2026 12:00");
         await Assertions.Expect(sales).ToHaveCountAsync(1);

@@ -23,7 +23,7 @@ public sealed class LiveOnlineTests(PostgresServer server)
     public async Task Only_real_sales_reach_the_cloud_and_its_reports()
     {
         await using var pair = await SyncPair.OpenAsync(server);
-        var options = SyncSenderTests.Options(pair) with { Time = TimeProvider.System };
+        var options = TestCloud.Options(pair) with { Time = TimeProvider.System };
         await using var cloud = await CloudNode.StartAsync(options, Cancel);
         var folder = pair.Till.Site.Raw.Folder;
         var key = await CloudNode.AllowAsync(options, pair.Sender.BusinessId, pair.Sender.SiteId, Cancel);

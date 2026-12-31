@@ -15,13 +15,13 @@ public sealed class NightSpeedTests(PostgresServer server)
     {
         await using var cloud = await OnlineCloud.StartAsync(server);
         using var owner = await cloud.JoinAsync();
-        await SyncSenderTests.SellAsync(cloud.Pair);
+        await TestCloud.SellAsync(cloud.Pair);
         await cloud.Pair.SendAllAsync();
         var sites = new List<Guid> { owner.Site };
         for (var i = 2; i <= 10; i++)
         {
             sites.Add(await cloud.AddSiteAsync(owner.Business, $"Site {i}"));
-            await CloudNode.AllowAsync(SyncSenderTests.Options(cloud.Pair), owner.Business, sites[^1], Cancel);
+            await CloudNode.AllowAsync(TestCloud.Options(cloud.Pair), owner.Business, sites[^1], Cancel);
         }
 
         // 500 bills a day at each site, for 20 days.

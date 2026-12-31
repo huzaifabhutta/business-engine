@@ -157,7 +157,7 @@ public sealed partial class OwnerPagesTests(PostgresServer server, Browser brows
     {
         await using var cloud = await OnlineCloud.StartAsync(server);
         await cloud.AddSiteAsync(cloud.Pair.Sender.BusinessId, "Second branch");
-        await SyncSenderTests.SellAsync(cloud.Pair);
+        await TestCloud.SellAsync(cloud.Pair);
         await cloud.Pair.SendAllAsync();
         await using var phone = await JoinAsync(cloud);
         await phone.GoToAsync("End of day");

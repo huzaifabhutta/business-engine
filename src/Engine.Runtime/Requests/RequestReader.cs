@@ -33,7 +33,7 @@ public sealed class RequestReader(IEngineDatabase database, TimeProvider time)
     /// <param name="cancel">Stops reading.</param>
     /// <returns>False if it has had no contact for a while.</returns>
     public Task<bool> IsOpenAsync(Guid businessId, Guid siteId, CancellationToken cancel) => ReadAsync(
-        businessId, siteId, transaction => transaction.Requests.IsOpenAsync(time.GetUtcNow(), cancel), cancel);
+        businessId, siteId, transaction => transaction.Requests.TakesOrdersAsync(time.GetUtcNow(), cancel), cancel);
 
     /// <summary>Reads who waits for the staff of a site.</summary>
     /// <param name="businessId">The business.</param>

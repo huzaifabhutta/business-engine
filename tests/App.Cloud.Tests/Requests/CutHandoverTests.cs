@@ -24,7 +24,7 @@ public sealed class CutHandoverTests(PostgresServer server)
         await pair.SendAllAsync();
 
         // The clock is moved by hand, which nobody notices who waits for real time to pass.
-        await using var cloud = await CloudNode.StartAsync(SyncSenderTests.Options(pair) with { RequestHold = TimeSpan.FromSeconds(1) }, Cancel);
+        await using var cloud = await CloudNode.StartAsync(TestCloud.Options(pair) with { RequestHold = TimeSpan.FromSeconds(1) }, Cancel);
         var line = new CutLine(new Random(26));
         using var connection = new CloudConnection(cloud.Address, pair.Sender, line);
         var problems = new ConcurrentQueue<Exception>();
@@ -49,7 +49,7 @@ public sealed class CutHandoverTests(PostgresServer server)
             pair.Till.Site.Time.Now += OrderRequest.AnswerWithin + OrderRequest.Margin;
             await HandoverSite.UntilAsync(
                 async () => (await pair.Till.Site.AskAsync(new ListRequests())).Count == 0 && await CountAsync("state = 'Accepted'") == await PlacedAsync(), 20, "Something is still open.");
-            await SyncSenderTests.Sender(pair, connection).SendAllAsync(sayHello: true, Cancel);
+            await TestCloud.Sender(pair, connection).SendAllAsync(sayHello: true, Cancel);
         }
         finally
         {

@@ -19,8 +19,8 @@ public sealed class ReplacementSpeedTests(PostgresServer server)
         await pair.SendAllAsync();
         await History.TwoYears.FillAsync(pair.Cloud, pair.Sender.BusinessId, pair.Sender.SiteId);
         await History.TwoYears.FillEntriesAsync(pair.Cloud, pair.Sender.BusinessId, pair.Sender.SiteId, pair.Till.Small.ItemId);
-        await using var cloud = await CloudNode.StartAsync(SyncSenderTests.Options(pair), TestContext.Current.CancellationToken);
-        var code = await CloudNode.ReplaceAsync(SyncSenderTests.Options(pair), pair.Sender.BusinessId, pair.Sender.SiteId, TestContext.Current.CancellationToken);
+        await using var cloud = await CloudNode.StartAsync(TestCloud.Options(pair), TestContext.Current.CancellationToken);
+        var code = await CloudNode.ReplaceAsync(TestCloud.Options(pair), pair.Sender.BusinessId, pair.Sender.SiteId, TestContext.Current.CancellationToken);
         var folder = Directory.CreateTempSubdirectory("engine-replacement");
         var line = new Counter();
         var start = Stopwatch.GetTimestamp();

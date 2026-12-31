@@ -15,6 +15,9 @@ internal static class SiteWords
         [SiteWarnings.LowDiskSpace] = "The disk is nearly full.",
         [SiteWarnings.NoBackup] = "There was no backup for more than two days.",
         [SiteWarnings.NotSynced] = "Nothing arrived for more than 24 hours. Is the computer on, and does it have internet?",
+        [SiteWarnings.LicenceEnding] = "The licence ends within 7 days. Was the last month paid, and does the computer have internet?",
+        [SiteWarnings.LicenceEnded] = "The licence has ended. No new orders can be started there.",
+        [SiteWarnings.LicenceMissing] = "The computer has no licence. No new orders can be started there.",
     };
 
     public static string Describe(IReadOnlyList<SiteOverview> sites, DateTimeOffset now) => sites.Count == 0

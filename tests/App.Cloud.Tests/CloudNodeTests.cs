@@ -27,8 +27,8 @@ public sealed class CloudNodeTests(PostgresServer server)
     public async Task The_site_program_sends_a_sale_to_the_cloud_program_within_ten_seconds()
     {
         await using var pair = await SyncPair.OpenAsync(server);
-        await using var cloud = await CloudNode.StartAsync(SyncSenderTests.Options(pair) with { Time = TimeProvider.System }, Cancel);
-        var key = await CloudNode.AllowAsync(SyncSenderTests.Options(pair), pair.Sender.BusinessId, pair.Sender.SiteId, Cancel);
+        await using var cloud = await CloudNode.StartAsync(TestCloud.Options(pair) with { Time = TimeProvider.System }, Cancel);
+        var key = await CloudNode.AllowAsync(TestCloud.Options(pair), pair.Sender.BusinessId, pair.Sender.SiteId, Cancel);
         await pair.Till.Site.BecomeLiveAsync(Sample.Submission with { Mode = Engine.Core.Taxes.OperatingMode.Live, Registrations = new Dictionary<string, string> { ["1"] = "700001" } });
 
         var folder = pair.Till.Site.Raw.Folder;
@@ -63,7 +63,7 @@ public sealed class CloudNodeTests(PostgresServer server)
     public async Task Broken_and_hostile_messages_are_refused_and_the_cloud_goes_on()
     {
         await using var pair = await SyncPair.OpenAsync(server);
-        await using var cloud = await CloudNode.StartAsync(SyncSenderTests.Options(pair), Cancel);
+        await using var cloud = await CloudNode.StartAsync(TestCloud.Options(pair), Cancel);
         using var http = new HttpClient { BaseAddress = cloud.Address };
         var bomb = Zip(new byte[SyncMessage.MaxUnpackedBytes + 1]);
         Assert.InRange(bomb.Length, 1, 100_000);
@@ -87,7 +87,7 @@ public sealed class CloudNodeTests(PostgresServer server)
         Assert.Equal(HttpStatusCode.BadRequest, nameless.StatusCode);
 
         using var connection = new CloudConnection(cloud.Address, pair.Sender);
-        await SyncSenderTests.Sender(pair, connection).SendAllAsync(sayHello: false, Cancel);
+        await TestCloud.Sender(pair, connection).SendAllAsync(sayHello: false, Cancel);
         await pair.CheckSameAsync();
     }
 

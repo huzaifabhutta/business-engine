@@ -17,12 +17,12 @@ public sealed class BadConnectionTests(PostgresServer server)
     public async Task Seven_busy_days_without_internet_are_sent_within_ten_minutes_and_all_totals_are_the_same()
     {
         await using var pair = await SyncPair.OpenAsync(server);
-        await using var cloud = await CloudNode.StartAsync(SyncSenderTests.Options(pair), Cancel);
+        await using var cloud = await CloudNode.StartAsync(TestCloud.Options(pair), Cancel);
         await pair.SendAllAsync();
         var first = DateOnly.FromDateTime(pair.Till.Site.Time.Now.UtcDateTime);
         for (var day = 0; day < 7; day++)
         {
-            for (var i = 0; i < 2_000 - 2; i++) await SyncSenderTests.SellAsync(pair);
+            for (var i = 0; i < 2_000 - 2; i++) await TestCloud.SellAsync(pair);
             await MixedWork.DoAsync(pair.Till);
             pair.Till.Site.Time.Now += TimeSpan.FromDays(1);
         }
@@ -30,7 +30,7 @@ public sealed class BadConnectionTests(PostgresServer server)
         Assert.Equal(14_000, await pair.Till.Site.Raw.ReadAsync<int>("SELECT COUNT(*) FROM documents WHERE kind = 'Sale'"));
         var line = new SlowLine();
         using var connection = new CloudConnection(cloud.Address, pair.Sender, line);
-        var sender = SyncSenderTests.Sender(pair, connection);
+        var sender = TestCloud.Sender(pair, connection);
         var start = Stopwatch.GetTimestamp();
         await sender.SendAllAsync(sayHello: false, Cancel);
         var work = Stopwatch.GetElapsedTime(start);
@@ -51,10 +51,10 @@ public sealed class BadConnectionTests(PostgresServer server)
     public async Task A_connection_that_is_cut_two_hundred_times_loses_and_doubles_nothing()
     {
         await using var pair = await SyncPair.OpenAsync(server);
-        await using var cloud = await CloudNode.StartAsync(SyncSenderTests.Options(pair), Cancel);
+        await using var cloud = await CloudNode.StartAsync(TestCloud.Options(pair), Cancel);
         var scissors = new Scissors(new Random(200));
         using var connection = new CloudConnection(cloud.Address, pair.Sender, scissors);
-        var sender = SyncSenderTests.Sender(pair, connection);
+        var sender = TestCloud.Sender(pair, connection);
         var sales = new HashSet<Guid>();
         while (scissors.Cuts.Sum() < 200)
         {

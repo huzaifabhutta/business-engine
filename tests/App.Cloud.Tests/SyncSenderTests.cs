@@ -1,12 +1,9 @@
 using System.Net.Sockets;
 using Engine.Contracts.Health;
-using Engine.Contracts.Sales;
 using Engine.Contracts.Security;
 using Engine.Core.Health;
-using Engine.Runtime.Settings;
 using Engine.Storage.Sync;
 using Engine.Storage.Tests;
-using Engine.Storage.Tests.Sales;
 using Engine.Storage.Tests.Sync;
 using Engine.Sync;
 
@@ -20,11 +17,11 @@ public sealed class SyncSenderTests(PostgresServer server)
     public async Task Records_arrive_compressed_and_both_sides_are_the_same()
     {
         await using var pair = await SyncPair.OpenAsync(server);
-        await using var cloud = await CloudNode.StartAsync(Options(pair), Cancel);
-        for (var i = 0; i < 50; i++) await SellAsync(pair);
+        await using var cloud = await CloudNode.StartAsync(TestCloud.Options(pair), Cancel);
+        for (var i = 0; i < 50; i++) await TestCloud.SellAsync(pair);
         var wire = new Wire();
         using var connection = new CloudConnection(cloud.Address, pair.Sender, wire);
-        Assert.NotNull(await Sender(pair, connection).SendAllAsync(sayHello: false, Cancel));
+        Assert.NotNull(await TestCloud.Sender(pair, connection).SendAllAsync(sayHello: false, Cancel));
         await pair.CheckSameAsync();
 
         Assert.InRange(wire.Sent, 1, wire.Unpacked / 4);
@@ -35,14 +32,14 @@ public sealed class SyncSenderTests(PostgresServer server)
     public async Task Each_failure_makes_it_wait_longer_and_one_success_is_enough_to_recover()
     {
         await using var pair = await SyncPair.OpenAsync(server);
-        await using var cloud = await CloudNode.StartAsync(Options(pair), Cancel);
+        await using var cloud = await CloudNode.StartAsync(TestCloud.Options(pair), Cancel);
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(Cancel);
         var waits = new List<TimeSpan>();
         var wire = new Wire { Failures = 9 };
         using var connection = new CloudConnection(cloud.Address, pair.Sender, wire);
         var problems = new List<string>();
         var sender = new SyncSender(
-            pair.Outbox, connection, NoSettings, NoChange,
+            pair.Outbox, connection, TestCloud.NoSettings, TestCloud.NoChange,
             async (time, _) =>
             {
                 waits.Add(time);
@@ -64,7 +61,7 @@ public sealed class SyncSenderTests(PostgresServer server)
     {
         await using var pair = await SyncPair.OpenAsync(server);
         await pair.SendAllAsync();
-        await using var cloud = await CloudNode.StartAsync(Options(pair), Cancel);
+        await using var cloud = await CloudNode.StartAsync(TestCloud.Options(pair), Cancel);
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(Cancel);
         var waits = new List<TimeSpan>();
         var wire = new Wire { Failures = 2 };
@@ -72,7 +69,7 @@ public sealed class SyncSenderTests(PostgresServer server)
         var change = new TaskCompletionSource();
         change.SetResult();
         var sender = new SyncSender(
-            pair.Outbox, connection, NoSettings, () => waits.Count < 4 ? change.Task : NoChange(),
+            pair.Outbox, connection, TestCloud.NoSettings, () => waits.Count < 4 ? change.Task : TestCloud.NoChange(),
             async (time, cancel) =>
             {
                 waits.Add(time);
@@ -100,13 +97,13 @@ public sealed class SyncSenderTests(PostgresServer server)
     public async Task A_quiet_site_says_hello_once_a_minute_so_that_everyone_knows_the_connection_works()
     {
         await using var pair = await SyncPair.OpenAsync(server);
-        await using var cloud = await CloudNode.StartAsync(Options(pair), Cancel);
+        await using var cloud = await CloudNode.StartAsync(TestCloud.Options(pair), Cancel);
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(Cancel);
         var (wire, pauses) = (new Wire(), 0);
         using var connection = new CloudConnection(cloud.Address, pair.Sender, wire);
         await pair.SendAllAsync();
         var sender = new SyncSender(
-            pair.Outbox, connection, NoSettings, NoChange,
+            pair.Outbox, connection, TestCloud.NoSettings, TestCloud.NoChange,
             async (_, _) =>
             {
                 pair.Till.Site.Time.Now += SyncSender.Pause;
@@ -127,10 +124,10 @@ public sealed class SyncSenderTests(PostgresServer server)
     public async Task A_cloud_that_lost_records_gets_them_again_without_anyones_help()
     {
         await using var pair = await SyncPair.OpenAsync(server);
-        await using var cloud = await CloudNode.StartAsync(Options(pair), Cancel);
+        await using var cloud = await CloudNode.StartAsync(TestCloud.Options(pair), Cancel);
         using var connection = new CloudConnection(cloud.Address, pair.Sender);
-        var sender = Sender(pair, connection);
-        await SellAsync(pair);
+        var sender = TestCloud.Sender(pair, connection);
+        await TestCloud.SellAsync(pair);
         await sender.SendAllAsync(sayHello: false, Cancel);
 
         // As if the cloud had to go back to a backup from before the first sale.
@@ -149,13 +146,13 @@ public sealed class SyncSenderTests(PostgresServer server)
     public async Task A_site_that_is_older_than_the_cloud_stops_and_says_so()
     {
         await using var pair = await SyncPair.OpenAsync(server);
-        await using var cloud = await CloudNode.StartAsync(Options(pair), Cancel);
+        await using var cloud = await CloudNode.StartAsync(TestCloud.Options(pair), Cancel);
         using var connection = new CloudConnection(cloud.Address, pair.Sender);
-        await Sender(pair, connection).SendAllAsync(sayHello: false, Cancel);
+        await TestCloud.Sender(pair, connection).SendAllAsync(sayHello: false, Cancel);
 
         // As if someone put back a file from yesterday.
         await pair.Till.Site.Raw.ExecuteAsync("UPDATE outbox SET number = number - 5; UPDATE sync_state SET confirmed_number = confirmed_number - 5");
-        var refusal = await Assert.ThrowsAsync<Engine.Core.Refusals.RefusedException>(() => Sender(pair, connection).SendAllAsync(sayHello: true, Cancel));
+        var refusal = await Assert.ThrowsAsync<Engine.Core.Refusals.RefusedException>(() => TestCloud.Sender(pair, connection).SendAllAsync(sayHello: true, Cancel));
         Assert.Equal("sync.records-differ", refusal.Code);
     }
 
@@ -164,16 +161,16 @@ public sealed class SyncSenderTests(PostgresServer server)
     {
         await using var pair = await SyncPair.OpenAsync(server);
         await pair.SendAllAsync();
-        await using var cloud = await CloudNode.StartAsync(Options(pair), Cancel);
-        await CloudNode.ReplaceAsync(Options(pair), pair.Sender.BusinessId, pair.Sender.SiteId, Cancel);
-        await SellAsync(pair);
+        await using var cloud = await CloudNode.StartAsync(TestCloud.Options(pair), Cancel);
+        await CloudNode.ReplaceAsync(TestCloud.Options(pair), pair.Sender.BusinessId, pair.Sender.SiteId, Cancel);
+        await TestCloud.SellAsync(pair);
 
         var wire = new Wire();
         using var connection = new CloudConnection(cloud.Address, pair.Sender, wire);
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(Cancel);
         var problems = new List<string>();
         var sender = new SyncSender(
-            pair.Outbox, connection, NoSettings, NoChange,
+            pair.Outbox, connection, TestCloud.NoSettings, TestCloud.NoChange,
             async (_, _) =>
             {
                 Assert.Equal([SiteWarnings.Replaced], (await pair.Till.Site.AskAsync(new ReadHealth())).Warnings);
@@ -200,20 +197,6 @@ public sealed class SyncSenderTests(PostgresServer server)
         if (isSafe) new CloudConnection(new Uri(address), identity).Dispose();
         else Assert.Throws<ArgumentException>(() => new CloudConnection(new Uri(address), identity));
     }
-
-    internal static CloudNodeOptions Options(SyncPair pair) => new(pair.Cloud.AppConnection) { Address = "http://127.0.0.1:0", Time = pair.Till.Site.Time, SecretKey = new SecretText(new string('A', 64)), PasswordRounds = 10 };
-
-    internal static Task SellAsync(SyncPair pair) => pair.Till.SendAsync(new CompleteSale(pair.Till.Example(Till.Pay(PaymentMethod.Cash, 2_204))));
-
-    internal static SyncSender Sender(SyncPair pair, CloudConnection connection) =>
-        new(
-        pair.Outbox, connection, (download, _) => pair.Till.SendAsync(new ReceiveSettings(download)), NoChange, Task.Delay, () => 50, (_, problem) => throw problem);
-
-    /// <summary>For tests where only time makes it send.</summary>
-    internal static Task NoChange() => new TaskCompletionSource().Task;
-
-    /// <summary>For businesses that change their settings at the site.</summary>
-    internal static Task NoSettings(SettingsDownload download, CancellationToken cancel) => throw new InvalidOperationException("The cloud must not send settings.");
 
     /// <summary>Sees what goes through the wire, and can cut it.</summary>
     private sealed class Wire() : DelegatingHandler(new SocketsHttpHandler())

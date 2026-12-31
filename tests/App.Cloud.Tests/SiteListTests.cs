@@ -38,7 +38,7 @@ public sealed class SiteListTests(PostgresServer server)
 
         pair.Till.Site.Time.Now += TimeSpan.FromHours(25);
         Assert.Contains(SiteWarnings.NotSynced, (await ReadAsync(pair))[0].Warnings);
-        var said = await CloudNode.DescribeSitesAsync(SyncSenderTests.Options(pair) with { Database = pair.Cloud.OwnerConnection }, Cancel);
+        var said = await CloudNode.DescribeSitesAsync(TestCloud.Options(pair) with { Database = pair.Cloud.OwnerConnection }, Cancel);
         foreach (var part in new[]
         {
             "Sites: 2. Somebody has to look at: 1.", $"! {site.Name}", "version 1.4.0, last sync 25 hours ago, errors in 24 hours: 7", "waiting for a tax number: 2, to be decided by a manager: 1",

@@ -45,7 +45,7 @@ public sealed class OnlineReceiptTests(PostgresServer server)
         await pair.CheckSameAsync("receipt_issues");
         await pair.CheckSameAsync("exception_entries");
         using var connection = new Engine.Sync.CloudConnection(cloud.Node.Address, pair.Sender);
-        Assert.Empty((await SyncSenderTests.Sender(pair, connection).CompareIfDueAsync(Cancel))!);
+        Assert.Empty((await TestCloud.Sender(pair, connection).CompareIfDueAsync(Cancel))!);
 
         // 2 of the site and 3 of the cloud came before.
         Assert.Equal(6, (await owner.DoAsync("CopyReceipt", new { documentId = sale })).GetProperty("copyNumber").GetInt32());

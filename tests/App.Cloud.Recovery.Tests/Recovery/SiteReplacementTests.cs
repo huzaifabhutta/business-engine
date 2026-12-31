@@ -1,3 +1,4 @@
+using App.Cloud.Tests;
 using App.Site;
 using App.Site.Recovery;
 using Engine.Contracts.Cash;
@@ -10,7 +11,7 @@ using Engine.Storage.Tests;
 using Engine.Storage.Tests.Sales;
 using Engine.Storage.Tests.Sync;
 
-namespace App.Cloud.Tests.Recovery;
+namespace App.Cloud.Recovery.Tests.Recovery;
 
 /// <summary>A new computer takes the place of a broken one.</summary>
 public sealed class SiteReplacementTests(PostgresServer server) : ReplacementWork(server)
@@ -28,8 +29,8 @@ public sealed class SiteReplacementTests(PostgresServer server) : ReplacementWor
         await pair.SendAllAsync();
         if (isManagedInCloud) await ManageAsync(pair);
         var old = await ReadRowsAsync(Path.Combine(pair.Till.Site.Raw.Folder, "site.db"), pair);
-        await using var cloud = await CloudNode.StartAsync(SyncSenderTests.Options(pair), Cancel);
-        var code = await CloudNode.ReplaceAsync(SyncSenderTests.Options(pair), pair.Sender.BusinessId, pair.Sender.SiteId, Cancel);
+        await using var cloud = await CloudNode.StartAsync(TestCloud.Options(pair), Cancel);
+        var code = await CloudNode.ReplaceAsync(TestCloud.Options(pair), pair.Sender.BusinessId, pair.Sender.SiteId, Cancel);
         pair.Till.Site.Time.Now += TimeSpan.FromDays(1);
 
         var line = new BreakingLine(new Random(19));
@@ -73,10 +74,10 @@ public sealed class SiteReplacementTests(PostgresServer server) : ReplacementWor
         await pair.Till.Site.BecomeLiveAsync(Sample.Submission with { Mode = Engine.Core.Taxes.OperatingMode.Live, Registrations = new Dictionary<string, string> { ["1"] = "700001" } });
         await MixedWork.DineAsync(pair.Till);
         await pair.SendAllAsync();
-        await SyncSenderTests.SellAsync(pair);
-        await SyncSenderTests.SellAsync(pair);
-        await using var cloud = await CloudNode.StartAsync(SyncSenderTests.Options(pair), Cancel);
-        var code = await CloudNode.ReplaceAsync(SyncSenderTests.Options(pair), pair.Sender.BusinessId, pair.Sender.SiteId, Cancel);
+        await TestCloud.SellAsync(pair);
+        await TestCloud.SellAsync(pair);
+        await using var cloud = await CloudNode.StartAsync(TestCloud.Options(pair), Cancel);
+        var code = await CloudNode.ReplaceAsync(TestCloud.Options(pair), pair.Sender.BusinessId, pair.Sender.SiteId, Cancel);
         var options = Options(pair, cloud);
         await Replacement(options, code).RunAsync(Cancel);
 
@@ -111,10 +112,10 @@ public sealed class SiteReplacementTests(PostgresServer server) : ReplacementWor
     {
         await using var pair = await SyncPair.OpenAsync(Server);
         await pair.SendAllAsync();
-        await SyncSenderTests.SellAsync(pair);
+        await TestCloud.SellAsync(pair);
         for (var i = 0; i < 2; i++)
         {
-            await CloudNode.ReplaceAsync(SyncSenderTests.Options(pair), pair.Sender.BusinessId, pair.Sender.SiteId, Cancel);
+            await CloudNode.ReplaceAsync(TestCloud.Options(pair), pair.Sender.BusinessId, pair.Sender.SiteId, Cancel);
             Assert.Equal("sync.replaced", (await Assert.ThrowsAsync<RefusedException>(pair.SendAllAsync)).Code);
         }
 

@@ -38,12 +38,16 @@ internal static class PartRows
         return new Row(words[$"part.{part.Part}"])
         {
             Middle = isFault ? $"{part.Name}: {words[key]}" : words[key, values],
-            Detail = words[$"{key}.do", values],
+            Detail = Reason(words, part) ?? words[$"{key}.do", values],
             Tone = part.Level switch { PartLevel.Good => RowTone.Ready, PartLevel.Warning => RowTone.Due, PartLevel.Problem => RowTone.Late, _ => RowTone.None },
             IsFaint = part.Level == PartLevel.Off,
             Subject = part.Part,
         };
     });
+
+    /// <summary>Why the licence was not renewed, in the words that a refusal has everywhere.</summary>
+    private static string? Reason(DeskWords words, PartState part) => part is { Part: SitePart.Licence, Name: { } problem }
+        ? words["part.Licence.not-renewed", ("reason", words.Explain(problem, problem))] : null;
 
     private static IReadOnlyList<PartState> Only(PartLevel level, string code) =>
         [new(SitePart.Server, level, code), .. Enum.GetValues<SitePart>().Skip(1).Select(p => new PartState(p, PartLevel.Off, "unknown"))];

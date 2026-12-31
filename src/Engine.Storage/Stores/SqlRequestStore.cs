@@ -17,6 +17,11 @@ internal sealed class SqlRequestStore(SqlScope scope) : IRequestStore
         $"SELECT 1 FROM sync_sites WHERE {OfThisSite} AND asked_at > @since", _ => 1, cancel, WithSite(("since", SqlText.From(now - OrderRequest.LongestSilence))))
         .ConfigureAwait(false)).Count > 0;
 
+    /// <inheritdoc/>
+    public async Task<bool> TakesOrdersAsync(DateTimeOffset now, CancellationToken cancel) => await IsOpenAsync(now, cancel).ConfigureAwait(false)
+        && (await scope.Session.QueryAsync(
+            $"SELECT 1 FROM issued_licences WHERE {OfThisSite} AND valid_until <= @now", _ => 1, cancel, WithSite(("now", SqlText.From(now)))).ConfigureAwait(false)).Count == 0;
+
     public Task AddAsync(OrderRequest request, CancellationToken cancel) => scope.Session.ExecuteAsync(
         """
         INSERT INTO order_requests (order_id, business_id, site_id, state, is_open, requested_at, answer_by, order_json, sender)

@@ -31,8 +31,8 @@ internal sealed class OnlineCloud(SyncPair pair, CloudNode node) : IAsyncDisposa
         // From then on, the cloud owns the menu and takes no more changes of it from the site.
         if (prepare is not null) await prepare(pair.Till);
         await pair.SendAllAsync();
-        await CloudNode.ManageAsync(SyncSenderTests.Options(pair), pair.Sender.BusinessId, Cancel);
-        return new OnlineCloud(pair, await CloudNode.StartAsync(SyncSenderTests.Options(pair) with { Support = support ?? [] }, Cancel));
+        await CloudNode.ManageAsync(TestCloud.Options(pair), pair.Sender.BusinessId, Cancel);
+        return new OnlineCloud(pair, await CloudNode.StartAsync(TestCloud.Options(pair) with { Support = support ?? [] }, Cancel));
     }
 
     /// <summary>A browser that nobody has signed in with yet.</summary>
@@ -46,14 +46,14 @@ internal sealed class OnlineCloud(SyncPair pair, CloudNode node) : IAsyncDisposa
         return browser;
     }
 
-    public Task<string> InviteAsync(Guid business, Guid site) => CloudNode.InviteAsync(SyncSenderTests.Options(Pair), business, site, "Ayesha", Cancel);
+    public Task<string> InviteAsync(Guid business, Guid site) => CloudNode.InviteAsync(TestCloud.Options(Pair), business, site, "Ayesha", Cancel);
 
     /// <summary>Adds a site with its own staff to the cloud. The person in the first site is an owner there too if it is the same business.</summary>
     public async Task<Guid> AddSiteAsync(Guid business, string name)
     {
         var site = Pair.Till.Site;
         var staff = business == Pair.Sender.BusinessId ? site.Staff : Enum.GetValues<StaffRole>().ToDictionary(r => r, _ => Guid.NewGuid());
-        await CloudNode.ManageAsync(SyncSenderTests.Options(Pair), business, Cancel);
+        await CloudNode.ManageAsync(TestCloud.Options(Pair), business, Cancel);
         var context = new CommandContext(Guid.NewGuid(), business, Guid.NewGuid(), Guid.NewGuid(), staff[StaffRole.Owner], Time.Now);
         await new CommandEngine(
             Pair.CloudDatabase, Time, site.Modules,

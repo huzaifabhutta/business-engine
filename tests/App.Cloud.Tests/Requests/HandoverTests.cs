@@ -82,7 +82,7 @@ public sealed class HandoverTests(PostgresServer server)
     {
         await using var pair = await SyncPair.OpenAsync(server);
         await pair.SendAllAsync();
-        var options = SyncSenderTests.Options(pair) with { RequestHold = TimeSpan.FromSeconds(1) };
+        var options = TestCloud.Options(pair) with { RequestHold = TimeSpan.FromSeconds(1) };
         await using var cloud = await CloudNode.StartAsync(options, Cancel);
         using var connection = new CloudConnection(cloud.Address, pair.Sender);
         Task<RequestList> AskAsync(string? known) => connection.AskForRequestsAsync(new RequestQuestion([], known), Cancel);
@@ -114,7 +114,7 @@ public sealed class HandoverTests(PostgresServer server)
     public async Task Only_a_site_with_its_own_key_hears_of_orders()
     {
         await using var pair = await SyncPair.OpenAsync(server);
-        await using var cloud = await CloudNode.StartAsync(SyncSenderTests.Options(pair), Cancel);
+        await using var cloud = await CloudNode.StartAsync(TestCloud.Options(pair), Cancel);
         await pair.SendAllAsync();
         using var stranger = new CloudConnection(cloud.Address, pair.Sender with { Key = new SecretText(new string('x', 64)) });
         var refusal = await Assert.ThrowsAsync<CloudRefusedException>(() => stranger.AskForRequestsAsync(new RequestQuestion([], null), Cancel));

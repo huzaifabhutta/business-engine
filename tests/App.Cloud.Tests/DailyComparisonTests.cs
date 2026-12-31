@@ -18,10 +18,10 @@ public sealed class DailyComparisonTests(PostgresServer server)
     public async Task A_record_that_was_removed_or_changed_in_the_cloud_is_found_with_its_day(string damage, string table, string figure, int? atSite, int? inCloud)
     {
         await using var pair = await SyncPair.OpenAsync(server);
-        await using var cloud = await CloudNode.StartAsync(SyncSenderTests.Options(pair), Cancel);
+        await using var cloud = await CloudNode.StartAsync(TestCloud.Options(pair), Cancel);
         using var connection = new CloudConnection(cloud.Address, pair.Sender);
-        var sender = SyncSenderTests.Sender(pair, connection);
-        await SyncSenderTests.SellAsync(pair);
+        var sender = TestCloud.Sender(pair, connection);
+        await TestCloud.SellAsync(pair);
         pair.Till.Site.Time.Now += TimeSpan.FromDays(1);
         var sale = pair.Till.Example(Engine.Storage.Tests.Sales.Till.Pay(PaymentMethod.Cash, 2_204));
         await pair.Till.SendAsync(new CompleteSale(sale));
@@ -45,15 +45,15 @@ public sealed class DailyComparisonTests(PostgresServer server)
     public async Task The_sender_compares_once_a_day_by_itself_and_reports_differences()
     {
         await using var pair = await SyncPair.OpenAsync(server);
-        await using var cloud = await CloudNode.StartAsync(SyncSenderTests.Options(pair), Cancel);
+        await using var cloud = await CloudNode.StartAsync(TestCloud.Options(pair), Cancel);
         using var connection = new CloudConnection(cloud.Address, pair.Sender);
         using var stop = CancellationTokenSource.CreateLinkedTokenSource(Cancel);
-        await SyncSenderTests.SellAsync(pair);
+        await TestCloud.SellAsync(pair);
         await pair.SendAllAsync();
         await pair.Cloud.TamperAsync("cash_entries", "DELETE FROM cash_entries");
         var (reports, rounds) = (new List<string>(), 0);
         await new SyncSender(
-            pair.Outbox, connection, SyncSenderTests.NoSettings, SyncSenderTests.NoChange,
+            pair.Outbox, connection, TestCloud.NoSettings, TestCloud.NoChange,
             async (_, _) =>
             {
                 pair.Till.Site.Time.Now += TimeSpan.FromHours(5);

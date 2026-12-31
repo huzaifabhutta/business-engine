@@ -38,8 +38,23 @@ public sealed class LicenceGuard(IReadOnlyList<string> publicKeys, string comput
     /// <returns>Its state, until when it is valid, and what is wrong with it.</returns>
     public async Task<LicenceCondition> ReadAsync(SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel)
     {
-        if (moment.Settings.Mode == OperatingMode.Test) return new LicenceCondition(LicenceState.NotNeeded, null, null);
-        var (state, validUntil, problem) = Judge(await transaction.Licence.FindAsync(cancel).ConfigureAwait(false), moment);
+        ArgumentNullException.ThrowIfNull(moment);
+        return await ReadAsync((moment.Context.BusinessId, moment.Context.SiteId), moment.Settings.Mode, moment.Time, transaction, cancel).ConfigureAwait(false);
+    }
+
+    /// <summary>The same where nobody is signed in, for example for the state of the program.</summary>
+    /// <param name="site">The business and the site.</param>
+    /// <param name="mode">Whether it is testing.</param>
+    /// <param name="now">The time.</param>
+    /// <param name="transaction">Reads the licence.</param>
+    /// <param name="cancel">Stops reading.</param>
+    /// <returns>What is known about the licence.</returns>
+    public async Task<LicenceCondition> ReadAsync(
+        (Guid BusinessId, Guid SiteId) site, OperatingMode mode, DateTimeOffset now, IEngineTransaction transaction, CancellationToken cancel)
+    {
+        ArgumentNullException.ThrowIfNull(transaction);
+        if (mode == OperatingMode.Test) return new LicenceCondition(LicenceState.NotNeeded, null, null);
+        var (state, validUntil, problem) = Judge(await transaction.Licence.FindAsync(cancel).ConfigureAwait(false), site, now);
         return new LicenceCondition(state, validUntil, problem?.Code);
     }
 
@@ -64,20 +79,21 @@ public sealed class LicenceGuard(IReadOnlyList<string> publicKeys, string comput
     public async Task RequireForRealAsync(SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel)
     {
         var kept = await transaction.Licence.FindAsync(cancel).ConfigureAwait(false);
-        if (Judge(kept, moment).Problem is { } problem) throw problem;
+        if (Judge(kept, (moment.Context.BusinessId, moment.Context.SiteId), moment.Time).Problem is { } problem) throw problem;
         if (moment.Time > kept!.SeenAt + NoteAfter) await transaction.Licence.NoteTimeAsync(moment.Time, cancel).ConfigureAwait(false);
     }
 
-    private (LicenceState State, DateTimeOffset? ValidUntil, RefusedException? Problem) Judge(KeptLicence? kept, SiteMoment moment)
+    private (LicenceState State, DateTimeOffset? ValidUntil, RefusedException? Problem) Judge(
+        KeptLicence? kept, (Guid BusinessId, Guid SiteId) site, DateTimeOffset now)
     {
         if (kept is null)
             return (LicenceState.Missing, null, new RefusedException("licence.missing", "This computer has no licence yet. Connect it to the internet, or ask support."));
         try
         {
-            var licence = Check(kept.Text, moment.Context.BusinessId, moment.Context.SiteId);
+            var licence = Check(kept.Text, site.BusinessId, site.SiteId);
 
             // Whoever sets the clock back wins nothing. Each renewal begins anew with the time when it was issued, because a clock that was once far ahead must not end every licence for good.
-            var state = licence.StateAt(moment.Time > kept.SeenAt ? moment.Time : kept.SeenAt);
+            var state = licence.StateAt(now > kept.SeenAt ? now : kept.SeenAt);
             return (state, licence.ValidUntil, state == LicenceState.Ended
                 ? new RefusedException("licence.ended", "The licence of this computer has ended. Open orders can still be finished. Connect the computer to the internet to renew it.")
                 : null);

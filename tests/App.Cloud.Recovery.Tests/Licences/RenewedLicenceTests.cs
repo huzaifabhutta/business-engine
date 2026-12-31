@@ -1,6 +1,8 @@
-using App.Cloud.Tests.Recovery;
+using App.Cloud.Recovery.Tests.Recovery;
+using App.Cloud.Tests;
 using App.Cloud.Tests.Requests;
 using App.Site;
+using App.Site.Licences;
 using Engine.Contracts.Cash;
 using Engine.Contracts.Commands;
 using Engine.Contracts.Queries;
@@ -13,7 +15,7 @@ using Engine.Storage.Tests.Sync;
 using Engine.Sync;
 using Modules.Restaurant;
 
-namespace App.Cloud.Tests.Licences;
+namespace App.Cloud.Recovery.Tests.Licences;
 
 /// <summary>A real site and a real online service. Only the clock is moved.</summary>
 public sealed class RenewedLicenceTests(PostgresServer server) : ReplacementWork(server), IDisposable
@@ -39,6 +41,11 @@ public sealed class RenewedLicenceTests(PostgresServer server) : ReplacementWork
             await SellAsync(site, pair);
             pair.Till.Site.Time.Now += TimeSpan.FromDays(1);
         }
+
+        // After a payment, nobody has to wait for tomorrow.
+        await HandoverSite.UntilAsync(async () => await NumberAsync(pair) == 6, 10, "Not renewed on the last day.");
+        await site.Engine.ExecuteAsync(new RenewLicence(), Context(pair), Cancel);
+        await HandoverSite.UntilAsync(async () => await NumberAsync(pair) == 7, 10, "Not renewed at once.");
     }
 
     [Fact]
@@ -105,7 +112,7 @@ public sealed class RenewedLicenceTests(PostgresServer server) : ReplacementWork
         return pair;
     }
 
-    private CloudNodeOptions Cloud(SyncPair pair) => SyncSenderTests.Options(pair) with { LicenceKey = new SecretText(_service.PrivateKey) };
+    private CloudNodeOptions Cloud(SyncPair pair) => TestCloud.Options(pair) with { LicenceKey = new SecretText(_service.PrivateKey) };
 
     private async Task<SiteNodeOptions> PrepareAsync(SyncPair pair, Uri cloud)
     {

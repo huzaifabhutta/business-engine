@@ -23,7 +23,7 @@ public sealed class RequestOrderHandler(IIdSource ids) : ProgramCommandHandler<R
     internal static async Task<DateTimeOffset> RequestAsync(
         OrderDraft content, string? sender, IIdSource ids, SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel)
     {
-        if (!await transaction.Requests.IsOpenAsync(moment.Time, cancel).ConfigureAwait(false))
+        if (!await transaction.Requests.TakesOrdersAsync(moment.Time, cancel).ConfigureAwait(false))
             throw new RefusedException("request.site-closed", "This place takes no orders over the internet at the moment.");
         if (await transaction.Requests.FindAsync(content.OrderId, cancel).ConfigureAwait(false) is not null
             || await transaction.Orders.FindAsync(content.OrderId, cancel).ConfigureAwait(false) is not null)

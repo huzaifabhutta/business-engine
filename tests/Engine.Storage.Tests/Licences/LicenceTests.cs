@@ -1,9 +1,14 @@
+using Engine.Contracts.Cash;
 using Engine.Contracts.Orders;
+using Engine.Contracts.Receipts;
+using Engine.Contracts.Reports;
+using Engine.Contracts.Returns;
 using Engine.Contracts.Sales;
 using Engine.Core.Licences;
 using Engine.Runtime.Licences;
 using Engine.Runtime.Settings;
 using Engine.Storage.Tests.Orders;
+using Engine.Storage.Tests.Returns;
 using Engine.Storage.Tests.Sales;
 
 namespace Engine.Storage.Tests.Licences;
@@ -111,6 +116,36 @@ public sealed class LicenceTests(PostgresServer server) : IDisposable
         till.Site.Time.Now = begin.AddDays(1);
         await _licences.RenewAsync(till.Site);
         Assert.Equal(LicenceState.Valid, await StateAsync(till));
+        await till.SendAsync(new PlaceOrder(OrderTests.Draft(till)));
+    }
+
+    [Fact]
+    public async Task After_the_end_everything_that_is_open_can_be_finished_and_read()
+    {
+        await using var till = await _licences.OpenAsync(server);
+        await _licences.RenewAsync(till.Site);
+        var (order, other) = (OrderTests.Draft(till), OrderTests.Draft(till));
+        await till.SendAsync(new PlaceOrder(order));
+        await till.SendAsync(new PlaceOrder(other));
+        var sold = till.Example(Till.Pay(PaymentMethod.Cash, 2_204));
+        await till.SendAsync(new CompleteSale(sold));
+        till.Site.Time.Now += TimeSpan.FromDays(35);
+        Assert.Equal("licence.ended", await till.RefusalAsync(new PlaceOrder(OrderTests.Draft(till))));
+        Assert.Equal("licence.ended", await till.RefusalAsync(new CompleteSale(till.Example(Till.Pay(PaymentMethod.Cash, 2_204)))));
+
+        // Another round for the same table, then the bill, a return, a printed copy, the drawer and the end of the day.
+        order = order with { Lines = [.. order.Lines, Till.Line(till.Small, 2)] };
+        await till.SendAsync(new ChangeOrder(order, 1));
+        await till.SendAsync(new CompleteSale(OrderTests.Sale(order, Till.Pay(PaymentMethod.Cash, 116 * order.Lines.Sum(l => l.Quantity * l.UnitPrice) / 100))));
+        await till.SendAsync(new ChangeFulfilment(other.OrderId, FulfilmentStatus.Cancelled, null, "The guest left"));
+        await till.SendAsync(new ReturnGoods(ReturnTests.Draft(sold, [new(sold.Lines[1].LineId, 4, true)], Till.Pay(PaymentMethod.Cash, 220.40m))));
+        await till.SendAsync(new IssueReceipt(sold.SaleId, ReceiptMedium.Paper));
+        var day = await till.Site.AskAsync(new ReadOpenDay());
+        await till.SendAsync(new CloseDay(day.BusinessDate, [.. day.Holders.Select(h => new CashCount(h.HolderId, 0))]));
+        Assert.NotEmpty((await till.Site.AskAsync(new RunReport("SalesSummary", [till.Site.Site], day.BusinessDate.AddDays(-40), day.BusinessDate))).Rows);
+
+        // One renewal is enough.
+        await _licences.RenewAsync(till.Site);
         await till.SendAsync(new PlaceOrder(OrderTests.Draft(till)));
     }
 

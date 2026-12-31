@@ -94,13 +94,15 @@ public static class EngineHandlers
     /// <summary>Creates one handler for each query.</summary>
     /// <param name="modules">The modules that can be switched on.</param>
     /// <param name="connectors">The tax authorities that the program can send to.</param>
+    /// <param name="licences">Knows the licence, or null if this program asks for none.</param>
     /// <returns>All handlers.</returns>
-    public static IReadOnlyList<IQueryHandler> CreateQueries(ModuleHost modules, IReadOnlyList<ITaxConnector>? connectors = null) =>
+    public static IReadOnlyList<IQueryHandler> CreateQueries(
+        ModuleHost modules, IReadOnlyList<ITaxConnector>? connectors = null, LicenceGuard? licences = null) =>
     [
         new ReadClosingHandler(), new ListDevicesHandler(),
         new RunReportHandler(), new ListReportsHandler(), new ReadDashboardHandler(), new ReadFindingsHandler(), new PriceSaleHandler(), new PriceInvoiceHandler(), new PriceReturnHandler(), new ListSalesHandler(), new ReadOpenDayHandler(), new ReadOwnCashHandler(),
         new FindItemsHandler(), new ListItemsHandler(), new ListSoldOutHandler(), new ReadCatalogHandler(), new PrepareLinesHandler(), new ReadItemDescriptionHandler(), new FindContactsHandler(), new ListCustomersHandler(), new ReadCustomerHandler(), new ListOpenOrdersHandler(), new ListRequestsHandler(), new ListCallsHandler(), new ReadOwnerQuestionHandler(), new ListWaitingJobsHandler(), new ListChangesHandler(),
-        new ReadSyncStateHandler(), new ReadSiteProfileHandler(), new ReadReceiptDesignHandler(), new ListStaffNamesHandler(), new ReadHealthHandler(), new ReadTaxResultHandler(), new ReadTaxBacklogHandler(),
+        new ReadSyncStateHandler(), new ReadSiteProfileHandler(), new ReadReceiptDesignHandler(), new ListStaffNamesHandler(), new ReadHealthHandler(licences), new ReadTaxResultHandler(), new ReadTaxBacklogHandler(),
         new ReadTaxConnectionHandler(connectors ?? []), new CheckTaxServiceHandler(connectors ?? []), new ReadPartsHandler(modules), new ReadPermissionsHandler(), new SearchActivityHandler(modules),
     ];
 

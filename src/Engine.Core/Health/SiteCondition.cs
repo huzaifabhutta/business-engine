@@ -1,3 +1,5 @@
+using Engine.Core.Licences;
+
 namespace Engine.Core.Health;
 
 /// <summary>What is known about a site and its computer.</summary>
@@ -17,6 +19,9 @@ public sealed record SiteCondition(DateTimeOffset WorkingSince, ComputerConditio
     /// <summary>The code of the cloud for a computer that was replaced.</summary>
     public const string ReplacedCode = "sync.replaced";
 
+    /// <summary>What is known about the licence of its computer.</summary>
+    public LicenceState Licence { get; init; }
+
     private static readonly TimeSpan LongestWithoutSync = TimeSpan.FromHours(24);
     private static readonly TimeSpan LongestWithoutBackup = TimeSpan.FromDays(2);
 
@@ -35,7 +40,16 @@ public sealed record SiteCondition(DateTimeOffset WorkingSince, ComputerConditio
             if (now - (Computer.LastBackupAt ?? WorkingSince) > LongestWithoutBackup) warnings.Add(SiteWarnings.NoBackup);
         }
 
+        if (LicenceWarning() is { } licence) warnings.Add(licence);
         if (IsConnected && now - (LastSyncAt ?? WorkingSince) > LongestWithoutSync) warnings.Add(SiteWarnings.NotSynced);
         return warnings;
     }
+
+    private string? LicenceWarning() => Licence switch
+    {
+        LicenceState.Ending => SiteWarnings.LicenceEnding,
+        LicenceState.Ended => SiteWarnings.LicenceEnded,
+        LicenceState.Missing => SiteWarnings.LicenceMissing,
+        _ => null,
+    };
 }

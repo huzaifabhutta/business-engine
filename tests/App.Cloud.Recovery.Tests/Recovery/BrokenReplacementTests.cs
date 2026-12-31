@@ -1,10 +1,11 @@
+using App.Cloud.Tests;
 using App.Site;
 using Engine.Contracts.Security;
 using Engine.Storage.Sync;
 using Engine.Storage.Tests;
 using Engine.Storage.Tests.Sync;
 
-namespace App.Cloud.Tests.Recovery;
+namespace App.Cloud.Recovery.Tests.Recovery;
 
 /// <summary>A new computer that does not get everything at once, or that has no right to it.</summary>
 public sealed class BrokenReplacementTests(PostgresServer server) : ReplacementWork(server)
@@ -15,8 +16,8 @@ public sealed class BrokenReplacementTests(PostgresServer server) : ReplacementW
         await using var pair = await SyncPair.OpenAsync(Server);
         await MixedWork.DoAsync(pair.Till);
         await pair.SendAllAsync();
-        await using var cloud = await CloudNode.StartAsync(SyncSenderTests.Options(pair), Cancel);
-        var code = await CloudNode.ReplaceAsync(SyncSenderTests.Options(pair), pair.Sender.BusinessId, pair.Sender.SiteId, Cancel);
+        await using var cloud = await CloudNode.StartAsync(TestCloud.Options(pair), Cancel);
+        var code = await CloudNode.ReplaceAsync(TestCloud.Options(pair), pair.Sender.BusinessId, pair.Sender.SiteId, Cancel);
         var options = Options(pair, cloud);
 
         var dead = new BreakingLine(new Random(1)) { IsCut = request => request > 12 };
@@ -40,8 +41,8 @@ public sealed class BrokenReplacementTests(PostgresServer server) : ReplacementW
     {
         await using var pair = await SyncPair.OpenAsync(Server);
         await pair.SendAllAsync();
-        await using var cloud = await CloudNode.StartAsync(SyncSenderTests.Options(pair), Cancel);
-        var code = await CloudNode.ReplaceAsync(SyncSenderTests.Options(pair), pair.Sender.BusinessId, pair.Sender.SiteId, Cancel);
+        await using var cloud = await CloudNode.StartAsync(TestCloud.Options(pair), Cancel);
+        var code = await CloudNode.ReplaceAsync(TestCloud.Options(pair), pair.Sender.BusinessId, pair.Sender.SiteId, Cancel);
         var options = Options(pair, cloud);
         await Replacement(options, code).RunAsync(Cancel);
         var node = await File.ReadAllTextAsync(Path.Combine(Folder, "node-id"), Cancel);
@@ -61,8 +62,8 @@ public sealed class BrokenReplacementTests(PostgresServer server) : ReplacementW
         await using var pair = await SyncPair.OpenAsync(Server);
         await MixedWork.DoAsync(pair.Till);
         await pair.SendAllAsync();
-        await using var cloud = await CloudNode.StartAsync(SyncSenderTests.Options(pair), Cancel);
-        var code = await CloudNode.ReplaceAsync(SyncSenderTests.Options(pair), pair.Sender.BusinessId, pair.Sender.SiteId, Cancel);
+        await using var cloud = await CloudNode.StartAsync(TestCloud.Options(pair), Cancel);
+        var code = await CloudNode.ReplaceAsync(TestCloud.Options(pair), pair.Sender.BusinessId, pair.Sender.SiteId, Cancel);
         var liar = new BreakingLine(new Random(1)) { IsCut = _ => false, Change = "stock_entries" };
         var problem = await Assert.ThrowsAsync<IOException>(() => Replacement(Options(pair, cloud), code, liar).RunAsync(Cancel));
         Assert.Contains("stock_entries has", problem.Message, StringComparison.Ordinal);
@@ -77,12 +78,12 @@ public sealed class BrokenReplacementTests(PostgresServer server) : ReplacementW
     {
         await using var pair = await SyncPair.OpenAsync(Server);
         await pair.SendAllAsync();
-        await using var cloud = await CloudNode.StartAsync(SyncSenderTests.Options(pair), Cancel);
+        await using var cloud = await CloudNode.StartAsync(TestCloud.Options(pair), Cancel);
         var options = Options(pair, cloud);
         Assert.Contains("not a code", (await Assert.ThrowsAsync<IOException>(() => Replacement(options, null, text: "1.2.3").RunAsync(Cancel))).Message, StringComparison.Ordinal);
 
-        var first = await CloudNode.ReplaceAsync(SyncSenderTests.Options(pair), pair.Sender.BusinessId, pair.Sender.SiteId, Cancel);
-        var second = await CloudNode.ReplaceAsync(SyncSenderTests.Options(pair), pair.Sender.BusinessId, pair.Sender.SiteId, Cancel);
+        var first = await CloudNode.ReplaceAsync(TestCloud.Options(pair), pair.Sender.BusinessId, pair.Sender.SiteId, Cancel);
+        var second = await CloudNode.ReplaceAsync(TestCloud.Options(pair), pair.Sender.BusinessId, pair.Sender.SiteId, Cancel);
         Assert.Contains("Ask support for a new code", (await Assert.ThrowsAsync<IOException>(() => Replacement(options, first).RunAsync(Cancel))).Message, StringComparison.Ordinal);
         await Replacement(options, second).RunAsync(Cancel);
     }
@@ -91,12 +92,12 @@ public sealed class BrokenReplacementTests(PostgresServer server) : ReplacementW
     public async Task A_site_whose_records_never_all_arrived_cannot_be_continued_from_the_cloud()
     {
         await using var pair = await SyncPair.OpenAsync(Server);
-        Task<string> RefusalAsync() => CodeAsync(() => CloudNode.ReplaceAsync(SyncSenderTests.Options(pair), pair.Sender.BusinessId, pair.Sender.SiteId, Cancel));
+        Task<string> RefusalAsync() => CodeAsync(() => CloudNode.ReplaceAsync(TestCloud.Options(pair), pair.Sender.BusinessId, pair.Sender.SiteId, Cancel));
         Assert.Equal("sync.copy-unfinished", await RefusalAsync());
         var batch = (await pair.Outbox.ReadNextAsync(Cancel))!;
         await pair.ReceiveAsync(batch with { IsComplete = false });
         Assert.Equal("sync.copy-unfinished", await RefusalAsync());
-        Assert.Equal("sync.unknown-site", await CodeAsync(() => CloudNode.ReplaceAsync(SyncSenderTests.Options(pair), pair.Sender.BusinessId, Guid.NewGuid(), Cancel)));
+        Assert.Equal("sync.unknown-site", await CodeAsync(() => CloudNode.ReplaceAsync(TestCloud.Options(pair), pair.Sender.BusinessId, Guid.NewGuid(), Cancel)));
 
         // The old computer goes on as before.
         Assert.Equal(batch.Last, (await pair.ReceiveAsync(batch)).LastNumber);
@@ -108,7 +109,7 @@ public sealed class BrokenReplacementTests(PostgresServer server) : ReplacementW
         await using var pair = await SyncPair.OpenAsync(Server);
         await pair.SendAllAsync();
         var copy = new CloudCopy(pair.CloudDatabase, pair.Till.Site.Modules.Structures);
-        await SyncSenderTests.SellAsync(pair);
+        await TestCloud.SellAsync(pair);
         await pair.SendAllAsync();
         var sale = Assert.Single((await copy.ReadAsync(pair.Sender, "documents", null, Cancel)).Rows);
         Assert.Empty((await copy.ReadAsync(pair.Sender, "documents", sale, Cancel)).Rows);

@@ -17,7 +17,7 @@ using Engine.Sync;
 using Microsoft.Data.Sqlite;
 using Modules.Restaurant;
 
-namespace App.Cloud.Tests.Recovery;
+namespace App.Cloud.Recovery.Tests.Recovery;
 
 /// <summary>What the tests of a new computer for a site need. They stand in two classes, so that they run side by side.</summary>
 public abstract class ReplacementWork(PostgresServer server) : IDisposable
