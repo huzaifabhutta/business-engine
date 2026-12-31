@@ -1,4 +1,8 @@
+using Engine.Contracts.Items;
 using Engine.Contracts.Orders;
+using Engine.Core.Amounts;
+using Engine.Core.Billing;
+using Engine.Runtime.Items;
 using Microsoft.Playwright;
 using Modules.Restaurant.Kitchen;
 
@@ -75,7 +79,7 @@ public sealed class KitchenScreenTests(Browser browser)
         await Assertions.Expect(Tickets(second)).ToHaveCountAsync(1);
         await Assertions.Expect(Tickets(second)).ToContainTextAsync("Table 2");
         await kitchen.PictureAsync("kitchen-2-finished");
-        await second.PressExactlyAsync("Recall");
+        await RecallAsync(second);
         await Assertions.Expect(Tickets(kitchen)).ToHaveCountAsync(2);
         await Assertions.Expect(Tickets(kitchen).First).ToContainTextAsync("Table 1");
     }
@@ -166,7 +170,7 @@ public sealed class KitchenScreenTests(Browser browser)
         var kitchen = await node.AddAsync("Sana", RestaurantNode.StaffPin, 820, 1180);
         await SendNaanAsync(waiter, "1");
         var colours = new List<string>();
-        foreach (var (minutes, words) in new[] { (0, "Table 10 min"), (14, "Table 114 min"), (16, "Table 1Waiting16 min"), (29, "Table 1Waiting29 min"), (31, "Table 1Late31 min") })
+        foreach (var (minutes, words) in new[] { (0, "Table 1Sana0 min"), (14, "Table 1Sana14 min"), (16, "Table 1SanaWaiting16 min"), (29, "Table 1SanaWaiting29 min"), (31, "Table 1SanaLate31 min") })
         {
             await kitchen.Page.Clock.SetFixedTimeAsync(DateTime.UtcNow.AddMinutes(minutes).AddSeconds(5));
             await kitchen.GoToAsync("Tables");
@@ -215,7 +219,7 @@ public sealed class KitchenScreenTests(Browser browser)
         // Finished, brought back and another place: nothing of that is a new order.
         await kitchen.Page.Locator(".job .main").First.ClickAsync();
         await Assertions.Expect(Tickets(kitchen)).ToHaveCountAsync(2);
-        await kitchen.PressExactlyAsync("Recall");
+        await RecallAsync(kitchen);
         await Assertions.Expect(Tickets(kitchen)).ToHaveCountAsync(3);
         await kitchen.PressExactlyAsync("Bar");
         await kitchen.SeesAsync("No open tickets.");
@@ -245,7 +249,7 @@ public sealed class KitchenScreenTests(Browser browser)
     }
 
     [Fact]
-    public async Task How_many_of_each_dish_are_to_be_made_stands_above_the_orders()
+    public async Task How_many_of_each_dish_are_to_be_made_stands_beside_the_orders()
     {
         await using var node = await RestaurantNode.OpenAsync(browser);
         await node.OpenKitchensAsync();
@@ -254,7 +258,7 @@ public sealed class KitchenScreenTests(Browser browser)
         await kitchen.GoToAsync("Kitchen");
         await SendAsync("1", "Roghni Naan", "Roghni Naan", "Naan");
         await Assertions.Expect(Tickets(kitchen)).ToHaveCountAsync(1);
-        await Assertions.Expect(ToMake()).ToHaveCountAsync(0);
+        await Assertions.Expect(ToMake()).ToHaveTextAsync(["2Roghni Naan", "1Naan"]);
         await SendAsync("2", "Roghni Naan");
         await Assertions.Expect(ToMake()).ToHaveTextAsync(["3Roghni Naan", "1Naan"]);
 
@@ -287,7 +291,135 @@ public sealed class KitchenScreenTests(Browser browser)
         }
     }
 
+    [Fact]
+    public async Task Items_are_crossed_off_one_by_one_and_the_last_one_finishes_the_ticket()
+    {
+        await using var node = await RestaurantNode.OpenAsync(browser);
+        await NameInUrduAsync(node, "Roghni Naan", "روغنی نان");
+        await node.OpenKitchensAsync();
+        var waiter = await node.AddAsync("Hamza", RestaurantNode.StaffPin);
+        var kitchen = await node.AddUnknownAsync();
+        await node.ConnectDisplayAsync(kitchen);
+        await waiter.PressTableAsync("1");
+        await waiter.PressAsync("Chicken Karahi");
+        await waiter.ChooseAsync("Full");
+        await waiter.PressAsync("Add · Rs");
+        await waiter.PressExactlyAsync("Tandoor");
+        await waiter.PressAsync("Roghni Naan");
+        await waiter.PressAsync("Send order");
+        var (items, toMake) = (kitchen.Page.Locator(".job li button"), kitchen.Page.Locator(".to-make li"));
+        await Assertions.Expect(items).ToHaveCountAsync(2);
+        await kitchen.SeesAsync("روغنی نان");
+        await kitchen.PictureAsync("kitchen-10-both");
+        await Readable.CheckBothAsync(kitchen, "kitchen display");
+
+        // Whoever cooks sees what and how many, and never what it costs.
+        Assert.DoesNotMatch("Rs|روپے|1,800|90", await kitchen.Page.Locator(".kitchen").InnerTextAsync());
+        await items.Last.ClickAsync();
+        await Assertions.Expect(items.Last).ToHaveAttributeAsync("aria-pressed", "true");
+        await Assertions.Expect(toMake).ToHaveCountAsync(1);
+
+        // The screen still knows it after it was switched off and on, and a mistake is touched again.
+        await kitchen.Page.ReloadAsync();
+        await Assertions.Expect(items.Last).ToHaveAttributeAsync("aria-pressed", "true");
+        await kitchen.PictureAsync("kitchen-11-crossed");
+        await items.Last.ClickAsync();
+        await Assertions.Expect(toMake).ToHaveCountAsync(2);
+        await items.Last.ClickAsync();
+        await items.First.ClickAsync();
+        await kitchen.SeesAsync("No open tickets.");
+
+        await RecallAsync(kitchen);
+        await Assertions.Expect(items).ToHaveCountAsync(2);
+        foreach (var item in await items.AllAsync()) await Assertions.Expect(item).ToHaveAttributeAsync("aria-pressed", "false");
+
+        // Not everybody in a kitchen reads the same language. The screen remembers which one it is.
+        await kitchen.PressExactlyAsync("English and Urdu");
+        await Assertions.Expect(items.Last).ToHaveTextAsync("1Roghni Naan");
+        await kitchen.PressExactlyAsync("English");
+        await Assertions.Expect(items.Last).ToHaveTextAsync("1روغنی نان");
+        await Assertions.Expect(items.First).ToContainTextAsync("Chicken Karahi");
+        await kitchen.Page.ReloadAsync();
+        await Assertions.Expect(items.Last).ToHaveTextAsync("1روغنی نان");
+    }
+
+    [Fact]
+    public async Task What_is_ready_waits_on_one_page_until_somebody_served_it()
+    {
+        await using var node = await RestaurantNode.OpenAsync(browser);
+        await node.OpenKitchensAsync();
+        var waiter = await node.AddAsync("Hamza", RestaurantNode.StaffPin);
+        var kitchen = await node.AddUnknownAsync();
+        await node.ConnectDisplayAsync(kitchen);
+        await waiter.PressTableAsync("1");
+        await waiter.PressExactlyAsync("Tandoor");
+        await waiter.PressAsync("Roghni Naan");
+        await waiter.PressExactlyAsync("Drinks");
+        await waiter.PressAsync("Mint Margarita");
+        await waiter.PressAsync("Send order");
+        await kitchen.PressExactlyAsync("Mark ready");
+        await kitchen.PressAsync("Ready to serve");
+        await Assertions.Expect(Tickets(kitchen)).ToHaveCountAsync(1);
+        await Assertions.Expect(Tickets(kitchen)).ToContainTextAsync("Roghni Naan");
+        await Assertions.Expect(kitchen.Page.Locator(".in-progress li")).ToHaveTextAsync("Table 11 of 2");
+        await kitchen.PictureAsync("kitchen-12-pass");
+        await Readable.CheckBothAsync(kitchen, "ready to serve");
+
+        // The rest of the order comes from the bar and stands with it.
+        await kitchen.PressExactlyAsync("Bar");
+        await kitchen.PressExactlyAsync("Mark ready");
+        await kitchen.PressAsync("Ready to serve");
+        await Assertions.Expect(Tickets(kitchen)).ToHaveCountAsync(1);
+        await Assertions.Expect(Tickets(kitchen).Locator("li")).ToHaveCountAsync(2);
+        await Assertions.Expect(kitchen.Page.Locator(".in-progress li")).ToHaveCountAsync(0);
+        await kitchen.PressExactlyAsync("Mark served");
+        await kitchen.SeesAsync("No orders are ready.");
+        Assert.Empty(await node.Node.Counter.AskAsync(new ListUnservedTickets()));
+
+        await RecallAsync(kitchen);
+        await Assertions.Expect(Tickets(kitchen).Locator("li")).ToHaveCountAsync(2);
+    }
+
+    [Theory]
+    [InlineData(1280, 800)]
+    [InlineData(1024, 600)]
+    [InlineData(800, 1280)]
+    public async Task Everything_on_the_wall_is_large_enough_for_a_finger(int width, int height)
+    {
+        await using var node = await RestaurantNode.OpenAsync(browser);
+        await node.OpenKitchensAsync();
+        var waiter = await node.AddAsync("Sana", RestaurantNode.StaffPin);
+        var kitchen = await node.AddAsync("Sana", RestaurantNode.StaffPin, width, height);
+        await kitchen.GoToAsync("Kitchen");
+        for (var table = 1; table <= 5; table++) await SendNaanAsync(waiter, $"{table}");
+        await Assertions.Expect(Tickets(kitchen)).ToHaveCountAsync(5);
+        await kitchen.PictureAsync($"kitchen-13-{width}");
+
+        // Nothing is left over below it.
+        var display = (await kitchen.Page.Locator(".kitchen").BoundingBoxAsync())!;
+        Assert.InRange(display.Y + display.Height, height - 1, height + 1);
+        var small = await kitchen.Page.EvaluateAsync<string[]>(
+            "() => [...document.querySelectorAll('.kitchen button')].filter(b => b.getBoundingClientRect().height < 55.5 || b.getBoundingClientRect().width < 55.5).map(b => b.textContent)");
+        Assert.Empty(small);
+    }
+
     private static ILocator Tickets(Tablet tablet) => tablet.Page.Locator(".job");
+
+    /// <summary>Brings back what was finished last.</summary>
+    private static async Task RecallAsync(Tablet kitchen)
+    {
+        await kitchen.PressExactlyAsync("Recall");
+        await kitchen.Page.Locator("dialog").GetByRole(AriaRole.Button, new() { Name = "Recall" }).First.ClickAsync();
+        await Assertions.Expect(kitchen.Page.Locator("dialog[open]")).ToHaveCountAsync(0);
+    }
+
+    private static async Task NameInUrduAsync(RestaurantNode node, string name, string urdu)
+    {
+        var item = (await node.Node.Counter.AskAsync(new ListItems())).Single(i => i.Name == name);
+        await node.Node.Counter.SendAsync(new SaveItem(new Item(
+            item.ItemId, item.Code, item.Name, item.Unit, item.TaxCategory, new Money(item.Price), PriceBasis.ExcludesTax, item.IsStockTracked, true,
+            new Dictionary<string, string> { [ItemAttributes.SecondName] = urdu })));
+    }
 
     private static async Task<int> CountLinesAsync(RestaurantNode node) =>
         Assert.Single(await node.Node.Counter.AskAsync(new ListOpenOrders())).Content.Lines.Count;

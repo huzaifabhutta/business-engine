@@ -4,8 +4,9 @@ import "./icons.js";
 import "./words.js";
 import { may } from "../../shared/api.js";
 import { data, refresh } from "./data.js";
-import { kitchenPage } from "./kitchen.js";
 import { visitors } from "./visitors.js";
+
+const kitchenPage = { name: "kitchen", title: "kitchen", load: () => import("../../react/restaurant/kitchen.js").then(file => file.page) };
 
 export function open(site) {
   data.site = site;
