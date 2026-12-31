@@ -14,7 +14,7 @@ public sealed class RoleTests
         await AddAsync(node, "Adeel", StaffRole.Assistant);
         await using var cashier = await Cashier.SignInAsync(node, "Adeel", station: "2");
         var pages = await cashier.LookAsync(d => d.Navigation.Where(a => a.IsPage).Select(a => a.Label).ToArray());
-        Assert.Equal(["Tables", "Takeaway and phone"], pages);
+        Assert.Equal(["Tables", "Orders"], pages);
         await cashier.OpenTableAsync("4");
         await cashier.AddAsync("roghni");
         await cashier.PressAsync(DeskKey.F5);
@@ -37,9 +37,9 @@ public sealed class RoleTests
         await using var cashier = await Cashier.SignInAsync(node, "Sana", station: "2");
         var sana = node.Staff[StaffRole.Operator];
         await node.Counter.SendAsync(new ChangePermissions(sana, ["orders.take", "sales.sell", "reports.view"]));
-        await SeesPagesAsync(cashier, "Tables", "Takeaway and phone", "Receipts", "Cash drawer", "Customers", "Reports");
+        await SeesPagesAsync(cashier, "Tables", "Orders", "Receipts", "Cash drawer", "Customers", "Reports");
         await node.Counter.SendAsync(new ChangePermissions(sana, ["orders.take"]));
-        await SeesPagesAsync(cashier, "Tables", "Takeaway and phone");
+        await SeesPagesAsync(cashier, "Tables", "Orders");
     }
 
     private static async Task SeesPagesAsync(Cashier cashier, params string[] expected)

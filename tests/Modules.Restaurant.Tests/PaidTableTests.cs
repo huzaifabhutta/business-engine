@@ -127,6 +127,20 @@ public sealed class PaidTableTests(PostgresServer server)
         await diner.Till.SendAsync(new PlaceOrder(order));
     }
 
+    [Theory]
+    [OnEachDatabase]
+    public async Task Food_to_take_away_that_is_paid_first_stays_known_and_keeps_no_table(DatabaseKind kind)
+    {
+        await using var diner = await OpenAsync(kind);
+        var order = diner.Order(diner.One, Diner.Line(diner.Karahi, diner.Full)) with { Channel = Channels.Takeaway, Attributes = null };
+        await diner.Till.SendAsync(new PlaceOrder(order));
+        await PayAsync(diner, order);
+        var paid = Assert.Single(await diner.Site.AskAsync(new ListPaidTables()));
+        Assert.Equal(order.OrderId, paid.OrderId);
+        Assert.Empty(paid.TableIds);
+        await diner.Till.SendAsync(new PlaceOrder(diner.Order(diner.One, Diner.Line(diner.Naan, diner.Plain))));
+    }
+
     private async Task<Diner> OpenAsync(DatabaseKind kind)
     {
         var diner = await Diner.OpenAsync(kind, server);

@@ -138,8 +138,10 @@ Please try these, in the demonstration or in your own restaurant:
 - [ ] Press **Half** or **Full** on a dish to add it at once, or its name to add a note or an extra. Below the order you see what it costs in cash and by card, and a press on one of them goes to that payment.
 - [ ] Take cash with the digits on the screen, and with the banknotes: each press adds one note, and **Exact amount** needs no change.
 - [ ] **Print invoice** before the money, as guests expect it. The table turns yellow until you open it and note the payment. Pay another way than printed, and a new invoice comes out.
-- [ ] A takeaway order that is paid by card, from the page **Takeaway and phone**, where the bill stands beside the list.
-- [ ] Find that receipt again under **Receipts**, and pay a part of it back. A cashier needs the PIN of a manager for it.
+- [ ] The bar at the bottom has one line with **Tables**, **Orders** and your name. Press your name (Ctrl M) for everything else, such as receipts, the cash drawer, reports and signing out. Each key also works without it.
+- [ ] A takeaway order that is paid by card, from the page **Orders** (F2), where the bill stands beside the list. While the kitchen still makes it, it stays there as **Paid**.
+- [ ] Pay for a table while its food is still in the kitchen: the table stays taken, and you free it when the guests leave.
+- [ ] Find that receipt again under **Receipts** (F3), and pay a part of it back. A cashier needs the PIN of a manager for it.
 - [ ] Closing the day with counted cash: open the drawer under **Cash drawer**, and count each banknote with **+** and **−** or by typing. The expected amount appears only afterwards.
 - [ ] With a touch screen: an order, a payment and the closing without touching the keyboard.
 - [ ] A phone takes an order, and a second one shows it as the kitchen, with sound.

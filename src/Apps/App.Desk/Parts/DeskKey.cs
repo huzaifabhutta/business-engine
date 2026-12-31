@@ -69,6 +69,9 @@ public enum DeskKey
     /// <summary>Control and T, for the switch between real sales and the sandbox.</summary>
     ControlT,
 
+    /// <summary>Control and M, for the list under the name of the person.</summary>
+    ControlM,
+
     /// <summary>A function key.</summary>
     F1,
 

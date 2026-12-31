@@ -15,15 +15,16 @@ internal sealed class FloorScreen : DeskScreen
     private readonly DeskWords _words;
     private readonly ListPart _tables;
     private readonly TextPart _number;
-    private readonly OtherOrders _others;
+    private readonly OrderList _others;
 
     public FloorScreen(RestaurantWork work)
     {
         (_work, _words) = (work, work.Desk.Words);
+        work.IsInOrders = false;
         var noTables = work.Person.May(RestaurantModule.ManageTables) ? $"{_words["no-tables"]} {_words["no-tables-owner"]}" : _words["no-tables"];
         _tables = new ListPart(_words["tables"], row => OpenAsync((Table)row.Subject!)) { Shape = ListShape.Plan, WhenEmpty = noTables };
         _number = new TextPart(_words["table-number"]) { Longest = 20, List = _tables, Typed = Find, IsQuiet = true };
-        _others = new OtherOrders(work);
+        _others = new OrderList(work);
         Render();
         if (work.LastTable is { } last) _tables.Choose(r => ((Table)r.Subject!).TableId == last.TableId);
     }
@@ -158,29 +159,6 @@ internal sealed class FloorScreen : DeskScreen
         };
     }
 
-    /// <summary>Guests who paid may still sit there. Whoever knows that they left frees the table, and they can also order once more.</summary>
-    private void AskAboutPaid(Table table)
-    {
-        var form = new DeskForm(_words["table", ("name", table.Name)]);
-        form.Say(new Fact(string.Empty, _words["table.paid-hint"]));
-        form.Do =
-        [
-            new(_words["new-order"], DeskKey.F5, () =>
-            {
-                _work.Desk.Close(form);
-                return OpenNewAsync(table);
-            }),
-            new(_words["table.free"], DeskKey.Enter, async () =>
-            {
-                await _work.Desk.Client.SendAsync(new FreeTable(table.TableId), _work.Desk.Session).ConfigureAwait(true);
-                _work.Desk.Close(form);
-            }) { IsMain = true },
-        ];
-        _work.Desk.Open(form);
-    }
-
-    private Task OpenNewAsync(Table table) => _work.OpenOrderAsync(_work.Drafts.Create(Channels.DineIn, new() { [OrderAttributes.Table] = $"{table.TableId}" }));
-
     /// <summary>New guests who need several tables.</summary>
     private Task JoinTables()
     {
@@ -221,11 +199,11 @@ internal sealed class FloorScreen : DeskScreen
         OrderChanges[] orders = [.. _work.Data.OrdersOf(table).Select(_work.Drafts.Of), .. _work.Drafts.FindNew(table.TableId)];
         if (orders.Length == 0 && _work.Data.PaidAt(table).Count > 0)
         {
-            AskAboutPaid(table);
+            new PaidOrderForm(_work).Open(table);
             return Task.CompletedTask;
         }
 
-        if (orders.Length == 0) return OpenNewAsync(table);
+        if (orders.Length == 0) return _work.OpenNewAsync(table);
         if (orders.Length == 1) return _work.OpenOrderAsync(orders[0]);
 
         var list = new ListPart(_words["tables"], row => _work.OpenOrderAsync((OrderChanges)row.Subject!));

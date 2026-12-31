@@ -57,13 +57,13 @@ public sealed class ClickedEveningTests
         }
 
         // One takeaway without a name.
-        await cashier.ClickActionAsync("Takeaway and phone");
+        await cashier.ClickActionAsync("Orders");
         await cashier.ClickActionAsync("New takeaway");
         await cashier.ClickActionAsync("Continue");
         await cashier.ClickAsync("Categories", "Tandoor");
         await cashier.ClickAsync("Menu", "Naan");
         await cashier.ClickActionAsync("Send");
-        await cashier.ClickActionAsync("Takeaway and phone");
+        await cashier.ClickActionAsync("Orders");
         await cashier.ClickAsync("Pay", "Cash");
         await cashier.ClickActionAsync("Charge");
         await cashier.SeesAsync("== Receipt LHR-2-000004 ==");

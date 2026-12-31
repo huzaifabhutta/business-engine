@@ -8,7 +8,7 @@ namespace Modules.Restaurant.Reports;
 
 /// <summary>
 /// Remembers the table and the waiter when an order is paid, or when its invoice is printed. Both can have other names later. Many
-/// guests pay before they eat, so their table stays taken while food is made for them or waits to be brought.
+/// guests pay before they eat, so their order stays known, and their table taken, while food is made for them or waits to be brought.
 /// </summary>
 internal sealed class PaidOrderReaction : IEventReaction
 {
@@ -18,8 +18,8 @@ internal sealed class PaidOrderReaction : IEventReaction
         var guests = await Guests.FindAsync(order, context.Tables, cancel).ConfigureAwait(false);
         await TicketStore.CloseAsync(order.OrderId, context.Time, context.Time - TicketStore.ReadyTime, context.Tables, cancel).ConfigureAwait(false);
         var waiter = Guid.TryParse(order.Find(OrderAttributes.Waiter), out var id) ? id : (Guid?)null;
-        if (order.SaleId is not null && OrderTables.Of(order.Attributes) is { Count: > 0 } tables)
-            await SeatAsync(new PaidTable(order.OrderId, tables, waiter, context.Time), context, cancel).ConfigureAwait(false);
+        if (order.SaleId is not null)
+            await SeatAsync(new PaidTable(order.OrderId, OrderTables.Of(order.Attributes), waiter, context.Time), context, cancel).ConfigureAwait(false);
         var remembered = new PaidOrder(order.OrderId, order.SaleId ?? order.InvoiceId!.Value, order.Channel, guests.Table, guests.Customer, waiter);
         await (order.SaleId is null
             ? InvoicedOrderStore.AddAsync(remembered, context, cancel) : PaidOrderStore.AddAsync(remembered, context, cancel)).ConfigureAwait(false);

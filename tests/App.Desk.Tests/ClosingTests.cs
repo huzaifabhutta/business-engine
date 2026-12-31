@@ -289,7 +289,7 @@ public sealed partial class ClosingTests
     {
         await using var node = await Cashier.OpenRestaurantAsync();
         await using var waiter = await Cashier.SignInAsync(node, "Sana");
-        Assert.Equal([DeskKey.F1, DeskKey.F2, DeskKey.F9, DeskKey.F11, DeskKey.F12], await waiter.LookAsync(d => d.Navigation.Select(a => a.Key).ToArray()));
+        Assert.Equal([DeskKey.F1, DeskKey.F2, DeskKey.F9, DeskKey.F12, DeskKey.F11], await waiter.LookAsync(d => d.Navigation.Select(a => a.Key).ToArray()));
     }
 
     [GeneratedRegex("6,?588|Expected:|\"expected\"")]

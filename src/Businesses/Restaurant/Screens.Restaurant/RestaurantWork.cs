@@ -47,19 +47,15 @@ internal sealed class RestaurantWork : IDeskPlaces
     /// <summary>Whether guests sit at tables. Without them, everybody who comes is a new order.</summary>
     public bool HasTables => Site.Parts.Contains(RestaurantModule.TableService);
 
-    /// <summary>What the orders without a table are called. Without tables, these are all of them.</summary>
-    public string OthersTitle => Desk.Words[HasTables ? "others" : "open-orders"];
+    /// <summary>Whether the person works from the page with all orders. From there, they also go back to it.</summary>
+    public bool IsInOrders { get; set; }
 
     public IReadOnlyList<DeskPage> Pages =>
     [
         HasTables
             ? new(Desk.Words["tables"], DeskKey.F1, () => new FloorScreen(this)) { Owns = s => s is FloorScreen }
             : new(Desk.Words["new-order"], DeskKey.F1, StartOrder) { Owns = s => s is OrderScreen { IsNew: true } },
-        new(OthersTitle, DeskKey.F2, () => new OthersScreen(this))
-        {
-            Owns = s => s is OthersScreen,
-            Counted = () => Data.Orders.Count(o => FloorData.TableIdOf(o.Content.Attributes) is null),
-        },
+        new(Desk.Words["orders"], DeskKey.F2, () => new OrdersScreen(this)) { Owns = s => s is OrdersScreen, Counted = () => OrderList.CountOf(this) },
     ];
 
     public Task RefreshAsync(string? type) => Data.RefreshAsync(type);
@@ -68,8 +64,11 @@ internal sealed class RestaurantWork : IDeskPlaces
     public Task OpenOrderAsync(OrderChanges order) =>
         Data.FindOrder(order.OrderId) is { Invoice: not null } invoiced ? PayAsync(invoiced) : Desk.GoAsync(new OrderScreen(this, order));
 
+    /// <summary>Guests who come to a table.</summary>
+    public Task OpenNewAsync(Table table) => OpenOrderAsync(Drafts.Create(Channels.DineIn, new() { [OrderAttributes.Table] = $"{table.TableId}" }));
+
     /// <summary>To the page that shows this order among others.</summary>
-    public Task GoBackAsync(bool hasTable) => Desk.GoAsync(hasTable ? new FloorScreen(this) : new OthersScreen(this));
+    public Task GoBackAsync(bool hasTable) => Desk.GoAsync(hasTable && !IsInOrders ? new FloorScreen(this) : new OrdersScreen(this));
 
     public Task GoBackAsync(IReadOnlyDictionary<string, string>? attributes) => GoBackAsync(FloorData.TableIdOf(attributes) is not null);
 

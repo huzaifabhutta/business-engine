@@ -30,7 +30,10 @@ internal sealed class OrderDrafts
 
     /// <summary>New orders that nobody else can see yet.</summary>
     /// <param name="tableId">Of this table, or null for those without a table.</param>
-    public IReadOnlyList<OrderChanges> FindNew(Guid? tableId) => [.. _all.Values.Where(d => d.IsNew && d.HasChanges && (tableId is { } id ? OrderTables.Of(d.Attributes).Contains(id) : OrderTables.Of(d.Attributes).Count == 0))];
+    public IReadOnlyList<OrderChanges> FindNew(Guid? tableId) => [.. AllNew.Where(d => tableId is { } id ? OrderTables.Of(d.Attributes).Contains(id) : OrderTables.Of(d.Attributes).Count == 0)];
+
+    /// <summary>New orders that nobody else can see yet, with and without a table.</summary>
+    public IReadOnlyList<OrderChanges> AllNew => [.. _all.Values.Where(d => d.IsNew && d.HasChanges)];
 
     public OrderChanges Create(string channel, Dictionary<string, string> attributes, Fulfilment? fulfilment = null)
     {

@@ -28,6 +28,9 @@ public sealed class DeskAction(string label, DeskKey key, Func<Task> run, Func<b
     /// <summary>Whether it goes to a page, and does nothing else.</summary>
     public bool IsPage { get; init; }
 
+    /// <summary>Whether it stands in the list under the name of the person, because nobody needs it all day. Its key works everywhere.</summary>
+    public bool IsUnderName { get; init; }
+
     /// <summary>Whether its page is open.</summary>
     public bool IsCurrent => IsOpen?.Invoke() == true;
 

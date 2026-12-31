@@ -196,7 +196,7 @@ public sealed class ControlTests : IDisposable
         await technician.PressAsync(DeskKey.F5);
         await technician.SeesAsync("Open this address on the tablet to connect it");
         foreach (var key in new[] { DeskKey.F1, DeskKey.F2, DeskKey.F3, DeskKey.F4, DeskKey.F9, DeskKey.ControlR, DeskKey.ControlG }) await technician.PressInVainAsync(key);
-        Assert.Equal(["Control panel", "Sign out", "اردو"], await technician.LookAsync(d => d.Navigation.Select(a => a.Label).ToArray()));
+        Assert.Equal(["Control panel", "اردو", "Sign out"], await technician.LookAsync(d => d.Navigation.Select(a => a.Label).ToArray()));
         await technician.PressAsync(DeskKey.F12);
         await technician.SeesAsync("== کنٹرول پینل ==");
         await technician.PressAsync(DeskKey.F12);

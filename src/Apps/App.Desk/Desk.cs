@@ -87,6 +87,9 @@ public sealed class Desk : Observable, IAsyncDisposable
     /// <summary>Where one can go from everywhere.</summary>
     public IReadOnlyList<DeskAction> Navigation { get; private set; } = [];
 
+    /// <summary>Opens the list under the name of the person. Null while nobody is signed in.</summary>
+    public DeskAction? More { get; private set; }
+
     /// <summary>How the server is, for the sign beside the clock. Null if this is not the main computer.</summary>
     public ServerSign? Sign { get; }
 
@@ -323,6 +326,7 @@ public sealed class Desk : Observable, IAsyncDisposable
         // What somebody may do can have changed since they signed in.
         person = site.Staff.FirstOrDefault(s => s.UserId == person.UserId) ?? person;
         (_site, _person, Heading) = (site, person, $"{site.BusinessName} · {person.Name}");
+        More = new DeskAction(person.Name, DeskKey.ControlM, OpenMoreAsync);
         ShowEnvironment();
         if (person.Role == StaffRole.Technician)
         {
@@ -342,27 +346,36 @@ public sealed class Desk : Observable, IAsyncDisposable
             .. work.Pages.Select(p => new DeskAction(p.Title, p.Key, () => GoAsync(p.Create()))
             {
                 IsPage = true,
+                IsUnderName = p.IsUnderName,
                 IsOpen = () => p.Owns?.Invoke(_screen) == true,
                 Counted = p.Counted,
             }),
             .. ControlAction(person.May(EnginePermissions.ManageDevices), null),
-            new(Words["desk.more"], DeskKey.F9, () => { _options.OpenPage(new Uri(Client.Address, "/office")); return Task.CompletedTask; }),
-            new(Words["sign-out"], DeskKey.F11, SignOutAsync),
-            new(Words["language"], DeskKey.F12, SwitchLanguageAsync),
+            new(Words["desk.more"], DeskKey.F9, () => { _options.OpenPage(new Uri(Client.Address, "/office")); return Task.CompletedTask; }) { IsUnderName = true },
+            .. PersonActions(),
         ];
         await GoAsync(work.Pages is [var home, ..] ? home.Create() : new NoticeScreen(Words["desk.more"], new Fact(string.Empty, Words["desk.more-hint"]))).ConfigureAwait(true);
         Follow(ListenAsync(_session.Token));
         Follow(TakeCareAsync(_session.Token));
     }
 
+    private DeskAction[] PersonActions() =>
+    [
+        new(Words["language"], DeskKey.F12, SwitchLanguageAsync) { IsUnderName = true },
+        new(Words["sign-out"], DeskKey.F11, SignOutAsync) { IsUnderName = true },
+    ];
+
+    private Task OpenMoreAsync()
+    {
+        Open(new MoreScreen(this));
+        return Task.CompletedTask;
+    }
+
     /// <summary>A technician sees the control panel and nothing of the business. The site would refuse the rest as well.</summary>
     private async Task LookAfterComputerAsync()
     {
         _work = null;
-        Navigation =
-        [
-            .. ControlAction(true, null), new(Words["sign-out"], DeskKey.F11, SignOutAsync), new(Words["language"], DeskKey.F12, SwitchLanguageAsync),
-        ];
+        Navigation = [.. ControlAction(true, null), .. PersonActions()];
         await GoAsync(_options.Control is { } control
             ? new ControlScreen(this, control, mayChange: true, null)
             : new NoticeScreen(Words["desk.technician"], new Fact(string.Empty, Words["desk.technician-hint"]))).ConfigureAwait(true);
@@ -472,6 +485,7 @@ public sealed class Desk : Observable, IAsyncDisposable
         EndSession();
         (_work, _site, _person, Heading) = (null, null, null, string.Empty);
         Navigation = [.. ControlAction(mayChange: false, BeginAsync)];
+        More = null;
         _warnings = [];
         Guests = null;
         IsConnected = true;
@@ -515,7 +529,11 @@ public sealed class Desk : Observable, IAsyncDisposable
             // While nobody is signed in, what looks for the site would put its own screen in front again.
             if (_work is null) EndSession();
             await GoAsync(new ControlScreen(this, control, mayChange && !isAway, isAway ? BeginAsync : back)).ConfigureAwait(true);
-        });
+        })
+        {
+            // While nobody is signed in, there is no such list.
+            IsUnderName = back is null,
+        };
     }
 
     /// <summary>Goes to the control panel, unless a question is open.</summary>
@@ -644,7 +662,7 @@ public sealed class Desk : Observable, IAsyncDisposable
         (string, SiteInfo?, Func<DeskScreen>) Notice(string key, params Fact[] facts) => (key, null, () => new NoticeScreen(Words[key], facts) { Do = [language] });
     }
 
-    private DeskStep? FindNavigation(DeskKey key) => (Guests?.Key == key ? Guests : key == DeskKey.ControlT && Environment is { HasChoice: true } now ? new DeskAction(now.Sandbox, key, ChangeEnvironmentAsync) : Navigation.FirstOrDefault(a => a.Key == key)) is { } action ? _screen.Click(action) : null;
+    private DeskStep? FindNavigation(DeskKey key) => (Guests?.Key == key ? Guests : key == DeskKey.ControlT && Environment is { HasChoice: true } now ? new DeskAction(now.Sandbox, key, ChangeEnvironmentAsync) : More?.Key == key ? More : Navigation.FirstOrDefault(a => a.Key == key)) is { } action ? _screen.Click(action) : null;
 
     private void ShowGuests(string? summary)
     {

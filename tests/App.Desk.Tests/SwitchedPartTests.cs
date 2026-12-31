@@ -15,7 +15,7 @@ public sealed class SwitchedPartTests
         await node.Counter.SendAsync(new SwitchPart(RestaurantModule.TableService, false));
         await using var cashier = await Cashier.SignInAsync(node, "Sana", station: "2");
         await cashier.SeesAsync("== Dine-in ==");
-        Assert.Equal(["New order", "Open orders"], (await cashier.LookAsync(d => d.Navigation.Select(a => a.Label).ToArray()))[..2]);
+        Assert.Equal(["New order", "Orders"], (await cashier.LookAsync(d => d.Navigation.Select(a => a.Label).ToArray()))[..2]);
         await cashier.DoesNotSeeAsync("Move or merge");
         await cashier.DoesNotSeeAsync("Table");
 
@@ -42,8 +42,8 @@ public sealed class SwitchedPartTests
         // An order that waits is on the other page, and Escape leads there.
         await cashier.AddAsync("margarita");
         await cashier.PressAsync(DeskKey.Escape);
-        await cashier.SeesAsync("== Open orders ==");
-        Assert.Contains("Not saved", Assert.Single(await cashier.RowsAsync("Open orders")), StringComparison.Ordinal);
+        await cashier.SeesAsync("== Orders ==");
+        Assert.Contains("Not saved", Assert.Single(await cashier.RowsAsync("Orders")), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -59,7 +59,7 @@ public sealed class SwitchedPartTests
         await cashier.SeesAsync("== Dine-in ==");
         await cashier.SeesAsync("· Sana");
         await cashier.PressAsync(DeskKey.F2);
-        Assert.StartsWith("Ali", Assert.Single(await cashier.RowsAsync("Open orders")), StringComparison.Ordinal);
+        Assert.StartsWith("Ali", Assert.Single(await cashier.RowsAsync("Orders")), StringComparison.Ordinal);
 
         await node.Counter.SendAsync(new SwitchPart(RestaurantModule.TableService, true));
         await cashier.SeesAsync("== Tables ==");

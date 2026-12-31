@@ -125,9 +125,19 @@ internal sealed class Cashier : IAsyncDisposable
         await WaitAsync(() => !_desk.IsBusy, () => $"The click on {title} never ends.");
     }
 
-    /// <summary>Touches a button of the screen or of the line with the pages. Nobody can touch what a window does not show.</summary>
+    /// <summary>
+    /// Touches a button of the screen or of the line with the pages. Nobody can touch what a window does not show, so the list under the name is opened first
+    /// for what stands in it.
+    /// </summary>
     public async Task ClickActionAsync(string label)
     {
+        if (await _window.DoAsync(() => _desk.Dialog is null && _desk.Screen.Actions.All(a => !a.Label.StartsWith(label, StringComparison.Ordinal)) && _desk.Navigation.Any(a => a.Label == label && a.IsUnderName)))
+        {
+            await PressAsync(DeskKey.ControlM);
+            await ClickAsync("More", label);
+            return;
+        }
+
         await _window.DoAsync(() =>
         {
             var button = Top.Actions.FirstOrDefault(a => a.Label.StartsWith(label, StringComparison.Ordinal) && a is { IsEnabled: true, IsKeyOnly: false });
@@ -287,7 +297,7 @@ internal sealed class Cashier : IAsyncDisposable
         Draw(_desk.Screen);
         if (_desk.Dialog is { } dialog) Draw(dialog);
         if (_desk.Message is { } message) text.AppendLine((string)$"{(message.IsBad ? "!" : "*")} {message.Text}");
-        return text.AppendJoin(" | ", _desk.Navigation.Select(a => $"{a.Key} {a.Label}")).ToString();
+        return text.AppendJoin(" | ", _desk.Navigation.Select(a => $"{a.Key} {a.Label}").Concat(_desk.More is { } more ? [$"{more.Key} {more.Label}"] : Array.Empty<string>())).ToString();
 
         void Draw(DeskScreen screen)
         {
@@ -319,6 +329,7 @@ internal sealed class Cashier : IAsyncDisposable
     private void CheckKeys(DeskScreen screen)
     {
         var all = screen.Actions.Concat(_desk.Navigation.Where(_ => ReferenceEquals(screen, _desk.Screen)));
+        if (ReferenceEquals(screen, _desk.Screen) && _desk.More is { } more) all = all.Append(more);
         foreach (var twice in all.GroupBy(a => a.Key).Where(g => g.Count() > 1))
             _unknown.Add($"{screen.GetType().Name}: {twice.Key} is used for {string.Join(" and ", twice.Select(a => a.Label))}");
 

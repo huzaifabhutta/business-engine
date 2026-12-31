@@ -51,7 +51,7 @@ internal sealed class FloorData
     /// <summary>Every open order.</summary>
     public IReadOnlyList<OrderInfo> Orders { get; private set; } = [];
 
-    /// <summary>Guests who paid before all their food came. Their orders are closed, but they sit there.</summary>
+    /// <summary>Guests who paid before all their food came. Their orders are closed, but they sit there or wait for it.</summary>
     public IReadOnlyList<PaidTable> Paid { get; private set; } = [];
 
     public TablePlan Plan { get; private set; } = new([], []);
@@ -72,7 +72,7 @@ internal sealed class FloorData
     {
         var work = new List<Task>();
         if (type is null || type.StartsWith("order.", StringComparison.Ordinal)) work.Add(ReadOrdersAsync());
-        if ((type is null or "restaurant.free-table" || type.StartsWith("order.", StringComparison.Ordinal)) && IsOn(RestaurantModule.TableService)) work.Add(_paid.ReadAsync());
+        if (type is null or "restaurant.free-table" || type.StartsWith("order.", StringComparison.Ordinal)) work.Add(_paid.ReadAsync());
         if ((type is null or "restaurant.save-area" or "restaurant.save-table" or "restaurant.arrange-area") && IsOn(RestaurantModule.TableService)) work.Add(_tables.ReadAsync());
         if (type is null or "item.saved" or "restaurant.import-menu" or "restaurant.save-dish" or "restaurant.save-extra" or "restaurant.save-menu-group") work.Add(_menu.ReadAsync());
         if (type is null or "restaurant.save-place") work.Add(ReadKitchenAsync());
@@ -87,6 +87,12 @@ internal sealed class FloorData
     public OrderInfo? FindOrder(Guid orderId) => Orders.FirstOrDefault(o => o.Content.OrderId == orderId);
 
     public IReadOnlyList<OrderInfo> OrdersOf(Table table) => [.. Orders.Where(o => OrderTables.Of(o.Content).Contains(table.TableId))];
+
+    /// <summary>Orders that are paid while the kitchen still makes something for them, or while it waits to be brought.</summary>
+    public IReadOnlyList<PaidTable> PaidAndCooking => [.. Paid.Where(p => CookingOf([], [p]) != RowTone.None)];
+
+    /// <summary>What the kitchen makes for an order, as far as nobody marked it as served.</summary>
+    public IReadOnlyList<KitchenTicket> TicketsOf(Guid orderId) => [.. _cooking.Where(t => t.OrderId == orderId)];
 
     public IReadOnlyList<PaidTable> PaidAt(Table table) => [.. Paid.Where(p => p.TableIds.Contains(table.TableId))];
 

@@ -187,18 +187,18 @@ public sealed class FloorTests
     }
 
     [Fact]
-    public async Task The_line_with_the_pages_says_which_one_is_open_and_how_many_orders_have_no_table()
+    public async Task The_line_with_the_pages_says_which_one_is_open_and_how_many_orders_are_open()
     {
         await using var node = await Cashier.OpenRestaurantAsync();
         await using var cashier = await Cashier.SignInAsync(node, "Sana");
-        Assert.Equal(["Tables*", "Takeaway and phone 0"], await PagesAsync());
+        Assert.Equal(["Tables*", "Orders 0"], await PagesAsync());
         await cashier.PressAsync(DeskKey.F2, DeskKey.F5);
         await cashier.PressAsync(DeskKey.Enter);
-        Assert.Equal(["Tables", "Takeaway and phone 0"], await PagesAsync());
+        Assert.Equal(["Tables", "Orders 0"], await PagesAsync());
         await cashier.AddAsync("roghni");
         await cashier.PressAsync(DeskKey.F5, DeskKey.F2);
         await cashier.SeesAsync("Takeaway · 0 min · 1 Roghni Naan · Rs 90");
-        Assert.Equal(["Tables", "Takeaway and phone* 1"], await PagesAsync());
+        Assert.Equal(["Tables", "Orders* 1"], await PagesAsync());
 
         Task<string[]> PagesAsync() => cashier.LookAsync(d => d.Navigation.Where(a => a.IsPage)
             .Select(a => $"{a.Label}{(a.IsCurrent ? "*" : null)}{(a.Count is { } count ? $" {count}" : null)}").ToArray());

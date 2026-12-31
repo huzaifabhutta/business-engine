@@ -351,6 +351,14 @@ internal sealed class RowsView : PartView
     private static DockPanel DrawRow(Row row)
     {
         var line = new DockPanel();
+        if (row.Key is { } key)
+        {
+            var hint = Write(Keys.NameOf(key), Look.Tiny, isSoft: true);
+            hint.Margin = new Thickness(Look.Gap, 0, 0, 0);
+            DockPanel.SetDock(hint, Dock.Right);
+            line.Children.Add(hint);
+        }
+
         if (row.Value is { } value)
         {
             var amount = Write(value, Look.Normal);

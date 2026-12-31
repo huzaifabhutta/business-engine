@@ -76,6 +76,7 @@ public sealed class RestaurantModule : IModule
         registry.AddQuery(new ReadMenuHandler());
         registry.AddQuery(new ListPlacesHandler());
         registry.AddQuery(new ListPrintPlacesHandler());
+        registry.AddQuery(new ListPaidTablesHandler());
 
         registry.AddAttribute(new AttributeDefinition(OrderAttributes.Waiter, AttributeKind.Text, null));
         registry.AddAttribute(new AttributeDefinition(OrderAttributes.Customer, AttributeKind.Text, null));
@@ -113,7 +114,6 @@ public sealed class RestaurantModule : IModule
         part.AddCommand(new ArrangeAreaHandler());
         part.AddQuery(new ListTablesHandler());
         part.AddCommand(new FreeTableHandler());
-        part.AddQuery(new ListPaidTablesHandler());
         part.AddAttribute(new AttributeDefinition(OrderAttributes.Table, AttributeKind.Text, null));
         part.AddOrderCheck(new TableCheck());
         part.AddReceiptNotes(new TableNote());

@@ -11,6 +11,9 @@ internal sealed record DeskPage(string Title, DeskKey Key, Func<DeskScreen> Crea
     /// <summary>Whether a screen is this page.</summary>
     public Func<DeskScreen, bool>? Owns { get; init; }
 
+    /// <summary>Whether it stands in the list under the name of the person.</summary>
+    public bool IsUnderName { get; init; }
+
     /// <summary>Counts what waits there.</summary>
     public Func<int>? Counted { get; init; }
 }

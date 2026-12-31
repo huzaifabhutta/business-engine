@@ -1,45 +1,50 @@
 using System.Windows;
 using System.Windows.Controls;
+using App.Desk;
 using App.Desk.Parts;
 using DeskApp = App.Desk.Desk;
 
 namespace App.Windows.Views;
 
-/// <summary>The dark line at the bottom: the pages with their keys, what else there is, and who works here.</summary>
+/// <summary>
+/// The dark line at the bottom: the pages that people need all day, and the list under the name of the person. It is always one line,
+/// because a second one would take the room of the page.
+/// </summary>
 internal sealed class NavigationView : Border
 {
     private const double LineHeight = 60;
     private readonly DeskApp _desk;
-    private readonly WrapPanel _pages = new();
-    private readonly WrapPanel _others = new();
-    private readonly TextBlock _who = Look.Text(string.Empty, colour: Look.OnDark, isBold: true);
+    private const double NameWidth = 260;
+    private readonly StackPanel _pages = new() { Orientation = Orientation.Horizontal };
+    private readonly Border _more = new();
     private string[] _drawn = [];
 
     public NavigationView(DeskApp desk)
     {
         _desk = desk;
-        _who.Margin = new Thickness(Look.Gap, 0, Look.Gap * 1.5, 0);
-        foreach (var end in new UIElement[] { _who, _others }) DockPanel.SetDock(end, Dock.Right);
+        DockPanel.SetDock(_more, Dock.Right);
         (Background, MinHeight) = (Look.Ink, LineHeight);
-        Child = new DockPanel { Children = { _who, _others, _pages } };
+        Child = new DockPanel { Children = { _more, _pages } };
     }
 
     public void Draw()
     {
-        _who.Text = Look.Clean(_desk.Heading);
-        Visibility = _desk.Navigation.Count == 0 && _desk.Heading.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
-        string[] signs = [.. _desk.Navigation.Select(a => $"{a.Key} {a.Label} {a.IsCurrent} {a.Count}")];
+        Visibility = _desk.Navigation.Count == 0 && _desk.More is null ? Visibility.Collapsed : Visibility.Visible;
+        var (shown, isOpen) = (_desk.Navigation.Where(a => !a.IsUnderName).ToArray(), _desk.Dialog is MoreScreen);
+        string[] signs = [.. shown.Select(a => $"{a.Key} {a.Label} {a.IsCurrent} {a.Count}"), $"{_desk.More?.Label} {isOpen}"];
         if (signs.SequenceEqual(_drawn)) return;
         _drawn = signs;
         _pages.Children.Clear();
-        _others.Children.Clear();
-        foreach (var action in _desk.Navigation) (action.IsPage ? _pages : _others).Children.Add(Create(action));
+        foreach (var action in shown) _pages.Children.Add(Create(action, action.Label, action.IsCurrent));
+        _more.Child = _desk.More is { } more ? Create(more, $"{more.Label} {(isOpen ? "▾" : "▴")}", isOpen) : null;
     }
 
-    private Button Create(DeskAction action)
+    private Button Create(DeskAction action, string label, bool isOpen)
     {
-        var (fill, colour) = action.IsCurrent ? (Look.Sheet, Look.Ink) : (Look.Ink, Look.OnDark);
-        var words = new StackPanel { Orientation = Orientation.Horizontal, Children = { Look.Text(action.Label, colour: colour, isBold: true) } };
+        var (fill, colour) = isOpen ? (Look.Sheet, Look.Ink) : (Look.Ink, Look.OnDark);
+        var name = Look.Text(label, colour: colour, isBold: true);
+        (name.TextWrapping, name.TextTrimming, name.MaxWidth) = (TextWrapping.NoWrap, TextTrimming.CharacterEllipsis, NameWidth);
+        var words = new StackPanel { Orientation = Orientation.Horizontal, Children = { name } };
         if (action.Count is > 0 and var count)
         {
             words.Children.Add(new Border
@@ -53,7 +58,7 @@ internal sealed class NavigationView : Border
             });
         }
 
-        var key = Look.Text(Keys.NameOf(action.Key), Look.Tiny, action.IsCurrent ? Look.SoftInk : Look.SoftOnDark);
+        var key = Look.Text(Keys.NameOf(action.Key), Look.Tiny, isOpen ? Look.SoftInk : Look.SoftOnDark);
         key.Margin = new Thickness(8, 0, 0, 0);
         words.Children.Add(key);
         var pressed = action.Key;

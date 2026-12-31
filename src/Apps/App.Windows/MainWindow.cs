@@ -14,6 +14,7 @@ namespace App.Windows;
 /// <summary>The only window. It draws what <see cref="DeskApp"/> says, and gives it every key.</summary>
 internal sealed class MainWindow : Window
 {
+    private const double MoreWidth = 380;
     private static readonly TimeSpan MessageTime = TimeSpan.FromSeconds(6);
     private readonly DeskApp _desk;
     private readonly Func<Task> _end;
@@ -57,6 +58,11 @@ internal sealed class MainWindow : Window
 
         _messageTimer.Tick += (_, _) => HideMessage();
         _messageLine.MouseLeftButtonUp += (_, _) => HideMessage();
+        _dialogPlace.MouseLeftButtonUp += (_, e) =>
+        {
+            // This list closes when somebody presses beside it. A question stays, because it needs an answer.
+            if (ReferenceEquals(e.OriginalSource, _dialogPlace) && desk.Dialog is MoreScreen) desk.Press(DeskKey.Escape);
+        };
         desk.PropertyChanged += Change;
         Draw();
     }
@@ -168,7 +174,9 @@ internal sealed class MainWindow : Window
         if (_dialog is { } open)
         {
             var card = Look.Surface(open.View);
-            (card.Width, card.Margin, card.VerticalAlignment, card.HorizontalAlignment) = (640, new Thickness(20), VerticalAlignment.Center, HorizontalAlignment.Center);
+            (card.Width, card.Margin, card.VerticalAlignment, card.HorizontalAlignment) = open.Screen is MoreScreen
+                ? (MoreWidth, new Thickness(), VerticalAlignment.Bottom, HorizontalAlignment.Right)
+                : (640, new Thickness(20), VerticalAlignment.Center, HorizontalAlignment.Center);
             _dialogPlace.Children.Add(card);
         }
         else

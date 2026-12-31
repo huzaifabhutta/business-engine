@@ -46,7 +46,7 @@ export function newestOnly(ask, use) {
 export const readOrders = newestOnly(() => api.ask("ListOpenOrders"), orders => { data.orders = orders; });
 
 // Guests who paid before their food came. Their order is closed, but they sit there.
-const readPaid = newestOnly(async () => hasTables() ? api.ask("restaurant.ListPaidTables") : [], paid => { data.paid = paid; });
+const readPaid = newestOnly(async () => hasTables() ? api.ask("restaurant.ListPaidTables") : [], paid => { data.paid = paid.filter(one => one.tableIds.length > 0); });
 
 const noTables = { areas: [], tables: [] };
 const readTables = newestOnly(async () => hasTables() ? api.ask("restaurant.ListTables") : noTables, plan => { ({ areas: data.areas, tables: data.tables, parts: data.parts = [] } = plan); });

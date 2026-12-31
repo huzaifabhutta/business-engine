@@ -22,6 +22,7 @@ export const words = addWords({
   "app.waiter": ["Waiter", "ویٹر"],
   "app.kitchen": ["Kitchen display", "کچن ڈسپلے"],
   "tables": ["Tables", "میزیں"],
+  "orders": ["Orders", "آرڈر"],
   "others": ["Takeaway and phone", "ٹیک اوے، فون"],
   "held": ["Cash held", "موجود نقدی"],
   "search": ["Search", "تلاش"],
