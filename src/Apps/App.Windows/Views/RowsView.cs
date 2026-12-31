@@ -124,7 +124,7 @@ internal sealed class RowsView : PartView
         ListShape.Tiles => DrawTile(row, choice => _desk.Click(_part, row, choice)),
         ListShape.Wide => DrawWide(row, choice => _desk.Click(_part, row, choice)),
         ListShape.Tabs => DrawTab(row),
-        ListShape.Rail => DrawNames(row, Look.Normal),
+        ListShape.Rail => DrawPlace(row),
         ListShape.Totals => DrawTotal(row),
         ListShape.Notes => DrawNote(row),
         _ => DrawRow(row),
@@ -200,7 +200,7 @@ internal sealed class RowsView : PartView
         var isDark = row.IsOn || (isChosen && _part.Shape is ListShape.Tabs or ListShape.Wide);
         (button.Background, button.Foreground) = IsTotals ? row.IsFaint ? (Look.Floor, Look.InkOnFixture) : (Look.Pay, Look.OnDark)
             : IsNotes ? (row.Worth is { } worth ? Look.Notes.GetValueOrDefault(worth, Look.Ink) : Look.Ink, Look.OnDark)
-            : IsRail && isChosen ? (Look.Sheet, Look.Ink)
+            : IsRail && isChosen && !row.IsOn ? (Look.Sheet, Look.Ink)
             : isDark ? (Look.Ink, Look.OnDark)
             : row.Color is { } color ? Look.Groups[color] : (plain, Look.Ink);
         button.BorderBrush = _part.IsActive ? Look.Ready : Look.Edge;
@@ -272,6 +272,15 @@ internal sealed class RowsView : PartView
         return names;
     }
 
+    /// <summary>A name at the edge. A page of the app also has its key there, and what waits on it.</summary>
+    private static StackPanel DrawPlace(Row row)
+    {
+        var place = DrawNames(row, Look.Normal);
+        if (row.Detail is { } detail) place.Children.Add(Look.Badge(detail, RowTone.Due));
+        if (row.Key is { } key) place.Children.Add(Write(Keys.NameOf(key), Look.Tiny, isSoft: true));
+        return place;
+    }
+
     private static StackPanel DrawTab(Row row)
     {
         var tab = DrawNames(row, Look.Normal);
@@ -300,6 +309,7 @@ internal sealed class RowsView : PartView
         var names = DrawNames(row, Look.Normal);
         names.VerticalAlignment = VerticalAlignment.Center;
         if (row.Detail is { } detail) names.Children.Add(Write(detail, Look.Small, isSoft: true));
+        if (row.Key is { } key) names.Children.Add(Write(Keys.NameOf(key), Look.Tiny, isSoft: true));
         Put(names, 0);
         if (row.Middle is { } middle) Put(Write(middle, Look.Small), 1);
         if (row.Badge is { } badge) Put(Look.Badge(badge, row.Tone), 2);

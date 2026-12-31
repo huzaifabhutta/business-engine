@@ -41,7 +41,7 @@ internal sealed class ServerIcon : IDisposable
         _code.Click += (_, _) =>
         {
             open();
-            _desk.ShowControl();
+            _desk.ShowCode();
         };
         _restart.Click += (_, _) =>
         {

@@ -13,8 +13,8 @@ using Modules.Restaurant.Kitchen;
 
 namespace App.Desk.Control.Tests;
 
-/// <summary>The tab of the control panel where printers are found and connected.</summary>
-public sealed class DevicesTabTests : IDisposable
+/// <summary>The page of the control panel where printers are found and connected.</summary>
+public sealed class PrintersPageTests : IDisposable
 {
     private const string Usb = "EPSON TM-T20III Receipt";
     private readonly DirectoryInfo _folder = Directory.CreateTempSubdirectory("devices-");
@@ -32,11 +32,10 @@ public sealed class DevicesTabTests : IDisposable
         await node.Counter.SendAsync(new SetPin(node.Staff[StaffRole.Technician], new SecretText(Cashier.StaffPin)));
         await using var technician = await OpenTabAsync(node, "Usman");
         await technician.SeesAsync("Printers found: 2");
-        await technician.SeesAsync("Counter code for payments: 1");
         await technician.SeesAsync($"Found, not connected yet · {Usb} · On this computer");
         await technician.SeesAsync("Found, not connected yet · 192.168.1.60 · On the network");
 
-        await technician.ClickAsync("Devices", Usb, "Connect");
+        await technician.ClickAsync("Printers", Usb, "Connect");
         await technician.SeesAsync($"== Connect {Usb} ==");
         await technician.ReplaceAsync("Till");
         await technician.GoToAsync("What it prints");
@@ -57,7 +56,7 @@ public sealed class DevicesTabTests : IDisposable
         Assert.Equal([new PrinterStatus("Till", $"local:{Usb}", "80mm", null)], saved.Printers);
         Assert.Equal([new DestinationChoice("Main kitchen", "Till")], saved.Destinations);
         Assert.Equal([new StationLink(node.Counter.Device, "Till", true)], saved.Stations);
-        await technician.SeesAsync($"Printers · Till · On this computer: {Usb} · 80 mm · Receipts: Counter · Main kitchen");
+        await technician.SeesAsync($"Connected · Till · On this computer: {Usb} · 80 mm · Receipts: Counter · Main kitchen");
         await technician.DoesNotSeeAsync($"Found, not connected yet · {Usb}");
         await technician.SeesAsync("Printers found: 1");
     }
@@ -70,7 +69,7 @@ public sealed class DevicesTabTests : IDisposable
         await using var manager = await OpenTabAsync(node, "Hamza");
         await manager.SeesAsync("Prints nothing yet.");
         _spooler.Problem = PrinterProblem.NoPaper;
-        await manager.ClickAsync("Devices", "Till", "Print test page");
+        await manager.ClickAsync("Printers", "Till", "Print test page");
 
         // What the printer says itself needs no question.
         await manager.SeesAsync("Till: out of paper. Insert a new roll.");
@@ -103,7 +102,7 @@ public sealed class DevicesTabTests : IDisposable
         await node.Counter.SendAsync(new SavePrinters(
             [new("Old", "192.168.1.50", "80mm")], [new("Main kitchen", "Old"), new("Garden", "Old")], [new(node.Counter.Device, "Old", true)]));
         await using var manager = await OpenTabAsync(node, "Hamza");
-        await manager.SeesAsync("Printers · Old");
+        await manager.SeesAsync("Connected · Old");
         await manager.PressAsync(DeskKey.F6);
         await manager.SeesAsync("== Enter an address ==");
         await manager.SeesAsync("Printer 2");
@@ -134,17 +133,17 @@ public sealed class DevicesTabTests : IDisposable
             [new("Kitchen", "192.168.1.60", "80mm"), new("Till", $"local:{Usb}", "80mm")], [new("Main kitchen", "Kitchen")], [new(node.Counter.Device, "Till", true)]));
         await using var manager = await OpenTabAsync(node, "Hamza");
         await manager.SeesAsync("No other printer found.");
-        await manager.ClickAsync("Devices", "Kitchen", "Edit");
+        await manager.ClickAsync("Printers", "Kitchen", "Edit");
         await manager.SeesAsync("== Kitchen ==");
         await manager.ReplaceAsync("Karahi");
         await manager.PressAsync(DeskKey.Enter);
-        await manager.SeesAsync("Printers · Karahi · On the network: 192.168.1.60 · 80 mm · Main kitchen");
+        await manager.SeesAsync("Connected · Karahi · On the network: 192.168.1.60 · 80 mm · Main kitchen");
         var renamed = await node.Counter.AskAsync(new ReadPrinters());
         Assert.Equal(["Karahi", "Till"], renamed.Printers.Select(p => p.Name));
         Assert.Equal([new DestinationChoice("Main kitchen", "Karahi")], renamed.Destinations);
         Assert.True(renamed.Stations.Single().HasDrawer);
 
-        await manager.ClickAsync("Devices", "Karahi");
+        await manager.ClickAsync("Printers", "Karahi");
         await manager.PressAsync(DeskKey.F7);
         await manager.SeesAsync("== Remove Karahi? ==");
         await manager.PressAsync(DeskKey.Escape, DeskKey.F7, DeskKey.Enter);
@@ -171,28 +170,30 @@ public sealed class DevicesTabTests : IDisposable
     }
 
     [Fact]
-    public async Task The_tabs_lead_everywhere_by_key_and_by_touch_and_escape_leads_back_to_the_status()
+    public async Task The_pages_lead_everywhere_by_key_and_by_touch_and_escape_leads_back_to_the_first()
     {
         await using var node = await OpenNodeAsync();
         await using var manager = await OpenTabAsync(node, "Hamza");
-        const string Tabs = "Pages of the control panel";
-        Assert.Equal(["Status", "Devices", "Tax connection", "Support"], (await manager.RowsAsync(Tabs)).Select(r => r.Split(" · ")[0]));
+        await manager.SeesAsync("Tax (SAMPLE)");
+        const string Pages = "Pages of the control panel";
+        Assert.Equal(["Overview", "Phones and tablets", "Printers", "Tax (SAMPLE)", "Backup", "Help"], (await manager.RowsAsync(Pages)).Select(r => r.Split(" · ")[0]));
         await manager.PressAsync(DeskKey.F7);
         await manager.SeesAsync("== SAMPLE connection ==");
         await manager.PressAsync(DeskKey.ControlH);
-        await manager.SeesAsync("== Support ==");
-        await manager.ClickAsync(Tabs, "Devices");
-        await manager.SeesAsync("== Devices ==");
-        await manager.ClickAsync(Tabs, "Devices");
-        await manager.SeesAsync("== Devices ==");
+        await manager.SeesAsync("== Help ==");
+        await manager.ClickAsync(Pages, "Printers");
+        await manager.SeesAsync("== Printers ==");
+        await manager.ClickAsync(Pages, "Printers");
+        await manager.SeesAsync("== Printers ==");
+        await manager.ClickAsync(Pages, "Backup");
+        await manager.SeesAsync("== Backup ==");
         await manager.PressAsync(DeskKey.Escape);
         await manager.SeesAsync("== Control panel ==");
 
-        // Who may not change devices does not see the tab.
+        // Who may not change printers does not see the page.
         await using var cashier = await OpenPanelAsync(node, "Sana");
-        await cashier.SeesAsync("Support");
-        Assert.Equal(["Status", "Support"], (await cashier.RowsAsync(Tabs)).Select(r => r.Split(" · ")[0]));
-        await cashier.PressInVainAsync(DeskKey.ControlD);
+        Assert.DoesNotContain("Printers", (await cashier.RowsAsync(Pages)).Select(r => r.Split(" · ")[0]));
+        await cashier.PressInVainAsync(DeskKey.ControlP);
     }
 
     [Fact]
@@ -201,8 +202,8 @@ public sealed class DevicesTabTests : IDisposable
         await using var node = await OpenNodeAsync();
         await node.Counter.SendAsync(new SavePrinters([new("کچن", "192.168.1.50", "80mm")], [new("Main kitchen", "کچن")], []));
         await using var manager = await OpenPanelAsync(node, "Hamza");
-        await manager.PressAsync(DeskKey.F12, DeskKey.F10, DeskKey.ControlD);
-        await manager.SeesAsync("== ڈیوائسز ==");
+        await manager.PressAsync(DeskKey.F12, DeskKey.F10, DeskKey.ControlP);
+        await manager.SeesAsync("== پرنٹر ==");
         await manager.SeesAsync("مل گئے، ابھی منسلک نہیں");
         await manager.SeesAsync("نیٹ ورک پر: \u2066192.168.1.50\u2069");
         await manager.PressAsync(DeskKey.F6);
@@ -222,9 +223,9 @@ public sealed class DevicesTabTests : IDisposable
     private async Task<Cashier> OpenTabAsync(TestNode node, string person)
     {
         var someone = await OpenPanelAsync(node, person);
-        await someone.PressAsync(DeskKey.ControlD);
-        await someone.SeesAsync("== Devices ==");
-        await someone.SeesAsync("Tablets, phones and counters");
+        await someone.PressAsync(DeskKey.ControlP);
+        await someone.SeesAsync("== Printers ==");
+        await someone.SeesAsync("USB printer appears here");
         return someone;
     }
 

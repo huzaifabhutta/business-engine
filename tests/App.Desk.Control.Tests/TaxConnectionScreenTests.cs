@@ -149,14 +149,14 @@ public sealed class TaxConnectionScreenTests : IDisposable
     }
 
     [Fact]
-    public async Task A_manager_opens_it_from_the_status_but_a_cashier_cannot()
+    public async Task A_manager_opens_it_from_the_overview_but_a_cashier_cannot()
     {
         await using var service = await PunjabSimulator.StartAsync();
         await using var node = await OpenNodeAsync(service.Address);
         await using var person = await SignInAsync(node, "Hamza");
         await person.PressAsync(DeskKey.F10);
         await person.SeesAsync("Connected to PRA for testing.");
-        await person.ChooseAsync("Tax connection");
+        await person.ChooseAsync("Tax (PRA)");
         await person.PressAsync(DeskKey.Enter);
         await person.SeesAsync("== PRA connection ==");
         await person.PressAsync(DeskKey.F11);

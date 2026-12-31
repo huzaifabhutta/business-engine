@@ -25,7 +25,7 @@ public sealed class EnvironmentTests
         await using var manager = await SignInAsync(node, "Hamza");
         await manager.SeesAsync(Notice);
         await manager.PressInVainAsync(DeskKey.ControlT);
-        await manager.PressAsync(DeskKey.F10);
+        await manager.PressAsync(DeskKey.F10, DeskKey.ControlH);
         await manager.SeesAsync("All sales of this branch are tests at present.");
         await manager.SeesAsync(Notice);
         await manager.ClickAsync("Environment", "Sandbox");
@@ -42,7 +42,7 @@ public sealed class EnvironmentTests
         await using var app = await SignInAsync(node, "Hamza");
         await app.DoesNotSeeAsync(Notice);
         await app.PressInVainAsync(DeskKey.ControlT);
-        await app.PressAsync(DeskKey.F10);
+        await app.PressAsync(DeskKey.F10, DeskKey.ControlH);
         await app.SeesAsync("Practise with the present items, staff and devices while others sell.");
         await app.ClickAsync("Environment", "Sandbox");
         await app.SeesAsync(Notice);
@@ -92,7 +92,7 @@ public sealed class EnvironmentTests
 
         await app.SignInAsync("Hamza", Cashier.StaffPin);
         await TurnOnAsync(node);
-        await app.PressAsync(DeskKey.F10);
+        await app.PressAsync(DeskKey.F10, DeskKey.ControlH);
         await app.SeesAsync("Each device can change between Live and Sandbox");
         await app.ClickAsync("Environment", "Sandbox");
         await app.SeesAsync("Practise with the present items, staff and devices while others sell.");
@@ -105,7 +105,7 @@ public sealed class EnvironmentTests
         await using var node = await OpenLiveAsync(service);
         await TurnOnAsync(node);
         await using var app = await SignInAsync(node, "Hamza");
-        await app.PressAsync(DeskKey.F10);
+        await app.PressAsync(DeskKey.F10, DeskKey.ControlH);
         await app.SeesAsync("Nothing is printed. Receipts are shown on the screen.");
         await app.ClickAsync("Environment", "Sandbox printing");
         await app.SeesAsync("Every printed order says TEST · DO NOT MAKE. The cash drawer stays closed.");

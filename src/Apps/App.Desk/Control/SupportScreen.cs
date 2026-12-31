@@ -6,71 +6,72 @@ using App.Site.Logs;
 namespace App.Desk.Control;
 
 /// <summary>The report for support. People see every line of it before they save it.</summary>
-/// <param name="desk">The app.</param>
-/// <param name="control">Reads the logs while the server does not answer.</param>
-/// <param name="parts">The state of the parts, as the page before showed it.</param>
-/// <param name="mayAsk">Whether the person who is signed in may ask the server.</param>
-/// <param name="tabs">The tabs that this person can open.</param>
-/// <param name="go">Opens another one.</param>
-internal sealed class SupportScreen(Desk desk, ISiteControl control, IReadOnlyList<PartState> parts, bool mayAsk, IReadOnlyList<ControlTab> tabs, Func<ControlTab, Task> go) : DeskScreen
+internal sealed class SupportScreen : ControlScreen
 {
-    private readonly ListPart _lines = new(desk.Words["support-file.report"]);
-    private readonly ControlTabs _tabs = new(desk, ControlTab.Support, go);
+    private readonly ISiteControl _control;
+    private readonly ListPart _lines;
     private IReadOnlyList<(string Name, string Text)> _report = [];
     private bool _isWhole;
 
-    public override string Title => desk.Words["support-file"];
+    /// <summary>Creates the screen.</summary>
+    /// <param name="work">What the pages share.</param>
+    /// <param name="control">Reads the logs while the system does not answer.</param>
+    public SupportScreen(ControlWork work, ISiteControl control)
+        : base(work, ControlPage.Help) => (_control, _lines) = (control, new ListPart(Words["support-file.report"]));
+
+    public override string Title => Words["support-file"];
 
     public override IReadOnlyList<Fact> Facts =>
     [
-        new(string.Empty, desk.Words["support-file.explain"]),
-        new(desk.Words["support-file.has"], desk.Words["support-file.has-list"]),
-        new(desk.Words["support-file.never"], desk.Words["support-file.never-list"]),
-        .. _report.Count > 0 && !_isWhole ? [new Fact(string.Empty, desk.Words["support-file.partly"], FactKind.Warning)] : Array.Empty<Fact>(),
+        new(string.Empty, Words["support-file.explain"]),
+        new(Words["support-file.has"], Words["support-file.has-list"]),
+        new(Words["support-file.never"], Words["support-file.never-list"]),
+        .. _report.Count > 0 && !_isWhole ? [new Fact(string.Empty, Words["support-file.partly"], FactKind.Warning)] : Array.Empty<Fact>(),
     ];
 
-    public override IReadOnlyList<Part> Parts => _report.Count == 0 ? [_tabs.Part] : [_lines, _tabs.Part];
+    protected override IReadOnlyList<Part> Main => _report.Count == 0 ? [] : [_lines];
 
-    public override IReadOnlyList<DeskAction> Actions =>
-        [new(desk.Words["support-file.save"], DeskKey.F5, SaveAsync, () => _report.Count > 0) { IsMain = true }, .. _tabs.Actions, new(desk.Words["back"], DeskKey.Escape, LeaveAsync)];
+    protected override IReadOnlyList<DeskAction> Own => [new(Words["support-file.save"], DeskKey.F5, SaveAsync, () => _report.Count > 0) { IsMain = true }];
 
-    internal override Func<Task>? Back => LeaveAsync;
-
-    private Task LeaveAsync() => go(ControlTab.Status);
+    internal override Func<Task> Back => () => Work.GoAsync(ControlPage.Help);
 
     internal override async Task OpenAsync()
     {
-        _tabs.Show(tabs);
-        var now = desk.Time.GetUtcNow();
+        await base.OpenAsync().ConfigureAwait(true);
+        var now = Desk.Time.GetUtcNow();
         var since = now - ReadSupportReportHandler.Reach;
         SupportReport? site = null;
         try
         {
-            if (mayAsk) site = await desk.Client.AskAsync(new ReadSupportReport(), desk.Session).ConfigureAwait(true);
+            if (Work.MayChange) site = await Desk.Client.AskAsync(new ReadSupportReport(), Desk.Session).ConfigureAwait(true);
         }
         catch (Exception problem) when (problem is NoConnectionException or SiteRefusedException { Code: not Desk.SignedOut })
         {
-            // A server that does not run is a good reason for a report.
+            // A system that does not run is a good reason for a report.
         }
 
-        IReadOnlyList<ReportedFault> server = site?.Faults ?? await Task.Run(() => control.ReadFaults(since, desk.Session), desk.Session).ConfigureAwait(true);
-        var own = await Task.Run(() => desk.ReadFaults(since, desk.Session), desk.Session).ConfigureAwait(true);
-        (_isWhole, _report) = (site is not null, SupportText.Write(now, parts, site, server, own));
+        IReadOnlyList<ReportedFault> server = site?.Faults ?? await Task.Run(() => _control.ReadFaults(since, Desk.Session), Desk.Session).ConfigureAwait(true);
+        var own = await Task.Run(() => Desk.ReadFaults(since, Desk.Session), Desk.Session).ConfigureAwait(true);
+        (_isWhole, _report) = (site is not null, SupportText.Write(now, Work.Status, site, server, own));
         _lines.Fill(_report.Select((line, i) => new Row(line.Name) { Detail = line.Text, Subject = i }));
-        _tabs.Yield(this, _lines);
-        Refresh();
+        Show();
+    }
+
+    /// <summary>The report stays as it was when it was made.</summary>
+    protected override void Fill()
+    {
     }
 
     private Task SaveAsync()
     {
         try
         {
-            var place = desk.SaveFile($"support-{TimeZoneInfo.ConvertTime(desk.Time.GetUtcNow(), desk.Time.LocalTimeZone):yyyy-MM-dd-HHmm}.txt", SupportText.ToFile(_report));
-            if (place is not null) desk.Say(desk.Words["support-file.saved", ("name", place)]);
+            var place = Desk.SaveFile($"support-{TimeZoneInfo.ConvertTime(Desk.Time.GetUtcNow(), Desk.Time.LocalTimeZone):yyyy-MM-dd-HHmm}.txt", SupportText.ToFile(_report));
+            if (place is not null) Desk.Say(Words["support-file.saved", ("name", place)]);
         }
         catch (Exception problem) when (problem is IOException or UnauthorizedAccessException)
         {
-            desk.Say(problem.Message, isBad: true);
+            Desk.Say(problem.Message, isBad: true);
         }
 
         return Task.CompletedTask;

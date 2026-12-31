@@ -149,12 +149,15 @@ public sealed class Desk : Observable, IAsyncDisposable
     }
 
     /// <summary>Shows how other devices connect. Somebody who answers a question at present is not disturbed.</summary>
-    public void ShowControl() => Run(new DeskStep(nameof(ShowControl), async () => await OpenControlAsync().ConfigureAwait(true)));
+    public void ShowCode() => Run(new DeskStep(nameof(ShowCode), async () =>
+    {
+        if (await OpenControlAsync().ConfigureAwait(true) is { } screen) await screen.Work.GoAsync(ControlPage.Phones).ConfigureAwait(true);
+    }));
 
     /// <summary>Shows the question whether to restart the server.</summary>
-    public void AskToRestart() => Run(new DeskStep(nameof(ShowControl), async () =>
+    public void AskToRestart() => Run(new DeskStep(nameof(ShowCode), async () =>
     {
-        if (Sign is { MayRestart: true } && await OpenControlAsync().ConfigureAwait(true) is { } screen) await screen.AskToRestartAsync().ConfigureAwait(true);
+        if (Sign is { MayRestart: true } && await OpenControlAsync().ConfigureAwait(true) is { } screen) await screen.Work.Forms.AskToRestartAsync().ConfigureAwait(true);
     }));
 
     /// <summary>Someone wants to end the app. If others depend on it, they are asked once more.</summary>
@@ -377,7 +380,7 @@ public sealed class Desk : Observable, IAsyncDisposable
         _work = null;
         Navigation = [.. ControlAction(true, null), .. PersonActions()];
         await GoAsync(_options.Control is { } control
-            ? new ControlScreen(this, control, mayChange: true, null)
+            ? ControlWork.Begin(this, control, mayChange: true, null)
             : new NoticeScreen(Words["desk.technician"], new Fact(string.Empty, Words["desk.technician-hint"]))).ConfigureAwait(true);
     }
 
@@ -528,7 +531,7 @@ public sealed class Desk : Observable, IAsyncDisposable
 
             // While nobody is signed in, what looks for the site would put its own screen in front again.
             if (_work is null) EndSession();
-            await GoAsync(new ControlScreen(this, control, mayChange && !isAway, isAway ? BeginAsync : back)).ConfigureAwait(true);
+            await GoAsync(ControlWork.Begin(this, control, mayChange && !isAway, isAway ? BeginAsync : back)).ConfigureAwait(true);
         })
         {
             // While nobody is signed in, there is no such list.

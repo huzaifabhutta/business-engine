@@ -1,297 +1,88 @@
-using App.Desk.Connection;
 using App.Desk.Parts;
-using App.Desk.Payments;
-using App.Printing;
-using App.Printing.Layout;
-using App.Site.Health;
-using App.Site.Licences;
-using App.Site.Sharing;
-using Engine.Contracts.Devices;
+using App.Desk.Words;
 
 namespace App.Desk.Control;
 
-/// <summary>
-/// The first tab of the control panel of the main computer: whether the system runs, and how other devices connect.
-/// It also opens while nobody is signed in or the system is off. Then it shows only what everyone may know.
-/// </summary>
-internal sealed class ControlScreen : DeskScreen, IPictureScreen
+/// <summary>A page of the control panel of the main computer. While it is open, it looks again and again, because the system can also stop by itself.</summary>
+/// <param name="work">What the pages share.</param>
+/// <param name="page">Which one it is, or belongs to.</param>
+internal abstract class ControlScreen(ControlWork work, ControlPage page) : DeskScreen
 {
-    /// <summary>Large enough for the camera of a cheap phone, one step away.</summary>
-    private const int CodeWidth = 360;
-
-    private readonly Desk _desk;
-    private readonly ISiteControl _control;
-    private readonly ServerForms _forms;
-    private readonly bool _mayChange;
-    private readonly ListPart _parts;
-    private readonly ControlTabs _tabs;
-    private readonly SandboxPart _sandbox;
-    private int _waiting;
+    private readonly ControlPages _pages = new(work, page);
     private bool _isOpen = true;
-    private bool _isChanging;
-    private SiteState? _state;
-    private SharingInfo? _sharing;
-    private IReadOnlyList<PartState> _status = [];
-    private bool _isRead;
-    private string? _drawn;
-    private int _asked;
-    private int _answered;
 
-    /// <summary>Creates the screen.</summary>
-    /// <param name="desk">The app.</param>
-    /// <param name="control">Starts and stops the system.</param>
-    /// <param name="mayChange">Whether the person who is signed in may change devices and sharing.</param>
-    /// <param name="back">Where Escape leads, or null if the person is signed in and goes on with another page.</param>
-    public ControlScreen(Desk desk, ISiteControl control, bool mayChange, Func<Task>? back)
-    {
-        (_desk, _control, _mayChange, Back) = (desk, control, mayChange, back);
-        _forms = new ServerForms(desk, control, ChangeAsync);
-        _sandbox = new SandboxPart(desk, mayChange ? ConnectTaxAsync : null, ReadAsync);
-        _parts = new ListPart(desk.Words["part.status"], row => OpenPartAsync(row.Subject)) { Shape = ListShape.Wide };
-        _tabs = new ControlTabs(desk, ControlTab.Status, GoAsync);
-        _tabs.Show(Tabs);
-    }
+    /// <inheritdoc/>
+    public override string Title => Work.NameOf(page);
 
-    public override string Title => _desk.Words["desk.control"];
+    /// <inheritdoc/>
+    public sealed override bool HasPages => true;
 
-    public override IReadOnlyList<Fact> Facts
-    {
-        get
-        {
-            if (_state is not { } state) return [new(string.Empty, _desk.Words["desk.starting"])];
-            var facts = new List<Fact> { state == SiteState.Changing || _status.Count == 0 ? new(string.Empty, _desk.Words["desk.state.Changing"], FactKind.Large) : PartRows.Sum(_desk.Words, _status) };
-            if (state == SiteState.RunningElsewhere) facts.Add(new Fact(string.Empty, _desk.Words["desk.state.RunningElsewhere"], FactKind.Hint));
-            if (_sharing is { } sharing) AddSharing(facts, sharing);
-            return facts;
-        }
-    }
+    /// <inheritdoc/>
+    public sealed override IReadOnlyList<Part> Parts => [.. Main, _pages.Part];
 
-    public override IReadOnlyList<Part> Parts => [.. _status.Count == 0 ? Array.Empty<Part>() : _isRead ? [_parts, _sandbox.Part] : [_parts], _tabs.Part];
-
-    /// <summary>The address as a code, so that nobody has to type it into a tablet.</summary>
-    public IReadOnlyList<DotImage> Picture { get; private set; } = [];
-
-    public override IReadOnlyList<DeskAction> Actions =>
+    /// <inheritdoc/>
+    public sealed override IReadOnlyList<DeskAction> Actions =>
     [
-        .. _sharing is { CanChange: true } sharing
-            ? [new(_desk.Words[sharing.IsOn ? "sharing.stop" : "sharing.start"], DeskKey.F5, () => ShareAsync(!sharing.IsOn)) { IsMain = !sharing.IsOn }] : Array.Empty<DeskAction>(),
-        .. _state switch
-        {
-            SiteState.Stopped => [new(_desk.Words["desk.control.start"], DeskKey.F6, StartAsync) { IsMain = true }],
-            SiteState.Running =>
-            [
-                new(_desk.Words["desk.control.restart"], DeskKey.F8, _forms.AskToRestartAsync),
-                new(_desk.Words["desk.control.stop"], DeskKey.F6, _forms.AskToStopAsync) { IsDanger = true },
-            ],
-            _ => Array.Empty<DeskAction>(),
-        },
-        .. _tabs.Actions,
-        .. Back is null ? Array.Empty<DeskAction>() : [new(_desk.Words["sign-in.back"], DeskKey.Escape, Back)],
+        .. Own, .. _pages.Actions,
+        .. Back is null ? Array.Empty<DeskAction>() : [new(Words[page == ControlPage.Overview ? "sign-in.back" : "back"], DeskKey.Escape, Back)],
     ];
 
-    internal override Func<Task>? Back { get; }
+    /// <summary>What the pages share.</summary>
+    internal ControlWork Work { get; } = work;
 
-    /// <summary>Asks whether to restart the server.</summary>
-    internal Task AskToRestartAsync() => _forms.AskToRestartAsync();
+    /// <summary>The app.</summary>
+    protected Desk Desk => Work.Desk;
 
-    /// <summary>Also before the state is known, because whoever knows the key presses it at once.</summary>
-    private bool MayOpenOthers => _mayChange && _state is (null or SiteState.Running or SiteState.RunningElsewhere);
+    /// <summary>The words of the person.</summary>
+    protected DeskWords Words => Work.Desk.Words;
 
-    private IEnumerable<ControlTab> Tabs =>
-    [
-        ControlTab.Status, .. MayOpenOthers ? [ControlTab.Devices, ControlTab.Tax] : Array.Empty<ControlTab>(), .. _status.Count > 0 ? [ControlTab.Support] : Array.Empty<ControlTab>(),
-    ];
+    /// <summary>What this page is about, in the order of the Tab key.</summary>
+    protected abstract IReadOnlyList<Part> Main { get; }
 
-    internal override Task OpenAsync()
+    /// <summary>What can be done on this page.</summary>
+    protected virtual IReadOnlyList<DeskAction> Own => [];
+
+    /// <summary>Every page leads back to the first one, and that one back to whoever opened the control panel.</summary>
+    internal override Func<Task>? Back => page == ControlPage.Overview ? Work.Leave : () => Work.GoAsync(ControlPage.Overview);
+
+    /// <summary>Shows what is known now.</summary>
+    public void Show()
     {
-        _desk.Follow(LookAsync());
-        return Task.CompletedTask;
-    }
-
-    internal override Task UpdateAsync(string? type) => type is null || type.StartsWith("device.", StringComparison.Ordinal) ? ReadAsync() : Task.CompletedTask;
-
-    internal override void Close() => _isOpen = false;
-
-    private void AddSharing(List<Fact> facts, SharingInfo sharing)
-    {
-        if (sharing.Address is { } address) facts.Add(new Fact(_desk.Words["devices.connect"], address, FactKind.Large));
-        else facts.Add(new Fact(string.Empty, _desk.Words[sharing.IsOn ? "sharing.no-network" : "devices.only-here"], sharing.IsOn ? FactKind.Warning : FactKind.Plain));
-        if (sharing.Fingerprint is { } fingerprint) facts.Add(new Fact(_desk.Words["devices.compare"], fingerprint));
-        if (sharing.Address is not null && _mayChange) facts.Add(new Fact(string.Empty, _desk.Words["desk.control.private"], FactKind.Hint));
-        if (sharing is { IsOn: false, CanChange: true }) facts.Add(new Fact(string.Empty, _desk.Words["sharing.explain"], FactKind.Hint));
-    }
-
-    /// <summary>Looks again and again, because the system can also stop by itself.</summary>
-    private async Task LookAsync()
-    {
-        // When the app ends, nothing takes time any more, and this would go round for ever.
-        var session = _desk.Session;
-        while (_isOpen && !session.IsCancellationRequested)
-        {
-            await ReadAsync().ConfigureAwait(true);
-            await Task.Delay(_desk.Times.Look, session).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ContinueOnCapturedContext);
-        }
-    }
-
-    private async Task ReadAsync()
-    {
-        // Several can be under way. An old answer must not take the place of a newer one, but until that one is here, it is the best there is.
-        var turn = ++_asked;
-        try
-        {
-            var state = await _control.ReadAsync(_desk.Session).ConfigureAwait(true);
-
-            // Halfway through a start or a stop, it would look like the opposite.
-            if (_isChanging || turn < _answered) return;
-            _state = state;
-            if (state is not (SiteState.Running or SiteState.RunningElsewhere))
-            {
-                (_sharing, _isRead) = (null, false);
-                Show(state == SiteState.Stopped ? PartRows.Stopped : []);
-                return;
-            }
-
-            var parts = await _desk.Client.ReadPartsAsync(_desk.Session).ConfigureAwait(true);
-            if (turn < _answered) return;
-            Show(parts);
-            if (_mayChange) await ReadAllAsync(turn).ConfigureAwait(true);
-            else if (await _desk.Client.FindSharingAsync(_desk.Session).ConfigureAwait(true) is var sharing && turn >= _answered) _sharing = sharing;
-        }
-        catch (Exception problem) when (problem is SiteRefusedException or NoConnectionException or OperationCanceledException)
-        {
-            // For example someone who was removed from the staff meanwhile.
-            if (problem is SiteRefusedException { Code: Desk.SignedOut })
-            {
-                _desk.Explain(problem);
-                return;
-            }
-
-            if (turn >= _answered && !_isChanging)
-            {
-                (_sharing, _isRead) = (null, false);
-                Show(problem is NoConnectionException ? PartRows.Silent : []);
-            }
-        }
-        finally
-        {
-            if (turn >= _answered)
-            {
-                _answered = turn;
-                Draw();
-            }
-        }
-    }
-
-    private void Show(IReadOnlyList<PartState> parts)
-    {
-        _status = parts;
-        _parts.Fill(PartRows.Describe(_desk.Words, parts, _desk.Time.LocalTimeZone)
-            .Select(row => row.Subject is SitePart.Backup && MayBackUp ? row with { Value = _desk.Words["desk.control.back-up"] }
-                : row.Subject is SitePart.Licence && MayRenew ? row with { Value = _desk.Words["desk.control.renew"] }
-                : row.Subject is SitePart.Printers && MayOpenOthers ? row with { Value = _desk.Words["devices"] } : row));
-    }
-
-    private async Task ReadAllAsync(int turn)
-    {
-        var sharing = await _desk.Client.AskAsync(new ReadSharing(), _desk.Session).ConfigureAwait(true);
-        var devices = await _desk.Client.AskAsync(new ListDevices(), _desk.Session).ConfigureAwait(true);
-        var sandbox = await _sandbox.ReadAsync().ConfigureAwait(true);
-        if (turn < _answered) return;
-        (_sharing, _isRead, _waiting) = (sharing, true, devices.Count(d => d.State == DeviceState.Waiting));
-        _sandbox.Show(sandbox);
-    }
-
-    private void Draw()
-    {
-        _tabs.Show(Tabs, _isRead ? _waiting : 0);
-        _tabs.Yield(this, _parts);
-
-        // The same picture stays, so that it does not flicker under the camera.
-        if (_sharing?.Address != _drawn)
-        {
-            _drawn = _sharing?.Address;
-            Picture = _drawn is { } address && QrPicture.Draw(address, CodeWidth, CodeWidth) is { } code ? [code] : [];
-        }
-
+        if (!_isOpen) return;
+        Fill();
+        _pages.Show();
+        _pages.Yield(this, Main.FirstOrDefault(p => p.IsShown));
         Refresh();
     }
 
-    private async Task ShareAsync(bool isOn)
+    /// <inheritdoc/>
+    internal override Task OpenAsync()
     {
-        await _desk.Client.SendAsync(new ShareOverNetwork(isOn), _desk.Session).ConfigureAwait(true);
-        await ReadAsync().ConfigureAwait(true);
+        Show();
+        Desk.Follow(LookAsync());
+        return Task.CompletedTask;
     }
 
-    private bool MayBackUp => _mayChange && _status.Any(p => p.Part == SitePart.Backup && p.Code is not ("unknown" or "not-set-up"));
+    /// <inheritdoc/>
+    internal override Task UpdateAsync(string? type) => type is null || type.StartsWith("device.", StringComparison.Ordinal) ? ReadAsync() : Task.CompletedTask;
 
-    private bool MayRenew => _mayChange && _status.Any(p => p.Part == SitePart.Licence && p.Code is not ("unknown" or "not-set-up" or "not-used"));
+    /// <inheritdoc/>
+    internal override void Close() => _isOpen = false;
 
-    private Task OpenPartAsync(object? part) => part switch
+    /// <summary>Reads what the page shows.</summary>
+    protected virtual Task ReadAsync() => Work.ReadAsync();
+
+    /// <summary>Fills the parts with what is known now.</summary>
+    protected abstract void Fill();
+
+    private async Task LookAsync()
     {
-        SitePart.Printers when MayOpenOthers => GoAsync(ControlTab.Devices),
-        SitePart.Tax when MayOpenOthers => ConnectTaxAsync(),
-        SitePart.Backup when MayBackUp => _forms.AskToBackUpAsync(),
-        SitePart.Licence when MayRenew => RenewLicenceAsync(),
-        _ => Task.CompletedTask,
-    };
-
-    private async Task RenewLicenceAsync()
-    {
-        await _desk.Client.SendAsync(new RenewLicence(), _desk.Session).ConfigureAwait(true);
-        _desk.Say(_desk.Words["desk.control.renew-started"]);
-    }
-
-    private Task ConnectTaxAsync() => GoAsync(ControlTab.Tax);
-
-    /// <summary>Opens a tab, also from another one.</summary>
-    private async Task GoAsync(ControlTab tab)
-    {
-        // This page is closed already if another tab is open, and what it knew is old by then.
-        if (tab == ControlTab.Support && !_isOpen) await ReadStatusAgainAsync().ConfigureAwait(true);
-        DeskScreen? page = tab switch
+        // When the app ends, nothing takes time any more, and this would go round for ever.
+        var session = Desk.Session;
+        while (_isOpen && !session.IsCancellationRequested)
         {
-            ControlTab.Devices => new DevicesScreen(_desk, GoAsync),
-            ControlTab.Tax => _desk.Person is { } person ? new TaxConnectionScreen(_desk, person, GoAsync) : null,
-            ControlTab.Support => new SupportScreen(_desk, _control, _status, _mayChange, [.. Tabs], GoAsync),
-            _ => new ControlScreen(_desk, _control, _mayChange, Back),
-        };
-        if (page is not null) await _desk.GoAsync(page).ConfigureAwait(true);
-    }
-
-    private async Task ReadStatusAgainAsync()
-    {
-        try
-        {
-            _status = await _desk.Client.ReadPartsAsync(_desk.Session).ConfigureAwait(true);
+            await ReadAsync().ConfigureAwait(true);
+            await Task.Delay(Desk.Times.Look, session).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ContinueOnCapturedContext);
         }
-        catch (Exception problem) when (problem is NoConnectionException or SiteRefusedException { Code: not Desk.SignedOut })
-        {
-            // A server that does not run is a good reason for a report.
-            _status = PartRows.Silent;
-        }
-    }
-
-    private Task StartAsync() => ChangeAsync(() => _control.StartAsync(_desk.Session));
-
-    private async Task ChangeAsync(Func<Task> change)
-    {
-        _answered = ++_asked;
-        (_isChanging, _state, _sharing, _isRead) = (true, SiteState.Changing, null, false);
-        Show([]);
-        Draw();
-        try
-        {
-            await change().ConfigureAwait(true);
-        }
-        catch (IOException problem)
-        {
-            _desk.Say(problem.Message, isBad: true);
-        }
-        finally
-        {
-            _isChanging = false;
-        }
-
-        await ReadAsync().ConfigureAwait(true);
     }
 }

@@ -49,11 +49,11 @@ Open **Business Engine**. It asks for the name, the address, the tax and your PI
 
 Then open **Settings** in the browser and sign in as the owner. **Employees** is where you add people with a role and a PIN. **Business profile** is where you correct what the receipts say and set new tax rates.
 
-Give whoever looks after the computer the role **Technician**. That person signs in only in the window of the main computer, and sees its status, devices and printers, but no sales.
+Give whoever looks after the computer the role **Technician**. That person signs in only in the window of the main computer, and sees whether everything works, devices and printers, but no sales.
 
 ### Connecting to the tax authority
 
-Open **Control panel** (F10), then **Tax connection** (F7). A technician, a manager or an owner can prepare it:
+Open **Control panel** (F10), then **Tax** (F7). A technician, a manager or an owner can prepare it:
 
 1. **Registration numbers:** the POS ID that PRA gave for each counter, first the ones for testing.
 2. **Item codes:** one PCT code of 8 digits for each tax category, from the tax adviser.
@@ -70,7 +70,7 @@ This Setup file was made for tests and asks for no licence. One for customers do
 
 - Testing needs none. Before the restaurant goes live, the computer has to be connected to the online service once.
 - With internet, the licence is renewed by itself every day. Without it, the restaurant sells for at least 30 days.
-- **Control panel** (F10) shows until when it is valid, and warns 7 days before the end.
+- **Control panel** (F10) > **Help** shows until when it is valid, and warns 7 days before the end.
 - After the end, no new order can be started. Open orders are still finished and paid, the day is closed, and all records and reports can be read.
 - It belongs to this computer. For a new computer, or after installing Windows again, support gives a new code.
 
@@ -78,7 +78,7 @@ This Setup file was made for tests and asks for no licence. One for customers do
 
 Once the restaurant is live, new people can still practise while others sell.
 
-1. A manager or an owner opens **Control panel** (F10) and turns **Sandbox** on. It starts fresh with the present menu, tables, employees and devices, and without any sale. What was in the last one is set aside in the folder `test` of the data folder.
+1. A manager or an owner opens **Control panel** (F10) > **Help** (Ctrl H) and turns **Sandbox** on. It starts fresh with the present menu, tables, employees and devices, and without any sale. What was in the last one is set aside in the folder `test` of the data folder.
 2. On every device, the page where people sign in now has a switch: **Live | Sandbox**. In the Windows app, **Ctrl T** does the same.
 3. The top bar says **Sandbox** as long as a device is in it.
 4. When the manager turns it off, every device in it goes back to live sales by itself, within a few seconds. A tablet that slept meanwhile needs one press on **Live** on its sign-in page, or its page opened again.
@@ -89,32 +89,36 @@ It prints nothing at first. **Sandbox printing**, below the switch, lets it use 
 
 ### The control panel and the icon beside the clock
 
-**Control panel** (F10) shows whether the branch server, Wi-Fi sharing, printers, tax connection, online copy and backup work, and what to do if not. It opens without signing in.
+**Control panel** (F10) says in one sentence whether everything works. If something needs attention, it says what to do, with one button for it. It opens without signing in. Each of its pages is about one thing:
 
-- **Restart server** (F8) solves most problems. Devices lose the connection for a moment and reconnect by themselves.
-- **Stop server** (F6) needs the PIN of a manager, because nobody can take orders until it is started again.
-- **Backup** in the list makes a backup at once. It needs a manager or a technician.
-- **Devices** (Ctrl D) connects printers, tablets, phones and counters. It also needs a manager or a technician.
-- **Support** (Ctrl H) shows a report for whoever helps you, and saves it as a file. It has no sales, customers, names, PINs or keys. Read it before you send it.
+- **Phones and tablets** (Ctrl D) shows the code that connects a phone, and lets it in.
+- **Printers** (Ctrl P) finds, connects and tests printers. It needs a manager or a technician, and so does letting a phone in.
+- **Tax** (F7) connects the branch to the tax authority.
+- **Backup** (Ctrl B) shows the last backup and makes one at once.
+- **Help** (Ctrl H) is for the moment when something is wrong:
+  - **Restart the system** (F8) solves most problems. Devices lose the connection for a moment and reconnect by themselves.
+  - **Send a report to support** shows a report for whoever helps you, and saves it as a file. It has no sales, customers, names, PINs or keys. Read it before you send it.
+  - **Stop the system** (F6) needs the PIN of a manager, because nobody can take orders until it is started again.
+  - The version, the licence and the sandbox stand below, for technicians.
 
 #### Connecting a printer
 
 1. Switch the printer on. A USB printer must be installed in Windows first, often with the driver of its maker. A network printer must be in the same network as this computer.
-2. Open **Control panel** > **Devices**. The search starts by itself and takes a few seconds. **Search again** (F5) repeats it.
+2. Open **Control panel** > **Printers**. The search starts by itself and takes a few seconds. **Search again** (F5) repeats it.
 3. Press **Connect** beside the printer. A network printer shows only its address, because it does not say its name.
 4. Give it a name, choose the paper width, and switch on what it prints: order tickets, the receipts of a counter, or both.
 5. **Connect and print test page**, and answer what came out. If something is wrong, the answer says what to check.
 
 If a printer is not found, **Enter an address** (F6) takes one that you type, such as `192.168.1.50`. Most printers print it when you hold the feed button while switching them on. The search covers the addresses that differ from this computer only in their last number.
 
-The icon beside the clock says the same in one glance: a green tick, a yellow exclamation mark, or a red cross while the server is stopped. Windows may hide it behind the small arrow. A right click offers **Open**, **Show QR code for devices** and **Restart server**. The icon is there while the app is open.
+The icon beside the clock says the same in one glance: a green tick, a yellow exclamation mark, or a red cross while the system is stopped. Windows may hide it behind the small arrow. A right click offers **Open**, **Show QR code for devices** and **Restart the system**. The icon is there while the app is open.
 
 ## 5. A phone, tablet or kitchen screen
 
 They need no installation, only the same Wi-Fi.
 
 1. In Windows, make the Wi-Fi a **private** network: *Settings > Network & internet > Wi-Fi > properties of your network > Private network*.
-2. In the app, sign in as the owner and press **F10** (control panel) > **Allow Wi-Fi devices**.
+2. In the app, sign in as the owner and press **F10** (control panel) > **Phones and tablets** > **Allow Wi-Fi devices**.
 3. Scan the picture with the phone, or type the address below it into its browser. The phone leads you through trusting this computer. That is needed once.
 4. In your own restaurant, allow the new device under **Settings** in the browser. For a screen in the kitchen, choose **Used as: Display**. Nobody needs to sign in there. The demonstration lets every device in by itself.
 
@@ -148,13 +152,13 @@ Please try these, in the demonstration or in your own restaurant:
 - [ ] The top bar says **Sandbox** on every page and every device, and a printed order says **TEST · DO NOT MAKE**.
 - [ ] In a restaurant that is only for trying things out, go live without PRA, turn the sandbox on, and change between **Live** and **Sandbox** on the window and on a phone. Going live cannot be undone, so do not do this with real records.
 - [ ] **Insights** makes sense to you, and each sentence opens its report.
-- [ ] The status under **F10**: switch off the Wi-Fi or the printer, and it says what is wrong and what to do.
-- [ ] The icon beside the clock: it turns yellow when the printer is off and red when the server is stopped, and each of its three choices works.
-- [ ] **Restart server** while a phone is connected: the phone goes on by itself.
-- [ ] **Support** under **F10** saves a file, and you find nothing private in it.
+- [ ] The control panel under **F10**: every page can be read without help. Switch off the printer and print a test page, and the first page says what is wrong and offers one button.
+- [ ] The icon beside the clock: it turns yellow when the printer is off and red when the system is stopped, and each of its three choices works.
+- [ ] **Help** > **Restart the system** while a phone is connected: the phone goes on by itself.
+- [ ] **Help** > **Send a report to support** saves a file, and you find nothing private in it.
 - [ ] After restarting the laptop, a phone can connect without anyone opening the app.
-- [ ] With a receipt printer, if you have one: it appears under **Control panel** > **Devices**, **Connect** prints a test page, and then a receipt comes out, also in Urdu.
-- [ ] Pull its cable: **Devices** says within a few seconds of the next print that it is not connected.
+- [ ] With a receipt printer, if you have one: it appears under **Control panel** > **Printers**, **Connect** prints a test page, and then a receipt comes out, also in Urdu.
+- [ ] Pull its cable: **Printers** says within a few seconds of the next print that it is not connected.
 - [ ] Removing the program and installing it again: your own restaurant still has all its records.
 
 ## 7. Removing it
@@ -174,7 +178,7 @@ Send a picture of the screen, what you did just before, and these files. Type th
 
 - **"Another program already uses …"**: another window of the same restaurant is still open, or a different program uses that port.
 - **The phone cannot connect**: check that both are in the same Wi-Fi, and that Windows calls it a private network.
-- **"The branch server is stopped"**: press **F10** > **Start server**.
+- **"The system is stopped"**: press **F10** > **Start the system** (F6).
 
 ## From the source code
 

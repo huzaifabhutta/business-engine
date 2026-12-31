@@ -42,6 +42,7 @@ internal static class Keys
     {
         if (key == Key.G && held == ModifierKeys.Control) return DeskKey.ControlG;
         if (key == Key.D && held == ModifierKeys.Control) return DeskKey.ControlD;
+        if (key == Key.B && held == ModifierKeys.Control) return DeskKey.ControlB;
         if (key == Key.P && held == ModifierKeys.Control) return DeskKey.ControlP;
         if (key == Key.R && held == ModifierKeys.Control) return DeskKey.ControlR;
         if (key == Key.H && held == ModifierKeys.Control) return DeskKey.ControlH;
@@ -66,6 +67,7 @@ internal static class Keys
         DeskKey.Delete => "Del",
         DeskKey.ControlG => "Ctrl G",
         DeskKey.ControlD => "Ctrl D",
+        DeskKey.ControlB => "Ctrl B",
         DeskKey.ControlP => "Ctrl P",
         DeskKey.ControlR => "Ctrl R",
         DeskKey.ControlH => "Ctrl H",

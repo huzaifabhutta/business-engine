@@ -31,6 +31,9 @@ public abstract class DeskScreen : Observable
     /// <summary>Whether Escape goes back from here.</summary>
     public bool HasBack => Back is not null;
 
+    /// <summary>Whether the names of its pages stand at the edge. Everything else then stands below each other, because a page has only a few things.</summary>
+    public virtual bool HasPages => false;
+
     /// <summary>What Escape does, or null for nothing.</summary>
     internal virtual Func<Task>? Back => null;
 

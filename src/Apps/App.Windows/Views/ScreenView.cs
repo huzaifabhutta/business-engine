@@ -16,6 +16,8 @@ internal sealed class ScreenView : Decorator, IDisposable
 {
     private const double SideWidth = 388;
     private const double RailWidth = 148;
+    private const double PagesWidth = 232;
+    private const double CodeWidth = 280;
     private const double PadShare = 2.4;
     private const int LongTitle = 12;
     private readonly DeskApp _desk;
@@ -155,6 +157,12 @@ internal sealed class ScreenView : Decorator, IDisposable
             return;
         }
 
+        if (_screen.HasPages && views.OfType<RowsView>().FirstOrDefault(v => v.IsRail) is { } pages)
+        {
+            ArrangePage(views, pages, hasPicture);
+            return;
+        }
+
         // Tiles and tables need the room. Another list, such as the lines of the order, stands beside them. A table that is still to
         // come keeps its place, so that nothing jumps.
         var large = views.Where(v => v.IsLarge).ToArray();
@@ -166,6 +174,35 @@ internal sealed class ScreenView : Decorator, IDisposable
         Grid.SetColumn(_sheet, 1);
         _body.Children.Add(ArrangeWork(views, main, hasPicture));
         _body.Children.Add(_sheet);
+    }
+
+    /// <summary>The names of the pages at the edge, and beside them everything on the open one, from top to bottom.</summary>
+    private void ArrangePage(PartView[] views, RowsView pages, bool hasPicture)
+    {
+        _body.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(PagesWidth) });
+        _body.ColumnDefinitions.Add(new ColumnDefinition());
+        _body.Children.Add(Scroll(pages));
+        var page = Follow(new StackPanel { Margin = new Thickness(Look.Gap * 2), Children = { _top, _figures } });
+        if (hasPicture)
+        {
+            // The code stands beside the steps that speak about it.
+            var both = Follow(new Grid { ColumnDefinitions = { new ColumnDefinition { Width = new GridLength(CodeWidth) }, new ColumnDefinition() } });
+            both.Children.Add(_picture);
+            var steps = Follow(new StackPanel { Margin = new Thickness(Look.Gap * 1.5, 0, 0, 0), Children = { _facts } });
+            Grid.SetColumn(steps, 1);
+            both.Children.Add(steps);
+            page.Children.Add(both);
+        }
+        else
+        {
+            page.Children.Add(_facts);
+        }
+
+        foreach (var view in views.Where(v => v != pages)) page.Children.Add(view);
+        page.Children.Add(_actions);
+        var all = Scroll(page);
+        Grid.SetColumn(all, 1);
+        _body.Children.Add(all);
     }
 
     /// <summary>What people work with, in the large column.</summary>
