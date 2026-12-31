@@ -34,7 +34,8 @@ internal static class SmallRestaurant
 
     public static async Task AddDishAsync(Screen counter, Guid group, int position, string name, params (string? Name, decimal Price)[] sizes)
     {
-        var item = Sample.Item($"{group:N}"[^4..] + position, name, sizes.Min(s => s.Price));
+        // A few characters of an ID are the same for two groups now and then.
+        var item = Sample.Item($"{group:N}"[^12..] + position, name, sizes.Min(s => s.Price));
         await counter.SendAsync(new SaveItem(item));
         await counter.SendAsync(new SaveDish(new Dish(item.ItemId, group, position, true, [.. sizes.Select(s => new DishSize(Guid.NewGuid(), s.Name, s.Price))])));
     }

@@ -55,6 +55,21 @@ public sealed class DeskClientTests
         Assert.Equal(2, line.Requests.Where(r => r.Path.EndsWith("SaveContact", StringComparison.Ordinal)).Select(r => r.CommandId).Distinct().Count());
     }
 
+    /// <summary>.NET now and then reports a connection that broke at once as an error of the socket, which nothing expected. The app then heard of no more changes.</summary>
+    [Fact]
+    public async Task An_error_of_the_socket_itself_is_a_missing_connection_too()
+    {
+        await using var node = await TestNode.OpenAsync();
+        using var line = new BadLine();
+        var client = await ConnectAsync(node, line);
+        line.Forget();
+        line.Unconnected = 2;
+        Assert.NotEmpty((await client.SendAsync(Sell(node, 100), Cancel)).InvoiceNumber);
+        Assert.Equal(3, line.Requests.Count);
+        line.Unconnected = 3;
+        await Assert.ThrowsAsync<NoConnectionException>(() => client.SendAsync(Sell(node, 200), Cancel));
+    }
+
     [Fact]
     public async Task A_long_report_is_put_together_from_its_pages()
     {

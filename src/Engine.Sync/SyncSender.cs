@@ -1,3 +1,4 @@
+using System.Net.Sockets;
 using System.Text.Json;
 using Engine.Contracts.Commands;
 using Engine.Core.Refusals;
@@ -73,7 +74,7 @@ public sealed class SyncSender(
                         CloudRefusedException refusal => refusal.Code,
                         RefusedException refusal => refusal.Code,
                         CommandRefusedException refusal => refusal.Code,
-                        HttpRequestException or OperationCanceledException or IOException or JsonException => NoConnection,
+                        HttpRequestException or SocketException or OperationCanceledException or IOException or JsonException => NoConnection,
                         _ => "sync.failed",
                     };
                     report(code, problem);

@@ -1,3 +1,4 @@
+using System.Net.Sockets;
 using Engine.Contracts.Health;
 using Engine.Contracts.Sales;
 using Engine.Contracts.Security;
@@ -229,7 +230,9 @@ public sealed class SyncSenderTests(PostgresServer server)
         {
             if (request.RequestUri!.AbsolutePath != SyncHeaders.BatchPath) return await base.SendAsync(request, cancellationToken);
             Requests++;
-            if (Failures-- > 0) throw new HttpRequestException("No internet");
+
+            // .NET has two ways to say it.
+            if (Failures-- > 0) throw Failures % 2 == 0 ? new HttpRequestException("No internet") : new SocketException((int)SocketError.InvalidArgument);
             var body = await request.Content!.ReadAsByteArrayAsync(cancellationToken);
             Sent += body.Length;
             Unpacked += (await SyncMessage.UnpackAsync(new MemoryStream(body), cancellationToken)).Entries.Sum(e => (long)e.RowJson.Length);

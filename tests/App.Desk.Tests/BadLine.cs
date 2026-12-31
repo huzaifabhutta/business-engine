@@ -1,3 +1,4 @@
+using System.Net.Sockets;
 using System.Text;
 
 namespace App.Desk.Tests;
@@ -24,6 +25,9 @@ internal sealed class BadLine : DelegatingHandler
 
     /// <summary>How many answers never come.</summary>
     public int Silent { get; set; }
+
+    /// <summary>How many requests find no connection, and .NET says so in its own way. It rarely does that instead of its usual exception.</summary>
+    public int Unconnected { get; set; }
 
     /// <summary>Only requests to this address get into trouble, or all if it is null.</summary>
     public string? Only { get; set; }
@@ -73,6 +77,12 @@ internal sealed class BadLine : DelegatingHandler
         var path = request.RequestUri!.AbsolutePath;
         if (Target is not null) request.RequestUri = new Uri(Target, request.RequestUri.PathAndQuery);
         if (Before is not null) await Before(path).WaitAsync(cancellationToken);
+        if (Unconnected > 0 && (Only is null || path.EndsWith(Only, StringComparison.Ordinal)))
+        {
+            Unconnected--;
+            throw new SocketException((int)SocketError.InvalidArgument);
+        }
+
         var response = await base.SendAsync(request, cancellationToken);
         if (!path.EndsWith("/changes", StringComparison.Ordinal))
         {

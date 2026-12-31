@@ -1,3 +1,4 @@
+using System.Net.Sockets;
 using System.Reflection;
 using App.Updates.Programs;
 
@@ -110,7 +111,7 @@ internal sealed class SandboxServer : IDisposable
             using var answer = await _http.GetAsync(new Uri("/v1/health", UriKind.Relative), cancel).ConfigureAwait(false);
             return answer.IsSuccessStatusCode;
         }
-        catch (Exception problem) when (problem is HttpRequestException or OperationCanceledException && !cancel.IsCancellationRequested)
+        catch (Exception problem) when (problem is HttpRequestException or SocketException or OperationCanceledException && !cancel.IsCancellationRequested)
         {
             return false;
         }

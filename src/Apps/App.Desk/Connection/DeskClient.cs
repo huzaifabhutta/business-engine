@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Net.Http.Headers;
 using System.Net.ServerSentEvents;
+using System.Net.Sockets;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -253,7 +254,7 @@ internal sealed class DeskClient(HttpClient http, IDeskStore store, IIdSource id
                 using var response = await http.SendAsync(request, patience.Token).ConfigureAwait(false);
                 return await ReadAsync(response, patience.Token).ConfigureAwait(false);
             }
-            catch (Exception problem) when (problem is HttpRequestException or IOException or OperationCanceledException && !cancel.IsCancellationRequested)
+            catch (Exception problem) when (problem is HttpRequestException or SocketException or IOException or OperationCanceledException && !cancel.IsCancellationRequested)
             {
                 if (attempt == Tries) throw new NoConnectionException(problem);
                 await Task.Delay(times.Pause * attempt, cancel).ConfigureAwait(false);

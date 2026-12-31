@@ -105,7 +105,7 @@ internal sealed class TestNode : IAsyncDisposable
         TaxTimes = TaxTimes,
         PinRounds = 10,
         SandboxProgram = [DotnetProgram.Path, Path.Combine(AppContext.BaseDirectory, "App.Site.dll")],
-        SandboxTimes = new() { Stop = TimeSpan.FromSeconds(2), Notice = TimeSpan.Zero, Look = TimeSpan.FromMilliseconds(500), FirstPause = TimeSpan.FromMilliseconds(100) },
+        SandboxTimes = new() { Stop = TimeSpan.FromSeconds(2), Notice = TimeSpan.Zero, FirstPause = TimeSpan.FromMilliseconds(100) },
     });
 
     public SetUpSite SetUp(params string[] modules) =>

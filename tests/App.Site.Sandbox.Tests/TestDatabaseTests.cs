@@ -144,10 +144,10 @@ public sealed class TestDatabaseTests
         Assert.Equal("sharing.fixed", (await practice.RefusalAsync(new ShareOverNetwork(true))).Code);
     }
 
-    internal static async Task<TestNode> LiveAsync(PunjabSimulator service, TimeSpan notice = default)
+    internal static async Task<TestNode> LiveAsync(PunjabSimulator service, TimeSpan notice = default, TimeSpan? look = null)
     {
         var node = await LiveSite.OpenAsync(service);
-        node.Change = options => options with { TestPort = _ => 0, SandboxTimes = options.SandboxTimes with { Notice = notice } };
+        node.Change = options => options with { TestPort = _ => 0, SandboxTimes = options.SandboxTimes with { Notice = notice, Look = look ?? options.SandboxTimes.Look } };
         await node.RestartAsync();
         await LiveSite.SellAsync(node);
         await LiveSite.CloseAsync(node);

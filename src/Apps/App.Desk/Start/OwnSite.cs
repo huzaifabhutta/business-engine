@@ -1,3 +1,4 @@
+using System.Net.Sockets;
 using App.Desk.Control;
 using App.Site;
 using App.Site.Logs;
@@ -98,7 +99,7 @@ public sealed class OwnSite(SiteNodeOptions options, ISiteService service) : ISi
             using var answer = await network.GetAsync(new Uri(Address, "/screens/start.json"), cancel).ConfigureAwait(false);
             return answer.Content.Headers.ContentType?.MediaType == "application/json";
         }
-        catch (Exception problem) when (problem is HttpRequestException or OperationCanceledException && !cancel.IsCancellationRequested)
+        catch (Exception problem) when (problem is HttpRequestException or SocketException or OperationCanceledException && !cancel.IsCancellationRequested)
         {
             return false;
         }

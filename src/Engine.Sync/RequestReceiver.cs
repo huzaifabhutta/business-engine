@@ -1,3 +1,4 @@
+using System.Net.Sockets;
 using Engine.Runtime.Requests;
 
 namespace Engine.Sync;
@@ -46,7 +47,7 @@ public sealed class RequestReceiver(
                 {
                     // Nothing is missed. The cloud hears which list was the last one that was applied, and sends what it has instead.
                     failures++;
-                    if (problem is not (HttpRequestException or OperationCanceledException or IOException)) report(problem);
+                    if (problem is not (HttpRequestException or SocketException or OperationCanceledException or IOException)) report(problem);
                     var time = SyncSender.WaitAfter(failures, choosePercent());
                     await wait(time < LongestWait ? time : LongestWait, cancel).ConfigureAwait(false);
                 }

@@ -1,3 +1,4 @@
+using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Text.Json;
 using Engine.Contracts.Commands;
@@ -144,7 +145,7 @@ internal sealed class SiteReplacement(SiteNodeOptions options, Func<string?> ask
     }
 
     // A message that was cut cannot be understood.
-    private static bool IsBreak(Exception problem) => problem is HttpRequestException or IOException or JsonException or OperationCanceledException or RefusedException { Code: "request.invalid" };
+    private static bool IsBreak(Exception problem) => problem is HttpRequestException or SocketException or IOException or JsonException or OperationCanceledException or RefusedException { Code: "request.invalid" };
 
     private async Task<bool> HasSiteAsync(DataFolder folder, CancellationToken cancel)
     {

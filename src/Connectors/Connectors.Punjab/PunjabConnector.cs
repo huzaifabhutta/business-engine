@@ -1,4 +1,5 @@
 using System.Net.Http.Headers;
+using System.Net.Sockets;
 using System.Text;
 using Engine.Contracts.Tax;
 
@@ -60,7 +61,7 @@ public sealed class PunjabConnector : ITaxConnector, IDisposable
             return answer.IsSuccessStatusCode
                 && (await answer.Content.ReadAsStringAsync(cancel).ConfigureAwait(false)).Contains("Service is responding", StringComparison.OrdinalIgnoreCase);
         }
-        catch (HttpRequestException)
+        catch (Exception problem) when (problem is HttpRequestException or SocketException)
         {
             return false;
         }
@@ -76,7 +77,7 @@ public sealed class PunjabConnector : ITaxConnector, IDisposable
             var text = (await answer.Content.ReadAsStringAsync(cancel).ConfigureAwait(false)).Replace("\0", string.Empty, StringComparison.Ordinal);
             return new TaxReply(PunjabAnswer.Read(text), text.Length <= LongestReply ? text : text[..LongestReply]);
         }
-        catch (HttpRequestException problem) when (problem.HttpRequestError == HttpRequestError.ConnectionError)
+        catch (Exception problem) when (problem is SocketException or HttpRequestException { HttpRequestError: HttpRequestError.ConnectionError })
         {
             // There was never a connection, so it cannot have arrived.
             return new TaxReply(new TaxResult(TaxStatus.Pending, null, null, TaxReasons.ServiceOff), null);

@@ -36,14 +36,15 @@ public sealed class SandboxProgramTests
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "Only Unix can make a program hang from outside.");
         await using var service = await PunjabSimulator.StartAsync();
-        await using var node = await TestDatabaseTests.LiveAsync(service);
-        using (await TestDatabaseTests.OpenAsync(node))
-        {
-            var first = node.Node.Test!.ProcessId!.Value;
-            using (var stop = Process.Start("kill", ["-STOP", $"{first}"])) await stop.WaitForExitAsync(Cancel);
-            await LiveSite.SellAsync(node);
-            await WaitForAnotherAsync(node, first);
-        }
+        await using var node = await TestDatabaseTests.LiveAsync(service, look: TimeSpan.FromMilliseconds(500));
+
+        // Nobody signs in there. With so little patience, a busy computer can replace it before it hangs.
+        await node.Counter.SendAsync(new OpenTestDatabase(true));
+        await TestDatabaseTests.WaitAsync(node, TestDatabaseState.Open);
+        var first = node.Node.Test!.ProcessId!.Value;
+        using (var stop = Process.Start("kill", ["-STOP", $"{first}"])) await stop.WaitForExitAsync(Cancel);
+        await LiveSite.SellAsync(node);
+        await WaitForAnotherAsync(node, first);
     }
 
     [Fact]

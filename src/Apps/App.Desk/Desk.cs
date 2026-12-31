@@ -1,3 +1,4 @@
+using System.Net.Sockets;
 using System.Threading.Channels;
 using App.Desk.Closing;
 using App.Desk.Connection;
@@ -660,7 +661,7 @@ public sealed class Desk : Observable, IAsyncDisposable
                 Begin();
                 break;
             }
-            catch (Exception problem) when (problem is SiteRefusedException or HttpRequestException or IOException or OperationCanceledException)
+            catch (Exception problem) when (problem is SiteRefusedException or HttpRequestException or SocketException or IOException or OperationCanceledException)
             {
                 // The connection ended. The line below says so.
             }
