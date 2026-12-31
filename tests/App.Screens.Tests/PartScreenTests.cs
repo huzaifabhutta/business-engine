@@ -78,7 +78,7 @@ public sealed class PartScreenTests(Browser browser)
         await node.OpenKitchensAsync();
         var display = await node.AddUnknownAsync();
         await node.ConnectDisplayAsync(display);
-        await display.SeesAsync("Main kitchen");
+        await display.SeesAsync("All stations");
         var owner = await node.AddAsync("Ayesha", RestaurantNode.OwnerPin);
         await owner.Page.WaitForURLAsync("**/office");
         await node.Node.Counter.SendAsync(new SwitchPart(RestaurantModule.KitchenDisplay, false));
@@ -111,7 +111,7 @@ public sealed class PartScreenTests(Browser browser)
         await owner.Page.GotoAsync("/kitchen");
         await owner.Page.WaitForURLAsync(url => !url.Contains("/kitchen", StringComparison.Ordinal));
         await node.Node.Counter.SendAsync(new SwitchPart(RestaurantModule.KitchenDisplay, true));
-        await display.SeesAsync("Main kitchen");
+        await display.SeesAsync("All stations");
         Assert.Contains(await node.Node.Counter.AskAsync(new ListDevices()), d => d.Use == DeviceUse.Display);
     }
 

@@ -6,7 +6,7 @@ import { may } from "../../shared/api.js";
 import { data, refresh } from "./data.js";
 import { visitors } from "./visitors.js";
 
-const kitchenPage = { name: "kitchen", title: "kitchen", load: () => import("../../react/restaurant/kitchen.js").then(file => file.page) };
+const kitchenPage = { name: "kitchen", title: "kitchen", isAlone: true, load: () => import("../../react/restaurant/kitchen.js").then(file => file.page) };
 
 export function open(site) {
   data.site = site;

@@ -26,7 +26,7 @@ public sealed class ApplicationTests(Browser browser)
             device.Page.Request += Remember;
             await device.Page.GotoAsync($"{node.Node.Node.Address.GetLeftPart(UriPartial.Authority)}{address}");
             await Assertions.Expect(device.Page.Locator(address == "/pos" || address == "/waiter" ? "[data-table='1']" : ".page")).ToBeVisibleAsync();
-            await Assertions.Expect(device.Page.Locator("header .business")).ToBeAttachedAsync();
+            await Assertions.Expect(device.Page.Locator("header .business, .kitchen-top")).ToBeAttachedAsync();
             device.Page.Request -= Remember;
 
             var pages = files.Where(f => f.StartsWith("/screens/", StringComparison.Ordinal) && !f.EndsWith(".json", StringComparison.Ordinal)).ToArray();
@@ -62,7 +62,7 @@ public sealed class ApplicationTests(Browser browser)
                 break;
             case "display":
                 await node.ConnectDisplayAsync(tablet);
-                await tablet.SeesAsync("Main kitchen");
+                await tablet.SeesAsync("All stations");
                 break;
             default:
                 await tablet.GoToAsync("Menu");
@@ -142,17 +142,17 @@ public sealed class ApplicationTests(Browser browser)
         await manager.PictureAsync("display-approve");
         await manager.Page.Locator("dialog button.main").ClickAsync();
         await display.Page.WaitForURLAsync("**/kitchen");
-        await display.SeesAsync("Main kitchen");
+        await display.SeesAsync("All stations");
         await Readable.CheckBothAsync(display, "display");
         await display.SeesAsync("No open tickets.");
         await display.PictureAsync("display-1280");
-        await Assertions.Expect(display.Page.Locator("header .leave, header .applications, header nav:visible")).ToHaveCountAsync(0);
+        await Assertions.Expect(display.Page.Locator(".leave, .applications, header")).ToHaveCountAsync(0);
 
         // No other address opens anything else there.
         await display.Page.GotoAsync("/office");
         await display.Page.WaitForURLAsync("**/kitchen");
         await display.Page.ReloadAsync();
-        await display.SeesAsync("Main kitchen");
+        await display.SeesAsync("All stations");
         await node.Node.RestartAsync(null, new Modules.Restaurant.RestaurantModule());
         await Assertions.Expect(display.Page.Locator(".offline")).ToBeHiddenAsync(new() { Timeout = 15_000 });
 
@@ -202,7 +202,7 @@ public sealed class ApplicationTests(Browser browser)
             await waiter.PressAsync("Send order");
             await waiter.SeesAsync("Order sent to the kitchen");
             await waiter.PressExactlyAsync("Back");
-            var ticket = display.Page.Locator(".job", new() { HasText = $"Table {table}" });
+            var ticket = display.Page.Locator(".board-cooking .job", new() { HasText = $"Table {table}" });
             await Assertions.Expect(ticket).ToHaveCountAsync(1);
             await ticket.Locator(".main").ClickAsync();
             await Assertions.Expect(ticket).ToHaveCountAsync(0);

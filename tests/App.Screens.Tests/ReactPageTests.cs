@@ -122,15 +122,17 @@ public sealed class ReactPageTests(Browser browser)
             window.countTimers = () => running.size;
             """);
         await tablet.Page.GotoAsync($"{node.Node.Node.Address.GetLeftPart(UriPartial.Authority)}{application}");
-        var page = tablet.Page.Locator(application == "/waiter" ? ".floor-head" : ".kitchen-foot");
+        var page = tablet.Page.Locator(application == "/waiter" ? ".floor-head" : ".kitchen-top");
         await Assertions.Expect(page).ToBeVisibleAsync();
         var before = await tablet.Page.EvaluateAsync<int>("countTimers()");
         Assert.True(before > 0);
         foreach (var language in new[] { "ur", "en", "ur" })
         {
+            if (application == "/kitchen") await tablet.OpenKitchenMenuAsync();
             await tablet.Page.Locator("button.language").ClickAsync();
             await Assertions.Expect(tablet.Page.Locator("html")).ToHaveAttributeAsync("lang", language);
-            await tablet.Page.WaitForFunctionAsync("words => document.querySelector('header .leave')?.textContent === words", language == "ur" ? "سائن آؤٹ" : "Sign out");
+            var (place, english, urdu) = application == "/kitchen" ? (".kitchen-top button", "Menu", "مینو") : ("header .leave", "Sign out", "سائن آؤٹ");
+            await Assertions.Expect(tablet.Page.Locator(place)).ToHaveTextAsync(language == "ur" ? urdu : english);
             await Assertions.Expect(page).ToBeVisibleAsync();
         }
 

@@ -1,57 +1,49 @@
 import { useEffect, useReducer, useRef, useState } from "react";
-import { count } from "@pages/shared/amounts.js";
 import { keep, recall } from "@pages/shared/api.js";
 import { untilReleased } from "@pages/shared/dom.js";
 import { ring } from "@pages/shared/sound.js";
 import { useChanges } from "@screens/shared/changes";
-import { Icon } from "@screens/shared/Icon";
 import { sayProblem } from "@screens/shared/messages";
-import { dateAndTime } from "@screens/shared/text";
 import { useAnswer } from "@screens/shared/useAnswer";
 import { changesCooking } from "../../Pages/cooking.js";
 import { data } from "../../Pages/data.js";
-import { openSoldOut, soldOutWords } from "../../Pages/sold-out.js";
 import { ask, type Place, send, t } from "../connection";
-import { DishName, type Language, languages } from "./DishName";
+import { languages } from "./DishName";
 import { Job, ReadyJob } from "./Job";
-import { RecallSheet } from "./RecallSheet";
-import { byOrder, type Crossed, finishedOnes, isCrossed, keepCrossed, openOnes, readCrossed, type Ticket, titleOf, totalsOf } from "./tickets";
+import { KitchenMenu } from "./KitchenMenu";
+import { AllStations, byOrder, type Crossed, isCrossed, keepCrossed, openOnes, readCrossed, type Ticket } from "./tickets";
 import { useSound } from "./useSound";
-
-/** Where finished food waits for the waiters. No station has this ID. */
-const Pass = "pass";
-const lastServed = 10;
 
 const screens = (): Place[] => (data.places as Place[]).filter(place => place.isActive && place.hasScreen);
 
-/** What one station has to make, or what is ready for the guests. */
+/** A board with two columns: what is being made, and what is ready for the guests. A phone shows one of them at a time. */
 export function KitchenPage() {
   const [, draw] = useReducer((times: number) => times + 1, 0);
 
-  // Each screen hangs in one place, so it remembers which, and what it shows there.
+  // Each screen hangs in one place, so it remembers which, and what it shows there. A new one shows everything, so that no order is missed.
   const [chosen, setChosen] = useState(() => recall("place") as string | null);
   const [language, setLanguage] = useState(() => languages.find(one => one === recall("kitchen-language")) ?? "both");
   const [crossed, setCrossed] = useState(readCrossed);
-  const [served, setServed] = useState<Ticket[][]>([]);
-  const [isRecalling, setRecalling] = useState(false);
+  const [column, setColumn] = useState<"cooking" | "ready">("cooking");
+  const [isMenuOpen, setMenuOpen] = useState(false);
   const sound = useSound();
   const places = screens();
-  const isPass = chosen === Pass;
-  const here = places.find(place => place.placeId === chosen) ?? places[0];
-  const placeId = isPass ? null : here?.placeId ?? null;
+  const here = places.length === 1 ? places[0] : places.find(place => place.placeId === chosen);
+  const shownIds = (here ? [here] : places).map(place => place.placeId);
+  const about = shownIds.join();
 
   // Nothing moves under a finger, or it would press something else.
-  const [shown, readStation] = useAnswer(async () => {
-    const tickets = placeId ? await ask("restaurant.ListKitchenTickets", { placeId }) : [];
+  const [shown, readStations] = useAnswer(async () => {
+    const tickets = (await Promise.all(shownIds.map(placeId => ask("restaurant.ListKitchenTickets", { placeId })))).flat();
     await untilReleased();
-    return { placeId, tickets };
-  }, undefined, { about: placeId ?? "" });
-  const [all, readAll] = useAnswer(async () => {
+    return { about, tickets: tickets.sort((one, two) => one.number - two.number) };
+  }, undefined, { about });
+  const [unserved, readUnserved] = useAnswer(async () => {
     const tickets = await ask("restaurant.ListUnservedTickets");
     await untilReleased();
     return tickets;
   });
-  const readAgain = async () => { await Promise.all([readStation(), readAll()]); };
+  const readAgain = async () => { await Promise.all([readStations(), readUnserved()]); };
   useRing(shown);
   useEffect(() => {
     const timer = setInterval(() => void untilReleased().then(draw), 20_000);
@@ -61,18 +53,12 @@ export function KitchenPage() {
     draw();
     if (changesCooking(type)) readAgain().catch(sayProblem);
   });
-  if (!here) return <p className="empty">{t("no-places")}</p>;
 
-  const isHere = shown?.placeId === placeId;
+  const isHere = shown?.about === about;
   const tickets = isHere ? shown.tickets : [];
-  const [ready, open] = [byOrder((all ?? []).filter(ticket => ticket.doneAt)), (all ?? []).filter(ticket => !ticket.doneAt)];
-  const recallable = isPass ? served : finishedOnes(tickets).map(ticket => [ticket]);
-  const choose = (id: string) => { keep("place", id); setChosen(id); };
-  const changeLanguage = () => {
-    const next: Language = languages[(languages.indexOf(language) + 1) % languages.length]!;
-    keep("kitchen-language", next);
-    setLanguage(next);
-  };
+  const cooking = openOnes(tickets);
+  const ready = byOrder((unserved ?? []).filter(ticket => ticket.doneAt && shownIds.includes(ticket.placeId)));
+  const stationOf = (ticket: Ticket) => here ? undefined : places.find(place => place.placeId === ticket.placeId)?.name;
 
   const finish = async (ticket: Ticket, isDone: boolean) => {
     await send("restaurant.FinishKitchenTicket", { number: ticket.number, isDone });
@@ -89,72 +75,59 @@ export function KitchenPage() {
   };
   const serve = async (theirs: Ticket[], isServed: boolean) => {
     await send("restaurant.ServeTickets", { numbers: theirs.map(ticket => ticket.number), isServed });
-    setServed(now => isServed ? [theirs, ...now].slice(0, lastServed) : now.filter(one => one !== theirs));
-    await readAll();
+    await readAgain();
   };
+  const tab = (name: typeof column, count: number) => (
+    <button type="button" aria-pressed={column === name} onClick={() => setColumn(name)}>{t(name === "ready" ? "kitchen.pass" : name)} <b>{count}</b></button>
+  );
   return (
     <div className="kitchen">
-      <div className="kitchen-main">
-        {sound.isSilent && <p className="sound-hint">{t("sound-touch")}</p>}
-        <div className="jobs">
-          {isPass ? ready.map(theirs => <ReadyJob key={theirs[0]!.orderId} tickets={theirs} language={language} serve={() => serve(theirs, true)} />)
-            : openOnes(tickets).map(ticket => <Job key={ticket.number} ticket={ticket} language={language} isCrossed={line => isCrossed(crossed, ticket, line)} cross={line => cross(ticket, line)} finish={() => finish(ticket, true)} />)}
-        </div>
-        {isPass ? all && ready.length === 0 && <p className="empty">{t("kitchen.none-ready")}</p>
-          : isHere && openOnes(tickets).length === 0 && <p className="empty">{t("kitchen-empty")}</p>}
+      <div className="kitchen-top">
+        <h1>{places.length === 0 ? t("kitchen") : here?.name ?? t("kitchen.all")}</h1>
+        <button type="button" onClick={() => setMenuOpen(true)}>{t("menu")}</button>
       </div>
-      {isPass ? <InProgress open={open} ready={ready} /> : <ToMake tickets={tickets} crossed={crossed} language={language} />}
-      <div className="kitchen-foot">
-        <div className="groups">
-          {places.map(place => <button key={place.placeId} type="button" aria-pressed={!isPass && place === here} onClick={() => choose(place.placeId)}>{place.name}</button>)}
-          <button type="button" aria-pressed={isPass} onClick={() => choose(Pass)}>{t("kitchen.pass")}{ready.length > 0 && <b>{ready.length}</b>}</button>
-        </div>
-        <div className="kitchen-tools">
-          <button type="button" onClick={changeLanguage}>{t(`kitchen.language-${language}`)}</button>
-          <button type="button" className="with-icon" aria-pressed={sound.isOn} onClick={sound.turn}><Icon name={sound.isOn ? "sound" : "silent"} />{t(sound.isOn ? "sound-on" : "sound-off")}</button>
-          <button type="button" onClick={openSoldOut}>{soldOutWords()}</button>
-          <button type="button" disabled={recallable.length === 0} onClick={() => setRecalling(true)}>{t("bring-back")}</button>
-          <span>{dateAndTime(Date.now()).split(" ").slice(1).join(" ")}</span>
-        </div>
-      </div>
-      {isRecalling && <RecallSheet jobs={recallable} recall={([first, ...others]) => isPass ? serve([first!, ...others], false) : finish(first!, false)} onClose={() => setRecalling(false)} />}
+      {sound.isSilent && <p className="sound-hint">{t("sound-touch")}</p>}
+      {places.length === 0 ? <p className="empty">{t("no-places")}</p> : (
+        <>
+          <div className="kitchen-tabs">{tab("cooking", cooking.length)}{tab("ready", ready.length)}</div>
+          <div className="board" data-column={column}>
+            <section className="board-cooking">
+              <h2>{t("cooking")} <b>{cooking.length}</b></h2>
+              <div className="jobs">
+                {cooking.map(ticket => (
+                  <Job key={ticket.number} ticket={ticket} station={stationOf(ticket)} language={language} isCrossed={line => isCrossed(crossed, ticket, line)}
+                    cross={line => cross(ticket, line)} finish={() => finish(ticket, true)} />
+                ))}
+                {isHere && cooking.length === 0 && <p className="empty">{t("kitchen-empty")}</p>}
+              </div>
+            </section>
+            <section className="board-ready">
+              <h2>{t("kitchen.pass")} <b>{ready.length}</b></h2>
+              <div className="jobs">
+                {ready.map(theirs => <ReadyJob key={theirs[0]!.orderId} tickets={theirs} all={unserved ?? []} language={language} serve={() => serve(theirs, true)} />)}
+                {unserved && ready.length === 0 && <p className="empty">{t("kitchen.none-ready")}</p>}
+              </div>
+            </section>
+          </div>
+        </>
+      )}
+      {isMenuOpen && (
+        <KitchenMenu places={places} chosen={here?.placeId ?? AllStations} language={language} sound={sound} tickets={tickets} crossed={crossed}
+          choose={id => { keep("place", id); setChosen(id); }} setLanguage={next => { keep("kitchen-language", next); setLanguage(next); }}
+          recall={([first, ...others]) => first!.servedAt && first!.kind !== "Cancelled" ? serve([first!, ...others], false) : finish(first!, false)}
+          onClose={() => setMenuOpen(false)} />
+      )}
     </div>
   );
 }
 
-function ToMake({ tickets, crossed, language }: { tickets: Ticket[]; crossed: Crossed; language: Language }) {
-  const totals = totalsOf(tickets, crossed);
-  return (
-    <section className="kitchen-side">
-      <h2>{t("to-make")}</h2>
-      <ul className="to-make">{totals.map(({ line, quantity }) => <li key={line.name}><b>{count(quantity / 1000)}</b><span><DishName line={line} language={language} /></span></li>)}</ul>
-    </section>
-  );
-}
-
-/** Whether it is worth waiting for the rest of an order. */
-function InProgress({ open, ready }: { open: Ticket[]; ready: Ticket[][] }) {
-  const lines = (tickets: Ticket[]) => tickets.reduce((sum, ticket) => sum + ticket.lines.length, 0);
-  return (
-    <section className="kitchen-side">
-      <h2>{t("cooking")}</h2>
-      <ul className="in-progress">
-        {byOrder(open).map(theirs => {
-          const done = lines(ready.find(one => one[0]!.orderId === theirs[0]!.orderId) ?? []);
-          return <li key={theirs[0]!.orderId}><span>{titleOf(theirs[0]!)}</span><b>{t("kitchen.of", { done, all: done + lines(theirs) })}</b></li>;
-        })}
-      </ul>
-    </section>
-  );
-}
-
-/** Sounds once for what is new. Whatever was there when this place was opened makes no sound. */
-function useRing(shown: { placeId: string | null; tickets: Ticket[] } | null): void {
-  const heard = useRef<{ placeId: string | null; numbers: Set<number> } | null>(null);
+/** Sounds once for what is new. Whatever was there when these stations were opened makes no sound. */
+function useRing(shown: { about: string; tickets: Ticket[] } | null): void {
+  const heard = useRef<{ about: string; numbers: Set<number> } | null>(null);
   useEffect(() => {
     if (!shown) return;
-    const before = heard.current?.placeId === shown.placeId ? heard.current.numbers : null;
+    const before = heard.current?.about === shown.about ? heard.current.numbers : null;
     if (before && shown.tickets.some(ticket => !ticket.doneAt && !before.has(ticket.number))) ring();
-    heard.current = { placeId: shown.placeId, numbers: new Set([...before ?? [], ...shown.tickets.map(ticket => ticket.number)]) };
+    heard.current = { about: shown.about, numbers: new Set([...before ?? [], ...shown.tickets.map(ticket => ticket.number)]) };
   }, [shown]);
 }

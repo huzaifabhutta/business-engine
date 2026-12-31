@@ -18,6 +18,7 @@ public sealed class KitchenSpeedTests(Browser browser)
         var waiter = await node.AddAsync("Sana", RestaurantNode.StaffPin);
         var kitchen = await node.AddAsync("Sana", RestaurantNode.StaffPin);
         await kitchen.GoToAsync("Kitchen");
+        await kitchen.SetInKitchenAsync("Station", "Main kitchen");
         await kitchen.SeesAsync("No open tickets.");
 
         for (var number = 1; number <= 5; number++)
@@ -40,19 +41,12 @@ public sealed class KitchenSpeedTests(Browser browser)
         await Assertions.Expect(Tickets(kitchen).First).Not.ToContainTextAsync("Mint Margarita");
         await kitchen.PictureAsync("kitchen-1-open");
 
-        // The choice of the kitchen keeps its size when there are more orders than fit.
-        await kitchen.Page.SetViewportSizeAsync(700, 420);
-        var bar = (await kitchen.Page.GetByRole(AriaRole.Button, new() { Name = "Bar", Exact = true }).BoundingBoxAsync())!;
-        var row = (await kitchen.Page.Locator(".groups").First.BoundingBoxAsync())!;
-        Assert.InRange(row.Height, bar.Height, 100);
-        await kitchen.Page.SetViewportSizeAsync(1280, 800);
-
         // The screen of the bar remembers that it hangs in the bar.
-        await kitchen.PressExactlyAsync("Bar");
+        await kitchen.SetInKitchenAsync("Station", "Bar");
         await Assertions.Expect(Tickets(kitchen).First).ToContainTextAsync("Mint Margarita");
         await kitchen.Page.ReloadAsync();
         await Assertions.Expect(Tickets(kitchen).First).ToContainTextAsync("Mint Margarita");
     }
 
-    private static ILocator Tickets(Tablet tablet) => tablet.Page.Locator(".job");
+    private static ILocator Tickets(Tablet tablet) => tablet.Page.Locator(".board-cooking .job");
 }

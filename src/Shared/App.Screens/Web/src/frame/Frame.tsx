@@ -1,6 +1,6 @@
 // The frame around every page: where to go, and who is signed in. The pages stand at the side, and at the bottom of a narrow screen.
 
-import { type ReactNode, useState } from "react";
+import { createContext, type ReactNode, useContext, useState } from "react";
 import { usable } from "../../../Pages/shared/applications.js";
 import { Avatar } from "../shared/Avatar";
 import { Icon } from "../shared/Icon";
@@ -13,6 +13,11 @@ import type { Page } from "./pages";
 const MostOnPhone = 5;
 const MostAtSide = 11;
 
+const Tools = createContext<ReactNode>(null);
+
+/** What the frame offers beside its pages, such as the way out. For a page that stands alone. */
+export const FrameTools = () => useContext(Tools);
+
 interface FrameProps {
   /** Where this is, such as the name of the business. */
   place: ReactNode;
@@ -20,6 +25,9 @@ interface FrameProps {
   tools: ReactNode;
   leave: (() => void) | null;
   alerts: ReactNode;
+
+  /** Whether the open page has the whole screen. */
+  isAlone?: boolean | undefined;
   pages: Page[];
 
   /** The entry of the open page. */
@@ -27,7 +35,15 @@ interface FrameProps {
   children: ReactNode;
 }
 
-export function Frame({ place, person, tools, leave, alerts, pages, current, children }: FrameProps) {
+export function Frame({ place, person, tools, leave, alerts, isAlone, pages, current, children }: FrameProps) {
+  const all = (
+    <>
+      {tools}
+      {leave && <button type="button" className="quiet leave" aria-label={t("sign-out")} onClick={leave}><Icon name="leave" /><span>{t("sign-out")}</span></button>}
+    </>
+  );
+  const work = <div className="work"><EnvironmentBar />{alerts}{children}</div>;
+  if (isAlone) return <div className="frame alone"><Tools value={all}>{work}</Tools></div>;
   return (
     <div className="frame">
       <header>
@@ -36,11 +52,10 @@ export function Frame({ place, person, tools, leave, alerts, pages, current, chi
         <div className="who">
           {person && <span className="person"><Avatar name={person} /><strong><bdi>{person}</bdi></strong></span>}
           <EnvironmentMark />
-          {tools}
-          {leave && <button type="button" className="quiet leave" aria-label={t("sign-out")} onClick={leave}><Icon name="leave" /><span>{t("sign-out")}</span></button>}
+          {all}
         </div>
       </header>
-      <div className="work"><EnvironmentBar />{alerts}{children}</div>
+      {work}
     </div>
   );
 }

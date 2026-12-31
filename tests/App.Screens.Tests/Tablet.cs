@@ -42,7 +42,18 @@ public sealed class Tablet : IAsyncDisposable
     {
         var name = new Regex($"^{Regex.Escape(tab)}$");
         var link = Page.Locator("header nav a", new() { HasTextRegex = name });
-        if (Applications.FirstOrDefault(a => a.Pages.Contains(tab)).Name is { } application) await OpenApplicationAsync(application, link);
+        if (Applications.FirstOrDefault(a => a.Pages.Contains(tab)).Name is { } application)
+        {
+            // The kitchen has the whole screen, without a navigation.
+            var isKitchen = application.StartsWith("Kitchen", StringComparison.Ordinal);
+            await OpenApplicationAsync(application, isKitchen ? KitchenTop : link);
+            if (isKitchen)
+            {
+                await Assertions.Expect(KitchenTop).ToBeVisibleAsync();
+                return;
+            }
+        }
+
         await link.WaitForAsync(new() { State = WaitForSelectorState.Attached });
         if (await Page.Locator("header nav").IsHiddenAsync())
         {
@@ -64,11 +75,38 @@ public sealed class Tablet : IAsyncDisposable
     /// <summary>Changes to another application, unless the page is in the open one already.</summary>
     private async Task OpenApplicationAsync(string application, ILocator link)
     {
-        await Assertions.Expect(Page.Locator("header .who")).ToBeAttachedAsync();
+        await Assertions.Expect(Page.Locator("header .who").Or(KitchenTop)).ToBeAttachedAsync();
         if (await link.CountAsync() > 0) return;
-        await Page.Locator("header .applications").ClickAsync();
+        if (await KitchenTop.CountAsync() > 0) await OpenKitchenMenuAsync();
+        await Page.Locator(".applications").ClickAsync();
         await Page.Locator("dialog a", new() { HasTextRegex = new Regex(application) }).First.ClickAsync();
         await Page.WaitForLoadStateAsync();
+    }
+
+    private ILocator KitchenTop => Page.Locator(".kitchen-top");
+
+    /// <summary>What a kitchen needs now and then: its station, the totals, what was finished, the sound and the way out.</summary>
+    public Task OpenKitchenMenuAsync() => KitchenTop.GetByRole(AriaRole.Button).ClickAsync();
+
+    /// <summary>Changes something in the menu of the kitchen, and closes it again.</summary>
+    public async Task SetInKitchenAsync(string label, string choice)
+    {
+        await OpenKitchenMenuAsync();
+        await Page.Locator("dialog").GetByLabel(label).SelectOptionAsync(choice);
+        await CloseSheetAsync();
+    }
+
+    /// <summary>Changes the language with the button of the frame, which is in the menu of a kitchen.</summary>
+    public async Task ChangeLanguageAsync(string to)
+    {
+        if (await KitchenTop.CountAsync() > 0) await OpenKitchenMenuAsync();
+        await PressExactlyAsync(to);
+    }
+
+    public async Task CloseSheetAsync()
+    {
+        await Page.Keyboard.PressAsync("Escape");
+        await Assertions.Expect(Page.Locator("dialog[open]")).ToHaveCountAsync(0);
     }
 
     /// <summary>Opens a report from the list, for the period that is chosen there. The list is opened first, also from another report.</summary>

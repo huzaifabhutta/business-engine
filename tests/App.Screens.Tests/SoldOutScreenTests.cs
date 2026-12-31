@@ -19,6 +19,7 @@ public sealed class SoldOutScreenTests(Browser browser)
 
         var kitchen = await node.AddAsync("Sana", RestaurantNode.StaffPin, 820, 1180);
         await kitchen.GoToAsync("Kitchen");
+        await kitchen.OpenKitchenMenuAsync();
         await kitchen.PressExactlyAsync("Item availability");
         await Row(kitchen, "Mint Margarita").GetByText("Until end of day").ClickAsync();
         await Assertions.Expect(Row(kitchen, "Mint Margarita")).ToContainTextAsync("Make available");
@@ -29,6 +30,7 @@ public sealed class SoldOutScreenTests(Browser browser)
         // Nothing moved away under the finger. The next time, what is sold out comes first.
         Assert.StartsWith("Chicken Karahi", await First(kitchen).InnerTextAsync(), StringComparison.Ordinal);
         await kitchen.PressExactlyAsync("✕");
+        await kitchen.OpenKitchenMenuAsync();
         await kitchen.SeesAsync("Item availability · 2");
 
         // The waiter pressed nothing, and sees it at the menu and at what is not saved yet.

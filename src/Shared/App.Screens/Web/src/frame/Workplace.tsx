@@ -57,7 +57,7 @@ export function Workplace({ work }: { work: Work }) {
   const args = rest.map(decodeURIComponent);
   return (
     <Listeners value={listeners}>
-      <Frame place={work.place} person={work.person} tools={work.tools} leave={work.leave} pages={work.pages} current={page && (page.tabOf?.(args) ?? page.name)}
+      <Frame place={work.place} person={work.person} tools={work.tools} leave={work.leave} isAlone={page?.isAlone} pages={work.pages} current={page && (page.tabOf?.(args) ?? page.name)}
         alerts={<>{!isConnected && <p className="offline">{t("offline")}</p>}{work.alerts}</>}>
         {isReady && page ? <PageHost key={address} page={page} args={args} /> : <main className="page" />}
       </Frame>

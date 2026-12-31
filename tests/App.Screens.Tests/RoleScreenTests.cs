@@ -50,8 +50,10 @@ public sealed class RoleScreenTests(Browser browser)
         await AddPersonAsync(node, "Nasir", StaffRole.Preparer);
         var tablet = await node.AddAsync("Nasir", RestaurantNode.StaffPin);
         await tablet.Page.WaitForURLAsync("**/kitchen**");
-        await tablet.SeesAsync("Main kitchen");
-        await Assertions.Expect(tablet.Page.Locator("header .applications")).ToHaveCountAsync(0);
+        await tablet.SeesAsync("All stations");
+        await tablet.OpenKitchenMenuAsync();
+        await tablet.SeesAsync("Sign out");
+        await Assertions.Expect(tablet.Page.Locator(".applications")).ToHaveCountAsync(0);
         await tablet.PictureAsync("role-kitchen");
         await tablet.Page.GotoAsync("/waiter");
         await tablet.Page.WaitForURLAsync("**/kitchen**");

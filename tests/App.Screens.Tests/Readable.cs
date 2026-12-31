@@ -85,12 +85,12 @@ internal static class Readable
     public static async Task CheckBothAsync(Tablet tablet, string page, string? picture = null)
     {
         await CheckAsync(tablet, page);
-        await tablet.PressExactlyAsync("اردو");
+        await tablet.ChangeLanguageAsync("اردو");
         await Assertions.Expect(tablet.Page.Locator("html")).ToHaveAttributeAsync("lang", "ur");
         await CheckAsync(tablet, $"{page} in Urdu", picture);
-        await tablet.PressExactlyAsync("English");
+        await tablet.ChangeLanguageAsync("English");
         await Assertions.Expect(tablet.Page.Locator("html")).ToHaveAttributeAsync("lang", "en");
-        await Assertions.Expect(tablet.Page.GetByText("اردو", new() { Exact = true }).First).ToBeVisibleAsync();
+        await Assertions.Expect(tablet.Page.GetByText("اردو", new() { Exact = true }).First.Or(tablet.Page.Locator(".kitchen-top h1"))).ToBeVisibleAsync();
     }
 
     /// <summary>Measures what is open on each kind of device, and leaves the window as it was.</summary>

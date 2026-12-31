@@ -17,6 +17,9 @@ export interface Page {
   /** Its drawing, if that is not the one of its name. */
   icon?: string;
 
+  /** It needs the whole screen, so the frame has no line at the side. The page itself shows the FrameTools somewhere. */
+  isAlone?: boolean;
+
   /** The permission that it needs. */
   needs?: string;
 
