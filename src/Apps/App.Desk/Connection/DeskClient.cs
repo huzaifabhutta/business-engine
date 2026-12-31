@@ -7,6 +7,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using App.Screens;
 using App.Site.Health;
+using App.Site.Registration;
 using App.Site.Sharing;
 using App.Web.Identity;
 using Engine.Contracts.Commands;
@@ -15,6 +16,7 @@ using Engine.Contracts.Queries;
 using Engine.Contracts.Security;
 using Engine.Runtime;
 using Engine.Runtime.Json;
+using Engine.Runtime.Online;
 using Engine.Runtime.Security;
 using Engine.Runtime.Settings;
 
@@ -90,6 +92,13 @@ internal sealed class DeskClient(HttpClient http, IDeskStore store, IIdSource id
 
     /// <summary>Asks a manager to approve this computer.</summary>
     public Task IntroduceAsync(string name, CancellationToken cancel) => SendAsync(new RequestDevice(name, new SecretText(Identity.Key)), cancel);
+
+    /// <summary>Connects the main computer to a business that was registered online.</summary>
+    /// <param name="code">What the owner got there.</param>
+    /// <param name="cancel">Stops waiting.</param>
+    /// <returns>What was registered.</returns>
+    public async Task<ConnectedSite> ConnectSiteAsync(string code, CancellationToken cancel) =>
+        (await CallAsync(HttpMethod.Post, SiteRegistration.Address, JsonSerializer.Serialize(new { code }), null, null, cancel).ConfigureAwait(false)).Deserialize<ConnectedSite>(Json)!;
 
     /// <summary>Starts a new business on this computer. If nobody knows whether it worked, the same can be sent again.</summary>
     public async Task SetUpAsync(Guid businessId, Guid siteId, StaffInfo owner, SiteSettings settings, SecretText pin, string deviceName, CancellationToken cancel)

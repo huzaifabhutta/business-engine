@@ -10,6 +10,9 @@ namespace Engine.Storage.Sync;
 /// <param name="Totals">The total of each column that holds numbers.</param>
 public sealed record SyncFigures(string Table, string BusinessDate, long Rows, IReadOnlyDictionary<string, long> Totals)
 {
+    /// <summary>What was registered online has this version. Only the cloud has it, because the first one of a site is 1.</summary>
+    internal const long RegisteredVersion = 0;
+
     /// <summary>Counts and adds up what one site has. Works in both databases. What the cloud recorded itself does not count.</summary>
     internal static async Task<List<SyncFigures>> ReadAsync(
         SqlSession session, Guid businessId, Guid siteId, string table, IReadOnlySet<string> columns, IReadOnlyList<string> numbers, Guid cloud,
@@ -24,7 +27,7 @@ public sealed record SyncFigures(string Table, string BusinessDate, long Rows, I
         return await session.QueryAsync(
             $"""
             SELECT {date}, COUNT(*){totals} FROM {(isPart ? $"documents d JOIN {table} t ON t.document_id = d.document_id" : $"{table} t")}
-            WHERE {owner}.business_id = @business AND {owner}.site_id = @site{(columns.Contains("node_id") ? " AND t.node_id <> @cloud" : string.Empty)} GROUP BY 1
+            WHERE {owner}.business_id = @business AND {owner}.site_id = @site{(columns.Contains("node_id") ? " AND t.node_id <> @cloud" : string.Empty)}{(table == SettingsTables.OfSites ? $" AND t.version > {RegisteredVersion}" : string.Empty)} GROUP BY 1
             """,
             r => new SyncFigures(
                 table, r.GetString(0), r.GetInt64(1),

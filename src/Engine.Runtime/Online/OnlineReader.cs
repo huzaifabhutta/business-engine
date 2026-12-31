@@ -63,6 +63,16 @@ public sealed class OnlineReader(IEngineDatabase database, SecretBox box, TimePr
         },
         cancel);
 
+    /// <summary>Finds the site that the computer of a branch wants to belong to.</summary>
+    /// <param name="code">What its owner typed.</param>
+    /// <param name="cancel">Stops reading.</param>
+    /// <returns>The site, and the owner who asked for the code.</returns>
+    public Task<OnlineAddress> FindConnectionAsync(SecretText code, CancellationToken cancel) => ReadAsync(
+        new OnlineAddress(Guid.Empty, Guid.Empty, Guid.Empty),
+        async transaction => await transaction.Online.FindConnectionAddressAsync(CreateConnectionCodeHandler.Hash(code), cancel).ConfigureAwait(false)
+            ?? throw ConnectComputerHandler.Unknown(),
+        cancel);
+
     private async Task<T> ReadAsync<T>(OnlineAddress address, Func<IEngineTransaction, Task<T>> read, CancellationToken cancel)
     {
         try

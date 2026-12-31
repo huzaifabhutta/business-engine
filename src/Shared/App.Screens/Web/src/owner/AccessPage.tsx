@@ -8,6 +8,7 @@ import { say } from "../shared/messages";
 import { Sheet } from "../shared/Sheet";
 import { dateAndTime } from "../shared/text";
 import { useAnswer } from "../shared/useAnswer";
+import { ComputerSection } from "./ComputerSection";
 import { ask, send, t } from "./connection";
 
 interface Invitation { name: string; address: string; endsAt: string }
@@ -32,6 +33,7 @@ export function AccessPage({ site }: { site: Site }) {
         </div>
         <p className="hint">{t("access.owners-hint")}</p>
       </section>
+      <ComputerSection />
       <Support />
       {invitation && <InvitationSheet {...invitation} onClose={() => setInvitation(null)} />}
     </>

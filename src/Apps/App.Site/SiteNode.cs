@@ -8,6 +8,7 @@ using App.Site.Live;
 using App.Site.Logs;
 using App.Site.Practice;
 using App.Site.Printing;
+using App.Site.Registration;
 using App.Site.Sharing;
 using App.Site.Sharing.Encryption;
 using App.Site.Updates;
@@ -141,7 +142,7 @@ public sealed partial class SiteNode : IAsyncDisposable
             sharing.WhenOpened = test.Share;
             var computerKey = folder.FindComputerKey(options.LicenceKeys);
             var licences = computerKey is null ? null : new LicenceGuard(options.LicenceKeys, computerKey);
-            var commands = SiteEngine.Create(database, options, modules, notices, printing, sharing, wish, options.RealFolder is null ? live : null, test, licences, renewLicence);
+            var commands = SiteEngine.Create(database, options, modules, notices, printing, sharing, wish, options.RealFolder is null ? live : null, test, licences, renewLicence, folder);
             var queries = new QueryEngine(database, options.Time, modules, [.. EngineHandlers.CreateQueries(modules, options.Connectors, licences), new ReadPrintersHandler(printing), new DrawSampleReceiptHandler(), new ListLocalPrintersHandler(options.Spooler), new ReadSharingHandler(sharing), new ReadTestDatabaseHandler(test), new ReadSupportReportHandler(folder.Database, folder.Logs, options)]);
             var api = new EngineApi(commands, queries, database, modules, options.Time, web.Services.GetRequiredService<ILogger<EngineApi>>(),
                 carriedOut: printing.Note);
@@ -157,8 +158,8 @@ public sealed partial class SiteNode : IAsyncDisposable
 
             NightlyBackup? backup = null;
             LicenceRenewal? renewal = null;
-            var parts = new PartsWatch(database, printing, sharing, backups, () => backup?.Problem, (licences, () => renewal?.Problem), options);
-            var key = options.Cloud is null ? null : folder.ReadCloudKey();
+            var parts = new PartsWatch(database, printing, sharing, backups, () => backup?.Problem, (licences, () => renewal?.Problem), folder.FindCloudKey, options);
+            var key = options.Cloud is null ? null : folder.FindCloudKey();
             async Task<StartInfo?> FindStartAsync(CancellationToken stop) => await database.FindSiteAsync(stop).ConfigureAwait(false) is not { } site ? null :
                 new StartInfo(site.BusinessId, site.SiteId, shared.Info.Address, options.Cloud?.GetLeftPart(UriPartial.Authority))
                 {
@@ -169,7 +170,14 @@ public sealed partial class SiteNode : IAsyncDisposable
             await OpenAsync(pages =>
             {
                 api.Map(pages, pages.Lifetime.ApplicationStopping);
-                if (ReferenceEquals(pages, web)) PartsWatch.Map(web, parts.LookAsync);
+                if (ReferenceEquals(pages, web))
+                {
+                    PartsWatch.Map(web, parts.LookAsync);
+                    var registration = new SiteRegistration(database, folder, options);
+                    web.Lifetime.ApplicationStopped.Register(registration.Dispose);
+                    registration.Map(web);
+                }
+
                 ScreenPages.Map(pages, FindStartAsync, options.Applications, options.Pages);
             }).ConfigureAwait(false);
             if (options.IsTrial) return new SiteNode(folder, source, web, sharing, api, queries, [printing]) { Printing = printing };
@@ -192,8 +200,8 @@ public sealed partial class SiteNode : IAsyncDisposable
             var download = options is { EndsWithInput: true, Programs: not null, Cloud: not null } && key is not null
                 ? new UpdateDownload(database, options, nodeId, key, web.Services.GetRequiredService<ILogger<UpdateDownload>>()) : null;
             if (options.RealFolder is null) test.Start(new Uri(web.Urls.First()).Port);
-            renewal = options is { Cloud: { } service, RealFolder: null } && key is not null && computerKey is not null
-                ? new LicenceRenewal(database, api.Engine, service, nodeId, (key, computerKey), options.Time, renewLicence, options.LicencePause, web.Services.GetRequiredService<ILogger<LicenceRenewal>>()) : null;
+            renewal = options is { Cloud: { } service, RealFolder: null } && computerKey is not null
+                ? new LicenceRenewal(database, api.Engine, service, nodeId, (folder.FindCloudKey, computerKey), options.Time, renewLicence, options.LicencePause, web.Services.GetRequiredService<ILogger<LicenceRenewal>>()) : null;
             IAsyncDisposable?[] background = [test, updates, download, health, backup, taxes, printing, sending, renewal];
             return new SiteNode(folder, source, web, sharing, api, queries, [.. background.OfType<IAsyncDisposable>()]) { Printing = printing, Backups = backups, Test = test, UpdateReady = updates?.Ready, LiveReady = live.Ready };
         }

@@ -38,7 +38,8 @@ public sealed record SiteNodeOptions(string DataFolder)
         App.Site --renew-access STATION [--data FOLDER]
         App.Site --write-api-file FILE
 
-        --cloud sends a copy of all records there. The key of the site must be in the file cloud-key in the data folder.
+        --cloud sends a copy of all records there, once this computer was connected with the code of a registered business, or with a key in the
+          file cloud-key in the data folder.
         --backups names another place for the encrypted backups of each night, such as a second disk. Otherwise they are in the data folder.
         --restore puts a backup in the place of the records, while the program is stopped. The records that are there now are kept aside.
           On another computer, it asks for the recovery key, which is in the file recovery-key in the data folder of the first one.
@@ -244,6 +245,8 @@ public sealed record SiteNodeOptions(string DataFolder)
 
         // The words name the folder of the real one. The records of the test database are in a folder there.
         if (realPort is not null) return options with { RealFolder = options.DataFolder, RealPort = realPort, DataFolder = Path.Combine(options.DataFolder, App.Site.DataFolder.TestName), Programs = null };
+        // An invented business has nothing to send.
+        if (!options.IsDemonstration) options = options with { Cloud = options.Cloud ?? BuiltInKeys.OnlineService };
         return options is { IsReplacement: true, Cloud: null } ? null : options;
     }
 }

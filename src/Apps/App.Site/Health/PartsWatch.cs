@@ -1,5 +1,6 @@
 using App.Site.Printing;
 using App.Site.Sharing;
+using Engine.Contracts.Security;
 using Engine.Contracts.Sync;
 using Engine.Contracts.Tax;
 using Engine.Core.Health;
@@ -25,10 +26,11 @@ namespace App.Site.Health;
 /// <param name="backups">Where the backups are.</param>
 /// <param name="readBackupProblem">Reads why the last backup failed.</param>
 /// <param name="licences">Checks the licence, or null if this program asks for none, and reads why the last renewal failed.</param>
+/// <param name="findKey">Finds the key for the cloud. Without one, nobody connected this computer yet.</param>
 /// <param name="options">The clock, the tax connections and the address of the cloud.</param>
 internal sealed class PartsWatch(
     SqliteDatabase database, SitePrinting printing, SiteSharing sharing, BackupFolder backups, Func<string?> readBackupProblem,
-    (LicenceGuard? Guard, Func<string?> ReadProblem) licences, SiteNodeOptions options)
+    (LicenceGuard? Guard, Func<string?> ReadProblem) licences, Func<SecretText?> findKey, SiteNodeOptions options)
 {
     /// <summary>Where the main computer reads it.</summary>
     public const string Address = "/screens/parts.json";
@@ -110,7 +112,7 @@ internal sealed class PartsWatch(
 
     private PartState LookAtCopy(Known? known, DateTimeOffset now)
     {
-        if (options.Cloud is null) return new(SitePart.OnlineCopy, PartLevel.Off, "off");
+        if (options.Cloud is null || (known is not null && findKey() is null)) return new(SitePart.OnlineCopy, PartLevel.Off, "off");
         if (known is null) return new(SitePart.OnlineCopy, PartLevel.Off, "not-set-up");
         if (known.Settings.Mode == OperatingMode.Test) return new(SitePart.OnlineCopy, PartLevel.Off, "testing");
         var (last, problem) = (known.Copy.LastSuccessAt, known.Copy.Problem);

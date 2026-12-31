@@ -5,6 +5,7 @@ using App.Shipped;
 using Engine.Contracts.Security;
 using Engine.Core.Refusals;
 using Engine.Core.Taxes;
+using Engine.Runtime.Online;
 using Engine.Runtime.Security;
 using Engine.Runtime.Settings;
 
@@ -21,10 +22,11 @@ internal sealed class SetUpScreen : DeskScreen
     private readonly Action _begin;
 
     // They stay the same however often the last step is tried, so that a lost answer cannot make a second business.
-    private readonly Guid _business;
-    private readonly Guid _site;
-    private readonly Guid _owner;
+    private Guid _business;
+    private Guid _site;
+    private Guid _owner;
 
+    private readonly TextPart _connection;
     private readonly TextPart _name;
     private readonly TextPart _branch;
     private readonly TextPart _code;
@@ -38,6 +40,8 @@ internal sealed class SetUpScreen : DeskScreen
     private readonly TextPart _pin;
     private readonly TextPart _repeated;
     private int _step;
+    private bool _isConnecting;
+    private string? _registered;
 
     /// <summary>Creates the screen.</summary>
     /// <param name="desk">The app.</param>
@@ -46,6 +50,7 @@ internal sealed class SetUpScreen : DeskScreen
     {
         (_desk, _begin) = (desk, begin);
         (_business, _site, _owner) = (desk.Client.CreateId(), desk.Client.CreateId(), desk.Client.CreateId());
+        _connection = new TextPart(desk.Words["desk.connect.code"]) { Longest = 24, IsLeftToRight = true };
         _name = Field("name", 60);
         _branch = Field("branch", 60, "branch-hint");
         _code = new TextPart(desk.Words["desk.set-up.code"], "A") { Hint = desk.Words["desk.set-up.code-hint"], Longest = 10, IsLeftToRight = true };
@@ -61,7 +66,7 @@ internal sealed class SetUpScreen : DeskScreen
         _person = Field("person", 60);
         _pin = Secret("sign-in.pin");
         _repeated = Secret("desk.set-up.pin-again");
-        foreach (var field in new[] { _name, _branch, _code, _address, _cash, _digital, _person, _pin, _repeated }) field.Typed = Refresh;
+        foreach (var field in new[] { _connection, _name, _branch, _code, _address, _cash, _digital, _person, _pin, _repeated }) field.Typed = Refresh;
         _area.Moved = Suggest;
         Suggest();
 
@@ -71,10 +76,12 @@ internal sealed class SetUpScreen : DeskScreen
         TextPart Secret(string word) => new(desk.Words[word]) { Longest = 8, IsSecret = true, IsLeftToRight = true };
     }
 
-    public override string Title => _desk.Words[$"desk.set-up.title-{_step + 1}"];
+    public override string Title => _desk.Words[_isConnecting ? "desk.connect.title" : $"desk.set-up.title-{_step + 1}"];
 
     public override IReadOnlyList<Fact> Facts => _step switch
     {
+        _ when _isConnecting => [new(string.Empty, _desk.Words["desk.connect.explain"])],
+        0 when _registered is { } name => [new(string.Empty, _desk.Words["desk.connect.done", ("name", name)])],
         0 => [new(string.Empty, _desk.Words["desk.set-up.explain"]), new(string.Empty, _desk.Words["desk.set-up.old-records"], FactKind.Warning)],
         1 => [new(string.Empty, _desk.Words["desk.set-up.test-mode"], FactKind.Warning)],
         _ => [new(string.Empty, _desk.Words["desk.set-up.pin-explain"])],
@@ -82,6 +89,7 @@ internal sealed class SetUpScreen : DeskScreen
 
     public override IReadOnlyList<Part> Parts => _step switch
     {
+        _ when _isConnecting => [_connection],
         0 => [_name, _branch, _address, _code, _language],
         1 => [_area, _registration, _cash, _digital],
         2 => [_person, _pin],
@@ -92,14 +100,25 @@ internal sealed class SetUpScreen : DeskScreen
     {
         get
         {
+            if (_isConnecting)
+            {
+                return
+                [
+                    new(_desk.Words["desk.connect.go"], DeskKey.Enter, ConnectAsync, () => _connection.Trimmed.Length > 0) { IsMain = true },
+                    new(_desk.Words["sign-in.back"], DeskKey.Escape, GoBackAsync),
+                ];
+            }
+
             var next = new DeskAction(_desk.Words[_step == LastStep ? "desk.set-up.go" : "desk.set-up.next"], DeskKey.Enter, NextAsync, IsFilledIn) { IsMain = true };
 
             // Another language begins again, so it can only be chosen at the beginning.
-            return _step == 0 ? [next, new(_desk.Words["language"], DeskKey.F12, _desk.SwitchLanguageAsync)] : [next, new(_desk.Words["sign-in.back"], DeskKey.Escape, GoBackAsync)];
+            if (_step > 0) return [next, new(_desk.Words["sign-in.back"], DeskKey.Escape, GoBackAsync)];
+            var language = new DeskAction(_desk.Words["language"], DeskKey.F12, _desk.SwitchLanguageAsync);
+            return _registered is null ? [next, new(_desk.Words["desk.connect"], DeskKey.F2, BeginConnectingAsync), language] : [next, language];
         }
     }
 
-    internal override Func<Task>? Back => _step == 0 ? null : GoBackAsync;
+    internal override Func<Task>? Back => _step == 0 && !_isConnecting ? null : GoBackAsync;
 
     private static decimal? ReadRate(TextPart field) =>
         decimal.TryParse(field.Trimmed, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var rate) ? rate : null;
@@ -123,13 +142,44 @@ internal sealed class SetUpScreen : DeskScreen
 
     private Task GoBackAsync()
     {
-        TurnTo(_step - 1);
+        TurnTo(_isConnecting ? 0 : _step - 1);
         return Task.CompletedTask;
+    }
+
+    private Task BeginConnectingAsync()
+    {
+        _isConnecting = true;
+        Activate(_connection);
+        Refresh();
+        return Task.CompletedTask;
+    }
+
+    /// <summary>Everything that was registered online is filled in. The rates of tax and the PIN are still entered here.</summary>
+    private async Task ConnectAsync()
+    {
+        ConnectedSite site;
+        try
+        {
+            site = await _desk.Client.ConnectSiteAsync(_connection.Trimmed, _desk.Session).ConfigureAwait(true);
+        }
+        catch (SiteRefusedException refusal)
+        {
+            _desk.Say(_desk.Words.Explain(refusal.Code, refusal.Message), isBad: true);
+            return;
+        }
+
+        (_business, _site, _owner, _registered) = (site.BusinessId, site.SiteId, site.OwnerId, site.Settings.BusinessName);
+        (_name.Text, _branch.Text, _address.Text, _code.Text) = (site.Settings.BusinessName, site.Settings.SiteName, site.Settings.Address, site.Settings.SiteCode);
+        _person.Text = site.Settings.Staff.Single(s => s.UserId == _owner).Name;
+        _language.Choose(r => Equals(r.Subject, site.Settings.Language));
+        _area.Choose(r => ((TaxArea)r.Subject!).Code == site.Settings.Authority.Code);
+        Suggest();
+        TurnTo(0);
     }
 
     private void TurnTo(int step)
     {
-        _step = step;
+        (_step, _isConnecting) = (step, false);
         Activate(Parts[0]);
         Refresh();
     }

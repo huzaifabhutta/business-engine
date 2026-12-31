@@ -26,11 +26,20 @@ public sealed class CloudConnection : IDisposable
     /// <exception cref="ArgumentException">Others could read what is sent to this address.</exception>
     public CloudConnection(Uri address, SyncIdentity sender, HttpMessageHandler? handler = null)
     {
-        if (!IsSafe(address)) throw new ArgumentException($"The address of the cloud must begin with https://, but it is {address}.", nameof(address));
         _sender = sender;
+        _http = CreateClient(address, handler);
+    }
+
+    /// <summary>Makes a connection that only talks to a safe address.</summary>
+    /// <param name="address">Where the cloud is.</param>
+    /// <param name="handler">Other than the network, for tests.</param>
+    /// <returns>The connection.</returns>
+    internal static HttpClient CreateClient(Uri address, HttpMessageHandler? handler)
+    {
+        if (!IsSafe(address)) throw new ArgumentException($"The address of the cloud must begin with https://, but it is {address}.", nameof(address));
 
         // A cloud that sends its callers elsewhere would also send them the key.
-        _http = new HttpClient(handler ?? new SocketsHttpHandler
+        return new HttpClient(handler ?? new SocketsHttpHandler
         {
             AllowAutoRedirect = false,
             ConnectTimeout = TimeSpan.FromSeconds(15),
@@ -214,7 +223,11 @@ public sealed class CloudConnection : IDisposable
         }
     }
 
-    private static async Task CheckAsync(HttpResponseMessage response, CancellationToken cancel)
+    /// <summary>Throws what the cloud refused.</summary>
+    /// <param name="response">Its answer.</param>
+    /// <param name="cancel">Stops reading.</param>
+    /// <returns>When it did not refuse.</returns>
+    internal static async Task CheckAsync(HttpResponseMessage response, CancellationToken cancel)
     {
         if (response.IsSuccessStatusCode) return;
         if ((int)response.StatusCode is >= 400 and < 500 && response.Content.Headers.ContentType?.MediaType == "application/json"

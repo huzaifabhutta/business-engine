@@ -21,7 +21,7 @@ public sealed class SecretFileTests : IDisposable
         var options = node.Options() with { Cloud = new Uri("http://127.0.0.1:9"), Protection = _computer };
         await using (await SiteNode.StartAsync(options, TestContext.Current.CancellationToken)) AssertNothingIsReadable(node.Folder);
         using var folder = DataFolder.Open(node.Folder, _computer);
-        Assert.Equal(Key, folder.ReadCloudKey().Reveal());
+        Assert.Equal(Key, folder.FindCloudKey()!.Reveal());
     }
 
     [Fact]
@@ -31,13 +31,36 @@ public sealed class SecretFileTests : IDisposable
         var code = new ReplacementCode(Guid.NewGuid(), Guid.NewGuid(), new SecretText(Key));
         var node = Guid.NewGuid();
         folder.SaveCloudKey(new SecretText(Key));
+        folder.PrepareKey(new SecretText(Key), node);
         folder.SaveReplacement(code, node);
         new SecretFiles(_computer, true).Save(In("tax-key"), new SecretText(Key));
 
         AssertNothingIsReadable(_folder.FullName);
-        Assert.Equal(Key, folder.ReadCloudKey().Reveal());
+        Assert.Equal(Key, folder.FindCloudKey()!.Reveal());
         Assert.Equal((code.Text.Reveal(), node), (folder.FindReplacement()!.Value.Code.Text.Reveal(), folder.FindReplacement()!.Value.NodeId));
         Assert.Equal(Key, new SecretFiles(_computer, true).Read(In("tax-key")).Reveal());
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void The_key_of_a_registered_site_is_only_used_when_that_site_was_set_up(bool isProtected)
+    {
+        using var folder = DataFolder.Open(_folder.FullName, isProtected ? _computer : null);
+        var site = Guid.NewGuid();
+        foreach (var known in new Guid?[] { null, Guid.NewGuid() })
+        {
+            folder.PrepareKey(new SecretText(Key), known);
+            Assert.Equal(Key, folder.FindPreparedKey()!.Reveal());
+            folder.UsePreparedKey(site);
+            Assert.Null(folder.FindPreparedKey());
+            Assert.Null(folder.FindCloudKey());
+        }
+
+        folder.PrepareKey(new SecretText(Key), site);
+        folder.UsePreparedKey(site);
+        Assert.Equal(Key, folder.FindCloudKey()!.Reveal());
+        Assert.False(File.Exists(In("cloud-key-prepared")));
     }
 
     [Fact]

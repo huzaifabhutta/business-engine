@@ -15,15 +15,11 @@ internal sealed class SqlSettingsStore(SqlScope scope) : ISettingsStore
         var version = (await scope.Session.QueryAsync(
             "SELECT COALESCE(MAX(version), 0) + 1 FROM site_settings WHERE business_id = @business AND site_id = @site",
             r => r.GetInt64(0), cancel, ("business", scope.BusinessId), ("site", scope.SiteId)).ConfigureAwait(false)).Single();
-        await scope.Session.ExecuteAsync(
-            """
-            INSERT INTO site_settings (business_id, site_id, version, settings_json, applied_at)
-            VALUES (@business, @site, @version, @settings, @at)
-            """,
-            cancel, ("business", scope.BusinessId), ("site", scope.SiteId), ("version", version),
-            ("settings", JsonSerializer.Serialize(settings, EngineJson.Options)), ("at", SqlText.From(scope.Time.GetUtcNow()))).ConfigureAwait(false);
+        await AddAsync(settings, version, cancel).ConfigureAwait(false);
         return (int)version;
     }
+
+    public Task AddRegisteredAsync(SiteSettings settings, CancellationToken cancel) => AddAsync(settings, SyncFigures.RegisteredVersion, cancel);
 
     public Task<long> ReplaceAsync(SettingsDownload download, CancellationToken cancel) => SettingsReplacer.ReplaceAsync(scope, download, cancel);
 
@@ -52,6 +48,14 @@ internal sealed class SqlSettingsStore(SqlScope scope) : ISettingsStore
         cancel, ("business", scope.BusinessId)).ConfigureAwait(false);
 
     /// <summary>What a site entered for its tax authority goes before the settings, because the cloud may manage those for all sites together.</summary>
+    private Task<int> AddAsync(SiteSettings settings, long version, CancellationToken cancel) => scope.Session.ExecuteAsync(
+        """
+        INSERT INTO site_settings (business_id, site_id, version, settings_json, applied_at)
+        VALUES (@business, @site, @version, @settings, @at)
+        """,
+        cancel, ("business", scope.BusinessId), ("site", scope.SiteId), ("version", version),
+        ("settings", JsonSerializer.Serialize(settings, EngineJson.Options)), ("at", SqlText.From(scope.Time.GetUtcNow())));
+
     private static SiteSettings Read(string settings, string? connection)
     {
         var read = JsonSerializer.Deserialize<SiteSettings>(settings, EngineJson.Options)!;

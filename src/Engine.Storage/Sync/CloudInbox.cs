@@ -26,18 +26,25 @@ public sealed class CloudInbox(PostgresDatabase database, IReadOnlyList<ModuleSt
     /// <param name="cancel">Stops the work.</param>
     /// <returns>A task that ends when the site may send.</returns>
     public Task AllowAsync(Guid businessId, Guid siteId, SecretText key, CancellationToken cancel) => database.WriteAsync(
-        businessId, siteId,
-        async session =>
-        {
-            await CloudLicences.ForgetComputerAsync(session, businessId, siteId, cancel).ConfigureAwait(false);
-            return await session.ExecuteAsync(
-                """
-                INSERT INTO sync_sites (business_id, site_id, key_hash, last_number, last_fingerprint, is_complete) VALUES (@business, @site, @key, 0, '', 1)
-                ON CONFLICT (business_id, site_id) DO UPDATE SET key_hash = excluded.key_hash, node_id = NULL
-                """,
-                cancel, ("business", businessId), ("site", siteId), ("key", LongSecret.Hash(key))).ConfigureAwait(false);
-        },
-        cancel);
+        businessId, siteId, session => ConnectAsync(session, businessId, siteId, LongSecret.Hash(key), cancel), cancel);
+
+    /// <summary>From now on, only a computer with this key can send the records of the site.</summary>
+    /// <param name="session">The connection.</param>
+    /// <param name="businessId">The business.</param>
+    /// <param name="siteId">The site.</param>
+    /// <param name="keyHash">The hash of the key.</param>
+    /// <param name="cancel">Stops the work.</param>
+    /// <returns>1.</returns>
+    internal static async Task<int> ConnectAsync(SqlSession session, Guid businessId, Guid siteId, string keyHash, CancellationToken cancel)
+    {
+        await CloudLicences.ForgetComputerAsync(session, businessId, siteId, cancel).ConfigureAwait(false);
+        return await session.ExecuteAsync(
+            """
+            INSERT INTO sync_sites (business_id, site_id, key_hash, last_number, last_fingerprint, is_complete) VALUES (@business, @site, @key, 0, '', 1)
+            ON CONFLICT (business_id, site_id) DO UPDATE SET key_hash = excluded.key_hash, node_id = NULL
+            """,
+            cancel, ("business", businessId), ("site", siteId), ("key", keyHash)).ConfigureAwait(false);
+    }
 
     /// <summary>Checks who sends, before anything else about a message is looked at.</summary>
     /// <param name="sender">Who claims to send.</param>

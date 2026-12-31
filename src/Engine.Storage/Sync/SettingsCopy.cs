@@ -65,6 +65,7 @@ public static class SettingsCopy
         ["online_accounts"] = "It belongs to the cloud.",
         ["online_invitations"] = "It belongs to the cloud.",
         ["online_receipts"] = "It belongs to the cloud.",
+        ["connection_codes"] = "It belongs to the cloud.",
         ["support_permissions"] = "It belongs to the cloud.",
         ["support_visits"] = "It belongs to the cloud.",
         ["structure_steps"] = "It is about the program.",

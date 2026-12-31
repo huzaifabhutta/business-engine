@@ -279,6 +279,12 @@ public sealed partial class OwnerPagesTests(PostgresServer server, Browser brows
             await CheckAsync(phone, "owner-urdu-join");
         }
 
+        await FillInJoinAsync(cloud, phone);
+        return phone;
+    }
+
+    private async Task FillInJoinAsync(OnlineCloud cloud, Tablet phone)
+    {
         _secret = (await phone.Page.Locator(".secret").InnerTextAsync()).Replace(" ", string.Empty, StringComparison.Ordinal);
         Assert.Contains(_secret, await phone.Page.Locator(".as-button").GetAttributeAsync("href"), StringComparison.Ordinal);
         await phone.Page.Locator("[autocomplete=username]").FillAsync(Name);
@@ -286,7 +292,6 @@ public sealed partial class OwnerPagesTests(PostgresServer server, Browser brows
         await phone.Page.Locator("[autocomplete=one-time-code]").FillAsync(NextStep(cloud));
         await phone.Page.Locator("form .main").ClickAsync();
         await Assertions.Expect(phone.Page.Locator("header nav")).ToBeVisibleAsync();
-        return phone;
     }
 
     private async Task SignInAsync(OnlineCloud cloud, Tablet phone, string password)

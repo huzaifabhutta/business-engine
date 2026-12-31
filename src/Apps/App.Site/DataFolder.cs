@@ -345,15 +345,47 @@ internal sealed class DataFolder : IDisposable
 
     private string ComputerKeyFile => Path.Combine(_path, "computer-key");
 
-    /// <summary>The key that proves to the cloud which site this is.</summary>
-    public SecretText ReadCloudKey()
+    /// <summary>Reads the key that proves to the cloud which site this is.</summary>
+    /// <returns>Null when this computer was not connected to the cloud yet.</returns>
+    /// <exception cref="IOException">When the file is damaged or from another computer.</exception>
+    public SecretText? FindCloudKey()
     {
         var file = CloudKeyFile;
-        if (!File.Exists(file)) throw new IOException($"The file {file} is missing. The cloud program makes a key for each site.");
+        if (!File.Exists(file)) return null;
 
         var key = _secrets.Read(file);
         return key.Reveal().Length >= LongSecret.MinimumLength ? key : throw new IOException($"The file {file} holds no complete key.");
     }
+
+    /// <summary>The key for the cloud that waits until a site was set up here.</summary>
+    /// <returns>Null when there is none.</returns>
+    public SecretText? FindPreparedKey() => ReadPrepared()?.Key;
+
+    /// <summary>Keeps a key until the site was set up.</summary>
+    /// <param name="key">The key.</param>
+    /// <param name="siteId">The site that the cloud answered with, or null before that.</param>
+    public void PrepareKey(SecretText key, Guid? siteId) => _secrets.Save(PreparedKeyFile, new SecretText($"{key.Reveal()}\n{siteId}"));
+
+    /// <summary>The site was set up. If it is the registered one, its key is used from now on.</summary>
+    /// <param name="siteId">The site.</param>
+    public void UsePreparedKey(Guid siteId)
+    {
+        if (ReadPrepared() is not { } prepared) return;
+        if (prepared.SiteId == siteId) SaveCloudKey(prepared.Key);
+        File.Delete(PreparedKeyFile);
+    }
+
+    private (SecretText Key, Guid? SiteId)? ReadPrepared()
+    {
+        if (!File.Exists(PreparedKeyFile)) return null;
+
+        // The second line is only there after the cloud has answered.
+        var lines = _secrets.Read(PreparedKeyFile).Reveal().Split('\n');
+        if (lines[0].Length < LongSecret.MinimumLength) return null;
+        return (new SecretText(lines[0]), lines.Length > 1 && Guid.TryParse(lines[1], out var site) ? site : null);
+    }
+
+    private string PreparedKeyFile => Path.Combine(_path, "cloud-key-prepared");
 
     public void Dispose() => _claim?.Dispose();
 }

@@ -82,6 +82,7 @@ public static class EngineHandlers
         var maker = new InvitationMaker(secrets, box, time);
         return
         [
+            new RegisterBusinessHandler(maker), new CreateConnectionCodeHandler(secrets), new ConnectComputerHandler(time),
             new InviteFirstOwnerHandler(maker), new InviteOwnerHandler(maker), new JoinOnlineHandler(secrets, hasher, box, time),
             new SignInOnlineHandler(secrets, box, time), new CopyReceiptHandler(),
             new AllowSupportHandler(secrets, ids), new EndSupportHandler(), new VisitBusinessHandler(secrets, time),
@@ -111,7 +112,7 @@ public static class EngineHandlers
     /// <returns>One handler for each query.</returns>
     public static IReadOnlyList<IQueryHandler> CreateOnlineQueries() =>
     [
-        new ListSitesHandler(), new CompareSitesHandler(), new ListOwnerQuestionsHandler(), new ReadSampleReceiptHandler(), new ReadNightHandler(), new ReadSupportHandler(), new ReadStatementHandler(),
+        new ListSitesHandler(), new CompareSitesHandler(), new ListOwnerQuestionsHandler(), new ReadSampleReceiptHandler(), new ReadNightHandler(), new ReadSupportHandler(), new ReadConnectionHandler(), new ReadStatementHandler(),
         new ReadSettlementsHandler(), new ReadMissingMoneyHandler(),
     ];
 }

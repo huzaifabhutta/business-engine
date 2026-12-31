@@ -13,6 +13,9 @@ public sealed record Operation(
     string Name, bool IsCommand, Type InputType, Type ResultType, ProofNeeded Proof,
     Func<object, CommandContext, CancellationToken, Task<object>> RunAsync)
 {
+    /// <summary>How often somebody who is not signed in may ask for this in an hour, or null if only the limit for each minute counts.</summary>
+    public int? MostInHour { get; init; }
+
     /// <summary>The address. A change that breaks older programs needs a new version in it.</summary>
     public string Path => $"/v1/{(IsCommand ? "commands" : "queries")}/{Name}";
 }

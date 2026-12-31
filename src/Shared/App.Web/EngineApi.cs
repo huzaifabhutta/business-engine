@@ -40,6 +40,8 @@ public sealed partial class EngineApi : IDisposable
         RateLimitPartition.GetFixedWindowLimiter(
             $"{http.Connection.RemoteIpAddress}", _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1) }));
 
+    private readonly HourlyLimit _hourly = new();
+
     /// <summary>Creates the API.</summary>
     /// <param name="commands">Carries out commands.</param>
     /// <param name="queries">Answers queries.</param>
@@ -108,12 +110,17 @@ public sealed partial class EngineApi : IDisposable
     public void SayChanged(Guid siteId) => _signal.Announce(siteId);
 
     /// <inheritdoc/>
-    public void Dispose() => _strangers.Dispose();
+    public void Dispose()
+    {
+        _strangers.Dispose();
+        _hourly.Dispose();
+    }
 
     private Task RunAsync(HttpContext http, Operation operation) =>
         AnswerAsync(http, operation.Name, operation.Proof, operation.IsCommand, async context =>
         {
             if (!http.Request.HasJsonContentType()) throw new CommandRefusedException("request.invalid", "The content type must be application/json.");
+            if (operation.MostInHour is { } most) _hourly.Require(http, operation.Name, most);
             var input = await JsonSerializer.DeserializeAsync(http.Request.Body, operation.InputType, ApiJson.Options, http.RequestAborted)
                 ?? throw new CommandRefusedException("request.invalid", "The request is empty.");
             return _pages.Start(await operation.RunAsync(input, context, http.RequestAborted), context);

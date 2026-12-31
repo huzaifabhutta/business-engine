@@ -94,7 +94,7 @@ public sealed class ApiAccessTests
         var http = new DefaultHttpContext();
         http.Connection.RemoteIpAddress = sender is null ? null : IPAddress.Parse(sender);
         http.Request.Host = new HostString(host);
-        Assert.Equal(expected, Identifier.IsThisComputer(http));
+        Assert.Equal(expected, ThisComputer.IsAsking(http));
     }
 
     [Fact]

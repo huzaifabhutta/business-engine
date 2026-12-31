@@ -27,6 +27,9 @@ public static class SyncHeaders
     /// <summary>Where a site renews the licence of its computer.</summary>
     public const string LicencePath = "/v1/sync/licence";
 
+    /// <summary>Where the computer of a branch sends the code of its owner. The only address without a key.</summary>
+    public const string ConnectionPath = "/v1/sync/connection";
+
     /// <summary>The business.</summary>
     public const string BusinessId = "X-Business-Id";
 

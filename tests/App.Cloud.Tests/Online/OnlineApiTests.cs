@@ -26,13 +26,13 @@ public sealed class OnlineApiTests(PostgresServer server)
         await using var cloud = await OnlineCloud.StartAsync(server);
         Assert.Equal(
             [
-                "AllowSupport", "AnswerOwnerQuestion", "ApplySettings", "BringSettlementBack", "ChangePermissions", "ChangePicture", "ChangeTaxRates", "CopyReceipt", "DescribeItem", "EndSupport", "EnterSettlement", "ImportSettlements", "InviteOwner", "Join", "MatchSettlement", "RemoveStaffMember", "restaurant.ArrangeArea", "restaurant.ImportMenu", "restaurant.SaveArea", "restaurant.SaveCosts", "restaurant.SaveDish", "restaurant.SaveExtra",
+                "AllowSupport", "AnswerOwnerQuestion", "ApplySettings", "BringSettlementBack", "ChangePermissions", "ChangePicture", "ChangeTaxRates", "CopyReceipt", "CreateConnectionCode", "DescribeItem", "EndSupport", "EnterSettlement", "ImportSettlements", "InviteOwner", "Join", "MatchSettlement", "Register", "RemoveStaffMember", "restaurant.ArrangeArea", "restaurant.ImportMenu", "restaurant.SaveArea", "restaurant.SaveCosts", "restaurant.SaveDish", "restaurant.SaveExtra",
                 "restaurant.SaveMenuGroup", "restaurant.SavePlace", "restaurant.SaveTable", "SaveItem", "SavePageLayout", "SaveReceiptDesign", "SaveSettlementTerms", "SaveSiteProfile", "SaveStaffMember", "selfordering.ChooseAcceptance", "selfordering.ReplaceCode", "selfordering.SaveSpot", "SetSettlementAside", "SignInWithPassword", "SignOut", "SwitchModule", "SwitchPart", "UndoSettlementMatch", "VisitAsSupport",
             ],
             cloud.Node.Operations.Where(o => o.IsCommand).Select(o => o.Name).Order(StringComparer.OrdinalIgnoreCase));
 
         using var owner = await cloud.JoinAsync();
-        foreach (var command in new[] { "CompleteSale", "ApproveDiscount", "ReturnGoods", "MoveCash", "OpenDrawer", "RecordJobState", "CloseDay", "ReceiveSettings", "ContinueSite", "RenewAccess", "RecoverRecords", "StartTaxRequest", "RecordTaxResult", "SetUpSite", "InviteFirstOwner", "SetPin", "ApproveDevice" })
+        foreach (var command in new[] { "CompleteSale", "ApproveDiscount", "ReturnGoods", "MoveCash", "OpenDrawer", "RecordJobState", "CloseDay", "ReceiveSettings", "ContinueSite", "RenewAccess", "RecoverRecords", "StartTaxRequest", "RecordTaxResult", "SetUpSite", "InviteFirstOwner", "RegisterBusiness", "ConnectComputer", "SetPin", "ApproveDevice" })
         {
             using var answer = await owner.PostAsync($"/v1/commands/{command}", new { });
             Assert.Equal(System.Net.HttpStatusCode.NotFound, answer.StatusCode);
@@ -87,7 +87,7 @@ public sealed class OnlineApiTests(PostgresServer server)
     private static async Task<IReadOnlyList<(string Path, string? Code)>> AskEverythingAsync(OnlineCloud cloud, OnlineBrowser owner)
     {
         // These say nothing about any business, or ask for the password, the link or the key of a picture itself.
-        string[] open = ["/v1/health", "/v1/openapi.json", "/v1/queries/ReadInvitation", "/v1/commands/Join", "/v1/commands/SignInWithPassword", "/v1/commands/VisitAsSupport", "/v1/pictures/{key}"];
+        string[] open = ["/v1/health", "/v1/openapi.json", "/v1/queries/ReadInvitation", "/v1/commands/Join", "/v1/commands/Register", "/v1/commands/SignInWithPassword", "/v1/commands/VisitAsSupport", "/v1/pictures/{key}"];
 
         // The pages are the same for everyone, and have nothing of a business in them.
         var pages = ScreenPages.Files.Where(f => !f.EndsWith("/index.html", StringComparison.Ordinal)).Select(f => $"/screens/{f}")
@@ -95,8 +95,8 @@ public sealed class OnlineApiTests(PostgresServer server)
         var addresses = cloud.Node.Addresses.Where(a => !pages.Contains(a.RoutePattern.RawText!)).ToArray();
         Assert.Equal(pages.Count, cloud.Node.Addresses.Count - addresses.Length);
 
-        // Besides the operations: health, description, site, pages, pictures, eight for the programs of sites, and six for guests.
-        Assert.Equal(cloud.Node.Operations.Count + 19, addresses.Length);
+        // Besides the operations: health, description, site, pages, pictures, nine for the programs of sites, and six for guests.
+        Assert.Equal(cloud.Node.Operations.Count + 20, addresses.Length);
         Assert.Subset(addresses.Select(a => a.RoutePattern.RawText!).ToHashSet(), open.ToHashSet());
 
         var answers = new List<(string, string?)>();
@@ -121,7 +121,9 @@ public sealed class OnlineApiTests(PostgresServer server)
         var otherSite = await cloud.AddSiteAsync(other, "Other");
         await CloudNode.AllowAsync(TestCloud.Options(cloud.Pair), other, otherSite, Cancel);
 
-        foreach (var address in cloud.Node.Addresses.Where(a => a.RoutePattern.RawText!.StartsWith("/v1/sync/", StringComparison.Ordinal)))
+        // A computer that is not connected yet has no key. It is the only one that sends the code of an owner instead.
+        foreach (var address in cloud.Node.Addresses.Where(
+            a => a.RoutePattern.RawText!.StartsWith("/v1/sync/", StringComparison.Ordinal) && a.RoutePattern.RawText != Engine.Sync.SyncHeaders.ConnectionPath))
         {
             using var http = new HttpClient { BaseAddress = cloud.Node.Address };
             using var request = new HttpRequestMessage(new HttpMethod(address.Metadata.GetMetadata<HttpMethodMetadata>()!.HttpMethods[0]), address.RoutePattern.RawText);

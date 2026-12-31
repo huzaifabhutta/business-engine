@@ -31,12 +31,13 @@ internal static class SiteEngine
     /// <param name="test">The test database beside a real one, or null for the same reason.</param>
     /// <param name="licences">Checks whether something new may begin, or null if this program asks for no licence.</param>
     /// <param name="renewal">Takes the wish for a new licence, or null for the same reason as the backup.</param>
+    /// <param name="folder">Holds the key of a computer that was connected before its setup, or null for the same reason.</param>
     /// <returns>The engine.</returns>
-    public static CommandEngine Create(SqliteDatabase database, SiteNodeOptions options, ModuleHost modules, LoggedNotices notices, SitePrinting? printing = null, SiteSharing? sharing = null, Wish? wish = null, ILiveStart? live = null, TestDatabase? test = null, LicenceGuard? licences = null, Wish? renewal = null) =>
+    public static CommandEngine Create(SqliteDatabase database, SiteNodeOptions options, ModuleHost modules, LoggedNotices notices, SitePrinting? printing = null, SiteSharing? sharing = null, Wish? wish = null, ILiveStart? live = null, TestDatabase? test = null, LicenceGuard? licences = null, Wish? renewal = null, DataFolder? folder = null) =>
         new(database, options.Time, modules,
         [
             .. CreateHandlers(new SystemIdSource(options.Time), notices, modules, options.Time, options.Connectors, options.PinRounds, live, licences)
-                .Select(h => h is SetUpSiteHandler setUp ? new OnlySiteHandler(setUp, database) : h),
+                .Select(h => h is SetUpSiteHandler setUp ? new OnlySiteHandler(setUp, database, folder) : h),
             .. printing is null ? [] : CreatePrinterHandlers(printing, options.Spooler is not null),
             .. sharing is null ? Array.Empty<ICommandHandler>() : [new ShareOverNetworkHandler(sharing)],
             .. wish is null ? Array.Empty<ICommandHandler>() : [new MakeBackupHandler(wish)],

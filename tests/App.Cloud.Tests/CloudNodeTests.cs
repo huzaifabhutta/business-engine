@@ -34,8 +34,14 @@ public sealed class CloudNodeTests(PostgresServer server)
         var folder = pair.Till.Site.Raw.Folder;
         await File.WriteAllTextAsync(Path.Combine(folder, "node-id"), $"{Guid.NewGuid()}", Cancel);
         var options = new SiteNodeOptions(folder) { Address = "http://127.0.0.1:0", Cloud = cloud.Address };
-        var missing = await Assert.ThrowsAsync<IOException>(() => SiteNode.StartAsync(options, Cancel));
-        Assert.Contains("cloud-key", missing.Message, StringComparison.Ordinal);
+
+        // A computer that nobody connected yet works alone.
+        await using (await SiteNode.StartAsync(options, Cancel)) { }
+        Assert.Equal(0, await pair.Cloud.ReadAsync<int>("SELECT COUNT(*) FROM documents"));
+
+        await File.WriteAllTextAsync(Path.Combine(folder, "cloud-key"), "short", Cancel);
+        var damaged = await Assert.ThrowsAsync<IOException>(() => SiteNode.StartAsync(options, Cancel));
+        Assert.Contains("cloud-key", damaged.Message, StringComparison.Ordinal);
 
         await File.WriteAllTextAsync(Path.Combine(folder, "cloud-key"), $" {key.Reveal()}\n", Cancel);
         await using (var node = await SiteNode.StartAsync(options, Cancel))

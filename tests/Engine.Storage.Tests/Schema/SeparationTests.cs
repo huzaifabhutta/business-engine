@@ -134,6 +134,7 @@ public sealed class SeparationTests(PostgresServer server)
             INSERT INTO settings_changes VALUES ('{business}', 'items', '1', NULL, 1, 0, '');
             INSERT INTO online_accounts VALUES ('{business}', '{business}', '{business}', '{business}', '', '', 0, '');
             INSERT INTO online_receipts VALUES ('{Guid.NewGuid()}', '{business}', '{business}', '{business}', '', '', '{business}', '');
+            INSERT INTO connection_codes VALUES ('{business}', '{business}', '{business}', '{business}', '', NULL);
             INSERT INTO support_permissions VALUES ('{business}', '{business}', '{business}', '{business}', '{business}', '', '', 1);
             INSERT INTO support_visits VALUES ('{business}', '{business}', '{business}', '{business}', '', '', '', '');
             INSERT INTO settlements VALUES ('{business}', '{business}', '{business}', '', '', 0, '', '', 1, '', '{business}', '');

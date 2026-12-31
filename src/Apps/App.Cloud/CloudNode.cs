@@ -37,6 +37,7 @@ public sealed partial class CloudNode : IAsyncDisposable
     private readonly EngineApi _api;
     private readonly PostgresDatabase _database;
     private readonly GuestDesk _guests;
+    private ComputerDoor? _computers;
 
     private CloudNode(WebApplication web, EngineApi api, PostgresDatabase database, RequestDesk requests, GuestDesk guests) =>
         (_web, _api, _database, Requests, _guests) = (web, api, database, requests, guests);
@@ -137,6 +138,8 @@ public sealed partial class CloudNode : IAsyncDisposable
             return Results.Text(licence);
         }));
         api.Map(web, web.Lifetime.ApplicationStopping);
+        var computers = new ComputerDoor(api.Engine, OnlineApi.CreateReader(options, database), options.Time);
+        web.MapPost(SyncHeaders.ConnectionPath, computers.AnswerAsync);
         var requests = new RequestDesk(new CloudRequests(database, options.Time), new RequestReader(database, options.Time), api, options.Time, options.RequestHold);
         web.MapPost(SyncHeaders.RequestsPath, http => AnswerAsync(http, inbox, log, async sender =>
         {
@@ -152,7 +155,7 @@ public sealed partial class CloudNode : IAsyncDisposable
         ScreenPages.MapForOwners(web, pages);
         ScreenPages.MapForGuests(web);
         await web.StartAsync(cancel).ConfigureAwait(false);
-        return new CloudNode(web, api, database, requests, guests);
+        return new CloudNode(web, api, database, requests, guests) { _computers = computers };
     }
 
     /// <summary>Lets a site send its records.</summary>
@@ -231,6 +234,7 @@ public sealed partial class CloudNode : IAsyncDisposable
         await _web.DisposeAsync().ConfigureAwait(false);
         _api.Dispose();
         _guests.Dispose();
+        _computers?.Dispose();
         await _database.DisposeAsync().ConfigureAwait(false);
     }
 

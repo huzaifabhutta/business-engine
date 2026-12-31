@@ -30,7 +30,9 @@ header select { min-width: 0; padding: 6px 12px; border-bottom-color: var(--soft
 .night .missing { color: var(--late); }
 .night h3 { margin: 0; font-size: var(--text-small); font-weight: 500; color: var(--soft-ink); }
 .night ul li { display: flex; justify-content: space-between; gap: 12px; }
-.support-code { font-size: 28px; font-weight: 800; letter-spacing: .05em; direction: ltr; user-select: all; }
+.support-code { font-size: 24px; font-weight: 800; letter-spacing: .05em; direction: ltr; user-select: all; }
+.support-code + .hint bdi { white-space: nowrap; }
+.last-contact a { display: inline-flex; align-items: center; min-height: var(--press); color: inherit; font-weight: 800; }
 
 .missing-money { display: grid; gap: 8px; }
 .missing-money:empty { display: none; }

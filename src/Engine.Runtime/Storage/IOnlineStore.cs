@@ -96,4 +96,37 @@ public interface IOnlineStore
     /// <param name="cancel">Stops reading.</param>
     /// <returns>Up to 50, the newest first.</returns>
     Task<IReadOnlyList<SupportVisit>> ReadVisitsAsync(CancellationToken cancel);
+
+    /// <summary>Finds the site that a code connects a computer to, in any business.</summary>
+    /// <param name="codeHash">The hash of the code.</param>
+    /// <param name="cancel">Stops reading.</param>
+    /// <returns>Null when no site has this code.</returns>
+    Task<OnlineAddress?> FindConnectionAddressAsync(string codeHash, CancellationToken cancel);
+
+    /// <summary>Reads the newest code for the computer of the site, also an old or a used one.</summary>
+    /// <param name="cancel">Stops reading.</param>
+    /// <returns>Null when nobody asked for one yet.</returns>
+    Task<KeptConnectionCode?> FindConnectionCodeAsync(CancellationToken cancel);
+
+    /// <summary>Saves the code in the place of the one before.</summary>
+    /// <param name="code">The code.</param>
+    /// <param name="cancel">Stops saving.</param>
+    /// <returns>When it is done.</returns>
+    Task SaveConnectionCodeAsync(KeptConnectionCode code, CancellationToken cancel);
+
+    /// <summary>From now on, the records of the site come from the computer with this key.</summary>
+    /// <param name="keyHash">The hash of its key.</param>
+    /// <param name="cancel">Stops saving.</param>
+    /// <returns>When it is done.</returns>
+    Task ConnectSiteAsync(string keyHash, CancellationToken cancel);
+
+    /// <summary>Whether a computer is connected to the site.</summary>
+    /// <param name="cancel">Stops reading.</param>
+    /// <returns>True also before it sent something.</returns>
+    Task<bool> IsConnectedAsync(CancellationToken cancel);
+
+    /// <summary>Whether a computer of the site ever sent records.</summary>
+    /// <param name="cancel">Stops reading.</param>
+    /// <returns>False as long as the site is only testing.</returns>
+    Task<bool> HasRecordsAsync(CancellationToken cancel);
 }

@@ -22,13 +22,16 @@ internal sealed partial class LicenceRenewal : IAsyncDisposable
     /// <summary>The code when nobody answered.</summary>
     internal const string Unreachable = "cloud.unreachable";
 
+    /// <summary>Nobody entered the code of a registered business here.</summary>
+    internal const string NotConnected = "cloud.not-connected";
+
     private readonly CancellationTokenSource _stop = new();
     private readonly SemaphoreSlim _one = new(1);
     private readonly SqliteDatabase _database;
     private readonly IEngine _engine;
     private readonly Uri _cloud;
     private readonly Guid _nodeId;
-    private readonly (SecretText Cloud, string Computer) _keys;
+    private readonly (Func<SecretText?> FindCloud, string Computer) _keys;
     private readonly TimeProvider _time;
     private readonly ILogger<LicenceRenewal> _log;
     private readonly Wish _wish;
@@ -45,7 +48,7 @@ internal sealed partial class LicenceRenewal : IAsyncDisposable
     /// <param name="pause">How often to look, and how long to wait at most after a failure. A computer that slept notices soon that a day has passed.</param>
     /// <param name="log">Where problems go.</param>
     public LicenceRenewal(
-        SqliteDatabase database, IEngine engine, Uri cloud, Guid nodeId, (SecretText Cloud, string Computer) keys, TimeProvider time, Wish wish,
+        SqliteDatabase database, IEngine engine, Uri cloud, Guid nodeId, (Func<SecretText?> FindCloud, string Computer) keys, TimeProvider time, Wish wish,
         TimeSpan pause, ILogger<LicenceRenewal> log)
     {
         (_database, _engine, _cloud, _nodeId, _keys, _time, _wish, _log) = (database, engine, cloud, nodeId, keys, time, wish, log);
@@ -61,10 +64,11 @@ internal sealed partial class LicenceRenewal : IAsyncDisposable
     public async Task<string?> RenewAsync(CancellationToken cancel)
     {
         if (await _database.FindSiteAsync(cancel).ConfigureAwait(false) is not { } site) return "site.not-set-up";
+        if (_keys.FindCloud() is not { } key) return NotConnected;
         await _one.WaitAsync(cancel).ConfigureAwait(false);
         try
         {
-            using var connection = new CloudConnection(_cloud, new SyncIdentity(site.BusinessId, site.SiteId, _nodeId, _keys.Cloud));
+            using var connection = new CloudConnection(_cloud, new SyncIdentity(site.BusinessId, site.SiteId, _nodeId, key));
             var licence = await connection.RenewLicenceAsync(_keys.Computer, cancel).ConfigureAwait(false);
 
             // Nobody at the site sends this command, so the audit entry has no person.

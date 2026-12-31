@@ -130,7 +130,7 @@ function LastContact({ findSite }: { findSite: () => Branch | undefined }) {
   if (!site || (site.lastHeardAt && Date.now() - Date.parse(site.lastHeardAt) < Quiet)) return null;
   return (
     <p className="last-contact">
-      {site.lastHeardAt ? <>{t("owner.not-connected")} {t("night.heard")} <bdi>{dateAndTime(site.lastHeardAt)}</bdi></> : t("night:NeverSent-explain")}
+      {site.lastHeardAt ? <>{t("owner.not-connected")} {t("night.heard")} <bdi>{dateAndTime(site.lastHeardAt)}</bdi></> : <>{t("night:NeverSent-explain")} <a href="#/access">{t("computer")}</a></>}
     </p>
   );
 }

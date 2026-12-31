@@ -11,6 +11,12 @@ public interface ISettingsStore
     /// <returns>1 for the first version.</returns>
     Task<int> AddAsync(SiteSettings settings, CancellationToken cancel);
 
+    /// <summary>Keeps what was registered online, until the computer of the site sends its own first version.</summary>
+    /// <param name="settings">The settings.</param>
+    /// <param name="cancel">Stops the work.</param>
+    /// <returns>When it is done.</returns>
+    Task AddRegisteredAsync(SiteSettings settings, CancellationToken cancel);
+
     /// <summary>Puts the settings of the cloud in the place of those of the site, with those of the modules.</summary>
     /// <param name="download">What the cloud sent.</param>
     /// <param name="cancel">Stops the work.</param>

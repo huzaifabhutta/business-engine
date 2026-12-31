@@ -1,4 +1,3 @@
-using System.Net;
 using App.Web.Operations;
 using Engine.Contracts.Commands;
 using Engine.Runtime.Security;
@@ -20,7 +19,7 @@ internal sealed class Identifier(Authenticator authenticator, TimeProvider time)
         var user = proof switch
         {
             ProofNeeded.Nothing or ProofNeeded.DeviceAlone => Guid.Empty,
-            ProofNeeded.ThisComputer when !IsThisComputer(http) =>
+            ProofNeeded.ThisComputer when !ThisComputer.IsAsking(http) =>
                 throw new CommandRefusedException("site.other-computer", "This is only possible on the computer where the engine runs."),
             ProofNeeded.ThisComputer or ProofNeeded.Device => RequestHeaders.ReadId(http, RequestHeaders.UserId),
             _ => await authenticator.FindUserAsync(
@@ -31,12 +30,4 @@ internal sealed class Identifier(Authenticator authenticator, TimeProvider time)
 
     /// <summary>Reads the ID of a command.</summary>
     public static Guid ReadCommandId(HttpContext http) => RequestHeaders.ReadId(http, RequestHeaders.CommandId);
-
-    /// <summary>
-    /// The name in the address is checked too. Otherwise a page on the internet could point its own name at this computer
-    /// and let the browser here send the request.
-    /// </summary>
-    internal static bool IsThisComputer(HttpContext http) =>
-        http.Connection.RemoteIpAddress is { } sender && IPAddress.IsLoopback(sender)
-        && (http.Request.Host.Host == "localhost" || (IPAddress.TryParse(http.Request.Host.Host, out var named) && IPAddress.IsLoopback(named)));
 }

@@ -55,7 +55,7 @@ internal sealed class TestNode : IAsyncDisposable
 
     public static Task<TestNode> StartAsync(params IModule[] modules) => StartAsync(null, modules);
 
-    private static async Task<TestNode> StartAsync(Uri? taxService, IModule[] modules, Func<SiteNodeOptions, SiteNodeOptions>? change = null)
+    internal static async Task<TestNode> StartAsync(Uri? taxService, IModule[] modules, Func<SiteNodeOptions, SiteNodeOptions>? change = null)
     {
         var node = new TestNode { TaxService = taxService };
         if (change is not null) node.Change = change;

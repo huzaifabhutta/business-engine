@@ -28,4 +28,8 @@
     <!-- The public keys of the online service for licences, one in each line (docs/RELEASING.md). Without them, the program asks for no licence. -->
     <EmbeddedResource Include="$(LicenceKeyFile)" LogicalName="licence-keys.txt" />
   </ItemGroup>
+  <ItemGroup Condition="'$(OnlineService)' != ''">
+    <!-- The address of the online service, so that nobody has to type it (docs/RELEASING.md). Without it, only the option "cloud" names one. -->
+    <AssemblyMetadata Include="OnlineService" Value="$(OnlineService)" />
+  </ItemGroup>
 </Project>
