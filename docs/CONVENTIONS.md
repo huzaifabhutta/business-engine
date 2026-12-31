@@ -75,7 +75,7 @@ Easy to expand does not mean built for everything. More code is more to break.
 
 ## 5. Tests
 
-- Whoever changes what a site sends (a table, a column or an event) also adds a sample to `tests/App.Cloud.Tests/Samples`. A test writes it and says where. Released samples are never changed or deleted, because the cloud must accept every earlier version.
+- Whoever changes what a site sends (a table, a column or an event) also adds a sample to `tests/App.Cloud.Sync.Tests/Samples`. A test writes it and says where. Released samples are never changed or deleted, because the cloud must accept every earlier version.
 - A test name is a plain sentence that says what must be true: `Refuses_a_return_larger_than_the_sale`. Never a requirement code, a method name or a number.
 - Which test proves which requirement is written in `docs/TRACEABILITY.md`, not in the test.
 - Test behaviour through public commands, not private methods.

@@ -1,7 +1,7 @@
 using App.Cloud.Tests.Online;
 using Engine.Storage.Tests;
 
-namespace App.Cloud.Tests.Settlements;
+namespace App.Cloud.Sync.Tests.Settlements;
 
 public sealed class ReceivedMoneyTests(PostgresServer server)
 {

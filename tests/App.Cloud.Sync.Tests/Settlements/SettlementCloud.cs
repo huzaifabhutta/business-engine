@@ -3,7 +3,7 @@ using App.Cloud.Tests.Online;
 using Engine.Contracts.Sales;
 using Engine.Storage.Tests;
 
-namespace App.Cloud.Tests.Settlements;
+namespace App.Cloud.Sync.Tests.Settlements;
 
 /// <summary>A cloud whose site has sold by card, and an owner who looks 5 days later.</summary>
 internal sealed class SettlementCloud(OnlineCloud cloud, OnlineBrowser owner, IReadOnlyList<Guid> sales) : IAsyncDisposable

@@ -38,6 +38,7 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/App.Cloud.Recovery.Tests/App.Cloud.Recovery.Tests.csproj" />
+    <Project Path="tests/App.Cloud.Sync.Tests/App.Cloud.Sync.Tests.csproj" />
     <Project Path="tests/App.Cloud.Tests/App.Cloud.Tests.csproj" />
     <Project Path="tests/App.Desk.Control.Tests/App.Desk.Control.Tests.csproj" />
     <Project Path="tests/App.Desk.Tests/App.Desk.Tests.csproj" />

@@ -183,6 +183,7 @@ public sealed class ControlTests : IDisposable
         await cashier.PressAsync(DeskKey.F10);
         await cashier.SeesAsync("Everything works");
         Assert.Equal(["Overview", "Phones and tablets", "Backup", "Help"], (await cashier.RowsAsync("Pages of the control panel")).Select(r => r.Split(" · ")[0]));
+        await cashier.SeesAsync("Printers");
         await cashier.ClickAsync("Status", "Printers");
         await cashier.SeesAsync("! A manager or technician can open this page.");
         await cashier.PressAsync(DeskKey.ControlD);

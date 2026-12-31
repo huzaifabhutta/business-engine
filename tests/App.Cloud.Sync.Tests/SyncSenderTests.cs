@@ -1,4 +1,5 @@
 using System.Net.Sockets;
+using App.Cloud.Tests;
 using Engine.Contracts.Health;
 using Engine.Contracts.Security;
 using Engine.Core.Health;
@@ -7,7 +8,7 @@ using Engine.Storage.Tests;
 using Engine.Storage.Tests.Sync;
 using Engine.Sync;
 
-namespace App.Cloud.Tests;
+namespace App.Cloud.Sync.Tests;
 
 public sealed class SyncSenderTests(PostgresServer server)
 {

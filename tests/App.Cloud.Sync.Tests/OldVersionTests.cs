@@ -11,7 +11,7 @@ using Engine.Storage.Tests.Sync;
 using Engine.Sync;
 using Modules.Restaurant;
 
-namespace App.Cloud.Tests;
+namespace App.Cloud.Sync.Tests;
 
 /// <summary>
 /// The project keeps what a site sent with each structure that was ever released, byte for byte. Sites may be offline or not updated for
@@ -76,7 +76,7 @@ public sealed class OldVersionTests(PostgresServer server)
             pair.Sender.BusinessId, pair.Sender.SiteId, pair.Sender.NodeId, pair.Till.Site.Device, pair.Till.Site.User, structure, batches, figures);
         var file = Path.Combine(Path.GetTempPath(), $"structure-{Samples.Count + 1}.json");
         await File.WriteAllTextAsync(file, JsonSerializer.Serialize(sample, JsonSerializerOptions.Web), Cancel);
-        Assert.Fail($"Sites send something new now. Look at {file}, put it into tests/App.Cloud.Tests/Samples, and keep the older ones.");
+        Assert.Fail($"Sites send something new now. Look at {file}, put it into tests/App.Cloud.Sync.Tests/Samples, and keep the older ones.");
     }
 
     private static async Task CheckAcceptedAsync(RawDatabase cloud, Sample sample)

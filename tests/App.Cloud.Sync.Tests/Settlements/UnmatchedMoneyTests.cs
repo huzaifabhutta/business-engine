@@ -3,7 +3,7 @@ using Engine.Contracts.Commands;
 using Engine.Contracts.Reports;
 using Engine.Storage.Tests;
 
-namespace App.Cloud.Tests.Settlements;
+namespace App.Cloud.Sync.Tests.Settlements;
 
 public sealed class UnmatchedMoneyTests(PostgresServer server)
 {

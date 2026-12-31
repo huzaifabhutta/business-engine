@@ -1,3 +1,4 @@
+using App.Cloud.Tests;
 using Engine.Contracts.Sales;
 using Engine.Contracts.Security;
 using Engine.Contracts.Tax;
@@ -10,7 +11,7 @@ using Engine.Storage.Tests;
 using Engine.Storage.Tests.Sales;
 using Engine.Storage.Tests.Sync;
 
-namespace App.Cloud.Tests;
+namespace App.Cloud.Sync.Tests;
 
 public sealed class SiteListTests(PostgresServer server)
 {

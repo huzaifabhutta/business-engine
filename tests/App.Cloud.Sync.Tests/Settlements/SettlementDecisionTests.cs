@@ -3,7 +3,7 @@ using Engine.Contracts.Returns;
 using Engine.Contracts.Sales;
 using Engine.Storage.Tests;
 
-namespace App.Cloud.Tests.Settlements;
+namespace App.Cloud.Sync.Tests.Settlements;
 
 public sealed class SettlementDecisionTests(PostgresServer server)
 {

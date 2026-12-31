@@ -1,4 +1,5 @@
 using System.Net;
+using App.Cloud.Tests;
 using App.Site;
 using Engine.Contracts.Items;
 using Engine.Contracts.Security;
@@ -10,7 +11,7 @@ using Engine.Storage.Tests;
 using Engine.Storage.Tests.Sync;
 using Engine.Sync;
 
-namespace App.Cloud.Tests;
+namespace App.Cloud.Sync.Tests;
 
 public sealed class SettingsDownloadTests(PostgresServer server)
 {

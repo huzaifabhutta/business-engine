@@ -1,11 +1,12 @@
 using System.Text.Json;
+using App.Cloud.Tests;
 using Engine.Contracts.Sales;
 using Engine.Storage.Sync;
 using Engine.Storage.Tests;
 using Engine.Storage.Tests.Sync;
 using Engine.Sync;
 
-namespace App.Cloud.Tests;
+namespace App.Cloud.Sync.Tests;
 
 public sealed class DailyComparisonTests(PostgresServer server)
 {

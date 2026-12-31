@@ -1,10 +1,11 @@
 using System.Net;
+using App.Cloud.Tests;
 using Engine.Runtime.Requests;
 using Engine.Storage.Tests;
 using Engine.Storage.Tests.Sync;
 using Engine.Sync;
 
-namespace App.Cloud.Tests;
+namespace App.Cloud.Sync.Tests;
 
 /// <summary>The internet fails in the very moment in which the program of a site stops.</summary>
 public sealed class StoppedSendingTests(PostgresServer server)
