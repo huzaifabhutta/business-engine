@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Net;
 using System.Runtime.InteropServices;
 using App.DemoKit;
 using App.Printing.Printers;
@@ -98,6 +99,9 @@ public sealed record SiteNodeOptions(string DataFolder)
 
     /// <summary>Makes the connection to a printer.</summary>
     internal Func<LinkedPrinter, ISpooler?, IPrinter> ConnectPrinter { get; init; } = PrinterConnection.Create;
+
+    /// <summary>Tells whether a printer may be at an address of the network.</summary>
+    internal Func<IPAddress, CancellationToken, Task<bool>> TryPrinter { get; init; } = PrinterSearch.AnswersAsync;
 
     /// <summary>How long printing waits.</summary>
     internal PrintTimes PrintTimes { get; init; } = new();

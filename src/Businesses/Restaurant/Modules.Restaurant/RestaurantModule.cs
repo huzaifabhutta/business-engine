@@ -74,6 +74,7 @@ public sealed class RestaurantModule : IModule
         registry.AddCommand(new SavePlaceHandler());
         registry.AddQuery(new ReadMenuHandler());
         registry.AddQuery(new ListPlacesHandler());
+        registry.AddQuery(new ListPrintPlacesHandler());
 
         registry.AddAttribute(new AttributeDefinition(OrderAttributes.Waiter, AttributeKind.Text, null));
         registry.AddAttribute(new AttributeDefinition(OrderAttributes.Customer, AttributeKind.Text, null));

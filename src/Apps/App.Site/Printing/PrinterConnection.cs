@@ -9,7 +9,8 @@ internal static class PrinterConnection
     /// <summary>What stands before the name of a printer that has no network address.</summary>
     internal const string Local = "local:";
 
-    private const int UsualPort = 9100;
+    /// <summary>Where receipt printers listen.</summary>
+    internal const int UsualPort = 9100;
 
     /// <summary>Makes a connection. Nothing is sent yet.</summary>
     /// <param name="printer">The printer.</param>

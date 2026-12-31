@@ -26,7 +26,7 @@ public sealed class RoleTests
         + "ReadOpenDay ReadOwnCash ReadOwnerQuestion ReadReceiptDesign ReadSyncState ReadTaxResult ReceiveCash ReceiveCustomerPayment ReceiveInvoicePayment SaveContact ServeTickets SplitOrder WithdrawQuestion";
 
     private const string TechniciansAndManagers =
-        "ApproveDevice BlockDevice CheckTaxService ListDevices ReadTaxConnection SaveTaxConnection";
+        "ApproveDevice BlockDevice CheckTaxService ListDevices ListPrintPlaces ReadTaxConnection SaveTaxConnection";
 
     private const string Managers =
         "ApproveDiscount ArrangeArea ChangeStock ChooseAcceptance DrawCodes EnterTaxNumber ListCustomers ListSpots ReadAcceptance ReadDashboard "

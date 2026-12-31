@@ -143,7 +143,7 @@ public sealed partial class SiteNode : IAsyncDisposable
             var computerKey = folder.FindComputerKey(options.LicenceKeys);
             var licences = computerKey is null ? null : new LicenceGuard(options.LicenceKeys, computerKey);
             var commands = SiteEngine.Create(database, options, modules, notices, printing, sharing, wish, options.RealFolder is null ? live : null, test, licences, renewLicence, folder);
-            var queries = new QueryEngine(database, options.Time, modules, [.. EngineHandlers.CreateQueries(modules, options.Connectors, licences), new ReadPrintersHandler(printing), new DrawSampleReceiptHandler(), new ListLocalPrintersHandler(options.Spooler), new ReadSharingHandler(sharing), new ReadTestDatabaseHandler(test), new ReadSupportReportHandler(folder.Database, folder.Logs, options)]);
+            var queries = new QueryEngine(database, options.Time, modules, [.. EngineHandlers.CreateQueries(modules, options.Connectors, licences), new ReadPrintersHandler(printing), new DrawSampleReceiptHandler(), new ListLocalPrintersHandler(options.Spooler), new FindPrintersHandler(new PrinterSearch(printing, options)), new ReadSharingHandler(sharing), new ReadTestDatabaseHandler(test), new ReadSupportReportHandler(folder.Database, folder.Logs, options)]);
             var api = new EngineApi(commands, queries, database, modules, options.Time, web.Services.GetRequiredService<ILogger<EngineApi>>(),
                 carriedOut: printing.Note);
             if (!options.IsTrial)
@@ -311,7 +311,7 @@ public sealed partial class SiteNode : IAsyncDisposable
             new CommandEngine(
                 null!, TimeProvider.System, modules,
                 SiteEngine.CreateHandlers(new SystemIdSource(TimeProvider.System), new LoggedNotices(null), modules, TimeProvider.System, []).Concat(SiteEngine.CreatePrinterHandlers(null!, false)).Append(new ShareOverNetworkHandler(null!)).Append(new MakeBackupHandler(null!)).Append(new RenewLicenceHandler(null!)).Append(new OpenTestDatabaseHandler(null!))).Handlers,
-            new QueryEngine(null!, TimeProvider.System, modules, [.. EngineHandlers.CreateQueries(modules), new ReadPrintersHandler(null!), new DrawSampleReceiptHandler(), new ListLocalPrintersHandler(null), new ReadSharingHandler(null!), new ReadTestDatabaseHandler(null!), new ReadSupportReportHandler(null!, null!, new SiteNodeOptions("."))]), null!);
+            new QueryEngine(null!, TimeProvider.System, modules, [.. EngineHandlers.CreateQueries(modules), new ReadPrintersHandler(null!), new DrawSampleReceiptHandler(), new ListLocalPrintersHandler(null), new FindPrintersHandler(null!), new ReadSharingHandler(null!), new ReadTestDatabaseHandler(null!), new ReadSupportReportHandler(null!, null!, new SiteNodeOptions("."))]), null!);
     }
 
     private static WebApplication CreateWeb(SiteNodeOptions options, DataFolder folder, ErrorCounter errors)

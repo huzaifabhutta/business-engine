@@ -110,7 +110,7 @@ internal sealed class KitchenSender : IEventReaction
     private static bool HasScreens(ModuleContext context) => context.Parts.Contains(RestaurantModule.KitchenDisplay);
 
     /// <summary>A place that only had a screen would otherwise never hear of an order.</summary>
-    private static bool Prints(Place place, ModuleContext context) => place.HasPrinter || !HasScreens(context);
+    public static bool Prints(Place place, ModuleContext context) => place.HasPrinter || !HasScreens(context);
 
     private static async Task RememberAsync(
         OrderState order, IReadOnlyList<SentDish> sent, List<Change> changes, string guests, IModuleTables tables, CancellationToken cancel)

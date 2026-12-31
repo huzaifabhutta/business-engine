@@ -1,3 +1,4 @@
+using Engine.Contracts.Commands;
 using Engine.Contracts.Security;
 using Modules.Restaurant.Kitchen;
 
@@ -22,6 +23,21 @@ public sealed class PlaceTests(PostgresServer server)
         // Now nothing is made at the tandoor, so it can close.
         await diner.Till.SendAsync(new SavePlace(tandoor with { GroupIds = [], IsActive = false }));
         Assert.Equal([true, false], (await diner.Site.AskAsync(new ListPlaces())).Select(p => p.IsActive));
+    }
+
+    [Theory]
+    [OnEachDatabase]
+    public async Task Whoever_connects_a_printer_learns_only_the_names_of_the_places_that_print(DatabaseKind kind)
+    {
+        await using var diner = await Diner.OpenAsync(kind, server);
+        var (kitchen, tandoor) = await diner.OpenKitchensAsync();
+        Assert.Equal("permission.missing", (await Assert.ThrowsAsync<CommandRefusedException>(() => diner.Site.AskAsync(new ListPrintPlaces()))).Code);
+
+        diner.Site.Role = StaffRole.Manager;
+        await diner.Till.SendAsync(new SavePlace(kitchen with { HasPrinter = true }));
+        await diner.Till.SendAsync(new SavePlace(tandoor with { HasPrinter = true, IsActive = false, GroupIds = [] }));
+        await diner.Till.SendAsync(new SavePlace(new Place(Guid.NewGuid(), "Bar", 3, true, false, true, [])));
+        Assert.Equal([kitchen.Name], await diner.Site.AskAsync(new ListPrintPlaces()));
     }
 
     [Theory]
