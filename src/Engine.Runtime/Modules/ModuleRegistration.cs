@@ -70,6 +70,9 @@ internal sealed partial class ModuleRegistration : IModuleRegistry
     /// <summary>What says where an order from the internet belongs.</summary>
     public List<IRequestRule> RequestRules { get; } = [];
 
+    /// <summary>What says how many orders from the internet can wait.</summary>
+    public List<IRequestLimit> RequestLimits { get; } = [];
+
     /// <summary>What knows which work was started.</summary>
     public List<IStartedWork> StartedWork { get; } = [];
 
@@ -143,6 +146,8 @@ internal sealed partial class ModuleRegistration : IModuleRegistry
         ? source : throw new InvalidOperationException($"The module '{Name}' adds two catalogues.");
 
     public void AddRequestRule(IRequestRule rule) => RequestRules.Add(rule);
+
+    public void AddRequestLimit(IRequestLimit limit) => RequestLimits.Add(limit);
 
     public void AddStartedWork(IStartedWork work) => StartedWork.Add(work);
 

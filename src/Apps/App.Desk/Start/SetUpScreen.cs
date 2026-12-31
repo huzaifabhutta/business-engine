@@ -212,7 +212,7 @@ internal sealed class SetUpScreen : DeskScreen
             // Nobody confirmed the rates yet, and only a confirmed one can be used for real.
             Mode = OperatingMode.Test,
             TaxRules = [Rule(PaymentKind.Cash, _cash), Rule(PaymentKind.Digital, _digital)],
-            Modules = [.. ShippedModules.All.Select(m => m.Name)],
+            Modules = ShippedModules.AtStart,
             Staff = [new StaffMember(_owner, _person.Trimmed, StaffRole.Owner)],
         };
 

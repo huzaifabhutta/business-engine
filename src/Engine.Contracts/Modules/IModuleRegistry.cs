@@ -75,6 +75,10 @@ public interface IModuleRegistry
     /// <param name="rule">The rule.</param>
     void AddRequestRule(IRequestRule rule);
 
+    /// <summary>Refuses orders from the internet when too many wait already.</summary>
+    /// <param name="limit">The limit.</param>
+    void AddRequestLimit(IRequestLimit limit);
+
     /// <summary>Protects work that was started from being taken off an order without a reason and permission.</summary>
     /// <param name="work">Knows what was started.</param>
     void AddStartedWork(IStartedWork work);

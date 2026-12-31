@@ -28,6 +28,7 @@ public sealed class SelfOrderingModule : IModule
     {
         registry.AddStructureStep("spots", SpotStore.Structure);
         registry.AddStructureStep("acceptance", AcceptanceStore.Structure);
+        registry.AddStructureStep("limits", AcceptanceStore.Limits);
         registry.AddSettings("selfordering_spots", "selfordering_acceptance");
         registry.AddPermission(ManageCodes, "Print and replace the codes that guests scan, and choose which orders the staff see first", StaffRole.Manager);
         registry.AddCommand(new SaveSpotHandler());
@@ -35,6 +36,7 @@ public sealed class SelfOrderingModule : IModule
         registry.AddCommand(new ChooseAcceptanceHandler());
         registry.AddQuery(new ReadAcceptanceHandler());
         registry.AddRequestRule(new SpotRequestRule());
+        registry.AddRequestLimit(new SpotRequestLimit());
         registry.AddQuery(new ListSpotsHandler());
         registry.AddQuery(new DrawCodesHandler());
         registry.AddPublicQuery(new OpenSpotHandler());

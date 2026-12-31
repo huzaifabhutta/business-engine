@@ -67,6 +67,8 @@ const words = {
   "closed": ["Orders cannot be placed here at present. Ask the staff.", "اس وقت یہاں سے آرڈر نہیں ہو سکتا۔ عملے سے رجوع کریں۔"],
   "no-connection": ["No connection. Check your internet.", "رابطہ منقطع ہے۔ اپنا انٹرنیٹ چیک کریں۔"],
   "failed": ["The action was not completed. Try again.", "عمل مکمل نہیں ہو سکا۔ دوبارہ کوشش کریں۔"],
+  "refused:selfordering.order-waiting": ["Your last order is waiting for confirmation. Order again after it is accepted.", "آپ کا پچھلا آرڈر تصدیق کے انتظار میں ہے۔ قبول ہونے کے بعد دوبارہ آرڈر کریں۔"],
+  "refused:selfordering.paused": ["Ordering from here is paused. Ask the staff.", "یہاں سے آرڈر فی الحال روک دیے گئے ہیں۔ عملے سے رجوع کریں۔"],
   "refused:selfordering.code-unknown": ["This code is no longer valid. Ask the staff.", "یہ کوڈ اب کارآمد نہیں۔ عملے سے رجوع کریں۔"],
   "refused:request.too-many": ["Too many attempts. Try again in one minute.", "کوششیں حد سے زیادہ ہیں۔ ایک منٹ بعد دوبارہ کوشش کریں۔"],
   "refused:request.site-closed": ["Orders cannot be placed here at present. Ask the staff.", "اس وقت یہاں سے آرڈر نہیں ہو سکتا۔ عملے سے رجوع کریں۔"],

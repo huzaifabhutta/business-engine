@@ -15,14 +15,23 @@ internal sealed class SpotRequestRule : IRequestRule
 
         var here = open.Where(o => IsSamePlace(request, o.Content)).ToArray();
         if (here.FirstOrDefault(o => o.HasSender) is { } own)
-            return new RequestDecision(own.Content.OrderId, !await AcceptanceStore.ReadAsync(context.Tables, cancel).ConfigureAwait(false));
+            return new RequestDecision(own.Content.OrderId, !IsSeen(request, await AcceptanceStore.ReadAsync(context.Tables, cancel).ConfigureAwait(false)));
 
         // At a counter, strangers stand side by side. And with two bills in one place, only the staff know which one it is.
         return new RequestDecision(request.Attributes is { Count: > 0 } && here.Length == 1 ? here[0].Content.OrderId : null, GoesAhead: false);
     }
 
-    private static bool IsFrom(OrderDraft request, Spot spot) =>
-        request.Channel == spot.Channel && (request.Attributes?.Count ?? 0) == spot.Attributes.Count && HasAll(request.Attributes, spot.Attributes);
+    /// <summary>Whether the staff want to see it, also from somebody whom they know.</summary>
+    private static bool IsSeen(OrderDraft request, Acceptance acceptance) => acceptance.StaffSeeEachOrder
+        || request.Lines.Sum(l => (l.Quantity * l.UnitPrice) - l.Discount) > acceptance.MostAmount
+        || request.Lines.Sum(l => l.Quantity) > acceptance.MostQuantity;
+
+    /// <summary>Whether an order came from the code of a spot.</summary>
+    internal static bool IsFrom(OrderDraft request, Spot spot) => request.Channel == spot.Channel && IsAt(request.Attributes, spot);
+
+    /// <summary>Whether these attributes are those of a spot, and no others.</summary>
+    internal static bool IsAt(IReadOnlyDictionary<string, string>? attributes, Spot spot) =>
+        (attributes?.Count ?? 0) == spot.Attributes.Count && HasAll(attributes, spot.Attributes);
 
     /// <summary>The staff may have added something, such as who serves there.</summary>
     private static bool IsSamePlace(OrderDraft request, OrderDraft order) => request.Channel == order.Channel

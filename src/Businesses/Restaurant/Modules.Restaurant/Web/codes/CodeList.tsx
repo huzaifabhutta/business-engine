@@ -2,7 +2,7 @@ import { useState } from "react";
 import * as api from "@pages/shared/api.js";
 import { useChanges } from "@screens/shared/changes";
 import { may } from "@screens/shared/engine";
-import { Form, SendButton } from "@screens/shared/Form";
+import { Field, Form, SendButton } from "@screens/shared/Form";
 import { say, sayProblem } from "@screens/shared/messages";
 import { Sheet } from "@screens/shared/Sheet";
 import { useAnswer } from "@screens/shared/useAnswer";
@@ -19,16 +19,14 @@ export function CodeList() {
   const [replaced, setReplaced] = useState<Table | null>(null);
   const [isStopping, setStopping] = useState(false);
   if (!answer) return null;
-  const [spots, seesEach] = answer;
+  const [spots, acceptance] = answer;
   const isOnline = Boolean(api.onlineAddress());
   const tables = activeTables();
   const hasCode = (table: Table) => spots.some(s => s.spot.spotId === table.tableId);
   const areas = (data.areas as Area[]).flatMap(area => tables.filter(table => table.areaId === area.areaId).map(table => ({ area, table })));
-  const choose = async (staffSeeEachOrder: boolean) => {
-    try {
-      await send("selfordering.ChooseAcceptance", { staffSeeEachOrder });
-      say(t("saved"));
-    } catch (problem) { sayProblem(problem); }
+  const choose = async (change: Partial<typeof acceptance>) => {
+    await send("selfordering.ChooseAcceptance", { ...acceptance, ...change });
+    say(t("saved"));
     await readAgain();
   };
   return (
@@ -60,7 +58,15 @@ export function CodeList() {
       )}
       <section>
         <h2>{t("codes.confirmation")}</h2>
-        <label className="check"><input type="checkbox" checked={seesEach} onChange={event => void choose(event.target.checked)} /><span>{t("codes.see-each")}<small className="block">{t("codes.see-each-explain")}</small></span></label>
+        <label className="check"><input type="checkbox" checked={acceptance.staffSeeEachOrder} onChange={event => void choose({ staffSeeEachOrder: event.target.checked }).catch(sayProblem)} /><span>{t("codes.see-each")}<small className="block">{t("codes.see-each-explain")}</small></span></label>
+        {!acceptance.staffSeeEachOrder && (
+          <Form className="code-limits" onSend={values => choose({ mostAmount: numberIn(values.text("amount")), mostQuantity: numberIn(values.text("quantity")) })}>
+            <p className="hint">{t("codes.limits-explain")}</p>
+            <Field label={t("codes.most-amount")}><input name="amount" inputMode="decimal" autoComplete="off" dir="ltr" defaultValue={shown(acceptance.mostAmount)} /></Field>
+            <Field label={t("codes.most-quantity")}><input name="quantity" inputMode="numeric" autoComplete="off" dir="ltr" defaultValue={shown(acceptance.mostQuantity)} /></Field>
+            <SendButton>{t("save")}</SendButton>
+          </Form>
+        )}
       </section>
       {may("settings.change") && <div className="actions"><button type="button" className="quiet" onClick={() => setStopping(true)}>{t("codes.stop")}</button></div>}
       {replaced && <ReplaceSheet table={replaced} isOnline={isOnline} onClose={() => setReplaced(null)} />}
@@ -72,6 +78,12 @@ export function CodeList() {
     </>
   );
 }
+
+/** A limit as somebody would type it, without empty decimals. */
+const shown = (limit?: string | null) => limit == null ? "" : String(Number(limit));
+
+/** Nothing typed is no limit. */
+const numberIn = (text: string): string | null => text.replace(/[,\s]/g, "") || null;
 
 function ReplaceSheet({ table, isOnline, onClose }: { table: Table; isOnline: boolean; onClose: () => void }) {
   return (

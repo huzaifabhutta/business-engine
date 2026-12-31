@@ -1,4 +1,5 @@
 using Engine.Contracts.Commands;
+using Engine.Contracts.Modules;
 using Engine.Contracts.Orders;
 using Engine.Contracts.Sales;
 using Engine.Runtime.Calls;
@@ -20,9 +21,10 @@ internal sealed class RequestCloud(SyncPair pair) : IAsyncDisposable
 
     private static CancellationToken Cancel => TestContext.Current.CancellationToken;
 
-    public static async Task<RequestCloud> OpenAsync(PostgresServer server, bool hasContact = true)
+    public static async Task<RequestCloud> OpenAsync(PostgresServer server, bool hasContact = true, Func<Till, Task>? prepare = null, params IModule[] modules)
     {
-        var cloud = new RequestCloud(await SyncPair.OpenAsync(server));
+        var cloud = new RequestCloud(await SyncPair.OpenAsync(server, modules));
+        if (prepare is not null) await prepare(cloud.Till);
         await cloud.Pair.SendAllAsync();
         if (hasContact) await cloud.NoteContactAsync();
         return cloud;
@@ -37,7 +39,7 @@ internal sealed class RequestCloud(SyncPair pair) : IAsyncDisposable
 
     /// <summary>A program of its own in the cloud, with its own connection to the database.</summary>
     public CommandEngine CreateEngine(PostgresDatabase? database = null) => new(
-        database ?? pair.CloudDatabase, Till.Site.Time, Till.Site.Modules, [new RequestOrderHandler(), new RequestChoicesHandler(new SystemIdSource(Till.Site.Time)), new WithdrawRequestHandler(), new AnswerRequestsHandler(), new CallStaffHandler(), new EndCallsHandler()], isOnline: true);
+        database ?? pair.CloudDatabase, Till.Site.Time, Till.Site.Modules, [new RequestOrderHandler(new SystemIdSource(Till.Site.Time)), new RequestChoicesHandler(new SystemIdSource(Till.Site.Time)), new WithdrawRequestHandler(), new AnswerRequestsHandler(), new CallStaffHandler(), new EndCallsHandler()], isOnline: true);
 
     /// <summary>Nobody is signed in when the cloud sends something for a customer.</summary>
     public CommandContext Context() => Till.Site.Context() with { DeviceId = Guid.NewGuid(), UserId = Guid.Empty };

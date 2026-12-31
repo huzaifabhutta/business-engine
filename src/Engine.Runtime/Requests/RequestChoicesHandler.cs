@@ -15,6 +15,6 @@ public sealed class RequestChoicesHandler(IIdSource ids) : ProgramCommandHandler
     {
         var catalog = await SiteCatalog.ReadAsync(moment, transaction, cancel).ConfigureAwait(false);
         var order = new OrderDraft(command.OrderId, command.Channel, catalog.CreateLines(command.Choices, ids), command.Fulfilment, [], command.Attributes);
-        return await RequestOrderHandler.RequestAsync(order, command.Sender, moment, transaction, cancel).ConfigureAwait(false);
+        return await RequestOrderHandler.RequestAsync(order, command.Sender, ids, moment, transaction, cancel).ConfigureAwait(false);
     }
 }

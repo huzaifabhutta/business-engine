@@ -18,6 +18,12 @@ public interface IRequestStore
     /// <returns>The requests, the newest first.</returns>
     Task<IReadOnlyList<OrderRequest>> ReadOfSenderAsync(string sender, DateTimeOffset since, CancellationToken cancel);
 
+    /// <summary>Reads what the site can still answer.</summary>
+    /// <param name="now">The time.</param>
+    /// <param name="cancel">Stops reading.</param>
+    /// <returns>The requests without an answer, the oldest first.</returns>
+    Task<IReadOnlyList<OrderRequest>> ReadWaitingAsync(DateTimeOffset now, CancellationToken cancel);
+
     /// <summary>Adds a request.</summary>
     /// <param name="request">The request.</param>
     /// <param name="cancel">Stops the work.</param>

@@ -2,9 +2,9 @@ using Engine.Contracts.Modules;
 
 namespace Modules.SelfOrdering.Acceptance;
 
-internal sealed class ReadAcceptanceHandler : IModuleQueryHandler<ReadAcceptance, bool>
+internal sealed class ReadAcceptanceHandler : IModuleQueryHandler<ReadAcceptance, Acceptance>
 {
     public string Permission => SelfOrderingModule.ManageCodes;
 
-    public Task<bool> HandleAsync(ReadAcceptance query, ModuleContext context, CancellationToken cancel) => AcceptanceStore.ReadAsync(context.Tables, cancel);
+    public Task<Acceptance> HandleAsync(ReadAcceptance query, ModuleContext context, CancellationToken cancel) => AcceptanceStore.ReadAsync(context.Tables, cancel);
 }

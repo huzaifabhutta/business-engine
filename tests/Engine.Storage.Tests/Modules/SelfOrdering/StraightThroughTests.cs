@@ -135,10 +135,10 @@ public sealed class StraightThroughTests(PostgresServer server) : IAsyncLifetime
     [Fact]
     public async Task A_business_can_let_the_staff_see_each_order_which_still_joins_the_bill()
     {
-        Assert.False(await _diner.Site.AskAsync(new ReadAcceptance()));
+        Assert.Equal(new Acceptance(false, null, null), await _diner.Site.AskAsync(new ReadAcceptance()));
         await AcceptAsync(await AskAsync(Ali, _diner.One, Naan(1)));
         await _diner.Till.SendAsync(new ChooseAcceptance(true));
-        Assert.True(await _diner.Site.AskAsync(new ReadAcceptance()));
+        Assert.True((await _diner.Site.AskAsync(new ReadAcceptance())).StaffSeeEachOrder);
         var second = await AskAsync(Ali, _diner.One, Naan(2));
         Assert.Null(await AnswerOfAsync(second));
         await AcceptAsync(second);
@@ -146,6 +146,29 @@ public sealed class StraightThroughTests(PostgresServer server) : IAsyncLifetime
 
         await _diner.Till.SendAsync(new ChooseAcceptance(false));
         Assert.True(await AnswerOfAsync(await AskAsync(Ali, _diner.One, Naan(3))));
+    }
+
+    [Fact]
+    public async Task A_large_order_waits_for_the_staff_also_from_a_phone_that_was_accepted_before()
+    {
+        await AcceptAsync(await AskAsync(Ali, _diner.One, Naan(1)));
+
+        // One naan costs 40 rupees. What is exactly at a limit still goes through.
+        await _diner.Till.SendAsync(new ChooseAcceptance(false) { MostAmount = 200 });
+        Assert.True(await AnswerOfAsync(await AskAsync(Ali, _diner.One, Naan(5))));
+        Assert.Null(await AnswerOfAsync(await AskAsync(Ali, _diner.One, Naan(3), Naan(3))));
+        await _diner.Till.SendAsync(new ChooseAcceptance(false) { MostQuantity = 4 });
+        Assert.True(await AnswerOfAsync(await AskAsync(Ali, _diner.One, Naan(4))));
+        var large = await AskAsync(Ali, _diner.One, Naan(2), Naan(3));
+        Assert.Null(await AnswerOfAsync(large));
+
+        // Once the staff have seen it, it is on the same bill.
+        await AcceptAsync(large);
+        Assert.Single(await OpenAsync());
+        await _diner.Till.SendAsync(new ChooseAcceptance(false));
+        Assert.True(await AnswerOfAsync(await AskAsync(Ali, _diner.One, Naan(90))));
+        Assert.Equal("selfordering.limit-invalid", await _diner.Till.RefusalAsync(new ChooseAcceptance(false) { MostAmount = 0 }));
+        Assert.Equal("selfordering.limit-invalid", await _diner.Till.RefusalAsync(new ChooseAcceptance(false) { MostQuantity = -1 }));
     }
 
     [Fact]

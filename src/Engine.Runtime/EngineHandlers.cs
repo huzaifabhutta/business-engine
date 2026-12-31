@@ -83,7 +83,7 @@ public static class EngineHandlers
             new AllowSupportHandler(secrets, ids), new EndSupportHandler(), new VisitBusinessHandler(secrets, time),
             new EnterSettlementHandler(), new ImportSettlementsHandler(), new SaveSettlementTermsHandler(),
             new MatchSettlementHandler(), new UndoSettlementMatchHandler(), new SetSettlementAsideHandler(), new BringSettlementBackHandler(),
-            new RequestOrderHandler(), new RequestChoicesHandler(ids), new WithdrawRequestHandler(), new AnswerRequestsHandler(),
+            new RequestOrderHandler(ids), new RequestChoicesHandler(ids), new WithdrawRequestHandler(), new AnswerRequestsHandler(),
             new CallStaffHandler(), new EndCallsHandler(),
         ];
     }

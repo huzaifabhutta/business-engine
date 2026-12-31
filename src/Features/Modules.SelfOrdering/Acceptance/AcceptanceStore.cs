@@ -1,3 +1,4 @@
+using System.Globalization;
 using Engine.Contracts.Modules;
 
 namespace Modules.SelfOrdering.Acceptance;
@@ -16,14 +17,26 @@ internal static class AcceptanceStore
         --@ open selfordering_acceptance
         """;
 
-    public static async Task<bool> ReadAsync(IModuleTables tables, CancellationToken cancel) => (await tables.QueryAsync(
-        "SELECT sees_each FROM selfordering_acceptance WHERE business_id = @business AND site_id = @site", r => r.Number("sees_each"), cancel)
-        .ConfigureAwait(false)).Any(n => n == 1);
-
-    public static Task SaveAsync(bool seesEach, IModuleTables tables, CancellationToken cancel) => tables.ExecuteAsync(
+    public const string Limits =
         """
-        INSERT INTO selfordering_acceptance (business_id, site_id, sees_each) VALUES (@business, @site, @each)
-        ON CONFLICT (business_id, site_id) DO UPDATE SET sees_each = excluded.sees_each
+        ALTER TABLE selfordering_acceptance ADD COLUMN most_amount TEXT NULL;
+        ALTER TABLE selfordering_acceptance ADD COLUMN most_quantity TEXT NULL;
+        """;
+
+    private static readonly Acceptance OnlyTheFirst = new(StaffSeeEachOrder: false, null, null);
+
+    public static async Task<Acceptance> ReadAsync(IModuleTables tables, CancellationToken cancel) => (await tables.QueryAsync(
+        "SELECT sees_each, most_amount, most_quantity FROM selfordering_acceptance WHERE business_id = @business AND site_id = @site",
+        r => new Acceptance(r.Number("sees_each") == 1, ToNumber(r.TextOrNull("most_amount")), ToNumber(r.TextOrNull("most_quantity"))), cancel)
+        .ConfigureAwait(false)).SingleOrDefault() ?? OnlyTheFirst;
+
+    public static Task SaveAsync(Acceptance acceptance, IModuleTables tables, CancellationToken cancel) => tables.ExecuteAsync(
+        """
+        INSERT INTO selfordering_acceptance (business_id, site_id, sees_each, most_amount, most_quantity) VALUES (@business, @site, @each, @amount, @quantity)
+        ON CONFLICT (business_id, site_id) DO UPDATE SET sees_each = excluded.sees_each, most_amount = excluded.most_amount, most_quantity = excluded.most_quantity
         """,
-        cancel, ("each", seesEach ? 1L : 0L));
+        cancel, ("each", acceptance.StaffSeeEachOrder ? 1L : 0L), ("amount", acceptance.MostAmount?.ToString(CultureInfo.InvariantCulture)),
+        ("quantity", acceptance.MostQuantity?.ToString(CultureInfo.InvariantCulture)));
+
+    private static decimal? ToNumber(string? text) => text is null ? null : decimal.Parse(text, CultureInfo.InvariantCulture);
 }

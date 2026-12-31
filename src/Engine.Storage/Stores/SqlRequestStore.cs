@@ -33,6 +33,10 @@ internal sealed class SqlRequestStore(SqlScope scope) : IRequestStore
         $"SELECT {Columns} FROM order_requests WHERE {OfThisSite} AND sender = @sender AND requested_at > @since ORDER BY requested_at DESC, order_id",
         Read, cancel, WithSite(("sender", sender), ("since", SqlText.From(since)))).ConfigureAwait(false);
 
+    public async Task<IReadOnlyList<OrderRequest>> ReadWaitingAsync(DateTimeOffset now, CancellationToken cancel) => await scope.Session.QueryAsync(
+        $"SELECT {Columns} FROM order_requests WHERE {OfThisSite} AND is_open = 1 AND state = 'Requested' AND answer_by > @now ORDER BY requested_at, order_id",
+        Read, cancel, WithSite(("now", SqlText.From(now)))).ConfigureAwait(false);
+
     public async Task<bool> EndAsync(Guid orderId, RequestState state, string? reason, DateTimeOffset now, CancellationToken cancel) =>
         await scope.Session.ExecuteAsync(
             $"""

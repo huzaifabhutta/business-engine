@@ -5,5 +5,6 @@ namespace App.Cloud.Guests;
 /// <param name="Requests">What waits for the staff, or was refused.</param>
 /// <param name="Orders">The bills that this phone belongs to, the newest first.</param>
 /// <param name="Calls">Who was called to this spot.</param>
+/// <param name="IsPaused">Whether the staff first have to allow orders from this spot again.</param>
 internal sealed record GuestState(
-    bool IsOpen, IReadOnlyList<GuestRequestView> Requests, IReadOnlyList<GuestOrderView> Orders, IReadOnlyList<GuestCallView> Calls);
+    bool IsOpen, IReadOnlyList<GuestRequestView> Requests, IReadOnlyList<GuestOrderView> Orders, IReadOnlyList<GuestCallView> Calls, bool IsPaused);

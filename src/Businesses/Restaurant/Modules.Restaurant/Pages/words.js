@@ -359,6 +359,10 @@ export const words = addWords({
   "codes.see-each": ["Confirm every guest order", "مہمان کے ہر آرڈر کی تصدیق کریں"],
   "codes.see-each-explain": ["Otherwise, staff confirm only the first order of each phone. Later orders go directly to the kitchen.", "ورنہ عملہ ہر فون کے صرف پہلے آرڈر کی تصدیق کرتا ہے۔ بعد کے آرڈر براہ راست کچن جاتے ہیں۔"],
   "codes.scan": ["Scan to view the menu and order", "مینو دیکھنے اور آرڈر کرنے کے لیے اسکین کریں"],
+  "codes.limits-explain": ["Larger orders wait for staff, also from guests whose first order was accepted. Leave a field empty for no limit.", "بڑے آرڈر عملے کی تصدیق کا انتظار کرتے ہیں، ان مہمانوں کے بھی جن کا پہلا آرڈر قبول ہو چکا ہے۔ حد نہ رکھنے کے لیے خانہ خالی چھوڑ دیں۔"],
+  "codes.most-amount": ["Maximum amount without confirmation (Rs, excluding tax)", "تصدیق کے بغیر زیادہ سے زیادہ رقم (روپے، ٹیکس کے بغیر)"],
+  "codes.most-quantity": ["Maximum number of items without confirmation", "تصدیق کے بغیر آئٹمز کی زیادہ سے زیادہ تعداد"],
+  "refused:selfordering.limit-invalid": ["Enter a limit greater than zero, or leave the field empty.", "صفر سے بڑی حد درج کریں یا خانہ خالی چھوڑ دیں۔"],
   "refused:selfordering.spot-elsewhere": ["This table belongs to another branch.", "یہ میز دوسری برانچ کی ہے۔"],
   "refused:selfordering.address-invalid": ["The online copy has no secure address. Codes cannot be printed.", "آن لائن کاپی کا محفوظ پتہ موجود نہیں۔ کوڈ پرنٹ نہیں ہو سکتے۔"],
 

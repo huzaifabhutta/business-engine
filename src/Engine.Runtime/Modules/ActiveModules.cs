@@ -1,5 +1,6 @@
 using System.Collections.Frozen;
 using System.Globalization;
+using Engine.Contracts.Calls;
 using Engine.Contracts.Catalog;
 using Engine.Contracts.Events;
 using Engine.Contracts.Findings;
@@ -160,6 +161,34 @@ public sealed class ActiveModules
         }
 
         return null;
+    }
+
+    /// <summary>Refuses an order from the internet if a module says that too many wait already.</summary>
+    /// <returns>What the staff have to know.</returns>
+    internal async Task<IReadOnlyList<StaffNotice>> LimitRequestAsync(
+        OrderDraft request, WaitingForStaff waiting, SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel)
+    {
+        var notices = new List<StaffNotice>();
+        foreach (var (module, limiter) in _modules.SelectMany(m => m.RequestLimits.Select(l => (m, l))))
+        {
+            var notice = await ModuleRunner.RunAsync(
+                module, async (context, limit) => await limiter.CheckAsync(request, waiting, context, limit).ConfigureAwait(false), moment, transaction, cancel)
+                .ConfigureAwait(false);
+            if (notice is not null) notices.Add(notice);
+        }
+
+        return notices;
+    }
+
+    /// <summary>Whether a call is settled now that the staff accepted an order.</summary>
+    internal async Task<bool> IsSettledAsync(CustomerCall call, OrderDraft accepted, SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel)
+    {
+        foreach (var (module, limiter) in _modules.SelectMany(m => m.RequestLimits.Select(l => (m, l))))
+        {
+            if (await ModuleRunner.RunAsync(module, (_, _) => Task.FromResult(limiter.IsSettled(call, accepted)), moment, transaction, cancel).ConfigureAwait(false)) return true;
+        }
+
+        return false;
     }
 
     /// <summary>The attributes of a line that a customer chose. Without a catalogue of a module, there are no options.</summary>

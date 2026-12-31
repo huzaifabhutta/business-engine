@@ -60,7 +60,8 @@ export function GuestLine({ placeOf }: { placeOf: Business["placeOf"] }) {
               <section key={call.callId} className="guest-card call">
                 <h3><bdi>{call.place}</bdi></h3>
                 <p>{isKnown(`call.${call.topic}`) ? t(`call.${call.topic}` as Word) : call.topic} · <bdi>{clock(call.calledAt)}</bdi></p>
-                <div className="actions"><ActionButton className="main" run={() => answer(send("EndCall", { callId: call.callId }))}>{t("guests.going")}</ActionButton></div>
+                {isKnown(`call.${call.topic}-explain`) && <p>{t(`call.${call.topic}-explain` as Word)}</p>}
+                <div className="actions"><ActionButton className="main" run={() => answer(send("EndCall", { callId: call.callId }))}>{t(isKnown(`guests.end-${call.topic}`) ? `guests.end-${call.topic}` as Word : "guests.going")}</ActionButton></div>
               </section>
             ))}
             {requests.map(request => (

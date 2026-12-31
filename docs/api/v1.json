@@ -10563,6 +10563,20 @@
                 "properties": {
                   "staffSeeEachOrder": {
                     "type": "boolean"
+                  },
+                  "mostAmount": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "pattern": "^-?\\d+(\\.\\d+)?$"
+                  },
+                  "mostQuantity": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "pattern": "^-?\\d+(\\.\\d+)?$"
                   }
                 },
                 "required": [
@@ -20317,7 +20331,32 @@
                   "type": "object",
                   "properties": {
                     "result": {
-                      "type": "boolean"
+                      "type": "object",
+                      "properties": {
+                        "staffSeeEachOrder": {
+                          "type": "boolean"
+                        },
+                        "mostAmount": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "pattern": "^-?\\d+(\\.\\d+)?$"
+                        },
+                        "mostQuantity": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "pattern": "^-?\\d+(\\.\\d+)?$"
+                        }
+                      },
+                      "required": [
+                        "staffSeeEachOrder",
+                        "mostAmount",
+                        "mostQuantity"
+                      ],
+                      "additionalProperties": false
                     },
                     "next": {
                       "type": [

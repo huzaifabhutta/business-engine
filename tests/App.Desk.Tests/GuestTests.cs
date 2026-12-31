@@ -119,6 +119,22 @@ public sealed class GuestTests
     }
 
     [Fact]
+    public async Task A_table_that_is_paused_is_shown_and_its_orders_are_allowed_again()
+    {
+        await using var node = await Cashier.OpenRestaurantAsync();
+        await using var cashier = await Cashier.SignInAsync(node, "Sana");
+        await ReceiveAsync(node, [], await CallAsync(node, "1", CallTopics.Paused));
+        await cashier.SeesAsync("[ControlG Service calls: 1]");
+        await cashier.PressAsync(DeskKey.ControlG);
+        await cashier.SeesAsync("Too many orders were waiting.");
+        await cashier.SeesAsync("Allow orders");
+        await cashier.DoesNotSeeAsync("Accept call");
+        await cashier.PressAsync(DeskKey.Enter);
+        await cashier.DoesNotSeeAsync("ControlG");
+        Assert.Empty(await node.Counter.AskAsync(new ListCalls()));
+    }
+
+    [Fact]
     public async Task Guests_who_wait_are_shown_in_urdu_and_to_nobody_who_has_not_signed_in()
     {
         await using var node = await Cashier.OpenRestaurantAsync();

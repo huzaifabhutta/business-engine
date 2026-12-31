@@ -87,6 +87,8 @@
 }
 
 /* The menu of the owner */
+.code-limits { display: grid; gap: var(--gap); max-width: 28rem; justify-items: start; }
+.code-limits .field { width: 100%; }
 .menu-table small { display: block; font-weight: 500; }
 .menu-table .amounts small { display: inline; }
 .menu-table .amounts span { display: block; }

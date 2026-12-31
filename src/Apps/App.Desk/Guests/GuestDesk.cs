@@ -81,8 +81,10 @@ internal sealed class GuestDesk
     private void Open(CustomerCall call)
     {
         var form = new DeskForm(call.Place);
-        form.Say(new(string.Empty, TopicOf(call), FactKind.Large), new(string.Empty, Minutes(call.CalledAt), FactKind.Hint));
-        form.Do = [new(Words["guests.going"], DeskKey.Enter, () => AnswerAsync(new EndCall(call.CallId), form)) { IsMain = true }];
+        var facts = new List<Fact> { new(string.Empty, TopicOf(call), FactKind.Large), new(string.Empty, Minutes(call.CalledAt), FactKind.Hint) };
+        if (Words.Find($"call.{call.Topic}-explain") is { } explanation) facts.Add(new(string.Empty, explanation, FactKind.Hint));
+        form.Say([.. facts]);
+        form.Do = [new(Words.Find($"guests.end-{call.Topic}") ?? Words["guests.going"], DeskKey.Enter, () => AnswerAsync(new EndCall(call.CallId), form)) { IsMain = true }];
         _desk.Open(form);
     }
 

@@ -6,6 +6,7 @@ using Engine.Storage.Tests;
 using Microsoft.Playwright;
 using Modules.Restaurant.Tables;
 using Modules.SelfOrdering;
+using Modules.SelfOrdering.Acceptance;
 using Modules.SelfOrdering.Spots;
 
 namespace App.Cloud.Tests.Guests;
@@ -128,6 +129,51 @@ public sealed class GuestStaffTests(PostgresServer server, Browser browser) : IA
         await phone.SeesAsync("This code is no longer valid.");
         await phone.Page.GotoAsync((await one.GetAttributeAsync("aria-label"))!);
         await phone.SeesAsync("Chicken Karahi");
+    }
+
+    [Fact]
+    public async Task The_staff_see_a_paused_table_and_allow_its_orders_again()
+    {
+        await using var waiter = await _place.SignInAsync(browser, "Sana", StaffRole.Operator, width: 820, height: 1180);
+        var phones = Enumerable.Range(0, 3).Select(_ => _place.Phone(_place.One)).ToArray();
+        foreach (var phone in phones) Assert.Equal("done", GuestPhone.Refusal(await phone.OrderAsync(GuestPhone.Choice(_place.Diner.Naan, _place.Diner.Plain, 40))));
+        var line = waiter.Page.Locator(".guest-line");
+        await Assertions.Expect(line).ToContainTextAsync("Guest orders: 3");
+        await Assertions.Expect(line).ToContainTextAsync("Service calls: 1");
+        await line.ClickAsync();
+        await waiter.SeesAsync("Guest orders paused");
+        await waiter.PictureAsync("staff-7-paused");
+        await Readable.CheckAsync(waiter, "paused table");
+        await waiter.PressExactlyAsync("Allow orders");
+        await Assertions.Expect(waiter.Page.Locator(".guest-card.call")).ToHaveCountAsync(0);
+        await Requests.HandoverSite.UntilAsync(
+            async () => !(await phones[0].StateAsync()).GetProperty("isPaused").GetBoolean(), 8, "The table stayed paused.", 250);
+        foreach (var phone in phones) phone.Dispose();
+    }
+
+    [Fact]
+    public async Task An_owner_sets_how_large_an_order_can_be_without_the_staff()
+    {
+        await using var owner = await _place.SignInAsync(browser, "Ayesha", StaffRole.Owner);
+        await owner.GoToAsync("Floor plan");
+        await owner.PressAsync("Table QR codes");
+        await owner.FillAsync("Maximum amount without confirmation", "10,000");
+        await owner.FillAsync("Maximum number of items without confirmation", "20");
+        await owner.PressExactlyAsync("Save");
+        await Requests.HandoverSite.UntilAsync(
+            async () => await _place.Site.AskAsync(new ReadAcceptance()) == new Acceptance(false, 10_000, 20), 8, "The limits were not saved.", 100);
+        await owner.PictureAsync("staff-8-limits");
+        await owner.PressExactlyAsync("Back");
+        await owner.PressAsync("Table QR codes");
+        await Assertions.Expect(owner.Page.GetByLabel("Maximum amount without confirmation")).ToHaveValueAsync("10000");
+        await Assertions.Expect(owner.Page.GetByLabel("Maximum number of items without confirmation")).ToHaveValueAsync("20");
+        await owner.FillAsync("Maximum amount without confirmation", "0");
+        await owner.PressExactlyAsync("Save");
+        await owner.SeesAsync("Enter a limit greater than zero");
+        await owner.FillAsync("Maximum amount without confirmation", "");
+        await owner.PressExactlyAsync("Save");
+        await Requests.HandoverSite.UntilAsync(
+            async () => await _place.Site.AskAsync(new ReadAcceptance()) == new Acceptance(false, null, 20), 8, "The limit was not taken away.", 100);
     }
 
     [Fact]

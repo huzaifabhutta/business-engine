@@ -15,6 +15,9 @@ public static class ShippedModules
     /// <summary>All of them.</summary>
     public static IReadOnlyList<IModule> All { get; } = [new RestaurantModule(), new SelfOrderingModule()];
 
+    /// <summary>What a new business begins with. Orders from guests come over the internet, so somebody has to switch them on who knows about it.</summary>
+    public static IReadOnlyList<string> AtStart { get; } = [.. All.Select(m => m.Name).Where(n => n != SelfOrderingModule.ModuleName)];
+
     /// <summary>Makes the invented business that the demonstration shows.</summary>
     /// <param name="time">When it plays.</param>
     /// <returns>The business.</returns>

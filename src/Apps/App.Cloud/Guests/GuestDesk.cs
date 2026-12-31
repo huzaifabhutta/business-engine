@@ -114,7 +114,8 @@ internal sealed class GuestDesk(IEngineDatabase database, TimeProvider time, Mod
         return new GuestState(
             view.IsOpen, [.. view.Requests.Select(r => new GuestRequestView(r.OrderId, r.State, r.AnswerBy, r.Reason, GuestLine.CreateAll(r.Lines)))],
             [.. view.Orders.Select(o => new GuestOrderView(o.OrderId, o.Status, o.IsPaid, GuestLine.CreateAll(o.Lines)))],
-            [.. view.Calls.Select(c => new GuestCallView(c.Call.Topic, c.Call.CalledAt, c.IsEnded))]);
+            [.. view.Calls.Where(c => c.Call.Topic != CallTopics.Paused).Select(c => new GuestCallView(c.Call.Topic, c.Call.CalledAt, c.IsEnded))],
+            view.Calls.Any(c => c.Call.Topic == CallTopics.Paused && !c.IsEnded));
     }
 
     /// <summary>The phone does not choose the ID, because the one of somebody else would be in the way. The same attempt always gets the same one.</summary>

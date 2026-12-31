@@ -29,6 +29,9 @@ public sealed class SetUpTests
         }
 
         var settings = await ReadSettingsAsync(node);
+
+        // Strangers can only order once somebody has switched it on.
+        Assert.Equal(["restaurant"], settings.Modules);
         Assert.Equal(("Karachi Darbar", "Karachi Darbar", "GUL2", "Main Boulevard"), (settings.BusinessName, settings.SiteName, settings.SiteCode, settings.Address));
         Assert.Equal((OperatingMode.Test, "en", new TaxAuthority("PRA", DiscountBasis.TaxAfterDiscount)), (settings.Mode, settings.Language, settings.Authority));
         Assert.Equal(["Cash 16%", "Digital 8%"], settings.TaxRules.Select(r => $"{r.PaymentKind} {r.Rate}"));

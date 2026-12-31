@@ -9,6 +9,9 @@ public static class CallTopics
     /// <summary>They want to pay.</summary>
     public const string Bill = "bill";
 
-    /// <summary>All of them.</summary>
+    /// <summary>Too many orders wait at a place, so it takes no more until the staff allow it. No guest can call for this.</summary>
+    public const string Paused = "paused";
+
+    /// <summary>All that a guest can call for.</summary>
     public static IReadOnlyList<string> All { get; } = [Staff, Bill];
 }
