@@ -1,7 +1,17 @@
 /* The owner's pages are made for a phone first. */
 header select { min-width: 0; padding: 6px 12px; border-bottom-color: var(--soft-on-dark); background: var(--ink); color: var(--on-dark); font-weight: 700; font-size: var(--text-small); }
-@media (max-width: 900px) { header select { flex: 1 1 8rem; font-size: var(--text); } }
-@media (max-width: 640px) { header .business { display: -webkit-box; } }
+@media (max-width: 900px) {
+  header select { flex: 1 1 6rem; font-size: var(--text); }
+
+  /* The name of a branch may be cut. The buttons beside it may not. */
+  header .who, header .who button { flex: none; }
+}
+@media (max-width: 640px) {
+  header .business { display: -webkit-box; }
+
+  /* A long name would push the buttons out beside the list of branches. */
+  header:has(select) .person strong { display: none; }
+}
 .visitor, .last-contact { background: var(--wait); padding: 8px 16px; font-weight: 700; }
 .start-card .secret { font-size: 18px; font-weight: 800; letter-spacing: .06em; overflow-wrap: anywhere; direction: ltr; user-select: all; }
 .start-card ol { margin: 0; padding-inline-start: 1.4em; display: grid; gap: 14px; }
@@ -52,11 +62,18 @@ summary { cursor: pointer; font-weight: 700; min-height: var(--press); display: 
 .request-answers { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; }
 .request-answers button { min-height: 56px; }
 
+/* Each branch says itself how old its figures are. */
+body:has(.page-branches) .last-contact { display: none; }
+.page-branches { background: var(--sheet); --block: var(--under); }
+.branches { display: grid; gap: 4px; max-width: 44rem; }
+.branches ul { margin-top: 16px; }
 .branches-total { font-size: var(--text-huge); font-weight: 800; font-stretch: 80%; line-height: 1.1; }
+.branches li:nth-child(even) button { background: var(--sheet); }
 .branches li button { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; width: 100%; padding: 14px 16px; background: var(--under); text-align: start; font-weight: 500; }
 .branches li button > :is(strong, b) { font-size: 20px; }
 .branches li button > small { grid-column: 1 / -1; color: var(--soft-ink); }
-.branches li button > span:nth-of-type(even) { text-align: end; }
+.branches li button > small:empty { display: none; }
+.branches li button > :is(b, .up, .down) { text-align: end; }
 
 /* On a phone the owner looks at one figure first. It has room for millions. */
 @media (max-width: 640px) {

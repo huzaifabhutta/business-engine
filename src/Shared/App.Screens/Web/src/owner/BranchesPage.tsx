@@ -33,10 +33,11 @@ export function BranchesPage({ date, goTo }: BranchesPageProps) {
         <input key={now} type="date" aria-label={t("bills.day")} defaultValue={now} onChange={event => { if (event.target.value) go(event.target.value); }} />
         <button type="button" className="round" aria-label={t("night.after")} onClick={() => go(addDays(now, 1))}>›</button>
       </div>
-      <section className="panel branches">
+      <section className="branches">
         <h2>{t("branches.together")}</h2>
+        <p>{t("column.Net")}</p>
         <strong className="branches-total">{rupees(net)}</strong>
-        <p>{t("column.Net")}<Change now={net} before={before} date={now} /></p>
+        <p><Change now={net} before={before} /> <Before amount={before} date={now} /></p>
         <ul>{all.map(site => <li key={site.siteId}><Branch site={site} open={() => goTo(site.siteId, date ? `#/dashboard/${now}` : "#/dashboard")} /></li>)}</ul>
       </section>
     </>
@@ -48,15 +49,19 @@ function Branch({ site: { name, state, lastHeardAt, day: { date, now, before } }
   return (
     <button type="button" onClick={open}>
       <strong><bdi>{name}</bdi></strong><b>{rupees(paisa(now.net))}</b>
-      <span>{t("column.Bills")} {now.bills}{average !== null && <> · {t("dashboard.average")} {rupees(average)}</>}</span>
-      <span><Change now={paisa(now.net)} before={paisa(before?.net ?? "0")} date={date} /></span>
+      <span>{t("column.Bills")} {now.bills}</span><Change now={paisa(now.net)} before={paisa(before?.net ?? "0")} />
+      {average !== null && <small>{t("dashboard.average")} {rupees(average)}</small>}
+      <small><Before amount={paisa(before?.net ?? "0")} date={date} /></small>
       <small>{t(`night:${state}`)}{lastHeardAt && <> · {t("night.heard")} <bdi>{dateAndTime(lastHeardAt)}</bdi></>}</small>
     </button>
   );
 }
 
-function Change({ now, before, date }: { now: number; before: number; date: string }) {
+function Change({ now, before }: { now: number; before: number }) {
   if (before <= 0) return null;
   const change = (now - before) / before;
-  return <> <bdi dir="ltr" className={change < 0 ? "down" : "up"}>{change < 0 ? "−" : "+"}{(Math.abs(change) * 100).toFixed(1)}%</bdi> <small>{t("dashboard.compared", { weekday: weekdayOf(date), value: rupees(before) })}</small></>;
+  return <bdi dir="ltr" className={change < 0 ? "down" : "up"}>{change < 0 ? "−" : "+"}{(Math.abs(change) * 100).toFixed(1)}%</bdi>;
 }
+
+/** The same weekday before, until the same time. */
+const Before = ({ amount, date }: { amount: number; date: string }) => amount > 0 && <>{t("dashboard.compared", { weekday: weekdayOf(date), value: rupees(amount) })}</>;

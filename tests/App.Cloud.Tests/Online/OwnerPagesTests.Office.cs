@@ -1,5 +1,6 @@
 using App.Screens.Tests;
 using Engine.Contracts.Security;
+using Engine.Storage.Tests.Findings;
 using Engine.Storage.Tests.Sync;
 using Microsoft.Playwright;
 using Modules.SelfOrdering;
@@ -119,6 +120,39 @@ public sealed partial class OwnerPagesTests
         await LookAgainAsync(phone);
         await Assertions.Expect(sales).ToHaveCountAsync(2);
         await Assertions.Expect(notice).ToHaveCountAsync(0);
+    }
+
+    [Fact]
+    public async Task An_owner_of_several_branches_compares_them_sees_how_old_each_figure_is_and_opens_one()
+    {
+        await using var cloud = await OnlineCloud.StartAsync(server, prepare: async till =>
+        {
+            var weeks = new SoldWeeks(till);
+            await weeks.SellAsync(SoldWeeks.Last.AddDays(-6), SoldWeeks.Last.AddDays(-6), till.Large, 4, 13);
+            await weeks.SellAsync(SoldWeeks.Last.AddDays(1), SoldWeeks.Last.AddDays(1), till.Large, 6, 14);
+        });
+        await cloud.AddSiteAsync(cloud.Pair.Sender.BusinessId, "Second branch");
+        await using var phone = await JoinAsync(cloud);
+        await phone.GoToAsync("Branches");
+
+        // Six pieces after four, one week before until the same time.
+        var branches = phone.Page.Locator(".branches li button");
+        await Assertions.Expect(branches).ToHaveCountAsync(2);
+        await Assertions.Expect(branches.First).ToContainTextAsync("Main site");
+        await Assertions.Expect(branches.First).ToContainTextAsync("+50.0%");
+        await Assertions.Expect(branches.First).ToContainTextAsync("Last contact: 28-12-2026 15:00");
+        await Assertions.Expect(branches.Last).ToContainTextAsync("Rs 0");
+        await Assertions.Expect(branches.Last).ToContainTextAsync("Not connected");
+        await Readable.CheckBothAsync(phone, "branches", "owner-25-branches");
+
+        // The day before is one step away, and Monday a week ago had four sales.
+        await phone.Page.Locator(".day-choice button").First.ClickAsync();
+        await Assertions.Expect(branches.First).ToContainTextAsync("Orders 0");
+
+        await phone.GoToAsync("Branches");
+        await branches.Last.ClickAsync();
+        await Assertions.Expect(phone.Page.Locator("header select option:checked")).ToHaveTextAsync("Second branch");
+        await phone.SeesAsync("Dashboard");
     }
 
     /// <summary>The page takes its own clock for "now", and the test moves only that of the server.</summary>
