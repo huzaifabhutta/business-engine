@@ -1,10 +1,10 @@
 """Checks a finished Setup.exe: that everything was packed, that each program is signed, and that removing it keeps the records."""
 
 import re
-import subprocess
 import sys
 from pathlib import Path
 
+import check_signatures
 import check_windows_app
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -59,21 +59,12 @@ def content_problems(stage, log, version, kind):
     return problems + ([] if packed == wanted else [f"{len(packed)} files were packed instead of {len(wanted)}."])
 
 
-def signature_problems(files):
-    """The programs without a good signature. With a bought certificate, its own program checks that."""
-    certificate = ROOT / ".tools/test-certificate/certificate.pem"
-    signer = ROOT / ".tools/signer/osslsigncode"
-    if not certificate.is_file():
-        return []
-    results = {f: subprocess.run([signer, "verify", "-CAfile", certificate, "-in", f], capture_output=True, text=True, check=False) for f in files}
-    return [f"{f.name} is not signed." for f, result in results.items() if result.returncode != 0]
-
-
-def main(file, stage, log, version, kind):
+def main(file, stage, log, version, kind, option=""):
     """Prints what is wrong."""
     file, stage, data = Path(file), Path(stage), Path(file).read_bytes()
     problems = script_problems(SCRIPT.read_text()) + content_problems(stage, Path(log).read_text(errors="replace"), version, kind)
-    problems += signature_problems([file, stage / "Business Engine.exe", stage / "versions" / version / "BusinessEngine.exe"])
+    signed = [file, stage.with_name(f"{stage.name}-uninstaller.exe"), *check_signatures.our_files(stage)]
+    problems += check_signatures.find_problems(signed, for_customers=option == "--customers")
     problems += [] if b"requireAdministrator" in data else ["Setup.exe does not ask for the rights that it needs."]
     problems += [] if version.encode("utf-16-le") in data else ["Setup.exe does not name its version."]
     problems += [f"{p.name} names a folder of this computer." for p in stage.rglob("*") if p.suffix in (".dll", ".exe", ".pdb") and str(ROOT).encode() in p.read_bytes()]

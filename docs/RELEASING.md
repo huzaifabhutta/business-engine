@@ -12,7 +12,7 @@ dotnet run --project src/Apps/App.Release -- --new-key ~/keys/update-private.pem
 
 - Whoever has the private key can install programs at every customer. It never goes into the repository, to a server, or into a chat.
 - If it is lost, no installed program accepts an update any more, and somebody has to visit every shop. Keep two copies in different places.
-- This key is not the certificate that Windows asks about when somebody opens a downloaded program. That one has to be bought.
+- This key is not the certificate that Windows asks about when somebody opens a downloaded program. That one has to be bought, see below.
 
 ## Once: the key for licences
 
@@ -40,13 +40,46 @@ Each site hears of it within a day.
 
 1. Raise `<Version>` in `Directory.Build.props`. A site never goes back to an older version, so each published version needs a new number.
 2. Run `./check.sh --full`.
-3. Run `tools/build_update.sh ~/keys/update-private.pem`. It makes two packages in `artifacts/updates`, one for ordinary computers and one for ARM. Beside each is a small text with its signature.
+3. Name what a version for customers needs. Both scripts below stop at once if one is missing:
 
-4. Run `tools/build_setup.sh ~/keys/update-public.pem`. It makes `Setup.exe` for both kinds in `artifacts/setup`, for new customers, and checks what is inside. It refuses while a package of the React pages has a known serious weakness, so it needs the internet. Never give a customer one that was built with `test`: it would refuse every update.
+   ```sh
+   export SIGN_COMMAND=~/keys/sign-with-certificate.sh        # the certificate for Windows, see below
+   export LICENCE_KEYS=~/keys/licence-keys.txt                # the public keys for licences
+   export ONLINE_SERVICE=https://online.example.com           # where businesses register
+   ```
 
-## The signature for Windows
+4. Run `tools/build_update.sh ~/keys/update-private.pem`. It makes two packages in `artifacts/updates`, one for ordinary computers and one for ARM. Beside each is a small text with its signature.
+5. Run `tools/build_setup.sh ~/keys/update-public.pem`. It makes `Setup.exe` for both kinds in `artifacts/setup`, for new customers, and checks what is inside. It refuses while a package of the React pages has a known serious weakness, so it needs the internet. Never give a customer one that was built with `test`: it would refuse every update and ask for no licence.
 
-Without a certificate that Windows trusts, it warns people who open a downloaded `Setup.exe`: "Windows protected your PC". They have to press **More info** and **Run anyway**. Until a certificate is bought, `tools/sign.sh` signs with one for tests, which changes nothing for them. Afterwards, `SIGN_COMMAND` names the program of the certificate, which gets the path of each file.
+## The certificate for Windows
+
+It tells Windows who made a program. Without one that Windows trusts, it warns people who open a downloaded `Setup.exe`: "Windows protected your PC". They have to press **More info** and **Run anyway**. It is not the key for updates above, and does not replace it.
+
+**What is signed:** `Setup.exe`, its uninstaller, and every program and library of ours in it. Those of others, such as Microsoft, keep the signature that they have. Each signature gets the time from a trusted service, so a program stays valid after the certificate has ended. If that service does not answer, the build stops: check the internet and build again. `tools/check_setup.py` refuses a file that is not signed, was changed afterwards, has no such time, or has the certificate for tests in a version for customers.
+
+**Until one is bought**, `tools/build_setup.sh test` signs with a certificate that it makes itself. Windows does not trust it, so nothing changes for whoever opens the file.
+
+**Buying it**
+
+1. The company has to be registered, with an address and a phone number that others can look up. The certificate names it, and Windows shows that name.
+2. Compare prices again. In December 2026 they were about 250 to 600 US dollars a year. Ask the seller first whether they accept companies from Pakistan, and which papers they want.
+3. Choose one for **code signing** whose key stays in the cloud of the seller or on a USB stick. Since 2023, no seller may give the key as a file.
+4. Even then, Windows can still warn for the first downloads, until enough people have installed the program.
+
+**Using it**
+
+1. Install the program of the seller on the computer where versions are built, and sign in.
+2. Write a small script that signs the one file whose path it gets, with SHA-256, for example with `osslsigncode sign -pkcs11module …`. It does not have to add the time.
+3. Name that script in `SIGN_COMMAND`. Nothing else changes.
+
+**Renewing it:** a certificate is valid for at most 460 days. Buy the next one a month before the end. Programs that were signed before stay valid. Sign in with the new one and build the next version.
+
+**If the key is lost or stolen**
+
+1. Tell the seller at once, by phone. They withdraw the certificate from the moment that you name, and programs that were signed before then stay valid.
+2. Buy a new one, raise the version, build again, and offer that version to everyone.
+3. Remove every `Setup.exe` that was signed after that moment from wherever it can be downloaded.
+4. Updates are not in danger, because sites only accept those with our own key for updates.
 
 ## What Setup.exe does
 

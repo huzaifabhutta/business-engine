@@ -2,17 +2,21 @@
 # Builds the one file that a customer opens: BusinessEngine-Setup-VERSION-x64.exe for ordinary computers, and the same for ARM.
 # build_setup.sh PUBLIC-KEY-FILE [TARGET-FOLDER]
 # The key belongs to the one that signs updates (docs/RELEASING.md). With "test" instead, the program works but never accepts an update.
+# For customers, tools/release_settings.sh names what else has to be set.
 set -e
+. "$(dirname "$0")/release_settings.sh"
 case "$1" in
   test) key= ;;
   *) [ -f "$1" ] || { echo "Name the file with the public key for updates, or \"test\"."; exit 2; }
      grep -q "BEGIN PUBLIC KEY" "$1" || { echo "$1 is not a public key."; exit 2; }
+     require_release_settings
+     LICENCE_KEYS=$(cd "$(dirname "$LICENCE_KEYS")" && pwd)/$(basename "$LICENCE_KEYS")
      key=$(cd "$(dirname "$1")" && pwd)/$(basename "$1") ;;
 esac
 cd "$(dirname "$0")/.."
 root=$PWD
 target=${2:-artifacts/setup}
-export DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1
+export DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1 LICENCE_KEYS ONLINE_SERVICE
 dotnet=$(command -v dotnet || echo "$HOME/.dotnet/dotnet")
 version=$(sed -n 's/.*<Version>\(.*\)<\/Version>.*/\1/p' Directory.Build.props)
 if [ -n "$key" ]; then python3 tools/check_packages.py --release; fi
@@ -35,7 +39,7 @@ build() {
   [ -x "$nsis/bin/makensis" ] && export NSISDIR="$nsis/share/nsis" || nsis=$(dirname "$(dirname "$(command -v makensis)")")
   "$nsis/bin/makensis" -V4 -DKIND="$kind" -DVERSION="$version" -DSTAGE="$root/$stage" -DTARGET="$file" -DSIGN="$root/tools/sign.sh" \
     -DCOMPRESSION="${COMPRESSION:-lzma}" tools/setup/setup.nsi > "$stage.log" || { tail -20 "$stage.log"; exit 1; }
-  python3 tools/check_setup.py "$file" "$stage" "$stage.log" "$version" "$kind"
+  python3 tools/check_setup.py "$file" "$stage" "$stage.log" "$version" "$kind" ${key:+--customers}
 }
 # Both at the same time. Each has folders of its own.
 build x64 & first=$!

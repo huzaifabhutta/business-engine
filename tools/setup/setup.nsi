@@ -36,7 +36,8 @@ VIAddVersionKey "FileVersion" "${VERSION}"
 VIAddVersionKey "ProductVersion" "${VERSION}"
 VIAddVersionKey "LegalCopyright" "${PRODUCT}"
 
-!uninstfinalize '"${SIGN}" "%1"'
+; The copy beside the packed folder is only for tools/check_setup.py.
+!uninstfinalize '"${SIGN}" "%1" && cp "%1" "${STAGE}-uninstaller.exe"'
 !finalize '"${SIGN}" "%1"'
 
 !define MUI_ABORTWARNING
