@@ -31,7 +31,7 @@ export function cellText(value: Value, { name, kind }: Column): string {
   const text = String(value);
   switch (kind) {
     case "Money": return rupees(toPaisa(text) ?? 0);
-    case "Quantity": return count(text);
+    case "Quantity": return many(text);
     case "Percent": return `${count(text)}%`;
     case "Minutes": return t("minutes", { count: count(text) });
     case "Date": return dayText(text);
@@ -39,6 +39,9 @@ export function cellText(value: Value, { name, kind }: Column): string {
     case "Text": return wordOf(name, text);
   }
 }
+
+// Thousands are easier to read apart.
+const many = (amount: string | number) => String(count(amount)).replace(/\B(?<!\.\d*)(?=(\d{3})+(?!\d))/g, ",");
 
 function wordOf(column: string, text: string): string {
   if (column === "PaymentMethod") return t(`method.${text.split(".")[1]}` as Word);
@@ -54,7 +57,17 @@ export function sumOf(rows: Table["rows"], { place, kind }: Placed): number {
 }
 
 export const sumText = (rows: Table["rows"], column: Placed): string =>
-  column.kind === "Money" ? rupees(sumOf(rows, column)) : count(sumOf(rows, column) / 1000);
+  column.kind === "Money" ? rupees(sumOf(rows, column)) : many(sumOf(rows, column) / 1000);
+
+// What a report is about. The first of these that it has stands above it.
+const leads = ["Profit", "Net", "Total", "Amount", "NotReceived", "CancelledOrders", "Finished"];
+const leadsOf: Record<string, string> = { Tax: "Tax", DailyClosing: "Expected" };
+
+/** The column whose sum matters most, or null if no sum says anything. */
+export function leadOf(report: string, table: Table): Placed | null {
+  const columns = columnsOf(table).filter(isSummed);
+  return [leadsOf[report], ...leads].map(name => columns.find(c => c.name === name)).find(c => c !== undefined) ?? null;
+}
 
 /** The column with this name. A report without it is a mistake in the program. */
 export function columnNamed(table: Table, name: string): Placed {

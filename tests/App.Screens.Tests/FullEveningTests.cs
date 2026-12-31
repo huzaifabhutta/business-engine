@@ -71,7 +71,7 @@ public sealed class FullEveningTests(Browser browser)
         await counter.PressExactlyAsync("Sign out");
         await counter.SignInAsync("Hamza", RestaurantNode.StaffPin);
         await counter.GoToAsync("Reports");
-        await counter.PressExactlyAsync("Yesterday");
+        await counter.ChoosePeriodAsync("Yesterday");
         foreach (var report in new[] { "Sales summary", "Payment methods", "Tax", "Table sales", "Waiter sales", "Item sales" })
         {
             await OpenReportAsync(counter, report);
@@ -149,7 +149,7 @@ public sealed class FullEveningTests(Browser browser)
     private static async Task OpenReportAsync(Tablet counter, string name)
     {
         await counter.OpenReportAsync(name);
-        await Assertions.Expect(counter.Page.Locator(".report table")).ToBeVisibleAsync();
+        await counter.ShowAllColumnsAsync();
     }
 
     /// <summary>The sum below a column, or its only value.</summary>

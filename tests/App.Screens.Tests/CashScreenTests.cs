@@ -145,18 +145,19 @@ public sealed partial class CashScreenTests(Browser browser)
             await counter.PictureAsync($"reports-{name}");
         }
 
-        await counter.PressExactlyAsync("Yesterday");
+        await counter.ChoosePeriodAsync("Yesterday");
         await counter.SeesAsync("No data for this period.");
 
         // The period stays when somebody opens another report.
-        await counter.PressExactlyAsync("Last 7 days");
+        await counter.ChoosePeriodAsync("Last 7 days");
         await counter.OpenReportAsync("Item sales");
-        await Assertions.Expect(counter.Page.GetByRole(AriaRole.Button, new() { Name = "Last 7 days" })).ToHaveAttributeAsync("aria-pressed", "true");
+        await Assertions.Expect(counter.Period).ToHaveValueAsync("reports.week");
+        await counter.ShowAllColumnsAsync();
         await Assertions.Expect(counter.Page.Locator(".report tfoot")).ToContainTextAsync("Rs 4,315.20");
 
         // Two bills with karahi and one of them with naan are not three bills.
-        await Assertions.Expect(counter.Page.Locator(".report thead th").Nth(2)).ToHaveTextAsync("Orders");
-        Assert.Equal(["Total", "", "", "5"], (await counter.Page.Locator(".report tfoot td").AllInnerTextsAsync()).Take(4));
+        await Assertions.Expect(counter.Page.Locator(".report thead th").Nth(1)).ToHaveTextAsync("Orders");
+        Assert.Equal(["Total", "", "5"], (await counter.Page.Locator(".report tfoot td").AllInnerTextsAsync()).Take(3));
     }
 
     [Fact]
@@ -220,6 +221,8 @@ public sealed partial class CashScreenTests(Browser browser)
 
         var manager = await node.AddAsync("Hamza", RestaurantNode.StaffPin);
         await manager.OpenReportAsync("Item sales");
+        await manager.Page.GetByLabel("Groups").SelectOptionAsync("No groups");
+        await manager.ShowAllColumnsAsync();
         await Assertions.Expect(manager.Page.Locator(".report tbody tr")).ToHaveCountAsync(230);
         await Assertions.Expect(manager.Page.Locator(".report tfoot")).ToContainTextAsync("230");
         await Assertions.Expect(manager.Page.Locator(".report tfoot")).ToContainTextAsync($"Rs {total:#,0.##}");

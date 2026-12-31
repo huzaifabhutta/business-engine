@@ -204,7 +204,7 @@ public sealed partial class OwnerPagesTests(PostgresServer server, Browser brows
         // The sentence opens the report of its own site, also while another one is chosen.
         await phone.Page.Locator("header select").SelectOptionAsync("Second branch");
         await week.Locator(".findings a").First.ClickAsync();
-        await Assertions.Expect(phone.Page.Locator(".report")).ToContainTextAsync("Rs 1,740");
+        await Assertions.Expect(phone.Page.Locator(".report-lead")).ToContainTextAsync("Rs 12,180");
         Assert.EndsWith("#/reports/SalesSummary/2026-12-21/2026-12-27", phone.Page.Url, StringComparison.Ordinal);
         await phone.GoToAsync("End of day");
         await phone.PressAsync("View insights");

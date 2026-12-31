@@ -31,6 +31,7 @@ public sealed class ReportFileTests(Browser browser)
         // Its last row adds up by itself, and has the same totals as the page before anybody opens it.
         var total = english.Rows[^1];
         Assert.Equal(("Total", "SUM(G2:G3)", 7_831.74m), (total[0].Text, total.Single(c => c.At == "G4").Formula, total.Single(c => c.At == "G4").Number));
+        await manager.ShowAllColumnsAsync();
         await Assertions.Expect(manager.Page.Locator(".report tfoot")).ToContainTextAsync("Rs 7,831.74");
         Assert.DoesNotContain(total, c => c.At == "C4");
 
@@ -53,12 +54,17 @@ public sealed class ReportFileTests(Browser browser)
         await node.SellAsync(Enumerable.Range(0, 60).Select(i => ($"Dish number {i}", 100m + i, 1m)));
         var manager = await node.AddAsync("Hamza", RestaurantNode.StaffPin);
         await manager.OpenReportAsync("Item sales");
-        await Assertions.Expect(manager.Page.Locator(".report tbody tr")).ToHaveCountAsync(60);
+        await manager.FillAsync("Search in this report", "Dish number 5");
+        await Assertions.Expect(manager.Page.Locator(".report tbody tr.inside")).ToHaveCountAsync(11);
         await manager.Page.EvaluateAsync("() => { window.printed = 0; window.print = () => { window.printed++; }; }");
         await manager.PressExactlyAsync("Print");
         Assert.Equal(1, await manager.Page.EvaluateAsync<int>("() => window.printed"));
 
+        // The browser says so before it draws the paper. There, the search and the hidden columns do not count.
         await manager.Page.EmulateMediaAsync(new() { Media = Media.Print });
+        await manager.Page.EvaluateAsync("() => dispatchEvent(new Event('beforeprint'))");
+        await Assertions.Expect(manager.Page.Locator(".report tbody tr")).ToHaveCountAsync(60);
+        await Assertions.Expect(manager.Page.Locator(".report thead th")).ToHaveTextAsync(["Category", "Item", "Orders", "Quantity", "Net sales", "Tax", "Total"]);
         await Assertions.Expect(manager.Page.Locator("h1")).ToBeVisibleAsync();
         await Assertions.Expect(manager.Page.Locator(".on-paper")).ToBeVisibleAsync();
         await Assertions.Expect(manager.Page.Locator(".on-paper")).ToContainTextAsync("Sandbox. Sales here are not real. Sample Business, Main site");

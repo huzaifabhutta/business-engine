@@ -1,41 +1,47 @@
-// All reports by subject, and one of them for a day or a period. New reports of the engine or of a module appear here by themselves.
+// All reports by subject, and beside them the one that is open. New reports of the engine or of a module appear here by themselves.
 
-import { useCallback } from "react";
-import { toPaisa } from "../../../Pages/shared/amounts.js";
-import * as api from "../../../Pages/shared/api.js";
-import { addDays } from "../../../Pages/shared/parts.js";
+import { useState } from "react";
 import type { Guide } from "../reports";
-import { useChanges } from "../shared/changes";
-import { ask, database, type Site } from "../shared/engine";
-import { dayText } from "../shared/text";
+import { ask, type Site } from "../shared/engine";
 import { useAnswer } from "../shared/useAnswer";
+import { useMedia } from "../shared/useMedia";
 import { t } from "../shared/words";
-import { type Bar, BarChart } from "./BarChart";
-import { downloadReport } from "./export";
-import { type Period, Periods } from "./Periods";
-import { cellText, columnsOf, columnTitle, isNumber, isSummed, type Placed, reportTitle, sumText, type Table } from "./table";
+import { type Comparison, isComparison, possible, usualComparison } from "./compare";
+import type { Period } from "./Periods";
+import { ReportView } from "./ReportView";
+import { reportTitle } from "./table";
 
-/** The address of the list, which can have a period too. */
+/** The address of the list alone, which can have a period too. */
 const All = "all";
 
-export const addressOf = (name: string, from: string, to: string): string => `#/reports/${encodeURIComponent(name)}/${from}/${to}`;
+export const addressOf = (name: string, from: string, to: string, comparison?: Comparison): string => `#/reports/${encodeURIComponent(name)}/${from}/${to}${comparison ? `/${comparison}` : ""}`;
 
-interface ReportsPageProps extends Partial<Period> { site: Site; guide: Guide; name: string | null }
+interface ReportsPageProps extends Partial<Period> { site: Site; guide: Guide; name: string | null; compared: string | undefined }
 
-export function ReportsPage({ site, guide, name, from, to }: ReportsPageProps) {
+export function ReportsPage({ site, guide, name, from, to, compared }: ReportsPageProps) {
+  const isWide = useMedia("(min-width: 901px)");
   const [start] = useAnswer(async () => {
     const [reports, day] = await Promise.all([ask("ListReports"), ask("ReadOpenDay")]);
     return { names: reports.map(r => r.name).filter(n => !guide.hiddenReports?.includes(n)), today: day.businessDate };
   });
   if (!start) return null;
   const period = { from: from ?? start.today, to: to ?? start.today };
-  const page = name ?? All;
-  return page === All
-    ? <><h1>{t("reports")}</h1><Periods period={period} today={start.today} onChange={next => go(All, next)} /><Subjects names={start.names} guide={guide} period={period} /></>
-    : <Report key={page} site={site} name={page} period={period} today={start.today} />;
-}
+  const chosen = isComparison(compared) && possible(period).includes(compared) ? compared : undefined;
+  const bySubject = subjects.map(subject => ({ subject, names: start.names.filter(one => subjectOfReport(one, guide) === subject) })).filter(one => one.names.length > 0);
 
-const go = (page: string, { from, to }: Period) => { location.hash = addressOf(page, from, to); };
+  // Beside the list there is room for a report from the beginning.
+  const open = name !== null && name !== All ? name : isWide ? bySubject[0]?.names[0] ?? null : null;
+  const addressIn = (report: string) => addressOf(report, period.from, period.to, chosen);
+  return (
+    <>
+      {(isWide || !open) && <ReportList isWide={isWide} bySubject={bySubject} open={open} addressIn={addressIn} />}
+      {open && (
+        <ReportView key={open} site={site} name={open} period={period} today={start.today} comparison={chosen ?? usualComparison(period, start.today)} back={isWide ? null : addressIn(All)}
+          go={(next, comparison) => { location.hash = addressOf(open, next.from, next.to, comparison ?? chosen); }} />
+      )}
+    </>
+  );
+}
 
 const subjects = ["sales", "items", "operations", "payments", "tax", "other"] as const;
 type Subject = typeof subjects[number];
@@ -49,90 +55,25 @@ export function subjectOfReport(name: string, guide: Guide): Subject {
   return subjects.find(s => s === wanted) ?? "other";
 }
 
-function Subjects({ names, guide, period }: { names: string[]; guide: Guide; period: Period }) {
-  const placed = (name: string) => subjectOfReport(name, guide);
+interface ReportListProps { isWide: boolean; bySubject: { subject: Subject; names: string[] }[]; open: string | null; addressIn: (name: string) => string }
+
+function ReportList({ isWide, bySubject, open, addressIn }: ReportListProps) {
+  const [search, find] = useState("");
+  const word = search.trim().toLocaleLowerCase();
+  const found = bySubject.map(one => ({ ...one, names: one.names.filter(name => reportTitle(name).toLocaleLowerCase().includes(word)) })).filter(one => one.names.length > 0);
   return (
-    <div className="subjects">
-      {subjects.map(subject => {
-        const mine = names.filter(name => placed(name) === subject);
-        return mine.length > 0 && (
+    <div className="report-list">
+      {isWide ? <strong>{t("reports")}</strong> : <h1>{t("reports")}</h1>}
+      <input type="search" placeholder={t("reports.search")} aria-label={t("reports.search")} value={search} onChange={event => find(event.target.value)} />
+      {found.length === 0 && <p className="empty">{t("reports.not-found")}</p>}
+      <div className="subjects">
+        {found.map(({ subject, names }) => (
           <section key={subject}>
             <h2>{t(`reports.subject.${subject}`)}</h2>
-            <div className="rows">{mine.map(name => <a key={name} className="row" href={addressOf(name, period.from, period.to)}>{reportTitle(name)}</a>)}</div>
+            {names.map(name => <a key={name} href={addressIn(name)} aria-current={name === open ? "page" : undefined}>{reportTitle(name)}</a>)}
           </section>
-        );
-      })}
-    </div>
-  );
-}
-
-function Report({ site, name, period, today }: { site: Site; name: string; period: Period; today: string }) {
-  const { from, to } = period;
-  const [table, readAgain] = useAnswer(() => ask("RunReport", { name, siteIds: [api.device().siteId], from, to }));
-  useChanges(change => change === null || /^(sale|day|cash)\./.test(change) ? readAgain() : null);
-  const save = useCallback(() => { if (table) downloadReport(name, from, to, table); }, [name, from, to, table]);
-  const hasRows = table !== null && table.rows.length > 0;
-  return (
-    <>
-      <div className="report-head">
-        <a className="back" href={addressOf(All, from, to)}>{t("reports.all")}</a>
-        <h1>{reportTitle(name)}</h1>
-        <p className="on-paper">{database()?.isTest && <strong>{t("environment.notice")} </strong>}{site.businessName}, {site.siteName} · <bdi>{dayText(from)}</bdi>{from !== to && <> – <bdi>{dayText(to)}</bdi></>}</p>
-        <div className="actions">
-          <button type="button" disabled={!hasRows} onClick={save}>{t("reports.export")}</button>
-          <button type="button" disabled={!hasRows} onClick={() => window.print()}>{t("reports.print")}</button>
-        </div>
+        ))}
       </div>
-      <Periods period={period} today={today} onChange={next => go(name, next)} />
-      {table && (hasRows
-        ? <div className="report-parts"><DayChart table={table} period={period} /><Figures table={table} /><Rows table={table} /></div>
-        : <p className="empty">{t("reports.empty")}</p>)}
-    </>
-  );
-}
-
-// More bars than this are too thin to touch.
-const MostDays = 92;
-
-// Only for reports about days, not about the persons or the ways of paying of each day.
-function DayChart({ table, period }: { table: Table; period: Period }) {
-  const columns = columnsOf(table);
-  const day = columns.find(c => c.kind === "Date");
-  const total = columns.find(c => c.kind === "Money" && c.name === "Total");
-  if (!day || !total || columns.some(c => c.kind !== "Date" && !isNumber(c))) return null;
-  const amounts = new Map<string, number>();
-  for (const row of table.rows) amounts.set(String(row[day.place]), (amounts.get(String(row[day.place])) ?? 0) + (toPaisa(String(row[total.place])) ?? 0));
-
-  // Days without sales are shown too, as nothing.
-  const bars: Bar[] = [];
-  for (let date = period.from; date <= period.to; date = addDays(date, 1)) {
-    if (bars.length === MostDays) return null;
-    const text = dayText(date);
-    bars.push({ key: date, name: text, short: <>{text.slice(0, 2)}<span>{text.slice(2, 5)}</span></>, amount: amounts.get(date) ?? 0 });
-  }
-
-  return <BarChart title={t("reports.each-day")} bars={bars} />;
-}
-
-// What people look for first. The table says the same in its last row.
-const headlines = ["Total", "Quantity", "Net", "Tax"];
-
-function Figures({ table }: { table: Table }) {
-  const columns = columnsOf(table);
-  const found = headlines.map(name => columns.find(c => c.name === name && isSummed(c))).filter((c): c is Placed => c !== undefined);
-  return found.length > 0 && <dl className="figures">{found.map(c => <div key={c.name}><dt>{columnTitle(c)}</dt><dd>{sumText(table.rows, c)}</dd></div>)}</dl>;
-}
-
-function Rows({ table }: { table: Table }) {
-  const columns = columnsOf(table);
-  const look = (column: Placed) => isNumber(column) ? "number" : undefined;
-  return (
-    <div className="report">
-      <table>
-        <thead><tr>{columns.map(c => <th key={c.name} scope="col" className={look(c)}>{columnTitle(c)}</th>)}</tr></thead>
-        <tbody>{table.rows.map((row, i) => <tr key={i}>{columns.map(c => <td key={c.name} className={look(c)}><bdi>{cellText(row[c.place] ?? null, c)}</bdi></td>)}</tr>)}</tbody>
-        {table.rows.length > 1 && <tfoot><tr>{columns.map((c, i) => <td key={c.name} className={look(c)}>{isSummed(c) ? sumText(table.rows, c) : i === 0 && t("pay.total")}</td>)}</tr></tfoot>}
-      </table>
     </div>
   );
 }

@@ -81,6 +81,23 @@ public sealed class Tablet : IAsyncDisposable
         await Assertions.Expect(Page.Locator(".page-reports h1")).ToHaveTextAsync(name);
     }
 
+    /// <summary>The period of the report that is open.</summary>
+    public ILocator Period => Page.GetByLabel("Period", new() { Exact = true });
+
+    public Task ChoosePeriodAsync(string name) => Period.SelectOptionAsync(name);
+
+    /// <summary>At first a report hides the columns that its figures say already.</summary>
+    public async Task ShowAllColumnsAsync()
+    {
+        await Assertions.Expect(Page.Locator(".report table")).ToBeVisibleAsync();
+        var choice = Page.Locator(".column-choice > button");
+        if (await choice.CountAsync() == 0) return;
+        await choice.ClickAsync();
+        var all = Page.GetByRole(AriaRole.Button, new() { Name = "Show all", Exact = true });
+        if (await all.IsEnabledAsync()) await all.ClickAsync();
+        await Page.Keyboard.PressAsync("Escape");
+    }
+
     /// <summary>Opens a page behind the settings.</summary>
     public async Task OpenSetupAsync(string tab)
     {
