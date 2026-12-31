@@ -78,7 +78,12 @@ public sealed partial class PageFileTests
         Assert.NotEmpty(sources);
         Assert.All(sources, file => Check(file, File.ReadAllText(file)));
 
-        static void Check(string file, string text) => Assert.False(Unsafe().IsMatch(text), $"{file}: {Unsafe().Match(text).Value}");
+        static void Check(string file, string text)
+        {
+            // A file for Excel names its parts like this. Nobody opens these addresses.
+            var ours = text.Replace("http://schemas.openxmlformats.org/", string.Empty, StringComparison.Ordinal);
+            Assert.False(Unsafe().IsMatch(ours), $"{file}: {Unsafe().Match(ours).Value}");
+        }
     }
 
     [Fact]

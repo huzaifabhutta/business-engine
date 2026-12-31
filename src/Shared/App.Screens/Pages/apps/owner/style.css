@@ -8,8 +8,6 @@ header select { min-width: 0; padding: 6px 12px; border-bottom-color: var(--soft
 .as-button { display: grid; align-content: center; color: inherit; text-decoration: none; }
 
 .page-night, .page-money, .page-staff, .page-access { width: 100%; max-width: 64rem; margin-inline: auto; }
-.day-choice { display: flex; gap: 2px; align-items: center; }
-.day-choice input { width: auto; }
 .nights { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: 8px; align-items: start; }
 .night { background: var(--sheet); --block: var(--under); padding: 16px; display: grid; gap: 12px; }
 .night-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }

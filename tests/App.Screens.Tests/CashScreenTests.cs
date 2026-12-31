@@ -1,10 +1,7 @@
 using System.Text.RegularExpressions;
 using Engine.Contracts.Cash;
 using Engine.Contracts.Sales;
-using Engine.Runtime.Items;
-using Engine.Storage.Tests;
 using Microsoft.Playwright;
-using Modules.Restaurant.Menu;
 
 namespace App.Screens.Tests;
 
@@ -123,24 +120,36 @@ public sealed partial class CashScreenTests(Browser browser)
         await PayInCashAsync(counter, "4", naan: 3);
         await PayInCashAsync(counter, "5", naan: 0);
         await counter.GoToAsync("Reports");
-        await Assertions.Expect(counter.Page.Locator(".report")).ToContainTextAsync("Rs 4,315.20");
+        await Assertions.Expect(counter.Page.Locator(".subjects h2")).ToHaveTextAsync(["Sales", "Items", "Operations", "Payments", "Tax"]);
+        foreach (var (subject, names) in new (string, string[])[]
+        {
+            ("Sales", ["Sales summary", "Sales by hour", "Waiter sales", "Table sales"]), ("Items", ["Item sales"]),
+            ("Operations", ["Discounts, refunds and voids", "Kitchen preparation time", "Voids by waiter"]), ("Payments", ["Daily cash report", "Payment methods"]), ("Tax", ["Tax"]),
+        })
+        {
+            var section = counter.Page.Locator(".subjects section").Filter(new() { Has = counter.Page.GetByRole(AriaRole.Heading, new() { Name = subject, Exact = true }) });
+            await Assertions.Expect(section.Locator("a")).ToHaveTextAsync(names);
+        }
 
-        var reports = counter.Page.Locator(".page-reports .groups").First.GetByRole(AriaRole.Button);
-        await Assertions.Expect(reports).ToHaveTextAsync(["Daily cash report", "Sales summary", "Sales by hour", "Payment methods", "Tax", "Discounts, refunds and voids", "Waiter sales", "Item sales", "Table sales", "Kitchen preparation time", "Voids by waiter"]);
+        await Readable.CheckBothAsync(counter, "all reports", "reports-all-ur");
+        await counter.PictureAsync("reports-all");
         foreach (var (name, expected) in new[]
         {
             ("Payment methods", "Rs 4,315.20"), ("Item sales", "Chicken Karahi, Full"), ("Table sales", "Dine-in"), ("Waiter sales", "Hamza"), ("Tax", "16%"), ("Daily cash report", "Tablet 1"),
         })
         {
-            await counter.PressExactlyAsync(name);
+            await counter.OpenReportAsync(name);
             await Assertions.Expect(counter.Page.Locator(".report")).ToContainTextAsync(expected);
             await counter.PictureAsync($"reports-{name}");
         }
 
         await counter.PressExactlyAsync("Yesterday");
         await counter.SeesAsync("No data for this period.");
+
+        // The period stays when somebody opens another report.
         await counter.PressExactlyAsync("Last 7 days");
-        await counter.PressExactlyAsync("Item sales");
+        await counter.OpenReportAsync("Item sales");
+        await Assertions.Expect(counter.Page.GetByRole(AriaRole.Button, new() { Name = "Last 7 days" })).ToHaveAttributeAsync("aria-pressed", "true");
         await Assertions.Expect(counter.Page.Locator(".report tfoot")).ToContainTextAsync("Rs 4,315.20");
 
         // Two bills with karahi and one of them with naan are not three bills.
@@ -173,27 +182,13 @@ public sealed partial class CashScreenTests(Browser browser)
     public async Task A_report_with_hundreds_of_rows_is_complete_and_so_is_its_total()
     {
         await using var node = await RestaurantNode.OpenAsync(browser);
-        var menu = await node.Node.Counter.AskAsync(new ReadMenu());
-        var lines = new List<SaleLine>();
-        for (var i = 0; i < 230; i++)
-        {
-            var item = Sample.Item($"L{i}", $"Dish {i}", 100);
-            var size = new DishSize(Guid.NewGuid(), null, 100);
-            await node.Node.SendInsideAsync(new SaveItem(item));
-            await node.Node.SendInsideAsync(new SaveDish(new Dish(item.ItemId, menu.Groups[0].GroupId, i, true, [size])));
-            lines.Add(new SaleLine(Guid.NewGuid(), item.ItemId, size.SizeId, null, item.Name, 1, 100, 0, item.TaxCategory));
-        }
-
-        var price = await node.Node.Counter.AskAsync(new PriceSale(lines, 0));
-        await node.Node.SendInsideAsync(new CompleteSale(new SaleDraft(
-            Guid.NewGuid(), null, lines, 0, [new Payment(PaymentMethod.Cash, price.Cash.Total, null)])));
+        var total = await node.SellAsync(Enumerable.Range(0, 230).Select(i => ($"Dish {i}", 100m, 1m)));
 
         var manager = await node.AddAsync("Hamza", RestaurantNode.StaffPin);
-        await manager.GoToAsync("Reports");
-        await manager.PressExactlyAsync("Item sales");
+        await manager.OpenReportAsync("Item sales");
         await Assertions.Expect(manager.Page.Locator(".report tbody tr")).ToHaveCountAsync(230);
         await Assertions.Expect(manager.Page.Locator(".report tfoot")).ToContainTextAsync("230");
-        await Assertions.Expect(manager.Page.Locator(".report tfoot")).ToContainTextAsync($"Rs {price.Cash.Total:#,0.##}");
+        await Assertions.Expect(manager.Page.Locator(".report tfoot")).ToContainTextAsync($"Rs {total:#,0.##}");
     }
 
     /// <summary>IDs, keys and times, which can have any digits in them.</summary>

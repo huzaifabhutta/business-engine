@@ -1,7 +1,10 @@
 using App.Site;
 using App.Site.Tests;
 using Engine.Contracts.Devices;
+using Engine.Contracts.Sales;
 using Engine.Contracts.Security;
+using Engine.Runtime.Items;
+using Engine.Storage.Tests;
 using Modules.Restaurant;
 using Modules.Restaurant.Kitchen;
 using Modules.Restaurant.Menu;
@@ -67,6 +70,26 @@ internal sealed class RestaurantNode : IAsyncDisposable
         var device = (await Node.Counter.AskAsync(new ListDevices())).Single(d => d.State == DeviceState.Waiting);
         await Node.Counter.SendAsync(new ApproveDevice(device.DeviceId, null, DeviceUse.Display));
         await tablet.Page.WaitForURLAsync("**/kitchen");
+    }
+
+    /// <summary>Puts dishes on the menu and sells them on one bill in cash.</summary>
+    /// <returns>What was paid, with tax.</returns>
+    public async Task<decimal> SellAsync(params IEnumerable<(string Name, decimal Price, decimal Quantity)> dishes)
+    {
+        var group = (await Node.Counter.AskAsync(new ReadMenu())).Groups[0].GroupId;
+        var lines = new List<SaleLine>();
+        foreach (var (name, price, quantity) in dishes)
+        {
+            var item = Sample.Item($"L{lines.Count}", name, price);
+            var size = new DishSize(Guid.NewGuid(), null, price);
+            await Node.SendInsideAsync(new SaveItem(item));
+            await Node.SendInsideAsync(new SaveDish(new Dish(item.ItemId, group, lines.Count, true, [size])));
+            lines.Add(new SaleLine(Guid.NewGuid(), item.ItemId, size.SizeId, null, name, quantity, price, 0, item.TaxCategory));
+        }
+
+        var total = (await Node.Counter.AskAsync(new PriceSale(lines, 0))).Cash.Total;
+        await Node.SendInsideAsync(new CompleteSale(new SaleDraft(Guid.NewGuid(), null, lines, 0, [new Payment(PaymentMethod.Cash, total, null)])));
+        return total;
     }
 
     /// <summary>A kitchen for food and a bar for drinks, both with a screen.</summary>

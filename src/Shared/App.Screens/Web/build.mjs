@@ -83,7 +83,7 @@ async function makeFiles() {
       target: "es2023",
       modulePreload: false,
       rolldownOptions: {
-        input: { application: join(web, "src/application.tsx"), owner: join(web, "src/owner.tsx"), settings: join(web, "src/settings.tsx"), ...pagesOfBusinesses },
+        input: { application: join(web, "src/application.tsx"), owner: join(web, "src/owner.tsx"), settings: join(web, "src/settings.tsx"), reports: join(web, "src/reports.tsx"), ...pagesOfBusinesses },
         preserveEntrySignatures: "strict",
         output: {
           format: "es",

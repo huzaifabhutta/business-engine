@@ -6,7 +6,7 @@ namespace App.Screens.Tests;
 [Trait("Speed", "Slow")]
 public sealed class LookTests(Browser browser)
 {
-    internal static readonly string[] OwnerPages = ["Tables", "Takeaway and phone", "Kitchen", "Orders", "Cash drawer", "Reports", "Menu", "Floor plan", "Settings"];
+    internal static readonly string[] OwnerPages = ["Tables", "Takeaway and phone", "Kitchen", "Orders", "Cash drawer", "Dashboard", "Reports", "Menu", "Floor plan", "Settings"];
 
     [Theory]
     [InlineData(390, 844, true)]

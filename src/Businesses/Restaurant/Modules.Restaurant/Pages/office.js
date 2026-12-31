@@ -4,6 +4,7 @@ import "./icons.js";
 import "./words.js";
 import { codesPage } from "./codes.js";
 import { data, hasDisplay, hasTables, refresh } from "./data.js";
+import { live } from "./live.js";
 import { menuPage } from "./menu.js";
 import { placesPage } from "./places.js";
 import { visitors } from "./visitors.js";
@@ -27,5 +28,11 @@ export function open(site) {
     // The report by dish says the same without the extras in the name. Nothing on this menu is counted in stock yet.
     hiddenReports: ["SalesByItem", "Stock"],
     insteadOf: { SalesByItem: "restaurant.sales-by-dish" },
+    reportSubjects: {
+      "restaurant.sales-by-table": "sales", "restaurant.sales-by-waiter": "sales", "restaurant.sales-by-dish": "items", "restaurant.profit-by-dish": "items",
+      "restaurant.kitchen-times": "operations", "restaurant.cancelled-by-waiter": "operations",
+    },
+    profitReport: "restaurant.profit-by-dish",
+    live,
   };
 }

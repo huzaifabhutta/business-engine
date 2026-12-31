@@ -3,7 +3,7 @@
 import * as api from "../../shared/api.js";
 import { rupees, toPaisa } from "../../shared/amounts.js";
 import { h, say, show } from "../../shared/dom.js";
-import { isolate, isSayable, sentence } from "../../shared/findings.js";
+import { isolate, isSayable, tell } from "../../shared/findings.js";
 import { addDays, dateAndTime, dayText } from "../../shared/parts.js";
 import { explain, t } from "../../shared/words.js";
 
@@ -64,10 +64,11 @@ export function nightPage(sites, goTo, instead) {
     const first = tone => known.find(f => f.tone === tone);
     const most = [first("Bad"), first("Good")].filter(Boolean);
     const lines = (most.length > 0 ? most : [first("Notice")].filter(Boolean)).map(finding => {
-      const link = sentence(finding, list, instead);
+      const { title, figures, address } = tell(finding, list, instead);
+      const link = h("a", { class: "row", href: address }, h("span", {}, h("strong", {}, title), h("small", {}, figures)));
 
       // It can be about another site than the one that is chosen above.
-      link.onclick = event => { event.preventDefault(); goTo(site.siteId, link.getAttribute("href")); };
+      link.onclick = event => { event.preventDefault(); goTo(site.siteId, address); };
       return h("div", { class: `tone-${finding.tone.toLowerCase()}` }, link);
     });
     return [

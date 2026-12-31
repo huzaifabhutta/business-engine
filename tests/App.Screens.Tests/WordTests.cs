@@ -61,7 +61,7 @@ public sealed partial class WordTests(Browser browser)
         await CheckAsync(waiter);
 
         var owner = await node.AddAsync("Ayesha", RestaurantNode.OwnerPin, width, height, "2");
-        foreach (var tab in new[] { "Tables", "Takeaway and phone", "Kitchen", "Orders", "Cash drawer", "Reports", "Insights", "Menu", "Floor plan", "Settings" })
+        foreach (var tab in new[] { "Tables", "Takeaway and phone", "Kitchen", "Orders", "Cash drawer", "Dashboard", "Reports", "Insights", "Menu", "Floor plan", "Settings" })
         {
             await owner.GoToAsync(tab);
             await CheckAsync(owner);

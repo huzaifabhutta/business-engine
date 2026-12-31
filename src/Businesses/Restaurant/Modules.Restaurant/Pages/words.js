@@ -114,6 +114,14 @@ export const words = addWords({
   "approval-go": ["Void item", "آئٹم منسوخ کریں"],
 
   "dine-in": ["Dine-in", "ڈائن اِن"],
+  "live.tables": ["Occupied tables", "مصروف میزیں"],
+  "live.of": ["{count} of {all}", "{all} میں سے {count}"],
+  "live.tickets": ["Open kitchen tickets", "کچن کے کھلے ٹکٹ"],
+  "live.late": ["Tickets over {minutes} minutes", "{minutes} منٹ سے پرانے ٹکٹ"],
+  "live.waiting": ["{place} waiting {minutes} minutes", "{place}: {minutes} منٹ سے انتظار"],
+  "live.unavailable": ["Unavailable until further notice: {count}", "اگلی اطلاع تک غیر دستیاب: {count}"],
+  "live.update": ["Update", "تبدیل کریں"],
+
   "report.restaurant.sales-by-dish": ["Item sales", "آئٹم کی فروخت"],
   "report.restaurant.sales-by-table": ["Table sales", "میزوں کی فروخت"],
   "report.restaurant.sales-by-waiter": ["Waiter sales", "ویٹرز کی فروخت"],

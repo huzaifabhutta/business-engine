@@ -41,7 +41,7 @@ public sealed class FindingScreenTests(Browser browser)
         });
 
         await owner.GoToAsync("Insights");
-        var sections = owner.Page.Locator(".findings h1");
+        var sections = owner.Page.Locator(".findings h2");
         await Assertions.Expect(sections).ToHaveTextAsync(["Declined", "Improved", "For review"]);
         await Assertions.Expect(owner.Page.Locator(".figures dd")).ToHaveTextAsync(["Rs 1,250,300", "Rs 1,010,000"]);
         Assert.Equal(

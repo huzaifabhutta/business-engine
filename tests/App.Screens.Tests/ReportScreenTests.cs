@@ -33,7 +33,7 @@ public sealed class ReportScreenTests(Browser browser)
             var columns = new[] { ("BusinessDate", "Date"), ("SiteId", "Text"), ("Total", "Money") }.Select(c => new { name = c.Item1, kind = c.Item2 });
             await route.FulfillAsync(new() { ContentType = "application/json", Body = JsonSerializer.Serialize(new { result = new { columns, rows } }) });
         });
-        await owner.GoToAsync("Reports");
+        await owner.OpenReportAsync("Sales summary");
         await Assertions.Expect(owner.Page.Locator(".chart")).ToHaveCountAsync(0);
         await owner.PressExactlyAsync("Last 7 days");
 
@@ -65,18 +65,6 @@ public sealed class ReportScreenTests(Browser browser)
         await Assertions.Expect(bars).ToHaveCountAsync(7);
         await Readable.CheckAsync(owner, "report with a chart in Urdu");
         await owner.PictureAsync($"report-{width}-chart-ur");
-    }
-
-    [Fact]
-    public async Task A_phone_chooses_the_report_from_one_list()
-    {
-        await using var node = await RestaurantNode.OpenAsync(browser);
-        var owner = await node.AddAsync("Ayesha", RestaurantNode.OwnerPin, 390, 844, "2");
-        await owner.GoToAsync("Reports");
-        await owner.Page.GetByLabel("Report", new() { Exact = true }).SelectOptionAsync("Payment methods");
-        await Assertions.Expect(owner.Page.Locator("h1", new() { HasText = "Payment methods" })).ToBeVisibleAsync();
-        await Assertions.Expect(owner.Page.GetByLabel("Report", new() { Exact = true })).ToHaveValueAsync("Payments");
-        await Assertions.Expect(owner.Page.GetByRole(AriaRole.Button, new() { Name = "Payment methods" })).ToHaveCountAsync(0);
     }
 
     [Fact]

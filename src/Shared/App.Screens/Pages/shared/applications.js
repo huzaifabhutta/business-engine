@@ -13,7 +13,7 @@ const applications = [
 ];
 
 // Every other page belongs to whoever sells, so to the Point of Sale or to the application of the staff.
-const pages = { reports: "office", findings: "office", profile: "office", staff: "office", settings: "office", modules: "office", tax: "office" };
+const pages = { dashboard: "office", reports: "office", findings: "office", profile: "office", staff: "office", settings: "office", modules: "office", tax: "office" };
 
 let running = { name: null, pages: new Set(), site: null, business: null };
 let businesses = null;
@@ -81,10 +81,14 @@ export async function findStart(site) {
   return `/${nameOf(known, business)}${location.hash}`;
 }
 
+const applicationOf = page => ({ ...pages, ...running.business.pages })[page] ?? forWork(running.site);
+
+/** Whether a page can be opened on this device by this person. */
+export const mayOpen = page => running.pages.has(page) || (mayUse(applicationOf(page), running.site) && hasApplication(applicationOf(page)));
+
 /** Opens a page, also if it belongs to another application. */
 export function goTo(page, ...args) {
   const hash = `#/${[page, ...args].map(encodeURIComponent).join("/")}`;
   if (running.pages.has(page)) { location.hash = hash; return; }
-  const name = { ...pages, ...running.business.pages }[page] ?? forWork(running.site);
-  location.href = `/${nameOf(name, running.business)}${hash}`;
+  location.href = `/${nameOf(applicationOf(page), running.business)}${hash}`;
 }

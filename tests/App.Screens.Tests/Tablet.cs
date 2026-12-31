@@ -9,7 +9,7 @@ public sealed class Tablet : IAsyncDisposable
     /// <summary>Which application has which pages. The first name that fits is taken, because the counter and the tablets have the same ones.</summary>
     private static readonly (string Name, string[] Pages)[] Applications =
     [
-        ("Back Office|بیک آفس", ["Reports", "Insights", "Menu", "Floor plan", "Kitchen stations", "Settings", "رپورٹیں", "مینو", "ترتیبات"]),
+        ("Back Office|بیک آفس", ["Dashboard", "Reports", "Insights", "Menu", "Floor plan", "Kitchen stations", "Settings", "رپورٹیں", "مینو", "ترتیبات"]),
         ("Kitchen display|کچن ڈسپلے", ["Kitchen", "کچن"]),
         ("Point of Sale|Waiter|پوائنٹ آف سیل|ویٹر", ["Tables", "Takeaway and phone", "Orders", "Cash drawer", "میزیں", "آرڈر", "کیش دراز"]),
     ];
@@ -69,6 +69,16 @@ public sealed class Tablet : IAsyncDisposable
         await Page.Locator("header .applications").ClickAsync();
         await Page.Locator("dialog a", new() { HasTextRegex = new Regex(application) }).First.ClickAsync();
         await Page.WaitForLoadStateAsync();
+    }
+
+    /// <summary>Opens a report from the list, for the period that is chosen there. The list is opened first, also from another report.</summary>
+    public async Task OpenReportAsync(string name)
+    {
+        if (await Page.Locator(".page-reports").CountAsync() == 0) await GoToAsync("Reports");
+        await Assertions.Expect(Page.Locator(".page-reports h1")).ToBeVisibleAsync();
+        if (await Page.Locator(".page-reports .back").CountAsync() > 0) await Page.Locator(".page-reports .back").ClickAsync();
+        await Page.Locator(".subjects a", new() { HasTextRegex = new Regex($"^{Regex.Escape(name)}$") }).ClickAsync();
+        await Assertions.Expect(Page.Locator(".page-reports h1")).ToHaveTextAsync(name);
     }
 
     /// <summary>Opens a page behind the settings.</summary>

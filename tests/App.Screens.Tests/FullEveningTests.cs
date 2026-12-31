@@ -148,8 +148,7 @@ public sealed class FullEveningTests(Browser browser)
 
     private static async Task OpenReportAsync(Tablet counter, string name)
     {
-        await counter.PressExactlyAsync(name);
-        await Assertions.Expect(counter.Page.Locator(".page-reports h1")).ToHaveTextAsync(name);
+        await counter.OpenReportAsync(name);
         await Assertions.Expect(counter.Page.Locator(".report table")).ToBeVisibleAsync();
     }
 

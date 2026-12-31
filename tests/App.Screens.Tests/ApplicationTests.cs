@@ -85,7 +85,7 @@ public sealed class ApplicationTests(Browser browser)
         var counter = await node.AddAsync("Ayesha", RestaurantNode.OwnerPin, station: "2");
         foreach (var (page, address) in new[]
         {
-            ("tables", "/pos"), ("others", "/pos"), ("bills", "/pos"), ("cash", "/pos"), ("kitchen", "/kitchen"), ("reports", "/office"), ("findings", "/office"),
+            ("tables", "/pos"), ("others", "/pos"), ("bills", "/pos"), ("cash", "/pos"), ("kitchen", "/kitchen"), ("dashboard", "/office"), ("reports", "/office"), ("findings", "/office"),
             ("menu", "/office"), ("plan", "/office"), ("codes", "/office"), ("profile", "/office"), ("staff", "/office"), ("settings", "/office"), ("tax", "/office"),
         })
         {

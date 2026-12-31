@@ -100,8 +100,7 @@ public sealed class EmployeeScreenTests(Browser browser)
         await owner.TableSaysAsync("5", "Sana");
         await owner.GoToAsync("Orders");
         await Assertions.Expect(owner.Page.Locator(".bill")).ToContainTextAsync("Sana");
-        await owner.GoToAsync("Reports");
-        await owner.PressAsync("Waiter sales");
+        await owner.OpenReportAsync("Waiter sales");
         await Assertions.Expect(owner.Page.Locator(".report")).ToContainTextAsync("Sana");
     }
 }

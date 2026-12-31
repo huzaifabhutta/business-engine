@@ -85,7 +85,7 @@ public sealed class ProfileScreenTests(Browser browser)
         await manager.SeesAsync("This device");
         await Assertions.Expect(manager.Page.Locator(".tabs")).ToHaveCountAsync(0);
         await manager.Page.EvaluateAsync("location.hash = '#/profile'");
-        await Assertions.Expect(manager.Page.Locator(".page-reports")).ToBeVisibleAsync();
+        await Assertions.Expect(manager.Page.Locator(".page-dashboard")).ToBeVisibleAsync();
     }
 
     private static async Task ReceiptHasAsync(Tablet counter, string number, params string[] words)

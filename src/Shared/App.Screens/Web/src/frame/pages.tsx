@@ -1,6 +1,7 @@
 // What an application is made of. A page can be made with React, or draw itself into a place.
 
 import type { ReactNode } from "react";
+import type { Entry } from "../dashboard/entry";
 import type { Change } from "../shared/changes";
 import type { Role } from "../shared/engine";
 import { t, type Word } from "../shared/words";
@@ -46,6 +47,22 @@ export interface PartGuide {
   needs: Record<string, string | undefined>;
 }
 
+/** One figure about this moment, with the page that shows more. */
+export interface Tile {
+  name: string;
+  value: string;
+  isLate?: boolean;
+  page: string;
+}
+
+/** What goes on in a kind of business at this moment. */
+export interface Live {
+  concerns: (change: string) => boolean;
+  read: () => Promise<unknown>;
+  tiles: () => Tile[];
+  attention: () => Entry[];
+}
+
 /** What a kind of business adds to an application. */
 export interface Business {
   pages: Page[];
@@ -58,6 +75,19 @@ export interface Business {
   /** Whether customers order on their own phones. */
   takesOrders?: boolean;
   placeOf: (order: { attributes?: Record<string, string> | null }) => string | null | undefined;
+
+  /** Reports that say nothing here, or nothing more than another one. */
+  hiddenReports?: string[];
+
+  /** The report to open for another one. */
+  insteadOf?: Record<string, string>;
+
+  /** Where the reports of its modules stand in the list. */
+  reportSubjects?: Record<string, string>;
+
+  /** The report that says what each item earns. Only an owner may read it. */
+  profitReport?: string;
+  live?: Live;
 }
 
 const Settings = "settings";

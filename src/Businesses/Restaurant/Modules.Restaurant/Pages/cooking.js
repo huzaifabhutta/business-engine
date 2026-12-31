@@ -17,6 +17,9 @@ export const readCooking = newestOnly(
   async () => (await Promise.all(data.places.filter(p => hasDisplay() && p.isActive && p.hasScreen).map(p => api.ask("restaurant.ListKitchenTickets", { placeId: p.placeId })))).flat(),
   answer => { tickets = answer.filter(ticket => ticket.kind !== "Cancelled"); });
 
+/** What the kitchens still have to make. */
+export const openTickets = () => tickets.filter(ticket => !ticket.doneAt);
+
 export const changesCooking = type => type === null || type.startsWith("order.") || type === "restaurant.save-place" || type === "restaurant.finish-kitchen-ticket";
 
 export function stateOf(orders) {
