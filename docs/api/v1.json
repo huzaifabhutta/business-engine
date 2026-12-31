@@ -16695,6 +16695,12 @@
                         "openOrders": {
                           "type": "integer"
                         },
+                        "canClose": {
+                          "type": "boolean"
+                        },
+                        "isEarlier": {
+                          "type": "boolean"
+                        },
                         "moves": {
                           "type": "array",
                           "items": {

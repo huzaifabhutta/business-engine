@@ -27,6 +27,9 @@ public sealed record SiteMoment(
     /// <summary>The date on the wall. After midnight, it is one day later than the business day.</summary>
     public DateOnly CalendarDate => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(Time, Settings.ToBusinessDay().TimeZone).DateTime);
 
+    /// <summary>The business day by the clock. New entries belong to a later one if somebody closed this one already.</summary>
+    public DateOnly StartedDate => Settings.ToBusinessDay().DateOf(Time);
+
     /// <summary>Marks new entries with this moment.</summary>
     public EntryStamp Stamp => new(Time, BusinessDate, Operator.UserId);
 

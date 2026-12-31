@@ -55,14 +55,18 @@ internal sealed class CashScreen : DeskScreen
         {
             if (_result is { } closed) return [.. closed.Holders.SelectMany(ShowResult), .. DueHint];
             if (_day is null) return [];
-            var facts = new List<Fact> { new(string.Empty, _words["cash.close-hint"], FactKind.Hint) };
+            var date = ("date", (object)DeskWords.Day(_day.BusinessDate));
+            var facts = new List<Fact>();
+            if (_day.IsEarlier) facts.Add(new Fact(string.Empty, _words["cash.earlier", date], FactKind.Warning));
+            facts.Add(_day.CanClose ? new(string.Empty, _words["cash.close-hint"], FactKind.Hint) : new(string.Empty, _words["cash.not-started", date], FactKind.Warning));
+            if (_day is { CanClose: true, IsEarlier: false } && Own is { HasOpeningFloat: false }) facts.Add(new Fact(string.Empty, _words["cash.no-float"], FactKind.Warning));
             if (_day.OpenOrders > 0) facts.Add(new Fact(string.Empty, _words["cash.open-orders", ("count", _day.OpenOrders)], FactKind.Warning));
             facts.AddRange(DueHint);
             return facts;
         }
     }
 
-    public override IReadOnlyList<Part> Parts => _result is not null ? [_due] : _day is not null ? [_drawers, .. _held.Rows.Count > 0 ? [_held] : Array.Empty<Part>(), _due, _moves] : [];
+    public override IReadOnlyList<Part> Parts => _result is not null ? [_due] : _day is not null ? [.. _day.CanClose ? [_drawers] : Array.Empty<Part>(), .. _held.Rows.Count > 0 ? [_held] : Array.Empty<Part>(), _due, _moves] : [];
 
     public override IReadOnlyList<DeskAction> Actions
     {
@@ -78,19 +82,28 @@ internal sealed class CashScreen : DeskScreen
             }
 
             if (_day is null) return [];
-            var needsOpening = _day.Holders.FirstOrDefault(h => h.HolderId == Me) is not { HasOpeningFloat: true };
+            var needsOpening = !_day.IsEarlier && Own is not { HasOpeningFloat: true };
             return
             [
-                new(_words["cash.OpeningFloat"], DeskKey.F5, () => MoveAsync(CashMoveKind.OpeningFloat), () => needsOpening) { IsMain = needsOpening },
-                new(_words["cash.PaidIn"], DeskKey.F6, () => MoveAsync(CashMoveKind.PaidIn)),
-                new(_words["cash.PaidOut"], DeskKey.F7, () => MoveAsync(CashMoveKind.PaidOut)),
-                new(_words["cash.close"], DeskKey.F8, ConfirmAsync, () => Holders.All(h => _counts.Find(_day.BusinessDate, h.HolderId) is not null)) { IsMain = !needsOpening },
+                .. _day.IsEarlier ? Array.Empty<DeskAction>() :
+                [
+                    // They would belong to today, and this page would not show them.
+                    new(_words["cash.OpeningFloat"], DeskKey.F5, () => MoveAsync(CashMoveKind.OpeningFloat), () => needsOpening) { IsMain = needsOpening },
+                    new(_words["cash.PaidIn"], DeskKey.F6, () => MoveAsync(CashMoveKind.PaidIn)),
+                    new(_words["cash.PaidOut"], DeskKey.F7, () => MoveAsync(CashMoveKind.PaidOut)),
+                ],
+                .. _day.CanClose
+                    ? [new(_words["cash.close"], DeskKey.F8, ConfirmAsync, () => Holders.All(h => _counts.Find(_day.BusinessDate, h.HolderId) is not null)) { IsMain = !needsOpening }]
+                    : Array.Empty<DeskAction>(),
                 .. _hasDrawer ? [new(_words["cash.open-drawer"], DeskKey.Plus, OpenDrawerAsync)] : Array.Empty<DeskAction>(),
             ];
         }
     }
 
     private Fact[] DueHint => _due.Rows.Count > 0 ? [new(string.Empty, _words["cash.due-hint"], FactKind.Hint)] : [];
+
+    /// <summary>The drawer of this computer, or null while it had no cash on this day.</summary>
+    private CashHolder? Own => _day?.Holders.FirstOrDefault(h => h.HolderId == Me);
 
     private Guid Me => _desk.Client.Identity.DeviceId;
 

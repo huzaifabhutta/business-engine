@@ -105,6 +105,8 @@ public sealed class SeparationTests(PostgresServer server)
         await till.SendAsync(new IssuePaymentSlip(payment, ReceiptMedium.Paper));
         for (var i = 1; i <= sales; i++)
         {
+            // Every sale has its own day, and a day can be closed only once it has started.
+            if (i > 1) site.Time.Now += TimeSpan.FromDays(1);
             await till.SendAsync(new PlaceOrder(OrderTests.Draft(till)));
             var sale = till.Example(Till.Pay(PaymentMethod.Cash, 2_000), Till.Pay(PaymentMethod.CustomerCredit, 204));
             await till.SendAsync(new CompleteSale(sale));

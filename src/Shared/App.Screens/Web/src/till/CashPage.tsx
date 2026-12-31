@@ -44,6 +44,7 @@ export function CashPage({ payAt }: { payAt: PayAt }) {
   const { held = [], moves = [], dueInvoices = [] } = day;
   const holders: Holder[] = day.holders.length > 0 ? day.holders : [{ holderId: deviceId(), name: t("cash.this-drawer"), hasOpeningFloat: false }];
   const own = day.holders.find(holder => holder.holderId === deviceId());
+  const date = dayText(day.businessDate);
   const close = () => setOpen(null);
   const move = (kind: MoveKind) => () => setOpen({ kind: "move", move: kind });
   const closeDay = async () => {
@@ -56,13 +57,15 @@ export function CashPage({ payAt }: { payAt: PayAt }) {
   return (
     <>
       <section>
-        <h1>{t("cash.day", { date: dayText(day.businessDate) })}</h1>
+        <h1>{t("cash.day", { date })}</h1>
         <div className="actions">
-          {!own?.hasOpeningFloat && <button type="button" className="main" onClick={move("OpeningFloat")}>{t("cash.OpeningFloat")}</button>}
-          <button type="button" onClick={move("PaidIn")}>{t("cash.PaidIn")}</button>
-          <button type="button" onClick={move("PaidOut")}>{t("cash.PaidOut")}</button>
+          {!day.isEarlier && !own?.hasOpeningFloat && <button type="button" className="main" onClick={move("OpeningFloat")}>{t("cash.OpeningFloat")}</button>}
+          {!day.isEarlier && <button type="button" onClick={move("PaidIn")}>{t("cash.PaidIn")}</button>}
+          {!day.isEarlier && <button type="button" onClick={move("PaidOut")}>{t("cash.PaidOut")}</button>}
           {hasDrawer && <button type="button" onClick={() => setOpen({ kind: "drawer" })}>{t("cash.open-drawer")}</button>}
         </div>
+        {day.isEarlier && <p className="warning">{t("cash.earlier", { date })}</p>}
+        {day.canClose === false && <p className="warning">{t("cash.not-started", { date })}</p>}
       </section>
       {held.length > 0 && <Held people={held} receive={person => setOpen({ kind: "receive", person })} />}
       <DueInvoices invoices={dueInvoices} payAt={payAt} />
@@ -82,9 +85,10 @@ export function CashPage({ payAt }: { payAt: PayAt }) {
           </div>
         </section>
       )}
-      <section>
+      {day.canClose !== false && <section>
         <h1>{t("cash.close")}</h1>
         <p className="hint">{t("cash.close-hint")}</p>
+        {own && !own.hasOpeningFloat && !day.isEarlier && <p className="warning">{t("cash.no-float")}</p>}
         {day.openOrders > 0 && <p className="warning">{t("cash.open-orders", { count: day.openOrders })}</p>}
         <div className="rows">
           {holders.map(holder => {
@@ -98,7 +102,7 @@ export function CashPage({ payAt }: { payAt: PayAt }) {
           })}
         </div>
         <div className="actions"><button type="button" className="main" disabled={holders.some(holder => !counted.has(keyOf(day, holder)))} onClick={() => setOpen({ kind: "close" })}>{t("cash.close")}</button></div>
-      </section>
+      </section>}
 
       {open?.kind === "move" && <MoveSheet kind={open.move} onSaved={readAgain} onClose={close} />}
       {open?.kind === "drawer" && <DrawerSheet onClose={close} />}
@@ -107,7 +111,7 @@ export function CashPage({ payAt }: { payAt: PayAt }) {
       {open?.kind === "close" && (
         <Sheet title={t("cash.close")} onClose={close}>
           <Form onSend={closeDay}>
-            <p>{t("cash.close-sure", { date: dayText(day.businessDate) })}</p>
+            <p>{t("cash.close-sure", { date })}</p>
             {held.length > 0 && <p className="warning">{t("cash.still-held", { names: held.map(person => `${person.name} ${rupees(paisa(person.amount))}`).join(", ") })}</p>}
             <SendButton>{t("cash.close")}</SendButton>
           </Form>

@@ -5,6 +5,7 @@ using App.Site.Printing;
 using App.Site.Tests;
 using Engine.Contracts.Cash;
 using Engine.Contracts.Devices;
+using Modules.Restaurant;
 using Modules.Restaurant.Menu;
 
 namespace App.Desk.Tests;
@@ -65,8 +66,49 @@ public sealed partial class ClosingTests
         Assert.Contains(line.Answers, answer => Expected().IsMatch(Chance().Replace(answer, string.Empty)));
         Assert.DoesNotContain("Reports of this day", await cashier.ReadAsync(), StringComparison.Ordinal);
         await cashier.PressAsync(DeskKey.F5);
-        await cashier.SeesAsync("Not counted");
+
+        // Tomorrow cannot be closed today. Only its opening float can be entered.
+        await cashier.SeesAsync("has not started yet");
+        await cashier.PressInVainAsync(DeskKey.F8);
+        await cashier.DoesNotSeeAsync("Not counted");
         Assert.Empty((await node.Counter.AskAsync(new ReadOpenDay())).Holders);
+        await cashier.PressAsync(DeskKey.F5);
+        await cashier.TypeAsync("1000");
+        await cashier.PressAsync(DeskKey.Enter);
+        await cashier.SeesAsync("Rs 1,000");
+        await cashier.PressInVainAsync(DeskKey.F8);
+    }
+
+    [Fact]
+    public async Task A_day_that_nobody_closed_is_closed_first_and_cash_of_today_is_entered_afterwards()
+    {
+        await using var node = await Cashier.OpenRestaurantAsync();
+        var clock = new ManualTime(DateTimeOffset.UtcNow);
+        node.Change = options => options with { Time = clock };
+        await node.RestartAsync(null, new RestaurantModule());
+        await using var first = await Cashier.SignInAsync(node, "Sana", station: "2");
+        await PayTests.OpenBillAsync(first, "karahi chicken");
+        await first.PressAsync(DeskKey.F5, DeskKey.Enter);
+        await first.SeesAsync("== Receipt LHR-2-000001 ==");
+        await first.PressAsync(DeskKey.F4);
+        await first.SeesAsync("No opening float was entered.");
+
+        clock.Now += TimeSpan.FromDays(1);
+        await first.PressAsync(DeskKey.F11);
+        await first.SeesAsync("Select your account");
+        await first.SignInAsync("Sana", Cashier.StaffPin);
+        await first.PressAsync(DeskKey.F4);
+        await first.SeesAsync("was not closed. Count its cash and close it first.");
+        foreach (var key in new[] { DeskKey.F5, DeskKey.F6, DeskKey.F7 }) await first.PressInVainAsync(key);
+        await first.PressAsync(DeskKey.Enter);
+        await first.GoToAsync("Counted total");
+        await first.TypeAsync("2088");
+        await first.PressAsync(DeskKey.Enter, DeskKey.F8, DeskKey.Enter);
+        await first.SeesAsync("Balanced");
+        await first.PressAsync(DeskKey.F5);
+        await first.SeesAsync("Not counted");
+        await first.PressAsync(DeskKey.F5);
+        await first.SeesAsync("== Opening float ==");
     }
 
     [Fact]

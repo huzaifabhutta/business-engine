@@ -46,6 +46,7 @@ public sealed class AccessTableTests(PostgresServer server)
             await SellAsync(till);
             await till.SendAsync(new CloseDay(day, [new(till.Site.Device, 2_204)]));
             day = day.AddDays(1);
+            till.Site.Time.Now += TimeSpan.FromDays(1);
         }));
     }
 

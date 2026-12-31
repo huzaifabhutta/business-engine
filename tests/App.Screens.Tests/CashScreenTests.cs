@@ -109,9 +109,39 @@ public sealed partial class CashScreenTests(Browser browser)
 
         // Counting again is not possible, because the day will be closed permanently.
         await counter.PressExactlyAsync("Start next day");
-        await counter.PressExactlyAsync("Count cash");
-        await Assertions.Expect(counter.Page.GetByLabel("Counted total")).ToHaveValueAsync(string.Empty);
+        await counter.SeesAsync("has not started yet");
+        await counter.PictureAsync("cash-4-next-day");
+        await Readable.CheckBothAsync(counter, "cash of a day that has not started");
+        foreach (var name in new[] { "Count cash", "Close day" }) await Assertions.Expect(counter.Page.GetByRole(AriaRole.Button, new() { Name = name })).ToHaveCountAsync(0);
         Assert.Empty((await node.Node.Counter.AskAsync(new ReadOpenDay())).Holders);
+    }
+
+    [Fact]
+    public async Task A_day_that_nobody_closed_is_closed_first_and_cash_of_today_is_entered_afterwards()
+    {
+        var clock = new ManualTime(new DateTimeOffset(2026, 12, 29, 17, 0, 0, TimeSpan.FromHours(5)));
+        await using var node = await RestaurantNode.OpenAsync(browser, change: o => o with { Time = clock });
+        var counter = await node.AddAsync("Sana", RestaurantNode.StaffPin, station: "2");
+        await PayInCashAsync(counter, "4", naan: 3);
+        await counter.GoToAsync("Cash drawer");
+        await counter.SeesAsync("No opening float was entered.");
+        await counter.PictureAsync("cash-5-no-float");
+
+        clock.Now += TimeSpan.FromDays(1);
+        await counter.Page.ReloadAsync();
+        await counter.SignInAsync("Sana", RestaurantNode.StaffPin);
+        await counter.GoToAsync("Cash drawer");
+        await counter.SeesAsync("was not closed. Count its cash and close it first.");
+        await counter.PictureAsync("cash-6-earlier-day");
+        foreach (var name in new[] { "Opening float", "Pay in", "Pay out" }) await Assertions.Expect(counter.Page.GetByRole(AriaRole.Button, new() { Name = name })).ToHaveCountAsync(0);
+        await counter.PressExactlyAsync("Count cash");
+        await counter.FillAsync("Counted total", "2227.20");
+        await counter.PressExactlyAsync("Submit count");
+        await counter.PressExactlyAsync("Close day");
+        await counter.Page.Locator("dialog").GetByRole(AriaRole.Button, new() { Name = "Close day" }).ClickAsync();
+        await counter.SeesAsync("Balanced");
+        await counter.PressExactlyAsync("Start next day");
+        await Assertions.Expect(counter.Page.GetByRole(AriaRole.Button, new() { Name = "Opening float" })).ToBeVisibleAsync();
     }
 
     [Fact]

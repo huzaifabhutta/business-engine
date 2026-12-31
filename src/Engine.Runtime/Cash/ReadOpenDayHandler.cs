@@ -33,6 +33,9 @@ public sealed class ReadOpenDayHandler : QueryHandler<ReadOpenDay, OpenDay>
         var open = await transaction.Orders.ReadOpenAsync(cancel).ConfigureAwait(false);
         return new OpenDay(date, [.. holders.OrderBy(h => h.Name, StringComparer.Ordinal)], open.Count)
         {
+            CanClose = date <= moment.StartedDate,
+            IsEarlier = date < moment.BusinessDate,
+
             // What came in for sales is left out, because nobody may see the expected amount before the cash is counted.
             Moves =
             [

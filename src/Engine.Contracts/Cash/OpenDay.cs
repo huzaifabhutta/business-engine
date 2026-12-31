@@ -6,6 +6,12 @@ namespace Engine.Contracts.Cash;
 /// <param name="OpenOrders">Orders that nobody has paid yet. They stay open for the next day.</param>
 public sealed record OpenDay(DateOnly BusinessDate, IReadOnlyList<CashHolder> Holders, int OpenOrders)
 {
+    /// <summary>Whether it can be closed. Not before it has started, which happens if the day before was closed early.</summary>
+    public bool CanClose { get; init; } = true;
+
+    /// <summary>Whether nobody closed it in time, so that new entries belong to a later day already.</summary>
+    public bool IsEarlier { get; init; }
+
     /// <summary>What was moved without a sale, the newest first.</summary>
     public IReadOnlyList<CashMove> Moves { get; init; } = [];
 

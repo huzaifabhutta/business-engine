@@ -58,6 +58,27 @@ public sealed class OpenDayTests(PostgresServer server)
         await till.SendAsync(new CompleteSale(till.Example(Till.Pay(PaymentMethod.Cash, 2_204))));
         till.Site.Time.Now += TimeSpan.FromDays(1);
         await till.SendAsync(new CompleteSale(till.Example(Till.Pay(PaymentMethod.Cash, 2_204))));
-        Assert.Equal(Today, (await till.Site.AskAsync(new ReadOpenDay())).BusinessDate);
+        var day = await till.Site.AskAsync(new ReadOpenDay());
+        Assert.Equal((Today, true, true), (day.BusinessDate, day.CanClose, day.IsEarlier));
+    }
+
+    [Theory]
+    [OnEachDatabase]
+    public async Task After_an_early_closing_the_next_day_cannot_be_closed_before_it_has_started(DatabaseKind kind)
+    {
+        await using var till = await Till.OpenAsync(kind, server);
+        await till.SendAsync(new CompleteSale(till.Example(Till.Pay(PaymentMethod.Cash, 2_204))));
+        Assert.True((await till.Site.AskAsync(new ReadOpenDay())).CanClose);
+        await till.SendAsync(new CloseDay(Today, [new(till.Site.Device, 2_204)]));
+
+        // The cash for the morning can be put into the drawer already.
+        await till.SendAsync(new MoveCash(till.Site.Device, CashMoveKind.OpeningFloat, 1_000, null));
+        var next = await till.Site.AskAsync(new ReadOpenDay());
+        Assert.Equal((Today.AddDays(1), false, false), (next.BusinessDate, next.CanClose, next.IsEarlier));
+        Assert.Equal("closing.day-not-started", await till.RefusalAsync(new CloseDay(next.BusinessDate, [new(till.Site.Device, 1_000)])));
+
+        till.Site.Time.Now += TimeSpan.FromDays(1);
+        Assert.True((await till.Site.AskAsync(new ReadOpenDay())).CanClose);
+        await till.SendAsync(new CloseDay(next.BusinessDate, [new(till.Site.Device, 1_000)]));
     }
 }

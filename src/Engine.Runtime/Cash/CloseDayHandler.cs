@@ -52,7 +52,9 @@ public sealed class CloseDayHandler : CommandHandler<CloseDay, DayClosing>
     {
         if (await transaction.Closings.FindLastDateAsync(cancel).ConfigureAwait(false) is { } last && date <= last)
             throw new RefusedException("closing.day-closed", "This day is already closed.");
-        if (date > moment.BusinessDate) throw new RefusedException("closing.day-not-started", "This day has not started yet.");
+
+        // After an early closing, new entries belong to tomorrow. If that day were closed too, the sales of tomorrow would have the wrong date.
+        if (date > moment.StartedDate) throw new RefusedException("closing.day-not-started", "This day has not started yet.");
         if (await transaction.Closings.FindFirstOpenDateAsync(cancel).ConfigureAwait(false) is { } first && first < date)
             throw new RefusedException("closing.earlier-day-open", FormattableString.Invariant($"Close {first:yyyy-MM-dd} first."));
     }
