@@ -1,23 +1,21 @@
 import { useEffect, useState } from "react";
-import { count, lineTotal, rupees, toThousandths } from "@pages/shared/amounts.js";
+import { count, lineTotal, rupees } from "@pages/shared/amounts.js";
 import { nameOf } from "@pages/shared/names.js";
-import { send } from "@screens/shared/engine";
-import { ActionButton, Field, Form, SendButton } from "@screens/shared/Form";
-import { Sheet } from "@screens/shared/Sheet";
+import { ActionButton } from "@screens/shared/Form";
 import { hasTables, start, totalOf } from "../../Pages/data.js";
-import { changeLine, hasChanges, removeLine } from "../../Pages/draft.js";
+import { hasChanges } from "../../Pages/draft.js";
 import { t } from "../connection";
-import { cancelOrder, isSent, saveOrder } from "./approve";
+import { isSent, saveOrder } from "../orders/approve";
 import { Head } from "./Head";
-import { attributesIn, cookingOfLine, type Draft, goHome, goTo, type Line, linesIn, titleIn, useOrder } from "./order";
+import { attributesIn, cookingOfLine, type Draft, goHome, goTo, type Line, linesIn, titleIn, useOrder } from "../orders/order";
 import { ReadyBar } from "./serve";
-import { Steps } from "./Steps";
+import { LineSheet } from "../orders/LineSheet";
+import { openCancel } from "../orders/openCancel";
 
 /** What guests ordered, how far it is, and what can be done with it. */
 export function OrderPage({ orderId }: { orderId: string }) {
   const { draft, order, draw } = useOrder(orderId);
   const [open, setOpen] = useState<Line | null>(null);
-  const [isCancelling, setCancelling] = useState(false);
 
   // New guests begin with the menu, and those who have the invoice only pay.
   const next = draft?.isNew ? "choose" : order?.invoice ? "pay" : null;
@@ -45,7 +43,7 @@ export function OrderPage({ orderId }: { orderId: string }) {
           ))}
         </ul>
         {lines.length === 0 && <p className="hand-note">{t("order-empty")}</p>}
-        <div className="actions hand-end"><button type="button" onClick={() => setCancelling(true)}>{t("cancel-order")}</button></div>
+        <div className="actions hand-end"><button type="button" onClick={() => openCancel(draft)}>{t("cancel-order")}</button></div>
       </div>
       <div className="hand-foot">
         <p className="total"><span>{t("total")}</span><strong>{rupees(totalOf(lines))}</strong></p>
@@ -63,14 +61,6 @@ export function OrderPage({ orderId }: { orderId: string }) {
         )}
       </div>
       {open && <LineSheet draft={draft} line={open} onClose={() => { setOpen(null); draw(); }} />}
-      {isCancelling && (
-        <Sheet title={t("cancel-order")} onClose={() => setCancelling(false)}>
-          <Form onSend={async values => { await cancelOrder(draft, values.text("reason"), send); setCancelling(false); }}>
-            <Field label={t("cancel-why")}><input name="reason" required maxLength={200} autoComplete="off" autoFocus /></Field>
-            <SendButton className="danger">{t("cancel-order")}</SendButton>
-          </Form>
-        </Sheet>
-      )}
     </div>
   );
 }
@@ -79,32 +69,6 @@ function LineState({ draft, line }: { draft: Draft; line: Line }) {
   if (line.isNew || draft.edited[line.lineId]) return <span className="hand-state"><strong>{t(line.isNew ? "new-line" : "not-sent")}</strong></span>;
   const state = cookingOfLine(draft, line);
   return <span className={`hand-state ${state ?? ""}`}>{state ? <strong>{t(state === "served" ? "waiter.served" : state)}</strong> : rupees(lineTotal(line))}</span>;
-}
-
-/** Another quantity or note, or nothing of it any more. It is only sent with the order. */
-function LineSheet({ draft, line, onClose }: { draft: Draft; line: Line; onClose: () => void }) {
-  const [quantity, setQuantity] = useState(toThousandths(line.quantity) ?? 1000);
-  return (
-    <Sheet title={line.name} onClose={onClose}>
-      <Form onSend={async values => {
-        const { note: before = "", ...others } = line.attributes ?? {};
-        const note = values.text("note");
-        const attributes = note ? { ...others, note } : others;
-        const change: Partial<Line> = {};
-        if (quantity !== toThousandths(line.quantity)) change.quantity = count(quantity / 1000);
-        if (note !== before) change.attributes = Object.keys(attributes).length > 0 ? attributes : null;
-        if (Object.keys(change).length > 0) changeLine(draft, line.lineId, change);
-        onClose();
-      }}>
-        <Field label={t("note")}><input name="note" maxLength={200} defaultValue={line.attributes?.note ?? ""} autoComplete="off" /></Field>
-        <Steps count={count(quantity / 1000)} less={quantity > 1000 ? () => setQuantity(quantity - 1000) : null} more={() => setQuantity(quantity + 1000)} name={line.name} />
-        <div className="pair">
-          <button type="button" className="danger" onClick={() => { removeLine(draft, line.lineId); onClose(); }}>{t("remove")}</button>
-          <SendButton>{t("change")}</SendButton>
-        </div>
-      </Form>
-    </Sheet>
-  );
 }
 
 /** Back from the menu: to the order, or to the tables if nothing was sent yet. */

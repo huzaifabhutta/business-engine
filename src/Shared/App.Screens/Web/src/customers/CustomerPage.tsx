@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { rupees } from "../../../Pages/shared/amounts.js";
-import { showReceipt } from "../../../Pages/shared/receipt.js";
-import { ask, may, type Site } from "../shared/engine";
+import { ask, may, onSite, type Site } from "../shared/engine";
 import { ActionButton } from "../shared/Form";
 import { useChanges } from "../shared/changes";
 import { dateAndTime } from "../shared/text";
 import { useAnswer } from "../shared/useAnswer";
 import { t } from "../shared/words";
 import { type Account, hasCredit, paisaOf } from "./account";
+import { showReceipt } from "../till/receipt";
 import { CustomerSheet } from "./CustomerSheet";
 import { PaymentSheet } from "./PaymentSheet";
 
@@ -44,9 +44,9 @@ export function CustomerPage({ site, contactId, canReprint }: { site: Site; cont
       </dl>
       <div className="actions">
         {canOwe && canTake && <button type="button" className="main" onClick={() => setSheet("payment")}>{t("customers.pay")}</button>}
-        {may("orders.take") && <button type="button" onClick={() => setSheet("edit")}>{t("edit")}</button>}
+        {onSite() && may("orders.take") && <button type="button" onClick={() => setSheet("edit")}>{t("edit")}</button>}
       </div>
-      {canOwe && !canTake && <p className="hint">{t("pay.not-here")}</p>}
+      {canOwe && !canTake && onSite() && <p className="hint">{t("pay.not-here")}</p>}
       {entries.length === 0 ? <p className="empty">{t("customers.no-entries")}</p> : (
         <div className="report account">
           <table>
@@ -79,7 +79,7 @@ function Row({ entry, contactId, canOwe, canReprint }: { entry: Entry; contactId
       <th scope="row">{t(`customers.${kind}`)} <bdi>{invoiceNumber ?? [method && t(`method.${method}`), reference].filter(Boolean).join(" · ")}</bdi></th>
       <td className="number" data-title={t("customers.amount")}>{rupees(paisaOf(amount))}</td>
       {canOwe && <><td className="number" data-title={t("customers.on-account")}>{paisaOf(change) === 0 ? "–" : rupees(paisaOf(change))}</td><td className="number" data-title={t("customers.balance")}>{rupees(paisaOf(balance))}</td></>}
-      <td>{(kind === "Payment" || canReprint) && (may("receipts.old") || isToday(entry.at)) && <button type="button" onClick={print}>{t(kind === "Payment" ? "customers.slip" : "bills.receipt-again")}</button>}</td>
+      <td>{(kind === "Payment" ? onSite() : canReprint) && (may("receipts.old") || isToday(entry.at)) && <button type="button" onClick={print}>{t(kind === "Payment" ? "customers.slip" : "bills.receipt-again")}</button>}</td>
     </tr>
   );
 }

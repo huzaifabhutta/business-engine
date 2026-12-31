@@ -3,33 +3,33 @@
 import { useState } from "react";
 import { Avatar } from "../shared/Avatar";
 import { useChanges } from "../shared/changes";
-import { ask, newId, person, type Person, type Role, send, type Site } from "../shared/engine";
+import { ask, newId, onSite, person, type Person, type Role, send, type Site } from "../shared/engine";
 import { Choice, Field, Form, SendButton } from "../shared/Form";
 import { say } from "../shared/messages";
 import { Sheet } from "../shared/Sheet";
 import { useAnswer } from "../shared/useAnswer";
 import { t } from "../shared/words";
-import { exceptionsOf, isFixed, isShown, type Permission, PermissionSheet, RoleList } from "./Permissions";
+import { elsewhereText, isChangedElsewhere } from "./managed";
+import { exceptionsOf, hasAll, isShown, type Permission, PermissionSheet, RoleList } from "./Permissions";
 
 const roles: Role[] = ["Assistant", "Preparer", "Operator", "Manager", "Owner", "Technician"];
 
 interface EmployeesProps {
   /** The frame keeps it up to date, so it is read again after each change. */
   site: Site;
-  isOnSite: boolean;
   whenChanged: () => unknown;
 }
 
 type Open = { what: "new" } | { what: "edit" | "permissions" | "pin" | "remove"; user: Person };
 
-export function EmployeesPage({ site, isOnSite, whenChanged }: EmployeesProps) {
+export function EmployeesPage({ site, whenChanged }: EmployeesProps) {
   const [staff, setStaff] = useState(site.staff);
   const [open, setOpen] = useState<Open | null>(null);
 
   // Changes made here would be refused then, so the buttons are not shown at all.
   const [known, readAgain] = useAnswer(async () => {
-    const [profile, permissions] = await Promise.all([isOnSite ? ask("ReadSiteProfile") : null, ask("ReadPermissions")]);
-    return { isManagedOnline: profile?.isManagedOnline === true, permissions };
+    const [profile, permissions] = await Promise.all([ask("ReadSiteProfile"), ask("ReadPermissions")]);
+    return { isFixed: isChangedElsewhere(profile), permissions };
   });
   useChanges(async change => {
     if (change !== null && change !== "settings.applied") return;
@@ -37,19 +37,19 @@ export function EmployeesPage({ site, isOnSite, whenChanged }: EmployeesProps) {
     await readAgain();
   });
   if (!known) return null;
-  const { isManagedOnline, permissions } = known;
+  const { isFixed, permissions } = known;
 
   const close = () => setOpen(null);
   const done = async () => {
     close();
-    say(t(isOnSite ? "saved" : "staff.saved"));
+    say(t(onSite() ? "saved" : "staff.saved"));
     await whenChanged();
     setStaff(site.staff);
   };
   return (
     <>
-      {isManagedOnline
-        ? <p className="hint">{t("refused:settings.managed-in-cloud")}</p>
+      {isFixed
+        ? <p className="hint">{elsewhereText()}</p>
         : <div className="actions"><button type="button" className="main" onClick={() => setOpen({ what: "new" })}>{t("staff.new")}</button></div>}
       <section>
         <h1>{t("staff")}</h1>
@@ -58,18 +58,18 @@ export function EmployeesPage({ site, isOnSite, whenChanged }: EmployeesProps) {
             <div key={user.userId} className="row employee">
               <div className="person"><Avatar name={user.name} /><div><strong><bdi>{user.name}</bdi></strong><small>{t(`role.${user.role}`)}<Exceptions user={user} all={permissions} /></small></div></div>
               <div className="choices">
-                {isOnSite && <button type="button" aria-label={`${t("staff.new-pin")}: ${user.name}`} onClick={() => setOpen({ what: "pin", user })}>{t("staff.new-pin")}</button>}
-                {!isManagedOnline && !isFixed(user) && <button type="button" aria-label={`${t("permissions")}: ${user.name}`} onClick={() => setOpen({ what: "permissions", user })}>{t("permissions")}</button>}
-                {!isManagedOnline && <button type="button" aria-label={`${t("edit")}: ${user.name}`} onClick={() => setOpen({ what: "edit", user })}>{t("edit")}</button>}
+                {onSite() && <button type="button" aria-label={`${t("staff.new-pin")}: ${user.name}`} onClick={() => setOpen({ what: "pin", user })}>{t("staff.new-pin")}</button>}
+                {!isFixed && !hasAll(user) && <button type="button" aria-label={`${t("permissions")}: ${user.name}`} onClick={() => setOpen({ what: "permissions", user })}>{t("permissions")}</button>}
+                {!isFixed && <button type="button" aria-label={`${t("edit")}: ${user.name}`} onClick={() => setOpen({ what: "edit", user })}>{t("edit")}</button>}
               </div>
             </div>
           ))}
         </div>
       </section>
-      {!isOnSite && <p className="hint">{t("staff.pin-at-site")}</p>}
+      {!onSite() && <p className="hint">{t("staff.pin-at-site")}</p>}
       <RoleList all={permissions} />
-      {open?.what === "new" && <EditSheet isOnSite={isOnSite} onClose={close} onDone={done} />}
-      {open?.what === "edit" && <EditSheet user={open.user} isOnSite={isOnSite} onClose={close} onDone={done} onRemove={() => setOpen({ what: "remove", user: open.user })} />}
+      {open?.what === "new" && <EditSheet onClose={close} onDone={done} />}
+      {open?.what === "edit" && <EditSheet user={open.user} onClose={close} onDone={done} onRemove={() => setOpen({ what: "remove", user: open.user })} />}
       {open?.what === "permissions" && <PermissionSheet user={open.user} all={permissions} onClose={close} onDone={done} />}
       {open?.what === "pin" && <PinSheet user={open.user} onClose={close} />}
       {open?.what === "remove" && <RemoveSheet user={open.user} onClose={close} onDone={done} />}
@@ -84,16 +84,15 @@ function Exceptions({ user, all }: { user: Person; all: Permission[] }) {
 
 interface EditProps {
   user?: Person;
-  isOnSite: boolean;
   onClose: () => void;
   onDone: () => Promise<void>;
   onRemove?: () => void;
 }
 
-function EditSheet({ user, isOnSite, onClose, onDone, onRemove }: EditProps) {
+function EditSheet({ user, onClose, onDone, onRemove }: EditProps) {
   // The same ID for each try, so that a second one never adds a second person.
   const [userId] = useState(() => user?.userId ?? newId());
-  const needsPin = !user && isOnSite;
+  const needsPin = !user && onSite();
   const isMe = userId === person()?.userId;
   return (
     <Sheet title={user?.name ?? t("staff.new")} onClose={onClose}>

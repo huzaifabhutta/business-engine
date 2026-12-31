@@ -1,8 +1,8 @@
 // The logo and the closing line of receipts, beside the picture that a printer would get.
 
-import { type ChangeEvent, useEffect, useRef, useState } from "react";
+import { type ChangeEvent, lazy, useEffect, useRef, useState } from "react";
 import { drawPicture } from "../../../Pages/shared/base64.js";
-import { ask, send } from "../shared/engine";
+import { ask, onSite, send } from "../shared/engine";
 import { Field, Form, SendButton } from "../shared/Form";
 import { say, sayProblem } from "../shared/messages";
 import { useAnswer } from "../shared/useAnswer";
@@ -50,12 +50,15 @@ function Chooser({ saved, isFixed }: { saved: { logo: string | null; closingLine
           </Field>
           {!isFixed && <SendButton>{t("save")}</SendButton>}
         </Form>
-        <Preview logo={logo} closingLine={closingLine} />
+        {onSite() ? <Preview logo={logo} closingLine={closingLine} /> : <PreviewOnline logo={logo} closingLine={closingLine} />}
       </div>
     </section>
   );
 }
 
+const PreviewOnline = lazy(async () => ({ default: (await import("./PreviewOnline")).PreviewOnline }));
+
+/** As the printer of the site would print it. */
 function Preview({ logo, closingLine }: { logo: string | null; closingLine: string }) {
   const place = useRef<HTMLCanvasElement>(null);
   useEffect(() => {

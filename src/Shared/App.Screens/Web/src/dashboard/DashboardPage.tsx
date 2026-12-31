@@ -11,9 +11,9 @@ import { addressOf } from "../reports/ReportsPage";
 import { cellText, columnNamed, columnTitle, sumOf, type Table, type Value } from "../reports/table";
 import { useChanges } from "../shared/changes";
 import { type Answer, ask, may, type Site } from "../shared/engine";
-import { dayText } from "../shared/text";
+import { dayText, weekdayOf } from "../shared/text";
 import { useAnswer } from "../shared/useAnswer";
-import { t, type Word } from "../shared/words";
+import { t } from "../shared/words";
 import { Attention } from "./Attention";
 
 type Day = Answer<"ReadDashboard">;
@@ -40,7 +40,7 @@ export function DashboardPage({ site, guide, date }: DashboardPageProps) {
       {date === null && <Live guide={guide} cash={cash} address={report("DailyClosing")} />}
       <div className="two">
         <section className="panel"><Hours day={day} /></section>
-        <Attention site={site} guide={guide} day={day} />
+        <Attention site={site} guide={guide} date={day.date} />
       </div>
       <div className="two">
         <Items table={items} profits={profits} itemReport={report(itemReport(guide))} profitReport={report(guide.profitReport?.name ?? "")} />
@@ -77,7 +77,6 @@ function DayChoice({ day, isChosen }: { day: Day; isChosen: boolean }) {
 }
 
 const paisa = (amount: string) => toPaisa(amount) ?? 0;
-const weekdayOf = (date: string) => t(`weekday.${["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][new Date(`${date}T00:00:00Z`).getUTCDay()]}` as Word);
 
 function Figures({ day, address }: { day: Day; address: (report: string) => string }) {
   const { now, before } = day;

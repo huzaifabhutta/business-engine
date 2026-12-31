@@ -9,8 +9,9 @@ import { changeLanguage, t, type Word } from "../shared/words";
 import { EnvironmentBar, EnvironmentMark } from "./EnvironmentBar";
 import type { Page } from "./pages";
 
-// So many fit at the bottom of a phone. If there are more, the last place opens the others.
+// So many fit at the bottom of a phone, and at the side of a low screen. If there are more, the last place opens the others.
 const MostOnPhone = 5;
+const MostAtSide = 11;
 
 interface FrameProps {
   /** Where this is, such as the name of the business. */
@@ -48,21 +49,26 @@ function Navigation({ pages, current }: { pages: Page[]; current: string | undef
   const [isMoreOpen, setMoreOpen] = useState(false);
   const first = pages.length > MostOnPhone ? pages.slice(0, MostOnPhone - 1) : pages;
   const others = pages.slice(first.length);
-  const link = ({ name, title }: Page, className?: string, onClick?: () => void) => (
-    <a key={name} href={`#/${name}`} className={className} aria-current={name === current ? "page" : undefined} onClick={onClick}><Icon name={name} /><span>{t(title as Word)}</span></a>
+
+  // Those are behind the last place on a wide screen too. "near" is what stands beside it there already.
+  const far = pages.length > MostAtSide ? pages.slice(MostAtSide - 1) : [];
+  const distance = (page: Page) => far.includes(page) ? "far" : "near";
+  const more = ["more", far.length > 0 && "wide", others.some(p => p.name === current) && "current", !far.some(p => p.name === current) && "near"].filter(Boolean).join(" ");
+  const link = ({ name, title, icon = name }: Page, className?: string, onClick?: () => void) => (
+    <a key={name} href={`#/${name}`} className={className} aria-current={name === current ? "page" : undefined} onClick={onClick}><Icon name={icon} /><span>{t(title as Word)}</span></a>
   );
 
   // Where there is only one page, there is nothing to choose.
   return (
     <nav hidden={pages.length < 2}>
       {first.map(p => link(p))}
-      {others.map(p => link(p, "other"))}
+      {others.map(p => link(p, `other ${distance(p)}`))}
       {others.length > 0 && (
-        <button type="button" className={others.some(p => p.name === current) ? "more current" : "more"} onClick={() => setMoreOpen(true)}><Icon name="more" /><span>{t("more-pages")}</span></button>
+        <button type="button" className={more} onClick={() => setMoreOpen(true)}><Icon name="more" /><span>{t("more-pages")}</span></button>
       )}
       {isMoreOpen && (
         <Sheet title={t("more-pages")} onClose={() => setMoreOpen(false)}>
-          <nav className="other-pages">{others.map(p => link(p, undefined, () => setMoreOpen(false)))}</nav>
+          <nav className="other-pages">{others.map(p => link(p, distance(p), () => setMoreOpen(false)))}</nav>
         </Sheet>
       )}
     </nav>

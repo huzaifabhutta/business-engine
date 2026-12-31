@@ -27,6 +27,7 @@ public sealed partial class OwnerPagesTests(PostgresServer server, Browser brows
         await MixedWork.DoAsync(cloud.Pair.Till);
         await cloud.Pair.SendAllAsync();
         await using var phone = await JoinAsync(cloud);
+        await phone.GoToAsync("End of day");
 
         var card = phone.Page.Locator(".night");
         await Assertions.Expect(card).ToContainTextAsync("Final");
@@ -54,6 +55,7 @@ public sealed partial class OwnerPagesTests(PostgresServer server, Browser brows
         await SignInAsync(cloud, phone, "a wrong password");
         await phone.SeesAsync("Incorrect sign-in details.");
         await SignInAsync(cloud, phone, OnlineBrowser.Password);
+        await phone.GoToAsync("End of day");
         await Assertions.Expect(card).ToContainTextAsync("Final");
     }
 
@@ -74,7 +76,7 @@ public sealed partial class OwnerPagesTests(PostgresServer server, Browser brows
         await phone.SeesAsync("Hall");
         await CheckAsync(phone, "owner-6-plan");
 
-        await phone.GoToAsync("Employees");
+        await phone.OpenSetupAsync("Employees");
         await phone.PressAsync("Add employee");
         await phone.FillAsync("Name", "Zara");
         await phone.ChooseAsync("Manager");
@@ -113,7 +115,7 @@ public sealed partial class OwnerPagesTests(PostgresServer server, Browser brows
         await support.PressAsync("Sign in");
         await support.SeesAsync("Support access. View only.");
         await Assertions.Expect(support.Page.GetByRole(AriaRole.Link, new() { Name = "Access" })).ToHaveCountAsync(0);
-        await support.GoToAsync("Employees");
+        await support.OpenSetupAsync("Employees");
         await support.PressAsync("Add employee");
         await support.FillAsync("Name", "Stranger");
         await support.PressExactlyAsync("Save");
@@ -158,6 +160,7 @@ public sealed partial class OwnerPagesTests(PostgresServer server, Browser brows
         await SyncSenderTests.SellAsync(cloud.Pair);
         await cloud.Pair.SendAllAsync();
         await using var phone = await JoinAsync(cloud);
+        await phone.GoToAsync("End of day");
 
         await phone.SeesAsync("All branches");
         await phone.SeesAsync("Not final: 2");
@@ -177,7 +180,7 @@ public sealed partial class OwnerPagesTests(PostgresServer server, Browser brows
     }
 
     [Fact]
-    public async Task The_first_page_says_how_the_last_week_went_at_each_site()
+    public async Task The_daily_summary_says_how_the_last_week_went_at_each_site()
     {
         await using var cloud = await OnlineCloud.StartAsync(server, prepare: async till =>
         {
@@ -187,6 +190,7 @@ public sealed partial class OwnerPagesTests(PostgresServer server, Browser brows
         });
         await cloud.AddSiteAsync(cloud.Pair.Sender.BusinessId, "Second branch");
         await using var phone = await JoinAsync(cloud);
+        await phone.GoToAsync("End of day");
 
         // Nothing has ever arrived from the second one, and its card says so.
         var week = phone.Page.Locator(".last-week");
@@ -202,12 +206,12 @@ public sealed partial class OwnerPagesTests(PostgresServer server, Browser brows
         await week.Locator(".findings a").First.ClickAsync();
         await Assertions.Expect(phone.Page.Locator(".report")).ToContainTextAsync("Rs 1,740");
         Assert.EndsWith("#/reports/SalesSummary/2026-12-21/2026-12-27", phone.Page.Url, StringComparison.Ordinal);
-        await phone.GoToAsync("Daily summary");
+        await phone.GoToAsync("End of day");
         await phone.PressAsync("View insights");
         await Assertions.Expect(phone.Page.Locator(".findings-summary")).ToContainTextAsync(Period("21-12-2026", "27-12-2026"));
 
         // Another day is about that day alone.
-        await phone.GoToAsync("Daily summary");
+        await phone.GoToAsync("End of day");
         await Assertions.Expect(week).ToHaveCountAsync(1);
         await phone.PressAsync("Previous day");
         await Assertions.Expect(phone.Page.Locator(".night")).ToHaveCountAsync(3);
@@ -220,6 +224,7 @@ public sealed partial class OwnerPagesTests(PostgresServer server, Browser brows
         await using var cloud = await OnlineCloud.StartAsync(server, prepare: MixedWork.DineAsync);
         cloud.Time.Now += TimeSpan.FromDays(7);
         await using var phone = await JoinAsync(cloud);
+        await phone.GoToAsync("End of day");
         var week = phone.Page.Locator(".last-week");
         await Assertions.Expect(week).ToContainTextAsync(Period("28-12-2026", "03-01-2027"));
         await Assertions.Expect(week.Locator(".warning")).ToHaveTextAsync("Some sales of this period have not been received yet.");
@@ -236,12 +241,18 @@ public sealed partial class OwnerPagesTests(PostgresServer server, Browser brows
         });
         await using var phone = await JoinAsync(cloud, isUrdu: true);
         await Assertions.Expect(phone.Page.Locator("html")).ToHaveAttributeAsync("dir", "rtl");
+        await phone.GoToAsync("دن کا اختتام");
         await phone.SeesAsync("حتمی");
-        foreach (var (tab, picture) in new[] { ("یومیہ خلاصہ", "day"), ("تجزیہ", "findings"), ("رپورٹیں", "reports"), ("آرڈر", "bills"), ("مینو", "menu"), ("فلور پلان", "plan"), ("ملازمین", "staff"), ("ادائیگیاں", "money"), ("رسائی", "access") })
+        foreach (var (tab, picture) in new[] { ("دن کا اختتام", "day"), ("تجزیہ", "findings"), ("رپورٹیں", "reports"), ("آرڈر", "bills"), ("مینو", "menu"), ("فلور پلان", "plan"), ("ادائیگیاں", "money"), ("رسائی", "access") })
         {
             await phone.GoToAsync(tab);
             await CheckAsync(phone, $"owner-urdu-{picture}");
         }
+
+        await phone.GoToAsync("ترتیبات");
+        await phone.Page.Locator(".tabs a[href='#/staff']").ClickAsync();
+        await phone.SeesAsync("ملازمین");
+        await CheckAsync(phone, "owner-urdu-staff");
 
         var words = await phone.Page.EvaluateAsync<Dictionary<string, string[]>>("async () => (await import('/screens/shared/words.js')).allWords()");
         Assert.Contains("night:Silent", words);

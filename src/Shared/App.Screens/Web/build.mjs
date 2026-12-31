@@ -47,8 +47,12 @@ function installPackages() {
 }
 
 function describeApi() {
-  const api = JSON.parse(readFileSync(resolve(web, "../../../../docs/api/v1.json"), "utf8"));
+  const read = file => JSON.parse(readFileSync(resolve(web, "../../../../docs/api", file), "utf8"));
+  const api = read("v1.json");
   keepTypes("engine", describe(api));
+
+  // What an owner can do only over the internet.
+  keepTypes("online", describe(read("online.json")));
   for (const name of [...businesses.map(b => b.name), ...features]) keepTypes(name, describe(api, name));
 }
 
@@ -86,7 +90,7 @@ async function makeFiles() {
       target: "es2023",
       modulePreload: false,
       rolldownOptions: {
-        input: { application: join(web, "src/application.tsx"), owner: join(web, "src/owner.tsx"), settings: join(web, "src/settings.tsx"), reports: join(web, "src/reports.tsx"), customers: join(web, "src/customers.tsx"), tax: join(web, "src/tax.tsx"), ...pagesOfBusinesses },
+        input: { application: join(web, "src/application.tsx"), owner: join(web, "src/owner.tsx"), office: join(web, "src/office.tsx"), settings: join(web, "src/settings.tsx"), reports: join(web, "src/reports.tsx"), customers: join(web, "src/customers.tsx"), tax: join(web, "src/tax.tsx"), ...pagesOfBusinesses },
         preserveEntrySignatures: "strict",
         output: {
           format: "es",

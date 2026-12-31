@@ -97,7 +97,7 @@ public sealed partial class OwnerPagesTests
         await Assertions.Expect(phone.Page.Locator("dialog")).ToHaveCountAsync(0);
         Assert.Equal(202_122, await cloud.Pair.Cloud.ReadAsync<long>("SELECT amount_paisa FROM settlements WHERE reference = 'H-1'"));
 
-        await phone.GoToAsync("Daily summary");
+        await phone.GoToAsync("End of day");
         await phone.SeesAsync("Card: payments of 2 invoices from the last 30 days have not been received: Rs 4,104");
         await CheckAsync(phone, "owner-17-day-with-missing-money");
         await phone.Page.Locator(".missing-money a").ClickAsync();

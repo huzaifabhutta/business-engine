@@ -8,9 +8,9 @@ import { Door } from "./frame/Door";
 import type { Business, Page } from "./frame/pages";
 import { may, type Site } from "./shared/engine";
 import { sayProblem } from "./shared/messages";
-import { speak } from "./shared/words";
+import { speak, t } from "./shared/words";
 
-export { behindSettings } from "./frame/pages";
+export { cashPage, receiptPage, salesPage } from "./till/pages";
 
 const app = document.getElementById("app")!;
 
@@ -25,6 +25,12 @@ export const sellingPages = (business: Business, site: Site): Page[] => business
   { name: "sale", title: "sale", load: async () => (await import("./sale")).salePage },
   { name: "pay", tabOf: () => "sale", load: async () => (await import("./sale")).payPage(Boolean(site.isStation) && may("sales.sell"), site.parts?.includes("credit") === true) },
 ];
+
+/** A display whose part was switched off waits until it is on again. */
+export const offPage: Page = { name: "off", content: () => <p className="empty">{t("display.off")}</p> };
+
+/** An owner can take away everything that there is to do on a device. */
+export const nothingPage: Page = { name: "nothing", content: () => <p className="empty">{t("no-application")}</p> };
 
 /** The first address that everyone knows. It leads to the application for this device and person. */
 export function runEntrance(): void {

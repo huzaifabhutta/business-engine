@@ -250,6 +250,8 @@
 .hand-totals > * { display: grid; justify-items: start; align-content: center; gap: 4px; min-height: 124px; padding: 14px 16px; background: var(--pay); color: var(--on-dark); font-size: 18px; }
 .hand-totals strong { font-size: 48px; font-weight: 800; font-stretch: 80%; line-height: 1; }
 .hand-totals small { color: inherit; }
+.hand .pay-discount { padding: 12px 16px 0; max-width: none; }
+.hand .pay-discount > button:only-child { width: 100%; }
 .hand-more { display: grid; gap: 2px; padding: 12px 16px; }
 .hand-sums { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; padding: 14px 16px; }
 .hand-sums p { display: grid; gap: 4px; align-content: start; }

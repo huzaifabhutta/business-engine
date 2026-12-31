@@ -81,7 +81,9 @@ public sealed class SiteSettingsTests(PostgresServer server)
         Assert.Equal("settings.managed-in-cloud", await till.RefusalAsync(new ApplySettings(Sample.Settings(till.Site.Staff))));
         Assert.Equal("settings.managed-in-cloud", await till.RefusalAsync(new SaveSiteProfile("Other", "Other", "Other", null, "en", 10)));
         Assert.True((await till.Site.AskAsync(new ReadSiteProfile())).IsManagedOnline);
-        Assert.False((await pair.AskCloudAsync(new ReadSiteProfile())).IsManagedOnline);
+
+        // The cloud says the same. Each place knows for itself whether it is the one where they are changed.
+        Assert.True((await pair.AskCloudAsync(new ReadSiteProfile())).IsManagedOnline);
 
         // PINs belong to the site, and so does everything that is sold.
         await till.SendAsync(new SetPin(till.Site.Staff[StaffRole.Operator], new SecretText("73164208")));

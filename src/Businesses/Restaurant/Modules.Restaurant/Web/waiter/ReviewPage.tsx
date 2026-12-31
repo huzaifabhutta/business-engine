@@ -6,10 +6,10 @@ import { data, extrasOf, hasTables, isSoldOut, totalOf } from "../../Pages/data.
 import { changeLine, createLine, keepDrafts, removeLine } from "../../Pages/draft.js";
 import { isForDrinks } from "../../Pages/wishes.js";
 import { type Category, type Modifier, type RoomWord, t } from "../connection";
-import { isSent, saveOrder } from "./approve";
+import { isSent, saveOrder } from "../orders/approve";
 import { Head } from "./Head";
-import { type Draft, goTo, itemOf, type Line, titleIn, useOrder } from "./order";
-import { Steps } from "./Steps";
+import { type Draft, goTo, itemOf, type Line, titleIn, useOrder } from "../orders/order";
+import { Steps } from "../orders/Steps";
 
 // What guests say most. Everything else is typed.
 const forFood: RoomWord[] = ["note-example", "quick.no-chilli", "quick.well-done", "quick.parcel"];

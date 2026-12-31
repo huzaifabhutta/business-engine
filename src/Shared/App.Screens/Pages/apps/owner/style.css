@@ -2,7 +2,7 @@
 header select { min-width: 0; padding: 6px 12px; border-bottom-color: var(--soft-on-dark); background: var(--ink); color: var(--on-dark); font-weight: 700; font-size: var(--text-small); }
 @media (max-width: 900px) { header select { flex: 1 1 8rem; font-size: var(--text); } }
 @media (max-width: 640px) { header .business { display: -webkit-box; } }
-.visitor { background: var(--wait); padding: 8px 16px; font-weight: 700; }
+.visitor, .last-contact { background: var(--wait); padding: 8px 16px; font-weight: 700; }
 .start-card .secret { font-size: 18px; font-weight: 800; letter-spacing: .06em; overflow-wrap: anywhere; direction: ltr; user-select: all; }
 .start-card ol { margin: 0; padding-inline-start: 1.4em; display: grid; gap: 14px; }
 .as-button { display: grid; align-content: center; color: inherit; text-decoration: none; }
@@ -38,3 +38,28 @@ header select { min-width: 0; padding: 6px 12px; border-bottom-color: var(--soft
 .sheet .rows { background: none; }
 .money-list small, .choice small { overflow-wrap: anywhere; }
 summary { cursor: pointer; font-weight: 700; min-height: var(--press); display: list-item; align-content: center; }
+
+/* Whoever stands at a table waits, so it is over every page. */
+.requests-notice { display: grid; align-content: center; min-height: 48px; padding: 8px 16px; background: var(--ready); color: var(--on-dark); font-weight: 700; text-decoration: none; }
+.page-alerts { padding: 0; background: var(--sheet); --block: var(--under); }
+.alerts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); }
+.requests ul, .branches ul { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.requests li { display: grid; background: var(--under); }
+.request-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 14px 16px; }
+.request-head > :is(strong, b) { font-size: 20px; }
+.request-head small { font-size: var(--text-small); color: var(--soft-ink); overflow-wrap: anywhere; }
+.request-head :is(b, small:last-child) { text-align: end; }
+.request-answers { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; }
+.request-answers button { min-height: 56px; }
+
+.branches-total { font-size: var(--text-huge); font-weight: 800; font-stretch: 80%; line-height: 1.1; }
+.branches li button { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; width: 100%; padding: 14px 16px; background: var(--under); text-align: start; font-weight: 500; }
+.branches li button > :is(strong, b) { font-size: 20px; }
+.branches li button > small { grid-column: 1 / -1; color: var(--soft-ink); }
+.branches li button > span:nth-of-type(even) { text-align: end; }
+
+/* On a phone the owner looks at one figure first. It has room for millions. */
+@media (max-width: 640px) {
+  .branches-total, .key-figures a:first-child b { font-size: 60px; line-height: 1; }
+  .key-figures a:first-child small { font-size: var(--text); }
+}

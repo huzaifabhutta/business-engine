@@ -15,13 +15,13 @@ export const isShown = ({ name }: Permission) => isKnown(wordOf(name));
 const nameOf = ({ name }: Permission) => t(wordOf(name) as Word);
 
 /** An owner cannot lock themselves out, and a technician sees nothing of the business. */
-export const isFixed = ({ role }: Person) => role === "Owner" || role === "Technician";
+export const hasAll = ({ role }: Person) => role === "Owner" || role === "Technician";
 
 const has = (user: Person, { name }: Permission) => user.permissions?.includes(name) === true;
 
 /** What differs from the role of a person. */
 export const exceptionsOf = (user: Person, all: Permission[]) =>
-  isFixed(user) ? [] : all.filter(permission => permission.roles.includes(user.role) !== has(user, permission));
+  hasAll(user) ? [] : all.filter(permission => permission.roles.includes(user.role) !== has(user, permission));
 
 interface PermissionSheetProps {
   user: Person;

@@ -1,7 +1,7 @@
 import { useDeferredValue, useState } from "react";
 import { rupees } from "../../../Pages/shared/amounts.js";
 import { download, titleOf } from "../reports/export";
-import { type Answer, ask, type Site } from "../shared/engine";
+import { type Answer, ask, onSite, type Site } from "../shared/engine";
 import { ActionButton } from "../shared/Form";
 import { useChanges } from "../shared/changes";
 import { dateAndTime } from "../shared/text";
@@ -32,7 +32,7 @@ export function CustomersPage({ site }: { site: Site }) {
             {[false, true].map(only => <button key={String(only)} type="button" aria-pressed={isOwing === only} onClick={() => setOwing(only)}>{t(only ? "customers.owing" : "customers.all")}</button>)}
           </div>
         )}
-        <button type="button" className="main" onClick={() => setAdding(true)}>{t("customers.add")}</button>
+        {onSite() && <button type="button" className="main" onClick={() => setAdding(true)}>{t("customers.add")}</button>}
       </div>
       {canManage() ? <Everyone text={wanted} isOwing={isOwing} canOwe={canOwe} /> : <Found text={wanted} />}
       {isAdding && <CustomerSheet site={site} onClose={() => setAdding(false)} onSaved={open} />}

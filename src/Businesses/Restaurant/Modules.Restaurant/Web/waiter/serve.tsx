@@ -1,7 +1,7 @@
 import { count } from "@pages/shared/amounts.js";
 import { ActionButton } from "@screens/shared/Form";
 import { send, t } from "../connection";
-import { readyOf } from "./order";
+import { readyOf } from "../orders/order";
 
 /** Food that stands in the kitchen. It says so until somebody brought it to the guests. */
 export function ReadyBar({ order, title }: { order: { orderId: string }; title: string }) {

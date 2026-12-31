@@ -2,7 +2,7 @@
 
 import { addWords } from "../../shared/words.js";
 
-addWords({
+export const words = addWords({
   "owner.sign-in": ["Sign in to your business", "اپنے کاروبار میں سائن ان کریں"],
   "owner.name": ["Email or phone number", "ای میل یا فون نمبر"],
   "owner.password": ["Password", "پاس ورڈ"],
@@ -10,6 +10,7 @@ addWords({
   "owner.wrong": ["Incorrect sign-in details. Check all three fields. After 5 incorrect attempts, sign-in is locked for 5 minutes.", "سائن ان کی معلومات غلط ہیں۔ تینوں خانے چیک کریں۔ 5 غلط کوششوں کے بعد سائن ان 5 منٹ کے لیے بند ہو جاتا ہے۔"],
   "owner.lost": ["Lost your phone or password? Another owner or support can send a new link.", "فون یا پاس ورڈ کھو گیا؟ دوسرا مالک یا سپورٹ نیا لنک بھیج سکتے ہیں۔"],
   "owner.which": ["Select a {site}", "{site} منتخب کریں"],
+  "owner.not-connected": ["This {site} is not connected. The figures are not up to date.", "یہ {site} منسلک نہیں۔ اعداد و شمار تازہ ترین نہیں ہیں۔"],
   "owner.visitor": ["Support access. View only.", "سپورٹ رسائی۔ صرف دیکھنے کے لیے۔"],
 
   "join.title": ["Welcome, {name}", "خوش آمدید، {name}"],
@@ -22,7 +23,23 @@ addWords({
   "join.go": ["Create account", "اکاؤنٹ بنائیں"],
   "join.sign-in-now": ["Your account is ready. Sign in to continue.", "آپ کا اکاؤنٹ تیار ہے۔ جاری رکھنے کے لیے سائن ان کریں۔"],
 
-  "night": ["Daily summary", "یومیہ خلاصہ"],
+  "alerts": ["Alerts", "اطلاعات"],
+  "alerts.waiting": ["Waiting for approval", "منظوری کا انتظار"],
+  "alerts.none": ["No open requests.", "کوئی درخواست باقی نہیں۔"],
+  "alerts.discount": ["Discount {percent}", "رعایت {percent}"],
+  "alerts.until": ["Ends at {time}", "{time} پر ختم"],
+  "alerts.approve": ["Approve", "منظور کریں"],
+  "alerts.decline": ["Decline", "مسترد کریں"],
+  "alerts.approved": ["Approved. The {site} is notified.", "منظور ہو گئی۔ {site} کو اطلاع دی جا رہی ہے۔"],
+  "alerts.declined": ["Declined. The {site} is notified.", "مسترد ہو گئی۔ {site} کو اطلاع دی جا رہی ہے۔"],
+  "alerts.some": ["Requests waiting for approval: {count}", "منظوری کی منتظر درخواستیں: {count}"],
+  "alerts.short": ["Drawer short by {amount}", "کیش دراز میں {amount} کم"],
+  "alerts.not-received": ["{method}: not received", "{method}: موصول نہیں ہوئی"],
+
+  "branches": ["Branches", "برانچیں"],
+  "branches.together": ["All branches", "تمام برانچیں"],
+
+  "night": ["End of day", "دن کا اختتام"],
   "night.before": ["Previous day", "پچھلا دن"],
   "night.after": ["Next day", "اگلا دن"],
   "night.together": ["All branches", "تمام برانچیں"],

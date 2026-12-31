@@ -17,7 +17,12 @@ internal sealed class SqlSyncStateStore(SqlScope scope) : ISyncStateStore
             """,
             r => new SyncState(true, ReadTime(r.GetStringOrNull(0)), r.GetInt64(4), r.GetStringOrNull(1), ReadTime(r.GetStringOrNull(2)), r.GetInt64(3)) { IsManagedOnline = r.GetInt64(5) > 0 },
             cancel, ("business", scope.BusinessId), ("site", scope.SiteId)).ConfigureAwait(false);
-        return states.Count == 0 ? new SyncState(false, null, 0, null, null, 0) : states[0];
+        if (states.Count > 0) return states[0];
+
+        // The cloud itself sends nothing. There, a version of the settings says that they are changed online.
+        var versions = await scope.Session.QueryAsync(
+            "SELECT version FROM settings_versions WHERE business_id = @business", r => r.GetInt64(0), cancel, ("business", scope.BusinessId)).ConfigureAwait(false);
+        return new SyncState(false, null, 0, null, null, 0) { IsManagedOnline = versions.Count > 0 };
     }
 
     private static DateTimeOffset? ReadTime(string? text) => text is null ? null : SqlText.ToTime(text);

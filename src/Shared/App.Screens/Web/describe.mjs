@@ -8,7 +8,7 @@ export function describe(api, module = null) {
     if (!kind || (owner ?? null) !== module) continue;
     parts[kind].push(`  ${owner ? `"${owner}.${name}"` : name}: { asks: ${typeOf(contentOf(post.requestBody), 2)}; gives: ${typeOf(contentOf(post.responses[200]).properties.result, 2)} };`);
   }
-  return `// Made by build.mjs from docs/api/v1.json. Changes here are lost.
+  return `// Made by build.mjs from docs/api. Changes here are lost.
 
 /** What each command takes and gives back. */
 export interface Commands {

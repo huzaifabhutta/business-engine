@@ -9,6 +9,7 @@ import { Door } from "./Door";
 import { ApplicationsButton, LanguageButton } from "./Frame";
 import { GuestLine } from "./GuestLine";
 import type { Business, Page } from "./pages";
+import { partsOf } from "./partsOf";
 import { CopySign, HealthLine, PrinterLine, TaxSign } from "./Signs";
 import { type Work, Workplace } from "./Workplace";
 
@@ -23,9 +24,6 @@ export interface Parts {
 }
 
 const TryAgainAfter = 5000;
-
-// Whatever decides which pages there are.
-const partsOf = ({ modules, parts = [], staff }: Site) => [...modules, ...parts, ...staff.find(one => one.userId === person()?.userId)?.permissions ?? []].join();
 
 /** An application at a site: signing in, the frame around its pages, and what changed elsewhere. */
 export function Application({ name, pagesOf }: { name: string; pagesOf: (parts: Parts) => Page[] }) {

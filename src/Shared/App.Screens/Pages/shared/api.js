@@ -36,6 +36,9 @@ export function newId() {
 
 let online = null;
 let place = null;
+
+/** False for an owner who came in over the internet. That browser is no device of the site. */
+export const onSite = () => Boolean(identity?.deviceId);
 export const device = () => identity;
 export const person = () => session;
 export const onSignedOut = run => { whenSignedOut = run; };
@@ -44,7 +47,7 @@ export const onSignedOut = run => { whenSignedOut = run; };
 export const onChanged = run => { whenChanged = run; };
 
 /** Where guests order, or null. An owner who came in over the internet is there already. */
-export const onlineAddress = () => identity?.deviceId ? online : location.origin;
+export const onlineAddress = () => onSite() ? online : location.origin;
 
 /** Whether the sales here are only tests, or null as long as nobody asked the site. */
 export const database = () => place;
@@ -163,12 +166,13 @@ export async function ask(name, query = {}) {
 }
 
 // If the answer got lost, the same content is sent again with the same ID, also when a person presses the button again.
-export async function send(name, command, as = session) {
+// An owner can answer another site than the one on the screen.
+export async function send(name, command, as = session, siteId = identity?.siteId) {
   const content = `${name} ${JSON.stringify(command)}`;
   const id = unanswered.get(content) ?? newId();
   unanswered.set(content, id);
   try {
-    const answer = await call(`/v1/commands/${name}`, command, id, as);
+    const answer = await call(`/v1/commands/${name}`, command, id, as, siteId);
     unanswered.delete(content);
     whenChanged();
     return answer.result;
@@ -196,10 +200,10 @@ async function get(path) {
   return (await call(path, undefined, null)).result;
 }
 
-async function call(path, body, commandId, as = session) {
+async function call(path, body, commandId, as = session, siteId = identity?.siteId) {
   const response = await reach(path, {
     method: body === undefined ? "GET" : "POST",
-    headers: headers(commandId, body !== undefined, as),
+    headers: headers(commandId, body !== undefined, as, siteId),
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   const answer = await response.json();
@@ -211,9 +215,9 @@ async function call(path, body, commandId, as = session) {
   throw new Refused(answer);
 }
 
-function headers(commandId, hasBody, as = session) {
+function headers(commandId, hasBody, as = session, siteId = identity?.siteId) {
   const all = {};
-  const known = { "X-Business-Id": identity?.businessId, "X-Site-Id": identity?.siteId, "X-Device-Id": identity?.deviceId, "X-Device-Key": identity?.key };
+  const known = { "X-Business-Id": identity?.businessId, "X-Site-Id": siteId, "X-Device-Id": identity?.deviceId, "X-Device-Key": identity?.key };
   for (const [name, value] of Object.entries(known)) if (value) all[name] = value;
   if (hasBody) all["Content-Type"] = "application/json";
   if (commandId) all["X-Command-Id"] = commandId;

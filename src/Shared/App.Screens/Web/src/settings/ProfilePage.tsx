@@ -8,6 +8,7 @@ import { Sheet } from "../shared/Sheet";
 import { dayText } from "../shared/text";
 import { useAnswer } from "../shared/useAnswer";
 import { t } from "../shared/words";
+import { elsewhereText, isChangedElsewhere } from "./managed";
 import { ReceiptLook } from "./ReceiptLook";
 
 type Profile = Answer<"ReadSiteProfile">;
@@ -18,16 +19,16 @@ export function ProfilePage({ whenChanged }: { whenChanged: () => void }) {
   if (!profile) return null;
   return (
     <>
-      {profile.isManagedOnline && <p className="hint">{t("refused:settings.managed-in-cloud")}</p>}
+      {isChangedElsewhere(profile) && <p className="hint">{elsewhereText()}</p>}
       <Details profile={profile} whenChanged={whenChanged} />
-      <ReceiptLook isFixed={profile.isManagedOnline === true} />
+      <ReceiptLook isFixed={isChangedElsewhere(profile)} />
       <Rates profile={profile} whenChanged={readAgain} />
     </>
   );
 }
 
 function Details({ profile, whenChanged }: { profile: Profile; whenChanged: () => void }) {
-  const isFixed = profile.isManagedOnline;
+  const isFixed = isChangedElsewhere(profile);
   const text = { autoComplete: "off", dir: "auto", disabled: isFixed };
   return (
     <section>
@@ -96,7 +97,7 @@ function Rates({ profile, whenChanged }: { profile: Profile; whenChanged: () => 
           );
         })}
       </div>
-      {!profile.isManagedOnline && <div className="actions"><button type="button" onClick={() => setChanging(true)}>{t("rates.new")}</button></div>}
+      {!isChangedElsewhere(profile) && <div className="actions"><button type="button" onClick={() => setChanging(true)}>{t("rates.new")}</button></div>}
       {isChanging && <NewRates profile={profile} onClose={() => setChanging(false)} whenChanged={whenChanged} />}
     </section>
   );

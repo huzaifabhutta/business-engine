@@ -176,7 +176,7 @@ public sealed class WaiterScreenTests(Browser browser)
         await SendNaanAsync(bilal, "2");
         await bilal.PressTableAsync("2");
         await bilal.PressAsync("Roghni Naan");
-        await bilal.PressExactlyAsync("One more: Roghni Naan");
+        await bilal.PressExactlyAsync("One more");
         await bilal.PressExactlyAsync("Edit");
         await bilal.PressExactlyAsync("Send order");
         await Assertions.Expect(Lines(bilal)).ToHaveTextAsync("2Roghni NaanCooking");

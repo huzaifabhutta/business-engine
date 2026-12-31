@@ -16,6 +16,6 @@ public sealed record SiteProfile(
     string BusinessName, string SiteName, string SiteCode, string Address, string? TaxRegistration, string Language, decimal OperatorDiscountPercent,
     string TaxAuthority, bool IsTest, DateOnly Today, IReadOnlyList<SiteTaxRate> TaxRates)
 {
-    /// <summary>Whether this is changed online, and refused here.</summary>
+    /// <summary>Whether this is changed online, and refused at the site.</summary>
     public bool IsManagedOnline { get; init; }
 }

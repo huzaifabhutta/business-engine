@@ -14,9 +14,8 @@ const page = (name: string, title: Word, needs: string, content: () => ReactNode
 
 export const profilePage = (whenChanged: () => void): Page => page("profile", "profile", "settings.change", () => <ProfilePage whenChanged={whenChanged} />);
 
-/** "isOnSite" adds the PINs. "whenChanged" reads the new list. */
-export const employeesPage = (site: Site, { isOnSite, whenChanged }: { isOnSite: boolean; whenChanged: () => unknown }): Page =>
-  page("staff", "staff", "settings.change", () => <EmployeesPage site={site} isOnSite={isOnSite} whenChanged={whenChanged} />);
+/** "whenChanged" reads the new list. */
+export const employeesPage = (site: Site, whenChanged: () => unknown): Page => page("staff", "staff", "settings.change", () => <EmployeesPage site={site} whenChanged={whenChanged} />);
 
 /** "guide" is what the kind of business says about its parts. */
 export const modulesPage = (guide: PartGuide): Page => page("modules", "modules", "settings.change", () => <ModulesPage guide={guide} />);

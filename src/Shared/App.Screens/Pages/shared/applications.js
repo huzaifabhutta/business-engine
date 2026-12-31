@@ -89,8 +89,8 @@ export async function findStart(site) {
 
 const applicationOf = page => ({ ...pages, ...running.business.pages })[page] ?? forWork(running.site, running.business);
 
-/** Whether a page can be opened on this device by this person. */
-export const mayOpen = page => running.pages.has(page) || (mayUse(applicationOf(page), running.site) && hasApplication(applicationOf(page)));
+/** Whether a page can be opened on this device by this person. Over the internet, there is no other application. */
+export const mayOpen = page => running.pages.has(page) || (api.onSite() && mayUse(applicationOf(page), running.site) && hasApplication(applicationOf(page)));
 
 /** Opens a page, also if it belongs to another application. */
 export function goTo(page, ...args) {

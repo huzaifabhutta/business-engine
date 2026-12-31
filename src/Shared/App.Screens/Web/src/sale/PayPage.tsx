@@ -1,15 +1,13 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { rupees } from "../../../Pages/shared/amounts.js";
-import { paymentPanel } from "../../../Pages/shared/pay.js";
-import { showReceipt } from "../../../Pages/shared/receipt.js";
-import { type Answer, ask, codeOf, type Command, send } from "../shared/engine";
+import { ask, codeOf, send } from "../shared/engine";
 import { sayProblem } from "../shared/messages";
 import { t } from "../shared/words";
+import type { Payments, SaleLines } from "../till/payment";
+import { PaymentPanel } from "../till/PaymentPanel";
+import { showReceipt } from "../till/receipt";
 import { type Basket, choiceOf, clear, setPrices, totalOf, useBasket } from "./basket";
 import { priceNow, readOffer } from "./offer";
-
-type SaleLines = Answer<"PrepareLines">;
-type Payments = Command<"CompleteSale">["sale"]["payments"];
 
 const goBack = () => { location.hash = "#/sale"; };
 
@@ -48,26 +46,21 @@ export function PayPage({ canTake, hasCredit }: { canTake: boolean; hasCredit: b
   );
 }
 
-/** The panel that every kind of business uses. It draws itself. */
 function Payment({ basket: { saleId }, lines, canTake, hasCredit }: { basket: Basket; lines: SaleLines; canTake: boolean; hasCredit: boolean }) {
-  const place = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
-    const finish = async (payments: Payments, change: number, billDiscount: string, contactId: string | null) => {
-      try {
-        await send("CompleteSale", { sale: { saleId, orderId: null, lines, billDiscount, payments, contactId } });
-      } catch (problem) {
-        if (codeOf(problem) !== "sale.exists") throw problem;
+  const finish = async (payments: Payments, change: number, billDiscount: string, contactId: string | null) => {
+    try {
+      await send("CompleteSale", { sale: { saleId, orderId: null, lines, billDiscount, payments, contactId } });
+    } catch (problem) {
+      if (codeOf(problem) !== "sale.exists") throw problem;
 
-        // It was paid before, and that answer got lost. The basket may have changed since, so the receipt shows what was really sold.
-        clear();
-        sayProblem(problem);
-        showReceipt(saleId);
-        return;
-      }
+      // It was paid before, and that answer got lost. The basket may have changed since, so the receipt shows what was really sold.
       clear();
-      showReceipt(saleId, { amount: change });
-    };
-    place.current!.replaceChildren(paymentPanel({ subjectId: saleId, lines, canTake, finish, problem: sayProblem, hasCredit }));
-  }, [saleId, lines, canTake, hasCredit]);
-  return <div ref={place} className="hosted" />;
+      sayProblem(problem);
+      showReceipt(saleId);
+      return;
+    }
+    clear();
+    showReceipt(saleId, { amount: change });
+  };
+  return <PaymentPanel bill={{ subjectId: saleId, lines }} canTake={canTake} hasCredit={hasCredit} finish={finish} />;
 }

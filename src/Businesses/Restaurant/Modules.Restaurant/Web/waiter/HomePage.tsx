@@ -3,12 +3,12 @@ import { nameOf } from "@pages/shared/names.js";
 import { person } from "@screens/shared/engine";
 import { amountOf, data, minutesOf, tablesOf } from "../../Pages/data.js";
 import { draftsOfTable } from "../../Pages/draft.js";
-import { openTable } from "../../Pages/floor.js";
+import { openTable } from "../orders/openTable";
 import { openSoldOut, soldOutWords } from "../../Pages/sold-out.js";
 import { type Table, t } from "../connection";
 import { areas, describe, shownTables } from "../floor/state";
 import { useFloor } from "../floor/useFloor";
-import { cookingOf, type Draft, goTo, type OpenOrder, tableNames } from "./order";
+import { cookingOf, type Draft, goTo, type OpenOrder, tableNames } from "../orders/order";
 import { ReadyBar } from "./serve";
 
 const waiterOf = (order: OpenOrder): string | undefined => order.content.attributes?.waiter;

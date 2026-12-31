@@ -1,18 +1,11 @@
-// What an application is made of. A page can be made with React, or draw itself into a place.
+// What an application is made of.
 
 import type { ReactNode } from "react";
 import type { GroupActions } from "../activity/actions";
 import type { Entry } from "../dashboard/entry";
+import type { Printing } from "../settings/Printers";
 import type { Change } from "../shared/changes";
 import { t, type Word } from "../shared/words";
-
-/** What a page without React gives back when it opens. */
-export interface OpenPage {
-  update?: (change: Change) => unknown;
-
-  /** "isRedrawn" means that the same page opens again at once, for example in another language. */
-  close?: (isRedrawn: boolean) => void;
-}
 
 export interface Page {
   /** Its address. */
@@ -21,17 +14,20 @@ export interface Page {
   /** What the navigation says. Without a title, it is not there. */
   title?: Word | null;
 
+  /** Its drawing, if that is not the one of its name. */
+  icon?: string;
+
   /** The permission that it needs. */
   needs?: string;
+
+  /** What it does belongs to the computer of the site, so it is not there over the internet. */
+  isOnlyOnSite?: boolean;
 
   /** The entry of the navigation that it belongs to, if that is another one. */
   tabOf?: (args: string[]) => string;
 
-  /** With React. */
+  /** What it shows, for the rest of its address. */
   content?: (args: string[]) => ReactNode;
-
-  /** Without React. */
-  open?: (place: HTMLElement, args: string[]) => OpenPage | null | undefined;
 
   /** Brings the page itself. Its files are only loaded for whoever opens it. */
   load?: () => Promise<Page>;
@@ -72,6 +68,9 @@ export interface Business {
 
   /** The page to go back to after a sale. */
   home: string | null;
+
+  /** On which page an order is paid. */
+  payAt?: ((orderId: string) => string) | null;
   refresh: (change: Change) => Promise<unknown>;
 
   /** Whether customers order on their own phones. */
@@ -93,15 +92,23 @@ export interface Business {
   /** The report that says what each item earns, and the permission that it needs. */
   profitReport?: { name: string; needs: string };
   live?: Live;
+
+  /** Where it prints, and which changes of it matter for that. */
+  printing: Printing;
+  partGuide: PartGuide;
 }
 
 const Settings = "settings";
 
+// The devices if there are any, because they need somebody most often.
+const entryOf = (pages: Page[]): Page => pages.find(p => p.name === Settings) ?? pages[0]!;
+
 /** Puts pages behind one entry of the navigation. "pages" are those that this person may open, and each shows the way to the others. */
 export const behindSettings = (pages: Page[]): Page[] => pages.map(page => ({
   ...page,
-  title: page.name === Settings ? Settings : null,
-  tabOf: () => Settings,
+  title: page === entryOf(pages) ? Settings : null,
+  icon: Settings,
+  tabOf: () => entryOf(pages).name,
   around: content => (
     <>
       {pages.length > 1 && (

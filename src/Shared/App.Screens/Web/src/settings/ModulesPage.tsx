@@ -1,6 +1,6 @@
 // What the business uses of the program, and what happens without each part.
 
-import { goTo } from "../../../Pages/shared/applications.js";
+import { goTo, mayOpen } from "../../../Pages/shared/applications.js";
 import type { PartGuide } from "../frame/pages";
 import { useChanges } from "../shared/changes";
 import { type Answer, ask, send } from "../shared/engine";
@@ -8,6 +8,7 @@ import { ActionButton } from "../shared/Form";
 import { say } from "../shared/messages";
 import { useAnswer } from "../shared/useAnswer";
 import { isKnown, t, type Word } from "../shared/words";
+import { elsewhereText, isChangedElsewhere } from "./managed";
 
 type Part = Answer<"ReadParts">[number];
 
@@ -21,7 +22,7 @@ export function ModulesPage({ guide }: { guide: PartGuide }) {
     const [parts, profile] = await Promise.all([ask("ReadParts"), ask("ReadSiteProfile")]);
 
     // Modules for other kinds of business have no words here.
-    return { parts: parts.filter(part => isKnown(`part.${part.name}`)), isManagedOnline: profile.isManagedOnline === true };
+    return { parts: parts.filter(part => isKnown(`part.${part.name}`)), isFixed: isChangedElsewhere(profile) };
   }, 5000);
 
   // Whoever waits for the last open one to be finished sees it at once.
@@ -31,11 +32,11 @@ export function ModulesPage({ guide }: { guide: PartGuide }) {
   return (
     <section>
       <h1>{t("modules")}</h1>
-      <p className="hint">{t(known.isManagedOnline ? "refused:settings.managed-in-cloud" : "modules.explain")}</p>
+      <p className="hint">{known.isFixed ? elsewhereText() : t("modules.explain")}</p>
       <div className="rows">
         {known.parts.map(part => {
           const needed = guide.needs[part.name];
-          return <PartRow key={part.name} part={part} needed={isOff(needed) ? needed : undefined} place={guide.places[part.name]} isFixed={known.isManagedOnline} whenChanged={readAgain} />;
+          return <PartRow key={part.name} part={part} needed={isOff(needed) ? needed : undefined} place={guide.places[part.name]} isFixed={known.isFixed} whenChanged={readAgain} />;
         })}
       </div>
     </section>
@@ -73,7 +74,7 @@ function PartRow({ part, needed, place, isFixed, whenChanged }: PartRowProps) {
         {isInUse && !isRequired(part) && (
           <p className="reason">
             {t(`part.${part.name}.open` as Word, { names: part.stillOpen.join(", ") })}
-            {place && <button type="button" onClick={() => goTo(place)}>{t("modules.show-open")}</button>}
+            {place && mayOpen(place) && <button type="button" onClick={() => goTo(place)}>{t("modules.show-open")}</button>}
           </p>
         )}
       </div>

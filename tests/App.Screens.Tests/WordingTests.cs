@@ -27,6 +27,14 @@ public sealed partial class WordingTests
         Assert.All(Lists, f => Assert.Equal(TextsInFile().Count(Source(f)), Texts.Count(t => t.File == f)));
     }
 
+    /// <summary>An application that defines a shared word again does not start at all.</summary>
+    [Fact]
+    public void The_words_of_the_owner_are_not_defined_a_second_time()
+    {
+        var shared = Texts.Where(t => t.File == Lists[0]).Select(t => t.Key).ToHashSet(StringComparer.Ordinal);
+        None(Texts.Where(t => t.File == "Shared/App.Screens/Pages/apps/owner/words.js" && shared.Contains(t.Key)).Select(t => t.Key));
+    }
+
     [Fact]
     public void No_text_uses_a_term_that_was_replaced() => None(
         Texts.Where(t => OldEnglish().IsMatch(Placeholder().Replace(t.English, string.Empty)) || OldUrdu().IsMatch(t.Urdu)).Select(t => $"{t.File} {t.Key}: {t.English} / {t.Urdu}"));

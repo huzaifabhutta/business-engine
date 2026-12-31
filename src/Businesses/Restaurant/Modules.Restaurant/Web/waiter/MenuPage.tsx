@@ -6,7 +6,7 @@ import { addLine, changeLine, createLine, removeLine } from "../../Pages/draft.j
 import { type Category, type Item, type Size, t } from "../connection";
 import { Head } from "./Head";
 import { leaveMenu } from "./OrderPage";
-import { type Draft, goTo, titleIn, useOrder } from "./order";
+import { type Draft, goTo, titleIn, useOrder } from "../orders/order";
 
 /** The part of the menu that was open last on this device. */
 let lastGroup: string | null = null;

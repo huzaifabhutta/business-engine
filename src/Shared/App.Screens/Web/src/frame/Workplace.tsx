@@ -59,7 +59,7 @@ export function Workplace({ work }: { work: Work }) {
     <Listeners value={listeners}>
       <Frame place={work.place} person={work.person} tools={work.tools} leave={work.leave} pages={work.pages} current={page && (page.tabOf?.(args) ?? page.name)}
         alerts={<>{!isConnected && <p className="offline">{t("offline")}</p>}{work.alerts}</>}>
-        {isReady && page ? <PageHost key={address} page={page} args={args} isRedrawn={() => work.over.signal.aborted} /> : <main className="page" />}
+        {isReady && page ? <PageHost key={address} page={page} args={args} /> : <main className="page" />}
       </Frame>
     </Listeners>
   );

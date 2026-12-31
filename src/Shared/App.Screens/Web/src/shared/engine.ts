@@ -23,6 +23,9 @@ interface Operations { [name: string]: { asks: unknown; gives: unknown } }
 export const connect = <Commands extends { [Name in keyof Commands]: Operations[string] }, Queries extends { [Name in keyof Queries]: Operations[string] }>() => ({
   ask: <Name extends keyof Queries & string>(name: Name, ...query: Queries[Name]["asks"] extends Record<string, never> ? [] : [Queries[Name]["asks"]]): Promise<Queries[Name]["gives"]> => api.ask(name, query[0] ?? {}),
   send: <Name extends keyof Commands & string>(name: Name, command: Commands[Name]["asks"]): Promise<Commands[Name]["gives"]> => api.send(name, command),
+
+  /** Sends a change to another site of the business. */
+  sendTo: <Name extends keyof Commands & string>(siteId: string, name: Name, command: Commands[Name]["asks"]): Promise<Commands[Name]["gives"]> => api.send(name, command, undefined, siteId),
 });
 
 export const newId: () => string = api.newId;
@@ -50,6 +53,6 @@ export const introduce = (name: string): Promise<void> => api.introduce(name);
 export const signIn = (user: Person, pin: string): Promise<Commands["SignIn"]["gives"]> => api.signIn(user, pin);
 
 /** False for an owner who came in over the internet. That browser is no device of the site. */
-export const onSite = (): boolean => Boolean(api.device()?.deviceId);
+export const onSite = (): boolean => api.onSite();
 
 export const deviceId = (): string => api.device().deviceId;

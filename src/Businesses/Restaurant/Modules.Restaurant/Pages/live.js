@@ -1,6 +1,7 @@
 // What goes on in the restaurant at this moment, for the dashboard.
 
-import { goTo } from "../../shared/applications.js";
+import { onSite } from "../../shared/api.js";
+import { goTo, mayOpen } from "../../shared/applications.js";
 import { t } from "../../shared/words.js";
 import { changesCooking, LateMinutes, openTickets, readCooking } from "./cooking.js";
 import { data, findOrder, hasDisplay, hasTables, isShown, isSoldOut, minutesSince, tablesOf, titleOf } from "./data.js";
@@ -39,13 +40,13 @@ export const live = {
       if (!order) continue;
       found.push({
         key: `late ${orderId}`, title: t("live.waiting", { place: titleOf(order), minutes: minutesSince(tickets[0].sentAt) }),
-        detail: tickets.flatMap(ticket => ticket.lines).map(line => `${line.quantity} ${line.name}`).join(", "), action: t("show-order"), run: () => goTo("order", orderId),
+        detail: tickets.flatMap(ticket => ticket.lines).map(line => `${line.quantity} ${line.name}`).join(", "), ...(mayOpen("order") && { action: t("show-order"), run: () => goTo("order", orderId) }),
       });
     }
 
     // What is only gone for today comes back by itself.
     const gone = data.dishes.filter(isShown).filter(dish => data.soldOut.some(s => s.itemId === dish.itemId && !s.until) && dish.sizes.some(size => isSoldOut(dish, size)));
-    if (gone.length > 0) found.push({ key: "sold-out", title: t("live.unavailable", { count: gone.length }), detail: gone.map(dish => dish.name).join(", "), action: t("live.update"), run: openSoldOut });
+    if (gone.length > 0) found.push({ key: "sold-out", title: t("live.unavailable", { count: gone.length }), detail: gone.map(dish => dish.name).join(", "), ...(onSite() && { action: t("live.update"), run: openSoldOut }) });
     return found;
   },
 };
