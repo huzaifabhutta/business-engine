@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Engine.Core.Health;
+using Engine.Core.Licences;
 using Engine.Runtime.Json;
 using Engine.Runtime.Settings;
 using Engine.Storage.Sql;
@@ -63,7 +64,12 @@ public sealed class SiteList(PostgresDatabase database)
             r => ReadTime(r.GetStringOrNull(0)), cancel, site)
             .ConfigureAwait(false)).Single();
         var warnings = since is null ? [] : new SiteCondition(since.Value, computer, IsConnected: true, lastSync).FindWarnings(database.Time.GetUtcNow());
-        return new SiteOverview(businessId, siteId, name, computer, lastSync, isComplete, waiting, undecided, differences, warnings);
+        var licence = (await session.QueryAsync(
+            "SELECT paid_until, is_stopped, issued_at, valid_until FROM issued_licences WHERE business_id = @business AND site_id = @site",
+            r => new SiteLicence(
+                new LicenceTerms(r.GetStringOrNull(0) is { } paid ? SqlText.ToDate(paid) : null, r.GetFlag(1)), ReadTime(r.GetStringOrNull(2)), ReadTime(r.GetStringOrNull(3))),
+            cancel, site).ConfigureAwait(false)).SingleOrDefault();
+        return new SiteOverview(businessId, siteId, name, computer, lastSync, isComplete, waiting, undecided, differences, warnings, licence);
     }
 
     private static DateTimeOffset? ReadTime(string? text) => text is null ? null : SqlText.ToTime(text);
@@ -80,9 +86,10 @@ public sealed class SiteList(PostgresDatabase database)
 /// <param name="UndecidedInvoices">How many a manager has to decide about, because they were refused or got no answer.</param>
 /// <param name="Differences">How many differences the last daily comparison found.</param>
 /// <param name="Warnings">The codes of what somebody should do something about.</param>
+/// <param name="Licence">Its licence, or null if its computer never asked for one.</param>
 public sealed record SiteOverview(
     Guid BusinessId, Guid SiteId, string? Name, ComputerCondition? Computer, DateTimeOffset? LastSyncAt, bool IsComplete, long WaitingInvoices, long UndecidedInvoices,
-    int Differences, IReadOnlyList<string> Warnings)
+    int Differences, IReadOnlyList<string> Warnings, SiteLicence? Licence)
 {
     /// <summary>Whether support should look at it.</summary>
     public bool NeedsHelp => Warnings.Count > 0 || Differences > 0 || UndecidedInvoices > 0 || Computer?.ErrorCount > 0;

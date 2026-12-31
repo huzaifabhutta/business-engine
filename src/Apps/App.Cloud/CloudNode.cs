@@ -7,8 +7,10 @@ using App.Screens;
 using App.Web;
 using App.Web.Operations;
 using Engine.Contracts.Security;
+using Engine.Core.Licences;
 using Engine.Core.Refusals;
 using Engine.Runtime.Modules;
+using Engine.Runtime.Online;
 using Engine.Runtime.Requests;
 using Engine.Runtime.Security;
 using Engine.Storage;
@@ -206,6 +208,21 @@ public sealed partial class CloudNode : IAsyncDisposable
     {
         var (database, _, settings, _) = Open(options);
         await using (database.ConfigureAwait(false)) return await settings.ManageAsync(businessId, cancel).ConfigureAwait(false);
+    }
+
+    /// <summary>Notes what was agreed about the licence of a site. Its computer gets it with the next renewal, within a day.</summary>
+    /// <param name="options">How to reach the database.</param>
+    /// <param name="businessId">The business.</param>
+    /// <param name="siteId">The site.</param>
+    /// <param name="change">What changes.</param>
+    /// <param name="cancel">Stops the work, and leaves everything as it was.</param>
+    /// <returns>What is agreed now.</returns>
+    public static async Task<LicenceTerms> ChangeLicenceAsync(
+        CloudNodeOptions options, Guid businessId, Guid siteId, ChangeLicence change, CancellationToken cancel = default)
+    {
+        var (database, _, _, _) = Open(options);
+        await using (database.ConfigureAwait(false))
+            return await OnlineApi.ChangeLicenceAsync(options, database, businessId, siteId, change, NullLogger.Instance, cancel).ConfigureAwait(false);
     }
 
     /// <summary>Lets an owner join over the internet, or again after they lost their phone.</summary>

@@ -1,3 +1,4 @@
+using Engine.Core.Licences;
 using Engine.Runtime.Online;
 using Engine.Runtime.Security;
 using Engine.Runtime.Storage;
@@ -109,6 +110,18 @@ internal sealed class SqlOnlineStore(SqlScope scope) : IOnlineStore
         r => new SupportVisit(r.GetString(0), r.GetString(1), SqlText.ToTime(r.GetString(2))), cancel, ("business", scope.BusinessId)).ConfigureAwait(false);
 
     /// <summary>Shows the one row with exactly this value, whatever its business is.</summary>
+    public async Task<LicenceTerms?> FindLicenceTermsAsync(CancellationToken cancel) => (await scope.Session.QueryAsync(
+        "SELECT paid_until, is_stopped FROM issued_licences WHERE business_id = @business AND site_id = @site",
+        r => new LicenceTerms(r.GetStringOrNull(0) is { } paid ? SqlText.ToDate(paid) : null, r.GetFlag(1)),
+        cancel, ("business", scope.BusinessId), ("site", scope.SiteId)).ConfigureAwait(false)).SingleOrDefault();
+
+    public Task SaveLicenceTermsAsync(LicenceTerms terms, CancellationToken cancel) => scope.Session.ExecuteAsync(
+        """
+        INSERT INTO issued_licences (business_id, site_id, paid_until, is_stopped, last_number) VALUES (@business, @site, @paid, @stopped, 0)
+        ON CONFLICT (business_id, site_id) DO UPDATE SET paid_until = excluded.paid_until, is_stopped = excluded.is_stopped
+        """,
+        cancel, ("business", scope.BusinessId), ("site", scope.SiteId), ("paid", terms.PaidUntil is { } paid ? SqlText.From(paid) : null), ("stopped", terms.IsStopped ? 1 : 0));
+
     public Task<OnlineAddress?> FindConnectionAddressAsync(string codeHash, CancellationToken cancel) => SeekAsync("connection_codes", "code_hash", codeHash, cancel);
 
     public async Task<KeptConnectionCode?> FindConnectionCodeAsync(CancellationToken cancel) => (await scope.Session.QueryAsync(

@@ -1,3 +1,4 @@
+using Engine.Core.Licences;
 using Engine.Runtime.Online;
 using Engine.Runtime.Security;
 
@@ -96,6 +97,17 @@ public interface IOnlineStore
     /// <param name="cancel">Stops reading.</param>
     /// <returns>Up to 50, the newest first.</returns>
     Task<IReadOnlyList<SupportVisit>> ReadVisitsAsync(CancellationToken cancel);
+
+    /// <summary>What was agreed about the licence of the site.</summary>
+    /// <param name="cancel">Stops reading.</param>
+    /// <returns>Null when nothing was noted yet.</returns>
+    Task<LicenceTerms?> FindLicenceTermsAsync(CancellationToken cancel);
+
+    /// <summary>Notes what was agreed. The last licence that was given stays as it is.</summary>
+    /// <param name="terms">What was agreed.</param>
+    /// <param name="cancel">Stops saving.</param>
+    /// <returns>When it is done.</returns>
+    Task SaveLicenceTermsAsync(LicenceTerms terms, CancellationToken cancel);
 
     /// <summary>Finds the site that a code connects a computer to, in any business.</summary>
     /// <param name="codeHash">The hash of the code.</param>

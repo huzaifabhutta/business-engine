@@ -14,6 +14,28 @@ dotnet run --project src/Apps/App.Release -- --new-key ~/keys/update-private.pem
 - If it is lost, no installed program accepts an update any more, and somebody has to visit every shop. Keep two copies in different places.
 - This key is not the certificate that Windows asks about when somebody opens a downloaded program. That one has to be bought.
 
+## Once: the key for licences
+
+```sh
+dotnet run --project src/Apps/App.Cloud -- --new-licence-key
+```
+
+- The first line goes into `ENGINE_LICENCE_KEY` of the online service, and nowhere else. Whoever has it can make licences for everybody.
+- The second one goes into a text file, `licence-keys.txt`, which is built into the programs. It may hold several keys, one in a line. So a new key can be added in one version, and the old one taken out a few versions later.
+- If the private key is lost, no licence can be renewed, and all sites stop taking new orders after 35 days at the latest. Keep two copies in different places. With a new key, every site needs a version that knows it before then.
+
+## Licences of customers
+
+```sh
+App.Cloud --sites                                              # until when each one is paid and valid
+App.Cloud --paid BUSINESS-ID SITE-ID 2027-06-30                # the last day that was paid
+App.Cloud --stop-licence BUSINESS-ID SITE-ID                   # no more renewals. The present licence still works until its end
+App.Cloud --continue-licence BUSINESS-ID SITE-ID
+App.Cloud --replace BUSINESS-ID SITE-ID                        # for a new computer. The old one gets no more renewals
+```
+
+Each site hears of it within a day.
+
 ## Every time
 
 1. Raise `<Version>` in `Directory.Build.props`. A site never goes back to an older version, so each published version needs a new number.

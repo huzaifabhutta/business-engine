@@ -21,6 +21,9 @@ public sealed record CloudNodeOptions(string Database)
         App.Cloud --manage BUSINESS-ID
         App.Cloud --invite BUSINESS-ID SITE-ID OWNER-NAME
         App.Cloud --sites
+        App.Cloud --paid BUSINESS-ID SITE-ID YYYY-MM-DD
+        App.Cloud --stop-licence BUSINESS-ID SITE-ID
+        App.Cloud --continue-licence BUSINESS-ID SITE-ID
         App.Cloud --support NAME
         App.Cloud --release PACKAGE-FILE
         App.Cloud --offer VERSION SITE-ID|everyone
@@ -32,8 +35,12 @@ public sealed record CloudNodeOptions(string Database)
         --replace is for a site whose computer broke. It prints a code for App.Site --replace on the new one. The old one is refused at once.
         --manage moves the items, prices, staff and settings of a business here. Its sites cannot change them any more.
         --invite prints a link that lets an owner join once. It also helps an owner who lost their phone.
-        --sites shows how every site is: its version, when it last sent something, invoices without a tax number, errors and warnings. It needs
+        --sites shows how every site is: its version, its licence, when it last sent something, invoices without a tax number, errors and warnings. It needs
           ENGINE_DATABASE_OWNER, and shows nothing that a business sold.
+        --paid notes the last day that a site has paid for. The first 30 days after its first real sale are free. A licence is valid for up to 35 days,
+          but never longer than 7 days after the last paid day.
+        --stop-licence renews the licence of a site no more. It still works until its end, which --sites shows. --continue-licence renews it again.
+          The owner sees each of these changes in the activity log.
         --support makes a key for a member of our support. They also need a code from the owner each time.
         --release puts a signed package on the shelf of the cloud. Nobody gets it yet.
         --offer lets one site get a version, or everyone. Begin with a few sites that you can call, and look at --sites the next day.

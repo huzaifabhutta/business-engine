@@ -360,6 +360,24 @@ The new PC signs in and downloads the site from the cloud. It gets a new node ID
 
 The cloud is always updated before sites. The cloud accepts every event version ever released, because a site may be offline or not updated for months.
 
+### 8.6 Registration and licence
+
+**Registration:** an owner registers the business and its first site online, and chooses a password and a second step. There they create a code for the computer of the site. It works once, for 7 days. The computer then gets the IDs and names of what was registered, and a key for sending records. As long as nothing was sent, a new code connects another computer. Afterwards only support can replace it (8.4). Without an online service, a site is set up without a code.
+
+**Licence:** the online service signs a licence for one site and one computer. The computer proves itself with a key that Windows protects, so the records and the licence work on no other computer.
+
+| Rule | Value |
+|---|---|
+| Free at the beginning | 30 days, from the first real sale that reaches the online service |
+| Renewal | By itself, every day with internet |
+| Valid | 35 days after each renewal, but never more than 7 days after the last paid day |
+| Warning | From 7 days before the end |
+| Testing | Needs no licence. Going live does |
+
+After the end, no new order can be started, also not by a customer. Everything else goes on: more items on open orders, payments, returns, receipts, closing the day, invoices to the tax authority, reports and backups. One renewal makes all of it work again.
+
+A changed licence, one of another site and a clock that was set back count as no licence. Support notes the last paid day and can stop the renewal. The owner sees each of these changes in the audit log.
+
 ## 9. Tax authority connection
 
 Each authority has a tax connector. The engine gives it a completed sale or credit note and gets back a result.

@@ -1,13 +1,16 @@
+using System.Globalization;
 using System.Text.Json;
 using App.Cloud;
 using App.Cloud.Online;
 using App.Cloud.Releases;
 using App.Web.Description;
 using App.Web.Json;
+using Engine.Contracts.Commands;
 using Engine.Contracts.Security;
 using Engine.Core.Refusals;
 using Engine.Runtime.Licences;
 using Engine.Runtime.Modules;
+using Engine.Runtime.Online;
 using Engine.Runtime.Security;
 using Engine.Storage;
 
@@ -48,6 +51,12 @@ switch (args)
     case ["--manage", var business] when options.Database.Length > 0 && Guid.TryParse(business, out var businessId):
         Console.WriteLine(await CloudNode.ManageAsync(options, businessId) ? "The settings are managed here now." : "They were already managed here.");
         return 0;
+    case ["--paid", var business, var site, var day] when options is { Database.Length: > 0, SecretKey: not null } && Guid.TryParse(business, out var businessId)
+        && Guid.TryParse(site, out var siteId) && DateOnly.TryParseExact(day, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var paid):
+        return await ChangeLicenceAsync(businessId, siteId, new ChangeLicence(paid, null));
+    case ["--stop-licence" or "--continue-licence", var business, var site] when options is { Database.Length: > 0, SecretKey: not null } && Guid.TryParse(business, out var businessId)
+        && Guid.TryParse(site, out var siteId):
+        return await ChangeLicenceAsync(businessId, siteId, new ChangeLicence(null, args[0] == "--stop-licence"));
     case ["--new-licence-key"]:
         using (var pair = LicenceKey.Create())
         {
@@ -91,6 +100,20 @@ switch (args)
     default:
         await Console.Error.WriteLineAsync(CloudNodeOptions.Usage);
         return 2;
+}
+
+async Task<int> ChangeLicenceAsync(Guid business, Guid site, ChangeLicence change)
+{
+    try
+    {
+        Console.WriteLine(SiteWords.Describe(await CloudNode.ChangeLicenceAsync(options, business, site, change)));
+        return 0;
+    }
+    catch (CommandRefusedException refusal)
+    {
+        await Console.Error.WriteLineAsync(refusal.Message);
+        return 1;
+    }
 }
 
 static int Try(Func<string> work)

@@ -45,7 +45,7 @@ The window is for the counter: tables, orders, paying, receipts, cash and report
 
 ## 4. Your own restaurant
 
-Open **Business Engine**. It asks for the name, the address, the tax and your PIN, in four steps. It begins as a **sandbox**: the top of every page says that sales there are not real, and so does every bill and every order in the kitchen. In the browser, it is at <http://127.0.0.1:5080>.
+Open **Business Engine**. It asks for the name, the address, the tax and your PIN, in four steps. **Use registration code** (F2) is for a business that was registered online. Leave it out for now, because no online service is running yet. It begins as a **sandbox**: the top of every page says that sales there are not real, and so does every bill and every order in the kitchen. In the browser, it is at <http://127.0.0.1:5080>.
 
 Then open **Settings** in the browser and sign in as the owner. **Employees** is where you add people with a role and a PIN. **Business profile** is where you correct what the receipts say and set new tax rates.
 
@@ -63,6 +63,16 @@ Open **Control panel** (F10), then **Tax connection** (F7). A technician, a mana
 When all four are done, an owner presses **Go live** (F8) and enters the POS IDs for real sales. Finish all orders and close the day before that. It cannot be undone, so do not try it out on a computer that is only for testing.
 
 A restaurant that does not have to send its invoices to PRA goes live with **Go live without PRA** (F6) on the same page. Only the tax rates must be confirmed for it. Its receipts have no number from PRA and say that they are not a tax invoice. Ask your tax adviser first whether that is allowed for the business. It can connect to PRA later on the same page.
+
+### The licence
+
+This Setup file was made for tests and asks for no licence. One for customers does:
+
+- Testing needs none. Before the restaurant goes live, the computer has to be connected to the online service once.
+- With internet, the licence is renewed by itself every day. Without it, the restaurant sells for at least 30 days.
+- **Control panel** (F10) shows until when it is valid, and warns 7 days before the end.
+- After the end, no new order can be started. Open orders are still finished and paid, the day is closed, and all records and reports can be read.
+- It belongs to this computer. For a new computer, or after installing Windows again, support gives a new code.
 
 ### The sandbox of a live restaurant
 

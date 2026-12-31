@@ -1,6 +1,7 @@
 using App.Web;
 using App.Web.Operations;
 using Engine.Contracts.Commands;
+using Engine.Core.Licences;
 using Engine.Runtime;
 using Engine.Runtime.Commands;
 using Engine.Runtime.Modules;
@@ -47,6 +48,14 @@ internal static class OnlineApi
         // Nobody of the business sends this, so the audit entry has no person.
         var context = new CommandContext(Guid.NewGuid(), businessId, siteId, CloudNode.NodeId, Guid.Empty, options.Time.GetUtcNow());
         return InvitationLink.Create(businessId, siteId, await engine.ExecuteAsync(new InviteFirstOwner(owner), context, cancel).ConfigureAwait(false));
+    }
+
+    /// <summary>Notes what was agreed about the licence of a site, for whoever runs the cloud.</summary>
+    public static Task<LicenceTerms> ChangeLicenceAsync(
+        CloudNodeOptions options, PostgresDatabase database, Guid businessId, Guid siteId, ChangeLicence change, ILogger log, CancellationToken cancel)
+    {
+        var engine = CreateEngine(options, database, new ModuleHost(options.Modules), new PinHasher(new SystemSecretSource(), options.PasswordRounds), CreateBox(options), log);
+        return engine.ExecuteAsync(change, new CommandContext(Guid.NewGuid(), businessId, siteId, CloudNode.NodeId, Guid.Empty, options.Time.GetUtcNow()), cancel);
     }
 
     private static async Task<Guid> FindOwnerAsync(PostgresDatabase database, Guid businessId, Guid siteId, string name, CancellationToken cancel)

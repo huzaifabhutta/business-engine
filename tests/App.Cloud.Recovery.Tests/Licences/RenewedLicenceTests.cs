@@ -8,7 +8,9 @@ using Engine.Contracts.Commands;
 using Engine.Contracts.Queries;
 using Engine.Contracts.Sales;
 using Engine.Contracts.Security;
+using Engine.Core.Licences;
 using Engine.Runtime.Licences;
+using Engine.Runtime.Online;
 using Engine.Storage.Tests;
 using Engine.Storage.Tests.Sales;
 using Engine.Storage.Tests.Sync;
@@ -103,6 +105,61 @@ public sealed class RenewedLicenceTests(PostgresServer server) : ReplacementWork
         // Without internet, the new one still sells.
         await using var site = await SiteNode.StartAsync(old with { DataFolder = Folder, Cloud = new Uri("http://127.0.0.1:9") }, Cancel);
         await SellAsync(site, pair);
+    }
+
+    [Fact]
+    public async Task Support_enters_the_last_paid_day_and_stops_and_continues_the_renewal()
+    {
+        await using var pair = await OpenAsync();
+        await using var cloud = await CloudNode.StartAsync(Cloud(pair), Cancel);
+        var options = await PrepareAsync(pair, cloud.Address);
+        await using var site = await SiteNode.StartAsync(options, Cancel);
+        await HandoverSite.UntilAsync(() => HasNumberAsync(pair, 1), 10, "There was no licence.");
+        await HandoverSite.UntilAsync(async () => await pair.Cloud.ReadAsync<int>("SELECT COUNT(*) FROM site_settings") > 0, 10, "Nothing was sent.");
+        Assert.Matches("licence: (in its free days|paid until [-0-9]{10}), renewed", await ReadSitesAsync());
+
+        // The same day twice is no mistake. A wrong year is one.
+        var paid = DateOnly.FromDateTime(pair.Till.Site.Time.Now.UtcDateTime).AddDays(60);
+        foreach (var _ in Enumerable.Range(0, 2)) Assert.Equal(new LicenceTerms(paid, false), await ChangeAsync(new ChangeLicence(paid, null)));
+        Assert.Equal("licence.date-invalid", (await Assert.ThrowsAsync<CommandRefusedException>(() => ChangeAsync(new ChangeLicence(paid.AddYears(10), null)))).Code);
+
+        Assert.Equal(new LicenceTerms(paid, true), await ChangeAsync(new ChangeLicence(null, true)));
+        var said = await ReadSitesAsync();
+        foreach (var part in new[] { $"licence: paid until {paid:yyyy-MM-dd}, renewed", ", valid until ", ", STOPPED by support" }) Assert.Contains(part, said, StringComparison.Ordinal);
+        await site.Engine.ExecuteAsync(new RenewLicence(), Context(pair), Cancel);
+        var secret = new SecretText((await File.ReadAllTextAsync(Path.Combine(options.DataFolder, "cloud-key"), Cancel)).Trim());
+        using var line = new CloudConnection(cloud.Address, pair.Sender with { Key = secret });
+        using var stranger = LicenceKey.Create();
+        Assert.Equal("licence.stopped", (await Assert.ThrowsAsync<CloudRefusedException>(() => line.RenewLicenceAsync(stranger.PublicKey, Cancel))).Code);
+
+        // What the site already has works until its end.
+        await SellAsync(site, pair);
+        Assert.Equal(1, await NumberAsync(pair));
+        Assert.Equal(new LicenceTerms(paid, false), await ChangeAsync(new ChangeLicence(null, false)));
+        await HandoverSite.UntilAsync(
+            async () =>
+            {
+                await site.Engine.ExecuteAsync(new RenewLicence(), Context(pair), Cancel);
+                return await NumberAsync(pair) > 1;
+            },
+            10, "It was not renewed again.");
+
+        // The owner finds each change in the activity log.
+        foreach (var (action, count) in new[] { ("licence.paid", 2), ("licence.stopped", 1), ("licence.continued", 1) })
+            Assert.Equal(count, await pair.Cloud.ReadAsync<int>($"SELECT COUNT(*) FROM audit_entries WHERE action = '{action}' AND site_id = '{pair.Sender.SiteId}'"));
+
+        Task<LicenceTerms> ChangeAsync(ChangeLicence change) => CloudNode.ChangeLicenceAsync(Cloud(pair), pair.Sender.BusinessId, pair.Sender.SiteId, change, Cancel);
+        Task<string> ReadSitesAsync() => CloudNode.DescribeSitesAsync(Cloud(pair) with { Database = pair.Cloud.OwnerConnection }, Cancel);
+    }
+
+    [Fact]
+    public async Task The_licence_of_a_site_that_does_not_exist_cannot_be_changed()
+    {
+        await using var pair = await SyncPair.OpenAsync(Server);
+        var refusal = await Assert.ThrowsAsync<CommandRefusedException>(
+            () => CloudNode.ChangeLicenceAsync(Cloud(pair), Guid.NewGuid(), Guid.NewGuid(), new ChangeLicence(null, true), Cancel));
+        Assert.Equal("settings.missing", refusal.Code);
+        Assert.Equal(0, await pair.Cloud.ReadAsync<int>("SELECT COUNT(*) FROM issued_licences"));
     }
 
     private async Task<SyncPair> OpenAsync()
