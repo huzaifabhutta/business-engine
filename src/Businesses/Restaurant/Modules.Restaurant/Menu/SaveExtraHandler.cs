@@ -20,7 +20,11 @@ internal sealed class SaveExtraHandler : IModuleCommandHandler<SaveExtra, Guid>
         var others = await MenuStore.ReadExtrasAsync(context.Tables, cancel).ConfigureAwait(false);
         if (others.Any(e => e.ExtraId != extra.ExtraId && e.IsActive && extra.IsActive && Names.AreSame(e.Name, extra.Name)))
             throw new CommandRefusedException("restaurant.name-used", $"There is already an extra with the name {extra.Name}.");
+        context.Changes.Note(others.FirstOrDefault(e => e.ExtraId == extra.ExtraId) is { } before ? Describe(before, groups) : null, Describe(extra, groups));
         await MenuStore.SaveAsync(extra, context.Tables, cancel).ConfigureAwait(false);
         return extra.ExtraId;
     }
+
+    private static object Describe(Extra extra, IReadOnlyList<MenuGroup> groups) =>
+        new { extra.Name, extra.Price, extra.IsActive, groups = groups.Where(g => extra.GroupIds.Contains(g.GroupId)).Select(g => g.Name) };
 }

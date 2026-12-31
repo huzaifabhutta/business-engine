@@ -30,7 +30,7 @@ public sealed class ChangeTaxRatesHandler : CommandHandler<ChangeTaxRates, int>
 
         // Nobody used the replaced ones on an earlier day, and older versions of the settings still show them.
         var kept = settings.TaxRules.Where(old => !added.Any(a => KeyOf(a) == KeyOf(old)));
-        return SettingsChange.ApplyAsync(settings with { TaxRules = [.. kept, .. added] }, "settings.tax-rates-changed", null, moment, transaction, cancel);
+        return SettingsChange.ApplyAsync(settings with { TaxRules = [.. kept, .. added] }, "settings.tax-rates-changed", null, moment, transaction, cancel, command);
     }
 
     private static TaxRule Create(NewTaxRate rate, DateOnly startsOn, TaxConfirmation? confirmation, SiteSettings settings)

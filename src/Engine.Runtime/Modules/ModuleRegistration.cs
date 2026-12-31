@@ -90,6 +90,12 @@ internal sealed partial class ModuleRegistration : IModuleRegistry
 
     public List<ICommandHandler> Commands { get; } = [];
 
+    /// <summary>How the activity log calls the commands.</summary>
+    public List<string> CommandActions { get; } = [];
+
+    /// <summary>What the activity log shows only to some, with the permission that they need.</summary>
+    public Dictionary<string, string> PrivateActions { get; } = [];
+
     public List<IQueryHandler> Queries { get; } = [];
 
     /// <summary>What the program can ask for customers.</summary>
@@ -113,7 +119,13 @@ internal sealed partial class ModuleRegistration : IModuleRegistry
 
     public void AddCommand<TCommand, TResult>(IModuleCommandHandler<TCommand, TResult> handler)
         where TCommand : ICommand<TResult>
-        where TResult : notnull => Commands.Add(new ModuleCommandAdapter<TCommand, TResult>(Name, Key, handler));
+        where TResult : notnull
+    {
+        var adapter = new ModuleCommandAdapter<TCommand, TResult>(Name, Key, handler);
+        Commands.Add(adapter);
+        CommandActions.Add(adapter.Action);
+        if (handler.IsPrivate) PrivateActions.Add(adapter.Action, handler.Permission);
+    }
 
     public void AddQuery<TQuery, TResult>(IModuleQueryHandler<TQuery, TResult> handler)
         where TQuery : IQuery<TResult>

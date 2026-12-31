@@ -50,7 +50,7 @@ public sealed class ChangeFulfilmentHandler : CommandHandler<ChangeFulfilment, F
         var order = before with { Status = command.Status, CashHolderId = command.CashHolderId ?? before.CashHolderId, Version = before.Version + 1 };
         await OrderRecorder.SaveAsync(order, "order.moved", moment, transaction, cancel).ConfigureAwait(false);
         await OrderRecorder.AuditAsync(
-            moment.Context, "order.moved", order, new { from = before.Status, to = order.Status, command.Reason }, transaction, cancel).ConfigureAwait(false);
+            moment.Context, order.Status == FulfilmentStatus.Cancelled ? "order.cancelled" : "order.moved", order, new { from = before.Status, to = order.Status, command.Reason }, transaction, cancel).ConfigureAwait(false);
         return order.Status;
     }
 }

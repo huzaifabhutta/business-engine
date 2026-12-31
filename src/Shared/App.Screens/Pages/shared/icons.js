@@ -11,6 +11,7 @@ const drawings = {
   bills: "M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6",
   cash: "M3 6h18v12H3zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5zM6 12h.01M18 12h.01",
   dashboard: "M4 4h7v9H4zM14 4h6v5h-6zM14 12h6v8h-6zM4 16h7v4H4z",
+  activity: "M5 6h2M5 12h2M5 18h2M10 6h9M10 12h9M10 18h6",
   reports: "M4 20h16M7 16v-5M12 16V5M17 16V9",
   findings: "M4 17l5-5 4 3 7-8M15 7h5v5",
   settings: "M4 7h9M17 7h3M4 17h3M11 17h9M15 5a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM9 15a2 2 0 1 0 0 4 2 2 0 0 0 0-4z",

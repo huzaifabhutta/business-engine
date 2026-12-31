@@ -2,6 +2,18 @@ import { adaptWords, addWords } from "../../shared/words.js";
 
 /** The words that only a restaurant has. */
 export const words = addWords({
+  "action.restaurant.save-dish": ["Menu item updated", "مینو آئٹم اپ ڈیٹ ہوا"],
+  "action.restaurant.save-extra": ["Modifier updated", "موڈیفائر اپ ڈیٹ ہوا"],
+  "action.restaurant.save-menu-group": ["Menu category updated", "مینو کا زمرہ اپ ڈیٹ ہوا"],
+  "action.restaurant.save-costs": ["Item cost updated", "آئٹم کی لاگت اپ ڈیٹ ہوئی"],
+  "action.restaurant.finish-kitchen-ticket": ["Kitchen ticket completed", "کچن ٹکٹ مکمل ہوا"],
+  "action.restaurant.save-area": ["Dining area updated", "ڈائننگ ایریا اپ ڈیٹ ہوا"],
+  "action.restaurant.save-table": ["Table updated", "میز اپ ڈیٹ ہوئی"],
+  "action.restaurant.arrange-area": ["Floor plan updated", "فلور پلان اپ ڈیٹ ہوا"],
+  "action.restaurant.save-place": ["Kitchen station updated", "کچن سٹیشن اپ ڈیٹ ہوا"],
+  "action.selfordering.save-spot": ["QR code table updated", "QR کوڈ کی میز اپ ڈیٹ ہوئی"],
+  "action.selfordering.replace-code": ["QR code replaced", "QR کوڈ بدلا گیا"],
+  "action.selfordering.choose-acceptance": ["Guest order review setting updated", "مہمانوں کے آرڈر کی جانچ کی ترتیب اپ ڈیٹ ہوئی"],
   "permission.restaurant.manage-tables": ["Change floor plan and kitchen stations", "فلور پلان اور کچن سٹیشن تبدیل کرنا"],
   "permission.restaurant.manage-costs": ["View and change item costs", "آئٹم کی لاگت دیکھنا اور تبدیل کرنا"],
   "app.waiter": ["Waiter", "ویٹر"],

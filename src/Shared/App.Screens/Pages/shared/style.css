@@ -335,8 +335,8 @@ body:has(.page-pay, .page-receipt) #messages { inset-inline-start: auto; }
 .shares i { display: block; height: 16px; min-width: 1px; background: var(--ink); }
 .day small { position: absolute; top: calc(100% + 6px); left: 50%; translate: -50%; font-size: 12px; line-height: 1.4; color: var(--soft-ink); white-space: nowrap; }
 .filters { display: flex; flex-wrap: wrap; gap: 2px; align-items: center; }
-.page-reports .groups { flex-wrap: wrap; }
-.filters > input { width: auto; flex: 0 1 11rem; }
+.filters .groups { flex-wrap: wrap; }
+.filters > :is(input, select) { width: auto; flex: 0 1 11rem; }
 .filters > input[type=search] { flex: 1 1 16rem; }
 .bill-lines li, .split li { justify-content: space-between; }
 .bill-lines li { display: flex; gap: var(--gap); }
@@ -359,6 +359,11 @@ body:has(.page-pay, .page-receipt) #messages { inset-inline-start: auto; }
 .report th, .report td { padding: 12px 16px; text-align: start; white-space: nowrap; }
 .report th { font-size: var(--text-small); font-weight: 500; color: var(--soft-ink); }
 .report tbody tr:nth-child(odd) { background: var(--under); }
+.activity :is(td, th) { vertical-align: top; }
+.activity tbody th { font-size: inherit; font-weight: 700; color: inherit; }
+.activity td:last-child { width: 99%; min-width: 16rem; white-space: normal; }
+.activity td strong { display: block; }
+.page-activity .filters > :is(input, select) { flex-basis: 10rem; min-width: 0; }
 .report .number { text-align: end; }
 .report tbody .number { font-weight: 700; }
 .report tfoot td { font-weight: 800; border-top: 2px solid var(--ink); }
@@ -394,9 +399,9 @@ body:has(.page-pay, .page-receipt) #messages { inset-inline-start: auto; }
 /* A report stands on paper of an office. A receipt has its own. */
 @page report { size: A4; margin: 12mm; }
 @media print {
-  .page-reports { page: report; }
-  .page-reports :is(.back, .actions, .filters, .chart) { display: none; }
-  .page-reports .on-paper { display: block; }
+  :is(.page-reports, .page-activity) { page: report; }
+  :is(.page-reports, .page-activity) :is(.back, .actions, .filters, .chart, .report ~ button) { display: none; }
+  :is(.page-reports, .page-activity) .on-paper { display: block; }
   .page-reports .figures { grid-template-columns: repeat(4, 1fr); margin: 4mm 0; }
   .page-reports .figures div { padding: 0; }
   .page-reports .figures dd { font-size: 18px; }
@@ -546,9 +551,15 @@ body:has(.page-pay, .page-receipt) #messages { inset-inline-start: auto; }
   .key-figures a:first-child b { font-size: 52px; }
   .key-figures b { font-size: 30px; }
   .live-figures { grid-template-columns: 1fr 1fr; }
-  .page-reports .filters input { flex: 1 1 8rem; min-width: 0; padding-inline: 8px; }
-  .page-reports .filters .groups { width: 100%; }
-  .page-reports .filters .groups button { flex: 1 1 auto; padding-inline: 8px; }
+  .activity thead { display: none; }
+  .activity :is(table, tbody, tr, th, td) { display: block; }
+  .activity tr { padding: 12px 16px; }
+  .activity :is(td, th):is(td, th) { padding: 0; white-space: normal; }
+  .activity td:not(:last-child) { display: inline-block; margin-inline-end: 12px; font-size: var(--text-small); color: var(--soft-ink); }
+  .activity td:last-child { width: auto; min-width: 0; }
+  :is(.page-reports, .page-activity) .filters > :is(input, select) { flex: 1 1 8rem; min-width: 0; padding-inline: 8px; }
+  :is(.page-reports, .page-activity) .filters .groups { width: 100%; }
+  :is(.page-reports, .page-activity) .filters .groups button { flex: 1 1 auto; padding-inline: 8px; }
   .day small span { display: none; }
 
   /* The prices go below a name that needs the room. */

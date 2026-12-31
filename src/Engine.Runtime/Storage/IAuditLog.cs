@@ -25,6 +25,13 @@ public interface IAuditLog
     /// <returns>The next entries.</returns>
     Task<IReadOnlyList<AuditEntry>> ReadAsync(long after, int limit, CancellationToken cancel);
 
+    /// <summary>Finds entries of this site, whichever computer wrote them.</summary>
+    /// <param name="search">What to find.</param>
+    /// <param name="limit">The most to read.</param>
+    /// <param name="cancel">Stops reading.</param>
+    /// <returns>The entries, the newest first.</returns>
+    Task<IReadOnlyList<AuditEntry>> SearchAsync(AuditSearch search, int limit, CancellationToken cancel);
+
     /// <summary>Tells where the chain should end.</summary>
     /// <param name="cancel">Stops the work.</param>
     /// <returns>The last number that was given out, and the fingerprint of that entry.</returns>

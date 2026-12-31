@@ -20,6 +20,7 @@ internal sealed class SaveMenuGroupHandler : IModuleCommandHandler<SaveMenuGroup
         var others = await MenuStore.ReadGroupsAsync(context.Tables, cancel).ConfigureAwait(false);
         if (others.Any(g => g.GroupId != group.GroupId && g.IsActive && group.IsActive && Names.AreSame(g.Name, group.Name)))
             throw new CommandRefusedException("restaurant.name-used", $"The menu already has {group.Name}.");
+        context.Changes.Note(others.FirstOrDefault(g => g.GroupId == group.GroupId), group);
         await MenuStore.SaveAsync(group, context.BusinessDate, context.Tables, cancel).ConfigureAwait(false);
         return group.GroupId;
     }

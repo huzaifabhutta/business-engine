@@ -15,6 +15,9 @@ public interface IModuleCommandHandler<in TCommand, TResult>
     /// <summary>Whether it only changes tables that were named in <see cref="IModuleRegistry.AddSettings"/>. Only then it can also be sent in the cloud.</summary>
     bool ChangesSettings => false;
 
+    /// <summary>Whether the activity log shows it only to people who have the permission themselves.</summary>
+    bool IsPrivate => false;
+
     /// <summary>Carries out a command. Throw a <see cref="CommandRefusedException"/> to refuse it.</summary>
     /// <param name="command">The command.</param>
     /// <param name="context">Who, where, when, and the module's own tables.</param>

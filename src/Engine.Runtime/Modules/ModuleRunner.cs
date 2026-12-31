@@ -14,7 +14,7 @@ internal static class ModuleRunner
 
     public static async Task<T> RunAsync<T>(
         ModuleRegistration module, Func<ModuleContext, CancellationToken, Task<T>> work, SiteMoment moment, IEngineTransaction transaction,
-        CancellationToken cancel)
+        CancellationToken cancel, ChangeNotes? changes = null)
     {
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancel);
         limit.CancelAfter(TimeLimit);
@@ -25,6 +25,7 @@ internal static class ModuleRunner
             moment.Context.BusinessId, moment.Context.SiteId, moment.Operator.UserId, moment.Time, moment.BusinessDate,
             new TemporaryTables(transaction.OpenTables(module.Structure), turn), new TemporaryOrders(transaction.Orders, turn), jobs)
         {
+            Changes = changes ?? new ChangeNotes(),
             Parts = moment.Modules.Parts,
             SleepingAttributes = moment.Modules.SleepingAttributes,
         };

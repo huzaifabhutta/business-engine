@@ -12,6 +12,9 @@ internal sealed class SqlAuditLog(SqlScope scope) : IAuditLog
 {
     private const string OfThisNode = "business_id = @business AND site_id = @site AND node_id = @node";
 
+    private const string Columns =
+        "sequence, business_id, site_id, node_id, written_at, user_id, device_id, command_id, action, subject_id, details_json, previous_fingerprint";
+
     public int AddedCount { get; private set; }
 
     public async Task AddAsync(CommandContext context, string action, Guid? subjectId, object details, CancellationToken cancel)
@@ -53,11 +56,42 @@ internal sealed class SqlAuditLog(SqlScope scope) : IAuditLog
 
     public async Task<IReadOnlyList<AuditEntry>> ReadAsync(long after, int limit, CancellationToken cancel) => await scope.Session.QueryAsync(
         $"""
-        SELECT sequence, business_id, site_id, node_id, written_at, user_id, device_id, command_id, action, subject_id, details_json,
-          previous_fingerprint
-        FROM audit_entries WHERE {OfThisNode} AND sequence > @after ORDER BY sequence LIMIT @limit
+        SELECT {Columns} FROM audit_entries WHERE {OfThisNode} AND sequence > @after ORDER BY sequence LIMIT @limit
         """,
         Read, cancel, [.. Node, ("after", after), ("limit", (long)limit)]).ConfigureAwait(false);
+
+    public async Task<IReadOnlyList<AuditEntry>> SearchAsync(AuditSearch search, int limit, CancellationToken cancel)
+    {
+        var values = new List<(string, object?)>
+        {
+            ("business", scope.BusinessId), ("site", scope.SiteId), ("from", SqlText.From(search.From)), ("until", SqlText.From(search.Until)), ("limit", (long)limit),
+        };
+        var conditions = "business_id = @business AND site_id = @site AND written_at >= @from AND written_at < @until";
+        if (search.UserId is { } user)
+        {
+            conditions += " AND user_id = @user";
+            values.Add(("user", user));
+        }
+
+        if (search.Actions.Count > 0) conditions += $" AND action IN ({List("action", search.Actions)})";
+        if (search.Hidden.Count > 0) conditions += $" AND action NOT IN ({List("hidden", search.Hidden)})";
+        if (search.Before is { } before)
+        {
+            conditions += " AND (written_at, node_id, sequence) < (@beforeAt, @beforeNode, @beforeSequence)";
+            values.AddRange([("beforeAt", SqlText.From(before.At)), ("beforeNode", before.NodeId), ("beforeSequence", before.Sequence)]);
+        }
+
+        return await scope.Session.QueryAsync(
+            $"SELECT {Columns} FROM audit_entries WHERE {conditions} ORDER BY written_at DESC, node_id DESC, sequence DESC LIMIT @limit",
+            Read, cancel, [.. values]).ConfigureAwait(false);
+
+        // Only the numbered parameter names are put into the text. The actions themselves are parameters.
+        string List(string name, IReadOnlyList<string> actions)
+        {
+            values.AddRange(actions.Select((a, i) => ($"{name}{i}", (object?)a)));
+            return string.Join(", ", actions.Select((_, i) => $"@{name}{i}"));
+        }
+    }
 
     public async Task<(long Sequence, string Fingerprint)> ReadEndAsync(CancellationToken cancel)
     {

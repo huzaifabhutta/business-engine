@@ -21,9 +21,14 @@ internal sealed class SaveDishHandler : IModuleCommandHandler<SaveDish, Guid>
                 throw new CommandRefusedException("restaurant.size-of-other-dish", "This size belongs to another item.");
         }
 
+        var before = (await MenuStore.ReadDishesAsync(context.Tables, cancel).ConfigureAwait(false)).FirstOrDefault(d => d.ItemId == dish.ItemId);
+        context.Changes.Note(before is null ? null : Describe(before, groups), Describe(dish, groups));
         await MenuStore.SaveAsync(dish, context.BusinessDate, context.Tables, cancel).ConfigureAwait(false);
         return dish.ItemId;
     }
+
+    private static object Describe(Dish dish, IReadOnlyList<MenuGroup> groups) =>
+        new { dish.ItemId, group = groups.First(g => g.GroupId == dish.GroupId).Name, dish.IsActive, dish.Sizes };
 
     private static Dish Check(Dish dish)
     {

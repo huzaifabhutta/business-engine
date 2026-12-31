@@ -1,5 +1,6 @@
 using Engine.Contracts.Notices;
 using Engine.Contracts.Tax;
+using Engine.Runtime.Audit;
 using Engine.Runtime.Calls;
 using Engine.Runtime.Cash;
 using Engine.Runtime.Catalog;
@@ -97,7 +98,7 @@ public static class EngineHandlers
         new RunReportHandler(), new ListReportsHandler(), new ReadDashboardHandler(), new ReadFindingsHandler(), new PriceSaleHandler(), new PriceInvoiceHandler(), new PriceReturnHandler(), new ListSalesHandler(), new ReadOpenDayHandler(),
         new FindItemsHandler(), new ListItemsHandler(), new ListSoldOutHandler(), new ReadCatalogHandler(), new PrepareLinesHandler(), new ReadItemDescriptionHandler(), new FindContactsHandler(), new ListOpenOrdersHandler(), new ListRequestsHandler(), new ListCallsHandler(), new ListWaitingJobsHandler(), new ListChangesHandler(),
         new ReadSyncStateHandler(), new ReadSiteProfileHandler(), new ReadReceiptDesignHandler(), new ListStaffNamesHandler(), new ReadHealthHandler(), new ReadTaxResultHandler(), new ReadTaxBacklogHandler(),
-        new ReadTaxConnectionHandler(connectors ?? []), new CheckTaxServiceHandler(connectors ?? []), new ReadPartsHandler(modules), new ReadPermissionsHandler(),
+        new ReadTaxConnectionHandler(connectors ?? []), new CheckTaxServiceHandler(connectors ?? []), new ReadPartsHandler(modules), new ReadPermissionsHandler(), new SearchActivityHandler(modules),
     ];
 
     /// <summary>What can only be asked over the internet, in the cloud.</summary>

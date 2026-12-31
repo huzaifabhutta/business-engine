@@ -44,9 +44,18 @@ internal sealed record Discounts(Money Full, Money Discount, Money LowerPrice)
     public async Task RecordAsync(Guid saleId, DiscountApproval? approval, SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel)
     {
         if (Discount > Money.Zero)
+        {
             await ExceptionRecorder.AddAsync(ExceptionKind.Discount, Discount, saleId, null, moment, transaction, cancel, approval).ConfigureAwait(false);
+            await transaction.Audit.AddAsync(
+                moment.Context, "discount.given", saleId, new { amount = Discount, approval?.Reason, approvedBy = approval?.ApproverName }, cancel).ConfigureAwait(false);
+        }
+
         if (LowerPrice > Money.Zero)
+        {
             await ExceptionRecorder.AddAsync(ExceptionKind.LowerPrice, LowerPrice, saleId, null, moment, transaction, cancel, approval).ConfigureAwait(false);
+            await transaction.Audit.AddAsync(
+                moment.Context, "price.lowered", saleId, new { amount = LowerPrice, approval?.Reason, approvedBy = approval?.ApproverName }, cancel).ConfigureAwait(false);
+        }
     }
 
     /// <summary>The price of a variant is not known here, so its module must check it.</summary>

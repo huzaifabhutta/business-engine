@@ -24,18 +24,21 @@ public sealed class SaveSiteProfileHandler : CommandHandler<SaveSiteProfile, int
     {
         if (command.Language is not ("en" or "ur")) throw new RefusedException("settings.language-unknown", "Receipts can be in English or Urdu.");
         var registration = command.TaxRegistration?.Trim();
+        var settings = moment.Settings with
+        {
+            BusinessName = Read(command.BusinessName, LongestName),
+            SiteName = Read(command.SiteName, LongestName),
+            Address = Read(command.Address, LongestAddress),
+            TaxRegistration = string.IsNullOrEmpty(registration) ? null : Read(registration, LongestRegistration),
+            Language = command.Language,
+            OperatorDiscountPercent = command.OperatorDiscountPercent,
+        };
         return SettingsChange.ApplyAsync(
-            moment.Settings with
-            {
-                BusinessName = Read(command.BusinessName, LongestName),
-                SiteName = Read(command.SiteName, LongestName),
-                Address = Read(command.Address, LongestAddress),
-                TaxRegistration = string.IsNullOrEmpty(registration) ? null : Read(registration, LongestRegistration),
-                Language = command.Language,
-                OperatorDiscountPercent = command.OperatorDiscountPercent,
-            },
-            "settings.profile-saved", null, moment, transaction, cancel);
+            settings, "settings.profile-saved", null, moment, transaction, cancel, new { before = Describe(moment.Settings), now = Describe(settings) });
     }
+
+    private static object Describe(SiteSettings settings) =>
+        new { settings.BusinessName, settings.SiteName, settings.Address, settings.TaxRegistration, settings.Language, settings.OperatorDiscountPercent };
 
     /// <summary>These go onto receipts, where a hidden character could even give an order to the printer.</summary>
     private static string Read(string text, int longest)

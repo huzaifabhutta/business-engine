@@ -56,6 +56,12 @@ public sealed class ModuleHost
     internal IReadOnlyList<string> PartsFor(SiteSettings settings) =>
         [.. settings.Modules.Distinct().Select(Find).SelectMany(m => m.Parts.Select(p => p.Key)), .. EngineParts.All];
 
+    /// <summary>How the events and the activity log call the commands of all modules.</summary>
+    public IReadOnlyList<string> CommandActions => [.. Registrations.SelectMany(m => m.CommandActions)];
+
+    /// <summary>What the activity log shows only to some, with the permission that they need. Modules that are switched off are part of it.</summary>
+    internal IEnumerable<(string Action, string Permission)> PrivateActions => Registrations.SelectMany(m => m.PrivateActions.Select(a => (a.Key, a.Value)));
+
     /// <summary>Tells whether a permission belongs to a module of this program, switched on or not.</summary>
     internal bool HasPermission(string permission) => Registrations.Any(m => m.Permissions.ContainsKey(permission));
 

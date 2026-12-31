@@ -14,7 +14,7 @@ public static class RolePermissions
     [
         .. Operator, EnginePermissions.LargeDiscount, EnginePermissions.Return, EnginePermissions.CancelStarted, EnginePermissions.OldReceipts,
         EnginePermissions.ChangeStock, EnginePermissions.ManageDevices, EnginePermissions.ManageTax, EnginePermissions.ConnectTax, EnginePermissions.OpenTestDatabase,
-        EnginePermissions.ViewReports,
+        EnginePermissions.ViewReports, EnginePermissions.ViewActivity,
     ];
 
     private static readonly string[] Owner =

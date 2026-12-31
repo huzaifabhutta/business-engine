@@ -71,7 +71,7 @@ public sealed class ReportFileTests(Browser browser)
         if (Environment.GetEnvironmentVariable("SCREEN_PICTURES") is { } folder) await manager.Page.PdfAsync(new() { Path = Path.Combine(folder, "report.pdf"), PreferCSSPageSize = true });
     }
 
-    private static async Task<Book> ExportAsync(Tablet tablet, string words = "Export to Excel")
+    internal static async Task<Book> ExportAsync(Tablet tablet, string words = "Export to Excel")
     {
         var button = tablet.Page.GetByRole(AriaRole.Button, new() { Name = words, Exact = true });
         await Assertions.Expect(button).ToBeEnabledAsync();
@@ -100,7 +100,7 @@ public sealed class ReportFileTests(Browser browser)
         (string)cell.Attribute("r")!, cell.Element(Sheet + "is")?.Value,
         cell.Element(Sheet + "v") is { } value ? decimal.Parse(value.Value, CultureInfo.InvariantCulture) : null, cell.Element(Sheet + "f")?.Value);
 
-    private sealed record Book(string Name, bool IsRightToLeft, Cell[][] Rows);
+    internal sealed record Book(string Name, bool IsRightToLeft, Cell[][] Rows);
 
-    private sealed record Cell(string At, string? Text, decimal? Number, string? Formula);
+    internal sealed record Cell(string At, string? Text, decimal? Number, string? Formula);
 }

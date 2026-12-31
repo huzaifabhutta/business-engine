@@ -51,6 +51,9 @@ public static class EnginePermissions
     /// <summary>Enter money received from banks and wallets, and decide what it belongs to.</summary>
     public const string ManageSettlements = "settlements.manage";
 
+    /// <summary>See who did what.</summary>
+    public const string ViewActivity = "activity.view";
+
     /// <summary>Change items, their prices and pictures.</summary>
     public const string ManageItems = "items.manage";
 

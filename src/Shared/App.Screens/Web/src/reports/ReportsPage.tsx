@@ -9,17 +9,16 @@ import { useChanges } from "../shared/changes";
 import { ask, database, type Site } from "../shared/engine";
 import { dayText } from "../shared/text";
 import { useAnswer } from "../shared/useAnswer";
-import { t, type Word } from "../shared/words";
+import { t } from "../shared/words";
 import { type Bar, BarChart } from "./BarChart";
 import { downloadReport } from "./export";
+import { type Period, Periods } from "./Periods";
 import { cellText, columnsOf, columnTitle, isNumber, isSummed, type Placed, reportTitle, sumText, type Table } from "./table";
 
 /** The address of the list, which can have a period too. */
 const All = "all";
 
 export const addressOf = (name: string, from: string, to: string): string => `#/reports/${encodeURIComponent(name)}/${from}/${to}`;
-
-interface Period { from: string; to: string }
 
 interface ReportsPageProps extends Partial<Period> { site: Site; guide: Guide; name: string | null }
 
@@ -32,33 +31,11 @@ export function ReportsPage({ site, guide, name, from, to }: ReportsPageProps) {
   const period = { from: from ?? start.today, to: to ?? start.today };
   const page = name ?? All;
   return page === All
-    ? <><h1>{t("reports")}</h1><Periods page={All} period={period} today={start.today} /><Subjects names={start.names} guide={guide} period={period} /></>
+    ? <><h1>{t("reports")}</h1><Periods period={period} today={start.today} onChange={next => go(All, next)} /><Subjects names={start.names} guide={guide} period={period} /></>
     : <Report key={page} site={site} name={page} period={period} today={start.today} />;
 }
 
 const go = (page: string, { from, to }: Period) => { location.hash = addressOf(page, from, to); };
-
-function Periods({ page, period, today }: { page: string; period: Period; today: string }) {
-  const yesterday = addDays(today, -1);
-  const periods: [Word, Period][] = [
-    ["reports.today", { from: today, to: today }], ["reports.yesterday", { from: yesterday, to: yesterday }],
-    ["reports.week", { from: addDays(today, -6), to: today }], ["reports.month", { from: `${today.slice(0, 8)}01`, to: today }],
-  ];
-
-  // Half a date is no date yet.
-  const change = (next: Period) => { if (next.from && next.to) go(page, next); };
-  return (
-    <div className="filters">
-      <div className="groups">
-        {periods.map(([word, one]) => (
-          <button key={word} type="button" aria-pressed={one.from === period.from && one.to === period.to} onClick={() => go(page, one)}>{t(word)}</button>
-        ))}
-      </div>
-      <input type="date" aria-label={t("reports.from")} defaultValue={period.from} onChange={event => change({ ...period, from: event.target.value })} />
-      <input type="date" aria-label={t("reports.to")} defaultValue={period.to} onChange={event => change({ ...period, to: event.target.value })} />
-    </div>
-  );
-}
 
 const subjects = ["sales", "items", "operations", "payments", "tax", "other"] as const;
 type Subject = typeof subjects[number];
@@ -104,7 +81,7 @@ function Report({ site, name, period, today }: { site: Site; name: string; perio
           <button type="button" disabled={!hasRows} onClick={() => window.print()}>{t("reports.print")}</button>
         </div>
       </div>
-      <Periods page={name} period={period} today={today} />
+      <Periods period={period} today={today} onChange={next => go(name, next)} />
       {table && (hasRows
         ? <div className="report-parts"><DayChart table={table} period={period} /><Figures table={table} /><Rows table={table} /></div>
         : <p className="empty">{t("reports.empty")}</p>)}

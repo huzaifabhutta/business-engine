@@ -1,6 +1,7 @@
 // What an application is made of. A page can be made with React, or draw itself into a place.
 
 import type { ReactNode } from "react";
+import type { GroupActions } from "../activity/actions";
 import type { Entry } from "../dashboard/entry";
 import type { Change } from "../shared/changes";
 import { t, type Word } from "../shared/words";
@@ -85,6 +86,9 @@ export interface Business {
 
   /** Where the reports of its modules stand in the list. */
   reportSubjects?: Record<string, string>;
+
+  /** What its modules write into the activity log, by group. */
+  activities?: GroupActions;
 
   /** The report that says what each item earns, and the permission that it needs. */
   profitReport?: { name: string; needs: string };

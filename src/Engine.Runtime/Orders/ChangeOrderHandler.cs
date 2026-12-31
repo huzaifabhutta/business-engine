@@ -32,8 +32,11 @@ public sealed class ChangeOrderHandler : CommandHandler<ChangeOrder, int>
         await OrderRecorder.SaveAsync(order, "order.changed", moment, transaction, cancel).ConfigureAwait(false);
         await OrderRecorder.PostAdvancesAsync(
             content.OrderId, content.Advances.Skip(paid.Count), CashMovementKind.PaidIn, moment, transaction, cancel).ConfigureAwait(false);
+
+        // Whoever looks for what was taken off orders finds it without reading every change.
+        var isLess = before.Content.Lines.Any(b => content.Lines.Where(l => l.LineId == b.LineId).Sum(l => l.Quantity) < b.Quantity);
         await OrderRecorder.AuditAsync(
-            moment.Context, "order.changed", order, new { before = before.Content.Lines, after = content.Lines, command.Reason }, transaction, cancel).ConfigureAwait(false);
+            moment.Context, isLess ? "order.reduced" : "order.changed", order, new { before = before.Content.Lines, after = content.Lines, command.Reason }, transaction, cancel).ConfigureAwait(false);
         return order.Version;
     }
 }

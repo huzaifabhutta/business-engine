@@ -13,6 +13,7 @@ const figures = (name, open) => ({ name, title: name, needs: "reports.view", loa
 runApplication("office", ({ site, business, begin, readSite }) => [
   figures("dashboard", file => file.dashboardPage(site, business)), figures("reports", file => file.reportsPage(site, business)), figures("findings", file => file.insightsPage(business)),
   { ...billsPage(site), needs: "receipts.old" }, receiptPage("bills"), taxPage(), ...business.setup,
+  { name: "activity", title: "activity", needs: "activity.view", load: () => import("../../react/reports.js").then(file => file.activityPage(site, business)) },
   ...behindSettings([
     settings("profile", "settings.change", file => file.profilePage(begin)),
     settings("staff", "settings.change", file => file.employeesPage(site, { isOnSite: true, whenChanged: readSite })),

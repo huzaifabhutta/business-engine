@@ -18,6 +18,9 @@ internal sealed class ModuleCommandAdapter<TCommand, TResult>(string module, str
     where TCommand : ICommand<TResult>
     where TResult : notnull
 {
+    /// <summary>How the events and the activity log call it.</summary>
+    public string Action { get; } = $"{module}.{JsonNamingPolicy.KebabCaseLower.ConvertName(typeof(TCommand).Name)}";
+
     /// <inheritdoc/>
     public override string Name => $"{module}.{typeof(TCommand).Name}";
 
@@ -31,12 +34,12 @@ internal sealed class ModuleCommandAdapter<TCommand, TResult>(string module, str
     protected override async Task<TResult> HandleAsync(
         TCommand command, SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel)
     {
+        var changes = new ChangeNotes();
         var result = await ModuleRunner.RunAsync(
-            moment.Modules.Find(key), (context, limit) => handler.HandleAsync(command, context, limit), moment, transaction, cancel)
+            moment.Modules.Find(key), (context, limit) => handler.HandleAsync(command, context, limit), moment, transaction, cancel, changes)
             .ConfigureAwait(false);
-        var action = $"{module}.{JsonNamingPolicy.KebabCaseLower.ConvertName(typeof(TCommand).Name)}";
-        await transaction.Events.AddAsync(action, moment, command, cancel).ConfigureAwait(false);
-        await transaction.Audit.AddAsync(moment.Context, action, null, command, cancel).ConfigureAwait(false);
+        await transaction.Events.AddAsync(Action, moment, command, cancel).ConfigureAwait(false);
+        await transaction.Audit.AddAsync(moment.Context, Action, null, changes.Details ?? command, cancel).ConfigureAwait(false);
         return result;
     }
 }
