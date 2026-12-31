@@ -1,4 +1,5 @@
 using Engine.Core.Health;
+using Engine.Core.Licences;
 
 namespace Engine.Core.Tests.Health;
 
@@ -44,6 +45,13 @@ public sealed class SiteConditionTests
         // One failed night is not yet a reason to worry everyone.
         Assert.Empty(With(Fine with { BackupProblem = "backup.failed" }).FindWarnings(Now));
     }
+
+    [Theory]
+    [InlineData(LicenceState.Ending, SiteWarnings.LicenceEnding)]
+    [InlineData(LicenceState.Ended, SiteWarnings.LicenceEnded)]
+    [InlineData(LicenceState.Missing, SiteWarnings.LicenceMissing)]
+    public void A_licence_that_needs_somebody_has_its_own_warning_before_a_late_copy(LicenceState licence, string warning) =>
+        Assert.Equal([warning, SiteWarnings.NotSynced], (Good with { Licence = licence, LastSyncAt = null }).FindWarnings(Now));
 
     [Fact]
     public void At_a_replaced_computer_only_that_matters() => Assert.Equal(

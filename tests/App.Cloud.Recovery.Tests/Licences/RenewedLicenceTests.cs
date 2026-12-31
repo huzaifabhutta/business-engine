@@ -37,15 +37,15 @@ public sealed class RenewedLicenceTests(PostgresServer server) : ReplacementWork
         for (var day = 1; day <= 5; day++)
         {
             var number = day;
-            await HandoverSite.UntilAsync(async () => await NumberAsync(pair) == number, 10, $"Not renewed on day {day}.");
+            await HandoverSite.UntilAsync(() => HasNumberAsync(pair, number), 10, $"Not renewed on day {day}.");
             await SellAsync(site, pair);
             pair.Till.Site.Time.Now += TimeSpan.FromDays(1);
         }
 
         // After a payment, nobody has to wait for tomorrow.
-        await HandoverSite.UntilAsync(async () => await NumberAsync(pair) == 6, 10, "Not renewed on the last day.");
+        await HandoverSite.UntilAsync(() => HasNumberAsync(pair, 6), 10, "Not renewed on the last day.");
         await site.Engine.ExecuteAsync(new RenewLicence(), Context(pair), Cancel);
-        await HandoverSite.UntilAsync(async () => await NumberAsync(pair) == 7, 10, "Not renewed at once.");
+        await HandoverSite.UntilAsync(() => HasNumberAsync(pair, 7), 10, "Not renewed at once.");
     }
 
     [Fact]
@@ -55,7 +55,7 @@ public sealed class RenewedLicenceTests(PostgresServer server) : ReplacementWork
         var cloud = await CloudNode.StartAsync(Cloud(pair), Cancel);
         var address = cloud.Address;
         await using var site = await SiteNode.StartAsync(await PrepareAsync(pair, address), Cancel);
-        await HandoverSite.UntilAsync(async () => await NumberAsync(pair) == 1, 10, "There was no licence.");
+        await HandoverSite.UntilAsync(() => HasNumberAsync(pair, 1), 10, "There was no licence.");
         await pair.Cloud.ExecuteAsOwnerAsync("UPDATE issued_licences SET paid_until = '2027-12-31'");
         await cloud.DisposeAsync();
 
@@ -85,7 +85,7 @@ public sealed class RenewedLicenceTests(PostgresServer server) : ReplacementWork
         await pair.SendAllAsync();
         await using var cloud = await CloudNode.StartAsync(Cloud(pair), Cancel);
         var old = await PrepareAsync(pair, cloud.Address);
-        await using (await SiteNode.StartAsync(old, Cancel)) await HandoverSite.UntilAsync(async () => await NumberAsync(pair) == 1, 10, "There was no licence.");
+        await using (await SiteNode.StartAsync(old, Cancel)) await HandoverSite.UntilAsync(() => HasNumberAsync(pair, 1), 10, "There was no licence.");
         await HandoverSite.UntilAsync(async () => await pair.Cloud.ReadAsync<int>("SELECT COUNT(*) FROM sync_sites WHERE is_complete = 1") == 1, 10, "Not complete.");
 
         var code = await CloudNode.ReplaceAsync(Cloud(pair), pair.Sender.BusinessId, pair.Sender.SiteId, Cancel);
@@ -133,6 +133,10 @@ public sealed class RenewedLicenceTests(PostgresServer server) : ReplacementWork
     }
 
     private static Task<long> NumberAsync(SyncPair pair) => pair.Cloud.ReadAsync<long>("SELECT COALESCE(MAX(last_number), 0) FROM issued_licences");
+
+    /// <summary>Whether a renewal is also kept at the site. The online service counts it a moment before its answer arrives there.</summary>
+    private static async Task<bool> HasNumberAsync(SyncPair pair, long number) =>
+        await NumberAsync(pair) == number && await pair.Till.Site.Raw.ReadAsync<long>("SELECT COUNT(*) FROM audit_entries WHERE action = 'licence.renewed'") == number;
 
     private static CommandContext Context(SyncPair pair) => pair.Till.Site.Context() with { OccurredAt = pair.Till.Site.Time.Now };
 

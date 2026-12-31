@@ -50,8 +50,8 @@ public sealed class DiscountScreenTests(Browser browser)
 
         var owner = await node.AddAsync("Ayesha", RestaurantNode.OwnerPin);
         await owner.Page.GotoAsync(new Uri(node.Node.Node.Address, "/office#/reports/Exceptions").ToString());
-        await owner.SeesAsync("Approved by");
-        await Assertions.Expect(owner.Page.Locator("tbody tr").First).ToContainTextAsync("Hamza");
+        await Assertions.Expect(owner.Page.GetByRole(AriaRole.Columnheader, new() { Name = "Approved by" })).ToBeVisibleAsync();
+        await Assertions.Expect(owner.Page.Locator("tbody tr:not(.group)").First).ToContainTextAsync("Hamza");
         await owner.PictureAsync("discount-6-report");
     }
 }
