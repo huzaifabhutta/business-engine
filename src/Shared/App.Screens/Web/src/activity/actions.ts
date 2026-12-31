@@ -18,7 +18,7 @@ const groups = {
     "support.visited", "support.ended",
   ],
   settings: [
-    "settings.applied", "settings.profile-saved", "settings.receipt-saved", "settings.tax-rates-changed", "module.switched", "part.switched", "tax.connection-saved", "tax.went-live",
+    "settings.applied", "settings.profile-saved", "settings.receipt-saved", "page.arranged", "settings.tax-rates-changed", "module.switched", "part.switched", "tax.connection-saved", "tax.went-live",
     "tax.number-entered", "tax.sent-again",
   ],
   devices: [

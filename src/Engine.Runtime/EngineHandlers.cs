@@ -19,6 +19,7 @@ using Engine.Runtime.Licences;
 using Engine.Runtime.Modules;
 using Engine.Runtime.Online;
 using Engine.Runtime.Orders;
+using Engine.Runtime.Pages;
 using Engine.Runtime.Queries;
 using Engine.Runtime.Receipts;
 using Engine.Runtime.Recovery;
@@ -57,7 +58,7 @@ public static class EngineHandlers
         [
             new SetUpSiteHandler(hasher, modules), new RequestDeviceHandler(), new ApproveDeviceHandler(), new BlockDeviceHandler(),
             new SignInHandler(secrets), new SignOutHandler(), new SetPinHandler(hasher),
-            new ApplySettingsHandler(modules), new SwitchModuleHandler(modules), new SwitchPartHandler(modules), new SaveSiteProfileHandler(), new SaveReceiptDesignHandler(), new ChangeTaxRatesHandler(), new ReceiveSettingsHandler(time, modules), new ContinueSiteHandler(time), new RenewAccessHandler(hasher), new RecoverRecordsHandler(time), new SaveStaffMemberHandler(), new ChangePermissionsHandler(), new RemoveStaffMemberHandler(), new SaveItemHandler(), new DescribeItemHandler(), new ChangePictureHandler(), new ChangeAvailabilityHandler(), new SaveContactHandler(), new SetCreditLimitHandler(), new IssuePaymentSlipHandler(),
+            new ApplySettingsHandler(modules), new SwitchModuleHandler(modules), new SwitchPartHandler(modules), new SaveSiteProfileHandler(), new SaveReceiptDesignHandler(), new SavePageLayoutHandler(), new ChangeTaxRatesHandler(), new ReceiveSettingsHandler(time, modules), new ContinueSiteHandler(time), new RenewAccessHandler(hasher), new RecoverRecordsHandler(time), new SaveStaffMemberHandler(), new ChangePermissionsHandler(), new RemoveStaffMemberHandler(), new SaveItemHandler(), new DescribeItemHandler(), new ChangePictureHandler(), new ChangeAvailabilityHandler(), new SaveContactHandler(), new SetCreditLimitHandler(), new IssuePaymentSlipHandler(),
             new PlaceOrderHandler(licences), new ChangeOrderHandler(), new JoinOrdersHandler(), new SplitOrderHandler(), new ChangeFulfilmentHandler(),
             new AnswerRequestHandler(licences), new ReceiveRequestsHandler(licences), new ReceiveLicenceHandler(licences), new EndCallHandler(),
             new ApproveDiscountHandler(), new AskOwnersHandler(), new WithdrawQuestionHandler(), new CompleteSaleHandler(ids, recorder, licences), new ReturnGoodsHandler(ids, recorder),
@@ -102,7 +103,7 @@ public static class EngineHandlers
         new ReadClosingHandler(), new ListDevicesHandler(),
         new RunReportHandler(), new ListReportsHandler(), new ReadDashboardHandler(), new ReadFindingsHandler(), new PriceSaleHandler(), new PriceInvoiceHandler(), new PriceReturnHandler(), new ListSalesHandler(), new ReadOpenDayHandler(), new ReadOwnCashHandler(),
         new FindItemsHandler(), new ListItemsHandler(), new ListSoldOutHandler(), new ReadCatalogHandler(), new PrepareLinesHandler(), new ReadItemDescriptionHandler(), new FindContactsHandler(), new ListCustomersHandler(), new ReadCustomerHandler(), new ListOpenOrdersHandler(), new ListRequestsHandler(), new ListCallsHandler(), new ReadOwnerQuestionHandler(), new ListWaitingJobsHandler(), new ListChangesHandler(),
-        new ReadSyncStateHandler(), new ReadSiteProfileHandler(), new ReadReceiptDesignHandler(), new ListStaffNamesHandler(), new ReadHealthHandler(licences), new ReadTaxResultHandler(), new ReadTaxBacklogHandler(),
+        new ReadSyncStateHandler(), new ReadSiteProfileHandler(), new ReadReceiptDesignHandler(), new ReadPageLayoutHandler(), new ListStaffNamesHandler(), new ReadHealthHandler(licences), new ReadTaxResultHandler(), new ReadTaxBacklogHandler(),
         new ReadTaxConnectionHandler(connectors ?? []), new CheckTaxServiceHandler(connectors ?? []), new ReadPartsHandler(modules), new ReadPermissionsHandler(), new SearchActivityHandler(modules),
     ];
 

@@ -5,6 +5,7 @@ using Engine.Contracts.Devices;
 using Engine.Contracts.Events;
 using Engine.Contracts.Health;
 using Engine.Contracts.Orders;
+using Engine.Contracts.Pages;
 using Engine.Contracts.Queries;
 using Engine.Contracts.Security;
 using Engine.Contracts.Sync;
@@ -37,7 +38,7 @@ public static class OperationList
     // Signing out ends only the browser that asks. A copy of a receipt changes nothing of the sale, and settlements are kept in the cloud only.
     private static readonly HashSet<Type> OnlineToo =
     [
-        typeof(SignOut), typeof(CopyReceipt), typeof(EndSupport), typeof(EnterSettlement), typeof(ImportSettlements), typeof(SaveSettlementTerms),
+        typeof(SignOut), typeof(SavePageLayout), typeof(CopyReceipt), typeof(EndSupport), typeof(EnterSettlement), typeof(ImportSettlements), typeof(SaveSettlementTerms),
         typeof(AnswerOwnerQuestion), typeof(MatchSettlement), typeof(UndoSettlementMatch), typeof(SetSettlementAside), typeof(BringSettlementBack),
     ];
 

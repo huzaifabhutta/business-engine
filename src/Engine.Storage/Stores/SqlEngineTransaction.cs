@@ -47,6 +47,7 @@ internal sealed class SqlEngineTransaction : IEngineTransaction
         Discounts = new SqlDiscountStore(scope);
         Questions = new SqlQuestionStore(scope);
         Licence = new SqlLicenceStore(scope);
+        Pages = new SqlPageStore(scope);
     }
 
     /// <summary>Work that belongs to saving on this kind of database.</summary>
@@ -112,6 +113,9 @@ internal sealed class SqlEngineTransaction : IEngineTransaction
     public IOnlineStore Online { get; }
 
     public ISettlementStore Settlements { get; }
+
+    /// <inheritdoc/>
+    public IPageStore Pages { get; }
 
     public IModuleTables OpenTables(ModuleStructure owner) => new SqlModuleTables(_scope, owner.Module);
 

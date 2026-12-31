@@ -96,6 +96,9 @@ public interface IEngineTransaction : IAsyncDisposable
     /// <summary>Money received from banks and wallets. Only the cloud uses it.</summary>
     ISettlementStore Settlements { get; }
 
+    /// <summary>How people arranged their pages.</summary>
+    IPageStore Pages { get; }
+
     /// <summary>Saves everything.</summary>
     /// <returns>A task that ends when the disk has it.</returns>
     Task CommitAsync();

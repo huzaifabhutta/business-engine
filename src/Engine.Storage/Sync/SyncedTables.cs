@@ -41,6 +41,7 @@ internal static class SyncedTables
         ["support_visits"] = "It belongs to the cloud.",
         ["discount_approvals"] = "The exception of the sale says who approved it.",
         ["cash_offers"] = "It ends within minutes, and the cash itself is in the entries.",
+        ["page_layouts"] = "It is only about how pages look. A site and the cloud each keep their own.",
         ["structure_steps"] = "It is about the program.",
     };
 }

@@ -27,7 +27,7 @@ public sealed class OnlineApiTests(PostgresServer server)
         Assert.Equal(
             [
                 "AllowSupport", "AnswerOwnerQuestion", "ApplySettings", "BringSettlementBack", "ChangePermissions", "ChangePicture", "ChangeTaxRates", "CopyReceipt", "DescribeItem", "EndSupport", "EnterSettlement", "ImportSettlements", "InviteOwner", "Join", "MatchSettlement", "RemoveStaffMember", "restaurant.ArrangeArea", "restaurant.ImportMenu", "restaurant.SaveArea", "restaurant.SaveCosts", "restaurant.SaveDish", "restaurant.SaveExtra",
-                "restaurant.SaveMenuGroup", "restaurant.SavePlace", "restaurant.SaveTable", "SaveItem", "SaveReceiptDesign", "SaveSettlementTerms", "SaveSiteProfile", "SaveStaffMember", "selfordering.ChooseAcceptance", "selfordering.ReplaceCode", "selfordering.SaveSpot", "SetSettlementAside", "SignInWithPassword", "SignOut", "SwitchModule", "SwitchPart", "UndoSettlementMatch", "VisitAsSupport",
+                "restaurant.SaveMenuGroup", "restaurant.SavePlace", "restaurant.SaveTable", "SaveItem", "SavePageLayout", "SaveReceiptDesign", "SaveSettlementTerms", "SaveSiteProfile", "SaveStaffMember", "selfordering.ChooseAcceptance", "selfordering.ReplaceCode", "selfordering.SaveSpot", "SetSettlementAside", "SignInWithPassword", "SignOut", "SwitchModule", "SwitchPart", "UndoSettlementMatch", "VisitAsSupport",
             ],
             cloud.Node.Operations.Where(o => o.IsCommand).Select(o => o.Name).Order(StringComparer.OrdinalIgnoreCase));
 

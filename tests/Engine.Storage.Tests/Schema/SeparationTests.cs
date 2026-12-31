@@ -142,6 +142,7 @@ public sealed class SeparationTests(PostgresServer server)
             INSERT INTO order_requests VALUES ('{Guid.NewGuid()}', '{business}', '{business}', 'Requested', 1, '', '', NULL, NULL, '', NULL);
             INSERT INTO waiting_requests VALUES ('{Guid.NewGuid()}', '{business}', '{business}', '', '', '', NULL, NULL, NULL);
             INSERT INTO site_licence VALUES ('{business}', '{business}', '', '');
+            INSERT INTO page_layouts VALUES ('{business}', '{business}', 'dashboard', NULL);
             INSERT INTO issued_licences VALUES ('{business}', '{business}', NULL, 0, 1, NULL, NULL, NULL);
             INSERT INTO owner_questions VALUES ('{Guid.NewGuid()}', '{business}', '{business}', '{business}', 1, '', '');
             INSERT INTO owner_answers VALUES ('{Guid.NewGuid()}', '{business}', '{business}', '', '{business}', '', '');

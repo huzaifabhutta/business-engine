@@ -30,7 +30,7 @@ public sealed class RoleTests
 
     private const string Managers =
         "ApproveDiscount ArrangeArea ChangeStock ChooseAcceptance DrawCodes EnterTaxNumber ListCustomers ListSpots ReadAcceptance ReadDashboard "
-        + "ReadFindings ReadTaxBacklog ReplaceCode ReturnGoods RunReport SaveArea SavePlace SaveSpot SaveTable SearchActivity SendInvoiceAgain SetCreditLimit";
+        + "ReadFindings ReadPageLayout ReadTaxBacklog ReplaceCode ReturnGoods RunReport SaveArea SavePageLayout SavePlace SaveSpot SaveTable SearchActivity SendInvoiceAgain SetCreditLimit";
 
     private const string Owners =
         "ApplySettings ChangePermissions ChangePicture ChangeTaxRates CheckMenuRows DescribeItem GoLive ImportMenu ListStartingMenus ReadCosts ReadParts ReadPermissions "
