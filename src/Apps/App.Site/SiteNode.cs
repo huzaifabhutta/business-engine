@@ -18,6 +18,7 @@ using Engine.Contracts.Queries;
 using Engine.Core.Taxes;
 using Engine.Runtime;
 using Engine.Runtime.Commands;
+using Engine.Runtime.Licences;
 using Engine.Runtime.Modules;
 using Engine.Runtime.Queries;
 using Engine.Storage;
@@ -137,7 +138,9 @@ public sealed partial class SiteNode : IAsyncDisposable
             var live = new LiveStart(database, folder, options, modules);
             var test = new TestDatabase(database, folder, options, web.Services.GetRequiredService<ILogger<TestDatabase>>());
             sharing.WhenOpened = test.Share;
-            var commands = SiteEngine.Create(database, options, modules, notices, printing, sharing, wish, options.RealFolder is null ? live : null, test);
+            using var computerKey = options.LicenceKeys.Count > 0 ? folder.ReadComputerKey() : null;
+            var licences = computerKey is null ? null : new LicenceGuard(options.LicenceKeys, computerKey.PublicKey);
+            var commands = SiteEngine.Create(database, options, modules, notices, printing, sharing, wish, options.RealFolder is null ? live : null, test, licences);
             var queries = new QueryEngine(database, options.Time, modules, [.. EngineHandlers.CreateQueries(modules, options.Connectors), new ReadPrintersHandler(printing), new DrawSampleReceiptHandler(), new ListLocalPrintersHandler(options.Spooler), new ReadSharingHandler(sharing), new ReadTestDatabaseHandler(test), new ReadSupportReportHandler(folder.Database, folder.Logs, options)]);
             var api = new EngineApi(commands, queries, database, modules, options.Time, web.Services.GetRequiredService<ILogger<EngineApi>>(),
                 carriedOut: printing.Note);

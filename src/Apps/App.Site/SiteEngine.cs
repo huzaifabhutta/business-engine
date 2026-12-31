@@ -6,6 +6,7 @@ using App.Site.Sharing;
 using Engine.Contracts.Tax;
 using Engine.Runtime;
 using Engine.Runtime.Commands;
+using Engine.Runtime.Licences;
 using Engine.Runtime.Modules;
 using Engine.Runtime.Security;
 using Engine.Runtime.Settings;
@@ -27,11 +28,12 @@ internal static class SiteEngine
     /// <param name="wish">Takes the wish for a backup, or null for the same reason.</param>
     /// <param name="live">Begins the real records, or null for the same reason.</param>
     /// <param name="test">The test database beside a real one, or null for the same reason.</param>
+    /// <param name="licences">Checks whether something new may begin, or null if this program asks for no licence.</param>
     /// <returns>The engine.</returns>
-    public static CommandEngine Create(SqliteDatabase database, SiteNodeOptions options, ModuleHost modules, LoggedNotices notices, SitePrinting? printing = null, SiteSharing? sharing = null, BackupWish? wish = null, ILiveStart? live = null, TestDatabase? test = null) =>
+    public static CommandEngine Create(SqliteDatabase database, SiteNodeOptions options, ModuleHost modules, LoggedNotices notices, SitePrinting? printing = null, SiteSharing? sharing = null, BackupWish? wish = null, ILiveStart? live = null, TestDatabase? test = null, LicenceGuard? licences = null) =>
         new(database, options.Time, modules,
         [
-            .. CreateHandlers(new SystemIdSource(options.Time), notices, modules, options.Time, options.Connectors, options.PinRounds, live)
+            .. CreateHandlers(new SystemIdSource(options.Time), notices, modules, options.Time, options.Connectors, options.PinRounds, live, licences)
                 .Select(h => h is SetUpSiteHandler setUp ? new OnlySiteHandler(setUp, database) : h),
             .. printing is null ? [] : CreatePrinterHandlers(printing, options.Spooler is not null),
             .. sharing is null ? Array.Empty<ICommandHandler>() : [new ShareOverNetworkHandler(sharing)],
@@ -45,9 +47,10 @@ internal static class SiteEngine
 
     /// <summary>Everything that the engine can carry out at a site.</summary>
     public static IReadOnlyList<ICommandHandler> CreateHandlers(
-        IIdSource ids, LoggedNotices notices, ModuleHost modules, TimeProvider time, IReadOnlyList<ITaxConnector> connectors, int pinRounds = PinHasher.StandardRounds, ILiveStart? live = null)
+        IIdSource ids, LoggedNotices notices, ModuleHost modules, TimeProvider time, IReadOnlyList<ITaxConnector> connectors, int pinRounds = PinHasher.StandardRounds, ILiveStart? live = null,
+        LicenceGuard? licences = null)
     {
         var secrets = new SystemSecretSource();
-        return EngineHandlers.CreateAll(ids, secrets, new PinHasher(secrets, pinRounds), notices, modules, time, connectors, live);
+        return EngineHandlers.CreateAll(ids, secrets, new PinHasher(secrets, pinRounds), notices, modules, time, connectors, live, licences);
     }
 }

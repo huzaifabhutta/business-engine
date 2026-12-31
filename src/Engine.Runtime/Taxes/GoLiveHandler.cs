@@ -3,6 +3,7 @@ using Engine.Contracts.Tax;
 using Engine.Core.Refusals;
 using Engine.Core.Taxes;
 using Engine.Runtime.Commands;
+using Engine.Runtime.Licences;
 using Engine.Runtime.Settings;
 using Engine.Runtime.Storage;
 
@@ -11,7 +12,8 @@ namespace Engine.Runtime.Taxes;
 /// <summary>Carries out <see cref="GoLive"/>.</summary>
 /// <param name="connectors">The tax authorities that the program can send to.</param>
 /// <param name="start">Begins the real records, or null where no site can go live, such as in the cloud.</param>
-public sealed class GoLiveHandler(IReadOnlyList<ITaxConnector> connectors, ILiveStart? start) : CommandHandler<GoLive, bool>
+/// <param name="licences">Checks whether something new may begin, or null if this program asks for no licence.</param>
+public sealed class GoLiveHandler(IReadOnlyList<ITaxConnector> connectors, ILiveStart? start, LicenceGuard? licences) : CommandHandler<GoLive, bool>
 {
     /// <inheritdoc/>
     public override string Permission => EnginePermissions.ChangeSettings;
@@ -32,6 +34,7 @@ public sealed class GoLiveHandler(IReadOnlyList<ITaxConnector> connectors, ILive
         }
 
         if (!known.AreRatesConfirmed) throw new RefusedException("tax.rate-unconfirmed", "Real sales need tax rates that somebody has confirmed.");
+        if (licences is not null) await licences.RequireForRealAsync(moment, transaction, cancel).ConfigureAwait(false);
         await CheckNothingIsOpenAsync(moment, transaction, cancel).ConfigureAwait(false);
         var tested = await transaction.Tax.ReadTestedAsync(cancel).ConfigureAwait(false);
         var codes = moment.Settings.Submission?.Classifications ?? new Dictionary<string, string>();

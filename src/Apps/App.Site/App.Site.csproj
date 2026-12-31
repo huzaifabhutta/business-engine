@@ -23,4 +23,8 @@
     <InternalsVisibleTo Include="App.Site.Printing.Tests" />
     <InternalsVisibleTo Include="App.Site.Tests" />
   </ItemGroup>
+  <ItemGroup Condition="'$(LicenceKeyFile)' != ''">
+    <!-- The public keys of the online service for licences, one in each line (docs/RELEASING.md). Without them, the program asks for no licence. -->
+    <EmbeddedResource Include="$(LicenceKeyFile)" LogicalName="licence-keys.txt" />
+  </ItemGroup>
 </Project>

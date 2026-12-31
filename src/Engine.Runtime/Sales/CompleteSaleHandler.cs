@@ -3,6 +3,7 @@ using Engine.Contracts.Security;
 using Engine.Core.Refusals;
 using Engine.Runtime.Commands;
 using Engine.Runtime.Documents;
+using Engine.Runtime.Licences;
 using Engine.Runtime.Orders;
 using Engine.Runtime.Settings;
 using Engine.Runtime.Storage;
@@ -12,7 +13,8 @@ namespace Engine.Runtime.Sales;
 /// <summary>Carries out <see cref="CompleteSale"/>: the document, payments, cash and stock are saved together.</summary>
 /// <param name="ids">Gives new IDs.</param>
 /// <param name="recorder">Saves documents with their events.</param>
-public sealed class CompleteSaleHandler(IIdSource ids, DocumentRecorder recorder) : CommandHandler<CompleteSale, CompletedSale>
+/// <param name="licences">Checks whether something new may begin, or null if this program asks for no licence.</param>
+public sealed class CompleteSaleHandler(IIdSource ids, DocumentRecorder recorder, LicenceGuard? licences) : CommandHandler<CompleteSale, CompletedSale>
 {
     private readonly SaleMaker _maker = new(ids, recorder);
 
@@ -30,6 +32,7 @@ public sealed class CompleteSaleHandler(IIdSource ids, DocumentRecorder recorder
         moment = await Collecting.PrepareAsync(sale.OrderId, moment, transaction, cancel).ConfigureAwait(false);
         if (await transaction.Documents.FindAsync(sale.SaleId, cancel).ConfigureAwait(false) is { } earlier)
             throw new RefusedException("sale.exists", $"This sale was already completed as {earlier.InvoiceNumber}.");
+        if (sale.OrderId is null && licences is not null) await licences.RequireAsync(moment, transaction, cancel).ConfigureAwait(false);
         var order = sale.OrderId is { } orderId ? await OrderPayment.CheckAsync(sale, orderId, transaction, cancel).ConfigureAwait(false) : null;
         var document = await _maker.MakeAsync(sale, order, moment, transaction, cancel).ConfigureAwait(false);
 

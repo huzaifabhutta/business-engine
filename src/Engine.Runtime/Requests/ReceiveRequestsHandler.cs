@@ -1,19 +1,24 @@
 using Engine.Contracts.Calls;
 using Engine.Runtime.Approvals;
 using Engine.Runtime.Commands;
+using Engine.Runtime.Licences;
 using Engine.Runtime.Settings;
 using Engine.Runtime.Storage;
 
 namespace Engine.Runtime.Requests;
 
 /// <summary>Carries out <see cref="ReceiveRequests"/>.</summary>
-public sealed class ReceiveRequestsHandler : ProgramCommandHandler<ReceiveRequests, int>
+/// <param name="licences">Checks whether something new may begin, or null if this program asks for no licence.</param>
+public sealed class ReceiveRequestsHandler(LicenceGuard? licences) : ProgramCommandHandler<ReceiveRequests, int>
 {
     /// <inheritdoc/>
     protected override async Task<int> HandleAsync(ReceiveRequests command, SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel)
     {
         var known = (await transaction.Waiting.ReadAsync(cancel).ConfigureAwait(false)).ToDictionary(w => w.Listed.Content.OrderId);
         var (added, placed) = (0, 0);
+
+        // Without a licence, the staff hear why when they want to accept one.
+        var mayBegin = licences is null || (await licences.ReadAsync(moment, transaction, cancel).ConfigureAwait(false)).MayBegin;
         foreach (var listed in command.Requests)
         {
             var id = listed.Content.OrderId;
@@ -24,7 +29,7 @@ public sealed class ReceiveRequestsHandler : ProgramCommandHandler<ReceiveReques
                 if (waiting is not null) continue;
                 await transaction.Waiting.AddAsync(listed, cancel).ConfigureAwait(false);
                 await transaction.Events.AddAsync("request.received", moment, listed, cancel).ConfigureAwait(false);
-                if (await RequestPlacing.TryAcceptAsync(listed, moment, transaction, cancel).ConfigureAwait(false) is { } accepted)
+                if (mayBegin && await RequestPlacing.TryAcceptAsync(listed, moment, transaction, cancel).ConfigureAwait(false) is { } accepted)
                 {
                     await transaction.Waiting.SaveAnswerAsync(accepted.Answer, accepted.UserId, cancel).ConfigureAwait(false);
                     await transaction.Events.AddAsync("request.answered", moment, accepted.Answer, cancel).ConfigureAwait(false);

@@ -4,6 +4,7 @@ using App.Site.Secrets;
 using App.Site.Sharing.Encryption;
 using Engine.Contracts.Security;
 using Engine.Runtime;
+using Engine.Runtime.Licences;
 using Engine.Runtime.Security;
 using Engine.Storage.Backups;
 using Engine.Sync;
@@ -306,6 +307,34 @@ internal sealed class DataFolder : IDisposable
     public void SaveCloudKey(SecretText key) => _secrets.Save(CloudKeyFile, key);
 
     private string CloudKeyFile => Path.Combine(_path, "cloud-key");
+
+    /// <summary>
+    /// The key that only this computer has. Its licence names it, so a copy of the folder is of no use on another computer. There, or after
+    /// Windows was installed again, a new one is made, and the online service decides whether it gets a licence.
+    /// </summary>
+    public LicenceKey ReadComputerKey()
+    {
+        lock (_secrets)
+        {
+            if (File.Exists(ComputerKeyFile))
+            {
+                try
+                {
+                    return LicenceKey.Read(_secrets.Read(ComputerKeyFile).Reveal());
+                }
+                catch (Exception problem) when (problem is CryptographicException or IOException { InnerException: CryptographicException or FormatException })
+                {
+                    // It is from another computer, or it is damaged.
+                }
+            }
+
+            var key = LicenceKey.Create();
+            _secrets.Save(ComputerKeyFile, new SecretText(key.PrivateKey));
+            return key;
+        }
+    }
+
+    private string ComputerKeyFile => Path.Combine(_path, "computer-key");
 
     /// <summary>The key that proves to the cloud which site this is.</summary>
     public SecretText ReadCloudKey()

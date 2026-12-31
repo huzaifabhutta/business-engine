@@ -38,8 +38,11 @@ internal static class LiveSite
     }
 
     /// <summary>Sells one cup of tea.</summary>
-    internal static Task<CompletedSale> SellAsync(TestNode node) => node.Counter.SendAsync(new CompleteSale(new SaleDraft(
-        Guid.NewGuid(), null, [new SaleLine(Guid.NewGuid(), node.Tea.ItemId, null, null, "Tea", 1, 100, 0, "standard")], 0, [new Payment(PaymentMethod.Cash, 116, null)])));
+    internal static Task<CompletedSale> SellAsync(TestNode node) => node.Counter.SendAsync(Tea(node));
+
+    /// <summary>The sale of one cup of tea.</summary>
+    internal static CompleteSale Tea(TestNode node) => new(new SaleDraft(
+        Guid.NewGuid(), null, [new SaleLine(Guid.NewGuid(), node.Tea.ItemId, null, null, "Tea", 1, 100, 0, "standard")], 0, [new Payment(PaymentMethod.Cash, 116, null)]));
 
     /// <summary>Closes the day with this cash in every drawer.</summary>
     internal static async Task CloseAsync(TestNode node, decimal cash = 116)

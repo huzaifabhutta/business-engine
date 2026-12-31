@@ -103,6 +103,11 @@ public sealed record SiteNodeOptions(string DataFolder)
     /// <summary>How often to look whether a backup is due.</summary>
     internal BackupTimes BackupTimes { get; init; } = new();
 
+    /// <summary>
+    /// The public keys of the online service for licences. A program that was built without any asks for no licence, such as here and in tests.
+    /// </summary>
+    internal IReadOnlyList<string> LicenceKeys { get; init; } = BuiltInKeys.Licences;
+
     /// <summary>The folder with all installed versions, or null if this program was not installed.</summary>
     internal ProgramFolder? Programs { get; init; } = ProgramFolder.Around(AppContext.BaseDirectory);
 

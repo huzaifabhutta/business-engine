@@ -23,7 +23,7 @@ const groups = {
   ],
   devices: [
     "device.approved", "device.blocked", "network.shared", "printers.saved", "printer.tested", "backup.asked", "testing.opened", "site.set-up", "site.access-renewed", "site.continued",
-    "site.records-recovered",
+    "site.records-recovered", "licence.renewed",
   ],
 };
 

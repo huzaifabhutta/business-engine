@@ -4,6 +4,7 @@ using Engine.Runtime;
 using Engine.Runtime.Commands;
 using Engine.Runtime.Items;
 using Engine.Runtime.Jobs;
+using Engine.Runtime.Licences;
 using Engine.Runtime.Modules;
 using Engine.Runtime.Recovery;
 using Engine.Runtime.Requests;
@@ -35,7 +36,7 @@ public sealed class PermissionTests(PostgresServer server)
     public void Only_starting_a_site_asking_for_a_device_and_what_comes_from_the_cloud_need_nobody_from_the_site()
     {
         var open = Commands.Where(h => h is not ISiteCommandHandler).Select(h => h.CommandType);
-        Assert.Equal([typeof(SetUpSite), typeof(RequestDevice), typeof(ReceiveSettings), typeof(ContinueSite), typeof(RenewAccess), typeof(RecoverRecords), typeof(ReceiveRequests), typeof(StartTaxRequest), typeof(RecordTaxResult), typeof(RecordJobState)], open);
+        Assert.Equal([typeof(SetUpSite), typeof(RequestDevice), typeof(ReceiveSettings), typeof(ContinueSite), typeof(RenewAccess), typeof(RecoverRecords), typeof(ReceiveRequests), typeof(ReceiveLicence), typeof(StartTaxRequest), typeof(RecordTaxResult), typeof(RecordJobState)], open);
     }
 
     /// <summary>A new command or query must not reach technicians by accident, because they may see nothing of the business.</summary>

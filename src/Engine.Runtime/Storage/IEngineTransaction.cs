@@ -90,6 +90,9 @@ public interface IEngineTransaction : IAsyncDisposable
     /// <summary>What the staff put to the owners.</summary>
     IQuestionStore Questions { get; }
 
+    /// <summary>The licence of this computer.</summary>
+    ILicenceStore Licence { get; }
+
     /// <summary>Money received from banks and wallets. Only the cloud uses it.</summary>
     ISettlementStore Settlements { get; }
 

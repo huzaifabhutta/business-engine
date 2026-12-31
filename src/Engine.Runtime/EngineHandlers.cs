@@ -15,6 +15,7 @@ using Engine.Runtime.Health;
 using Engine.Runtime.Items;
 using Engine.Runtime.Items.Presentation;
 using Engine.Runtime.Jobs;
+using Engine.Runtime.Licences;
 using Engine.Runtime.Modules;
 using Engine.Runtime.Online;
 using Engine.Runtime.Orders;
@@ -46,9 +47,10 @@ public static class EngineHandlers
     /// <param name="time">The clock.</param>
     /// <param name="connectors">The tax authorities that the program can send to.</param>
     /// <param name="live">Begins the real records of a site, or null where no site can go live.</param>
+    /// <param name="licences">Checks whether something new may begin, or null if this program asks for no licence.</param>
     /// <returns>All handlers.</returns>
     public static IReadOnlyList<ICommandHandler> CreateAll(IIdSource ids, ISecretSource secrets, PinHasher hasher, INoticeReceiver notices, ModuleHost modules, TimeProvider time,
-        IReadOnlyList<ITaxConnector>? connectors = null, ILiveStart? live = null)
+        IReadOnlyList<ITaxConnector>? connectors = null, ILiveStart? live = null, LicenceGuard? licences = null)
     {
         var recorder = new DocumentRecorder(notices);
         return
@@ -56,13 +58,13 @@ public static class EngineHandlers
             new SetUpSiteHandler(hasher, modules), new RequestDeviceHandler(), new ApproveDeviceHandler(), new BlockDeviceHandler(),
             new SignInHandler(secrets), new SignOutHandler(), new SetPinHandler(hasher),
             new ApplySettingsHandler(modules), new SwitchModuleHandler(modules), new SwitchPartHandler(modules), new SaveSiteProfileHandler(), new SaveReceiptDesignHandler(), new ChangeTaxRatesHandler(), new ReceiveSettingsHandler(time, modules), new ContinueSiteHandler(time), new RenewAccessHandler(hasher), new RecoverRecordsHandler(time), new SaveStaffMemberHandler(), new ChangePermissionsHandler(), new RemoveStaffMemberHandler(), new SaveItemHandler(), new DescribeItemHandler(), new ChangePictureHandler(), new ChangeAvailabilityHandler(), new SaveContactHandler(), new SetCreditLimitHandler(), new IssuePaymentSlipHandler(),
-            new PlaceOrderHandler(), new ChangeOrderHandler(), new JoinOrdersHandler(), new SplitOrderHandler(), new ChangeFulfilmentHandler(),
-            new AnswerRequestHandler(), new ReceiveRequestsHandler(), new EndCallHandler(),
-            new ApproveDiscountHandler(), new AskOwnersHandler(), new WithdrawQuestionHandler(), new CompleteSaleHandler(ids, recorder), new ReturnGoodsHandler(ids, recorder),
+            new PlaceOrderHandler(licences), new ChangeOrderHandler(), new JoinOrdersHandler(), new SplitOrderHandler(), new ChangeFulfilmentHandler(),
+            new AnswerRequestHandler(licences), new ReceiveRequestsHandler(licences), new ReceiveLicenceHandler(licences), new EndCallHandler(),
+            new ApproveDiscountHandler(), new AskOwnersHandler(), new WithdrawQuestionHandler(), new CompleteSaleHandler(ids, recorder, licences), new ReturnGoodsHandler(ids, recorder),
             new IssueInvoiceHandler(ids, recorder), new ReceiveInvoicePaymentHandler(ids, recorder), new CancelInvoiceHandler(ids, recorder),
             new MoveCashHandler(), new OpenDrawerHandler(), new ChangeStockHandler(), new ReceiveCustomerPaymentHandler(), new CloseDayHandler(), new OfferCashHandler(), new ReceiveCashHandler(),
             new StartTaxRequestHandler(), new RecordTaxResultHandler(time), new SendInvoiceAgainHandler(), new EnterTaxNumberHandler(connectors ?? []),
-            new SaveTaxConnectionHandler(connectors ?? []), new GoLiveHandler(connectors ?? [], live),
+            new SaveTaxConnectionHandler(connectors ?? []), new GoLiveHandler(connectors ?? [], live, licences),
             new IssueReceiptHandler(), new QueueJobHandler(), new MarkJobHandler(), new RecordJobStateHandler(time),
         ];
     }

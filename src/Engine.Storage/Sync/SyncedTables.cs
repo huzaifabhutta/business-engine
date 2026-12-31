@@ -22,6 +22,7 @@ internal static class SyncedTables
         ["sign_ins"] = "Codes for signing in are secret.",
         ["outbox"] = "It is the list itself.",
         ["sync_state"] = "It is about the connection.",
+        ["site_licence"] = "It is for one computer. A new one gets its own.",
         ["sync_sites"] = "It belongs to the cloud.",
         ["settings_versions"] = "It belongs to the cloud.",
         ["settings_changes"] = "It belongs to the cloud.",

@@ -12,7 +12,7 @@ namespace Engine.Storage.Sync;
 public static class SettingsCopy
 {
     /// <summary>The tables of the engine that are copied. Those with the settings of the modules come on top.</summary>
-    internal static IReadOnlyList<string> Copied { get; } = [SettingsTables.OfSites, "devices", "staff_pins", "items", "item_descriptions", "contacts"];
+    internal static IReadOnlyList<string> Copied { get; } = [SettingsTables.OfSites, "devices", "staff_pins", "items", "item_descriptions", "contacts", "site_licence"];
 
     /// <summary>The tables of the engine that stay empty, and why.</summary>
     internal static IReadOnlyDictionary<string, string> Left { get; } = new Dictionary<string, string>
@@ -90,7 +90,7 @@ public static class SettingsCopy
         var site = await from.FindSiteAsync(cancel).ConfigureAwait(false) ?? throw new InvalidOperationException("The old database belongs to no site.");
 
         // In the order of a complete copy, because some rows refer to others.
-        string[] tables = ["staff_pins", .. to.SyncedTables.Where(t => Copied.Contains(t) || to.SettingsTables.Contains(t))];
+        string[] tables = ["staff_pins", "site_licence", .. to.SyncedTables.Where(t => Copied.Contains(t) || to.SettingsTables.Contains(t))];
         var (parts, version) = await from.ReadAsync(
             async session =>
             {

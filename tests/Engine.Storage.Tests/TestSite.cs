@@ -9,6 +9,7 @@ using Engine.Core.Health;
 using Engine.Core.Taxes;
 using Engine.Runtime;
 using Engine.Runtime.Commands;
+using Engine.Runtime.Licences;
 using Engine.Runtime.Modules;
 using Engine.Runtime.Queries;
 using Engine.Runtime.Security;
@@ -58,6 +59,9 @@ internal sealed class TestSite : IAsyncDisposable
 
     /// <summary>Notes who goes live.</summary>
     public NotedStart Live { get; } = new();
+
+    /// <summary>Asks for a licence from now on. Call <see cref="Use"/> after it.</summary>
+    public LicenceGuard? Licences { get; set; }
 
     /// <summary>One person for each role.</summary>
     public IReadOnlyDictionary<StaffRole, Guid> Staff { get; private set; } = Enum.GetValues<StaffRole>().ToDictionary(r => r, _ => Guid.NewGuid());
@@ -129,7 +133,7 @@ internal sealed class TestSite : IAsyncDisposable
     public void Use(params ICommandHandler[] handlers) => Engine = new CommandEngine(
         Database, Time, Modules,
         [
-            .. EngineHandlers.CreateAll(new SystemIdSource(Time), Secrets, FastHasher, Notices, Modules, Time, Connectors, Live), .. handlers,
+            .. EngineHandlers.CreateAll(new SystemIdSource(Time), Secrets, FastHasher, Notices, Modules, Time, Connectors, Live, Licences), .. handlers,
         ]);
 
     /// <summary>Starts a program with these modules on the same database, and creates their tables.</summary>
