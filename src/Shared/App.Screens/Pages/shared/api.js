@@ -1,4 +1,5 @@
 // Talks to the engine. Every change has an ID, and a repeated ID never does anything twice, so sending again is always safe.
+import { follow } from "./stream.js";
 
 export class Refused extends Error {
   constructor({ code, message, ...details }) { super(message); this.code = code; this.details = details; }
@@ -241,47 +242,42 @@ async function reach(path, options) {
 
 // Calls "changed" with the types of what happened, and "connected" with true or false. It goes on until it is stopped.
 export function listen(changed, connected) {
-  const stop = new AbortController();
-  run();
-  return () => stop.abort();
-
-  async function run() {
-    while (!stop.signal.aborted) {
-      try {
-        const response = await fetch("/v1/changes", { headers: { ...headers(null, false), Accept: "text/event-stream" }, signal: stop.signal });
-        if (response.ok) await readAll(response.body.getReader());
-        else {
-          const { code } = await response.json();
-          if (code === "staff.signed-out") leave();
-          if (code === "staff.signed-out" || code === damaged) { whenSignedOut(); return; }
-        }
-      } catch { /* The connection ended. The line below says so. */ }
-      if (stop.signal.aborted) return;
-      connected(false);
-      await new Promise(go => setTimeout(go, 1500));
-    }
-  }
-
-  async function readAll(reader) {
-    const decoder = new TextDecoder();
-    for (let text = ""; ;) {
-      // The engine says something at least every 15 seconds, so a longer silence means that the network is gone.
-      const { done, value } = await Promise.race([reader.read(), new Promise((_, fail) => setTimeout(() => fail(new NoConnection()), 40000))])
-        .catch(problem => { reader.cancel().catch(() => {}); throw problem; });
-      if (done) return;
-      text += decoder.decode(value, { stream: true });
-      const parts = text.split("\n\n");
-      text = parts.pop();
-      for (const part of parts) take(part);
-    }
-  }
-
-  function take(part) {
-    const event = /^event: (.*)$/m.exec(part)?.[1];
-    if (event === "refused") { leave(); whenSignedOut(); }
+  return hear(headers(null, false), ({ event, type, code }) => {
+    if (event === "lost") connected(false);
     if (event === "closing") goBack();
+    if (event === "ended") { if (code !== damaged) leave(); whenSignedOut(); }
     // Whatever was missed while there was no connection is read again.
     if (event === "start") { connected(true); changed(null); }
-    if (event === "change") changed(JSON.parse(/^data: (.*)$/m.exec(part)[1]).type);
-  }
+    if (event === "change") changed(type);
+  });
+}
+
+/** All tabs of a browser hear it over one connection. A browser that cannot do this has one for each tab that somebody looks at. */
+function hear(as, tell) {
+  if (!window.SharedWorker) return hearAlone(as, tell);
+  const worker = new SharedWorker("/screens/shared/listener.js", { type: "module", name: "changes" });
+  let stop = () => {
+    window.removeEventListener("pagehide", away);
+    window.removeEventListener("pageshow", back);
+    away();
+    worker.port.close();
+  };
+  const away = () => worker.port.postMessage(null);
+  const back = ({ persisted }) => { if (persisted) worker.port.postMessage(as); };
+  window.addEventListener("pagehide", away);
+  window.addEventListener("pageshow", back);
+  worker.port.onmessage = ({ data }) => tell(data);
+  worker.onerror = () => { stop(); stop = hearAlone(as, tell); };
+  worker.port.postMessage(as);
+  return () => stop();
+}
+
+function hearAlone(as, tell) {
+  let stop = null;
+  const look = () => {
+    if (document.visibilityState === "hidden") { stop?.(); stop = null; } else stop ??= follow(as, tell);
+  };
+  document.addEventListener("visibilitychange", look);
+  look();
+  return () => { document.removeEventListener("visibilitychange", look); stop?.(); stop = null; };
 }
