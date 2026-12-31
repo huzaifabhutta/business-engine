@@ -7,6 +7,33 @@ namespace App.Screens.Tests;
 [Trait("Speed", "Slow")]
 public sealed class KitchenScreenTests(Browser browser)
 {
+    [Theory]
+    [InlineData(1280, 800)]
+    [InlineData(390, 844)]
+    public async Task The_page_for_kitchen_stations_can_be_read_in_both_languages(int width, int height)
+    {
+        await using var node = await RestaurantNode.OpenAsync(browser);
+        await node.OpenKitchensAsync();
+        var owner = await node.AddAsync("Ayesha", RestaurantNode.OwnerPin, width, height);
+        await owner.GoToAsync("Kitchen stations");
+        await Readable.CheckBothAsync(owner, "stations");
+        await owner.PictureAsync($"stations-{width}");
+        await owner.PressExactlyAsync("Main kitchen");
+        await Assertions.Expect(owner.Page.GetByLabel("Drinks")).Not.ToBeCheckedAsync();
+        await owner.SeesAsync("currently Bar");
+        await Readable.CheckAsync(owner, "station");
+
+        // It stays in the list when it is not used any more, but first its categories have to go somewhere else.
+        await owner.Page.GetByLabel("Active").UncheckAsync();
+        await owner.PressExactlyAsync("Save");
+        await owner.SeesAsync("Assign its categories to another station first.");
+        await owner.ChooseAsync("Karahi");
+        await owner.ChooseAsync("Tandoor");
+        await owner.PressExactlyAsync("Save");
+        await Assertions.Expect(owner.Page.Locator(".menu-table tbody tr").First).ToContainTextAsync("Inactive");
+        Assert.Equal([false, true], (await node.Node.Counter.AskAsync(new ListPlaces())).Select(p => p.IsActive));
+    }
+
     [Fact]
     public async Task An_answer_that_comes_after_someone_left_the_page_does_not_cover_the_next_one()
     {
@@ -125,7 +152,7 @@ public sealed class KitchenScreenTests(Browser browser)
         await tablet.Page.GetByLabel("Print orders").CheckAsync();
         await tablet.PictureAsync("kitchen-5-place");
         await tablet.PressExactlyAsync("Save");
-        await Assertions.Expect(tablet.Page.Locator(".rows .row")).ToHaveTextAsync(["Main kitchenKarahi & HandiScreen", "Tandoor cornerTandoorPrinter"]);
+        await Assertions.Expect(tablet.Page.Locator(".menu-table tbody tr")).ToHaveTextAsync(["Main kitchenKarahi & HandiScreen", "Tandoor cornerTandoorPrinter"]);
         await tablet.PictureAsync("kitchen-6-plan");
 
         var places = await node.Node.Counter.AskAsync(new ListPlaces());

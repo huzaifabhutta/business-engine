@@ -61,7 +61,6 @@
 .menu-table small { display: block; font-weight: 500; }
 .menu-table .amounts small { display: inline; }
 .menu-table .amounts span { display: block; }
-.menu-table .wraps, .import-outcome .wraps { white-space: normal; }
 .menu-table .link.with-picture { text-decoration: none; margin-block: -6px; }
 .menu-table .link.with-picture bdi { text-decoration: underline; text-underline-offset: 4px; }
 .menu-table .badge { margin-inline-start: 8px; }

@@ -5,7 +5,7 @@ import { useChanges } from "@screens/shared/changes";
 import { type Answer, may, onSite, type Site } from "@screens/shared/engine";
 import { toPaisa } from "@pages/shared/amounts.js";
 import { data, findSoldOut, placeOf, refresh } from "../../Pages/data.js";
-import type { Category, Item, Modifier, Size } from "../connection";
+import type { Category, Item, Modifier, Place, Size } from "../connection";
 
 export const categories = (): Category[] => data.groups;
 export const items = (): Item[] => data.dishes;
@@ -20,7 +20,7 @@ type Gone = Answer<"ListSoldOut">[number];
 export const findGone = (item: Item, size?: Size): Gone | undefined => findSoldOut(item, size);
 
 /** The kitchen station that prepares a category. Undefined if there is none. */
-export const stationOf = (category: Category): { name: string } | undefined => placeOf(category.groupId);
+export const stationOf = (category: Category): Place | undefined => placeOf(category.groupId);
 
 export const seesCosts = (): boolean => may("restaurant.manage-costs");
 

@@ -1,7 +1,7 @@
 // The floor plan while somebody changes it. Nothing here is shown to others before it is saved.
 
 import * as api from "@pages/shared/api.js";
-import { keepSpot } from "../../Pages/codes.js";
+import { keepSpot } from "../codes/spots";
 import { type Area, type RoomPart, send, type Table, type TablePlan } from "../connection";
 import { idOf, isTable, type Thing } from "../room/geometry";
 

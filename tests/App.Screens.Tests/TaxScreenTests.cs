@@ -187,7 +187,7 @@ public sealed class TaxScreenTests(Browser browser)
         await Assertions.Expect(waiter.Page.GetByText("Unconfirmed tax invoices")).ToHaveCountAsync(0);
     }
 
-    private static ILocator Row(Tablet tablet, int number) => tablet.Page.Locator(".row", new() { HasText = $"LHR-1-00000{number}" });
+    private static ILocator Row(Tablet tablet, int number) => tablet.Page.Locator(".invoices tr", new() { HasText = $"LHR-1-00000{number}" });
 
     /// <summary>Orders, and takes the money in cash.</summary>
     /// <returns>When the last button was pressed.</returns>

@@ -13,6 +13,9 @@ const kinds = resolve(web, "../../../Businesses");
 
 // A kind of business can have React pages of its own, in a folder "Web" beside its other pages. Its module has the name of its folder.
 const businesses = globSync("*/*/Web", { cwd: kinds }).map(folder => ({ name: folder.split(sep)[0].toLowerCase(), web: join(kinds, folder), pages: resolve(kinds, folder, "../Pages") }));
+
+// Modules that any kind of business can have, such as Modules.SelfOrdering.
+const features = globSync("Modules.*", { cwd: resolve(web, "../../../Features") }).map(folder => folder.slice("Modules.".length).toLowerCase());
 const target = resolve(process.argv[2] ?? join(web, "../../../../artifacts/web/try"));
 
 const [major, minor] = process.versions.node.split(".").map(Number);
@@ -46,7 +49,7 @@ function installPackages() {
 function describeApi() {
   const api = JSON.parse(readFileSync(resolve(web, "../../../../docs/api/v1.json"), "utf8"));
   keepTypes("engine", describe(api));
-  for (const { name } of businesses) keepTypes(name, describe(api, name));
+  for (const name of [...businesses.map(b => b.name), ...features]) keepTypes(name, describe(api, name));
 }
 
 function keepTypes(name, text) {
@@ -83,7 +86,7 @@ async function makeFiles() {
       target: "es2023",
       modulePreload: false,
       rolldownOptions: {
-        input: { application: join(web, "src/application.tsx"), owner: join(web, "src/owner.tsx"), settings: join(web, "src/settings.tsx"), reports: join(web, "src/reports.tsx"), customers: join(web, "src/customers.tsx"), ...pagesOfBusinesses },
+        input: { application: join(web, "src/application.tsx"), owner: join(web, "src/owner.tsx"), settings: join(web, "src/settings.tsx"), reports: join(web, "src/reports.tsx"), customers: join(web, "src/customers.tsx"), tax: join(web, "src/tax.tsx"), ...pagesOfBusinesses },
         preserveEntrySignatures: "strict",
         output: {
           format: "es",

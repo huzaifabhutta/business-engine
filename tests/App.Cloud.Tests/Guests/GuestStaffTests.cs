@@ -79,6 +79,8 @@ public sealed class GuestStaffTests(PostgresServer server, Browser browser) : IA
         await owner.Page.ReloadAsync();
         await owner.GoToAsync("Floor plan");
         await owner.PressAsync("Table QR codes");
+        await owner.SeesAsync("Confirm every guest order");
+        await Readable.CheckBothAsync(owner, "codes");
         await owner.PictureAsync("staff-4-codes");
 
         // A new table has no code yet, and gets one with the first print.
@@ -118,7 +120,7 @@ public sealed class GuestStaffTests(PostgresServer server, Browser browser) : IA
         Assert.Equal(link, phone.Page.Url);
 
         await owner.PressExactlyAsync("Back");
-        await owner.Page.Locator(".row", new() { HasText = "Table 1" }).GetByRole(AriaRole.Button, new() { Name = "Replace code" }).ClickAsync();
+        await owner.Page.Locator(".menu-table tr", new() { HasText = "Table 1" }).GetByRole(AriaRole.Button, new() { Name = "Replace code" }).ClickAsync();
         await owner.SeesAsync("stops working");
         await owner.Page.Locator("dialog .danger").ClickAsync();
         await Assertions.Expect(cards).ToHaveCountAsync(1);

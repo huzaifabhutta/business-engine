@@ -2,15 +2,20 @@
 
 import "./icons.js";
 import "./words.js";
-import { codesPage } from "./codes.js";
 import { data, hasDisplay, hasTables, refresh } from "./data.js";
 import { live } from "./live.js";
-import { placesPage } from "./places.js";
 import { visitors } from "./visitors.js";
 
 // They are made with React, and only loaded for whoever opens them.
 const menuPage = { name: "menu", title: "menu", needs: "items.manage", load: () => import("../../react/restaurant/menu.js").then(file => file.menuPage) };
 const planPage = { name: "plan", title: "plan", needs: "restaurant.manage-tables", load: () => import("../../react/restaurant/plan.js").then(file => file.planPage) };
+const placesPage = { name: "places", title: "places", needs: "restaurant.manage-tables", load: () => import("../../react/restaurant/places.js").then(file => file.placesPage) };
+
+// Rarely needed, so it is behind a button of the floor plan and not in the navigation. While its module is off, nobody has its own permission. The page still has to say how to switch it on.
+const codesPage = site => ({
+  name: "codes", tabOf: () => "plan", needs: site.modules.includes("selfordering") ? "selfordering.manage-codes" : "restaurant.manage-tables",
+  load: () => import("../../react/restaurant/codes.js").then(file => file.codesPage),
+});
 
 export function open(site) {
   data.site = site;
@@ -19,7 +24,7 @@ export function open(site) {
     ...visitors,
 
     // Only a table has a code.
-    setup: [menuPage, ...(hasTables() ? [planPage] : []), placesPage, ...(hasTables() ? [codesPage] : [])],
+    setup: [menuPage, ...(hasTables() ? [planPage] : []), placesPage, ...(hasTables() ? [codesPage(site)] : [])],
     printing: { places: () => data.places.filter(p => p.isActive && (p.hasPrinter || !hasDisplay())).map(p => p.name), changes: ["restaurant.save-place"] },
 
     // Only a table has a code for guests to scan.

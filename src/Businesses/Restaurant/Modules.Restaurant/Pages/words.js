@@ -192,6 +192,7 @@ export const words = addWords({
   "finished": ["Completed", "مکمل"],
   "bring-back": ["Recall", "واپس بلائیں"],
   "places": ["Kitchen stations", "کچن اسٹیشن"],
+  "places.output": ["Output", "آؤٹ پٹ"],
   "places.none": ["No stations yet. Orders are sent to the stations that are added here.", "ابھی کوئی اسٹیشن نہیں۔ آرڈر یہاں شامل کیے گئے اسٹیشنوں کو جاتے ہیں۔"],
   "new-place": ["Add station", "اسٹیشن شامل کریں"],
   "made-here": ["Categories prepared here", "یہاں تیار ہونے والے زمرے"],
@@ -297,6 +298,9 @@ export const words = addWords({
 
   "codes": ["Table QR codes", "میزوں کے QR کوڈ"],
   "codes.explain": ["Guests scan the code on their table, open the menu on their phone and order from there. Staff confirm the first order of each phone.", "مہمان اپنی میز کا کوڈ اسکین کر کے فون پر مینو کھولتے ہیں اور وہیں سے آرڈر کرتے ہیں۔ ہر فون کے پہلے آرڈر کی تصدیق عملہ کرتا ہے۔"],
+  "codes.table": ["Table", "میز"],
+  "codes.status": ["Status", "حالت"],
+  "codes.confirmation": ["Confirmation", "تصدیق"],
   "codes.start": ["Enable guest ordering", "مہمانوں کے آرڈر فعال کریں"],
   "codes.stop": ["Disable guest ordering", "مہمانوں کے آرڈر غیر فعال کریں"],
   "codes.stop-explain": ["The table codes stop working. They work again when guest ordering is enabled.", "میزوں کے کوڈ کام کرنا بند کر دیتے ہیں۔ دوبارہ فعال کرنے پر وہی کوڈ چلیں گے۔"],
