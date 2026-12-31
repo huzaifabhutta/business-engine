@@ -75,9 +75,9 @@ public sealed class ReportScreenTests(Browser browser)
         var naan = (await counter.AskAsync(new Engine.Contracts.Items.ListItems())).Single(i => i.Name == "Roghni Naan").ItemId;
         var owner = await node.AddAsync("Ayesha", RestaurantNode.OwnerPin, 390, 844, "2");
         await owner.GoToAsync("Menu");
-        await Assertions.Expect(owner.Page.Locator(".row")).ToHaveCountAsync(8);
+        await Assertions.Expect(owner.Page.Locator(".menu-table tbody tr")).ToHaveCountAsync(6);
         await owner.Page.GetByPlaceholder("Search the menu").FillAsync("naan");
-        await Assertions.Expect(owner.Page.Locator(".row strong")).ToHaveTextAsync(["Naan", "Roghni Naan"]);
+        await Assertions.Expect(owner.Page.Locator(".menu-table bdi")).ToHaveTextAsync(["Naan", "Roghni Naan"]);
         await Assertions.Expect(owner.Page.Locator(".thumbnail img")).ToHaveCountAsync(0);
 
         // Changed on another device, while this one keeps what was typed.
@@ -92,14 +92,14 @@ public sealed class ReportScreenTests(Browser browser)
               return canvas.toDataURL("image/jpeg").split(",")[1];
             }
             """)));
-        await Assertions.Expect(owner.Page.Locator(".row", new() { HasText = "Roghni" }).Locator("img")).ToHaveJSPropertyAsync("naturalWidth", 64);
+        await Assertions.Expect(owner.Page.Locator(".menu-table tr", new() { HasText = "Roghni" }).Locator("img")).ToHaveJSPropertyAsync("naturalWidth", 64);
         await Assertions.Expect(owner.Page.Locator(".thumbnail img")).ToHaveCountAsync(1);
-        await Assertions.Expect(owner.Page.Locator(".row")).ToHaveCountAsync(2);
+        await Assertions.Expect(owner.Page.Locator(".menu-table tbody tr")).ToHaveCountAsync(2);
         await owner.PictureAsync("menu-390-found");
-        await owner.Page.GetByPlaceholder("Search the menu").FillAsync("butter");
-        await Assertions.Expect(owner.Page.Locator(".row strong")).ToHaveTextAsync(["Butter"]);
         await owner.Page.GetByPlaceholder("Search the menu").FillAsync("pizza");
         await owner.SeesAsync("No item matches the search.");
+        await owner.Page.Locator(".tabs").GetByText("Modifiers").ClickAsync();
+        await owner.SeesAsync("Butter");
     }
 
     /// <summary>The value of a name anywhere in what was sent.</summary>

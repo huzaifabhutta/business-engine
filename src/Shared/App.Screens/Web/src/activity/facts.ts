@@ -24,7 +24,7 @@ const values: Record<string, (text: string) => string> = {
   total: money, due: money, expected: money, counted: money, difference: money, change: count, kind: wordIn("cash.", "activity.value."), method: wordIn("method."), role: wordIn("role."),
   from: wordIn("activity.value."), to: wordIn("activity.value."), availability: wordIn("activity.value."), state: wordIn("activity.value."), status: wordIn("activity.value."), given: wordIn("permission."),
   taken: wordIn("permission."), module: wordIn("part."), part: wordIn("part."), isOn: yesOrNo, isActive: yesOrNo, isAccepted: yesOrNo, hasLogo: yesOrNo, group: String, groups: String,
-  secondName: String, reason: String, approvedBy: String, businessDate: dayText, startsOn: dayText, percent, operatorDiscountPercent: percent, businessName: String, siteName: String, address: String,
+  added: count, secondName: String, reason: String, approvedBy: String, businessDate: dayText, startsOn: dayText, percent, operatorDiscountPercent: percent, businessName: String, siteName: String, address: String,
   taxRegistration: String, closingLine: String, language: wordIn("activity.value."), topic: String, visitor: String, stationCode: String, number: String, seats: count, name: String, value: String,
 };
 

@@ -33,7 +33,7 @@ public sealed class RoleTests
         + "ReadFindings ReadTaxBacklog ReplaceCode ReturnGoods RunReport SaveArea SavePlace SaveSpot SaveTable SearchActivity SendInvoiceAgain SetCreditLimit";
 
     private const string Owners =
-        "ApplySettings ChangePermissions ChangePicture ChangeTaxRates DescribeItem GoLive ReadCosts ReadParts ReadPermissions "
+        "ApplySettings ChangePermissions ChangePicture ChangeTaxRates CheckMenuRows DescribeItem GoLive ImportMenu ListStartingMenus ReadCosts ReadParts ReadPermissions "
         + "ReadSiteProfile RemoveStaffMember SaveCosts SaveDish SaveExtra SaveItem SaveMenuGroup SaveReceiptDesign SaveSiteProfile "
         + "SaveStaffMember SwitchModule SwitchPart";
 

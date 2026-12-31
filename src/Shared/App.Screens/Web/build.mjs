@@ -88,7 +88,10 @@ async function makeFiles() {
         output: {
           format: "es",
           entryFileNames: "[name].js",
-          chunkFileNames: "[name].js",
+          chunkFileNames: ({ moduleIds }) => {
+            const owner = businesses.find(b => moduleIds.some(id => id.startsWith(b.web + sep)));
+            return owner ? `${owner.name}/[name].js` : "[name].js";
+          },
           codeSplitting: { groups: [{ name: "library", test: /node_modules/ }, { name: "shared", test: /src[\\/](shared|frame)/ }] },
         },
       },

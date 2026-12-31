@@ -81,7 +81,7 @@ interface ChoiceProps {
   label: string;
   chosen: string;
   isFixed?: boolean;
-  options: { value: string; words: ReactNode }[];
+  options: { value: string; words: ReactNode; className?: string }[];
 }
 
 /** One of a few, all of which can be seen. */
@@ -91,8 +91,8 @@ export function Choice({ name, label, chosen, isFixed, options }: ChoiceProps) {
     <fieldset aria-labelledby={title}>
       <legend id={title}>{label}</legend>
       <div className="segments">
-        {options.map(({ value, words }) => (
-          <label key={value}><input type="radio" name={name} value={value} defaultChecked={value === chosen} disabled={isFixed} /><span>{words}</span></label>
+        {options.map(({ value, words, className }) => (
+          <label key={value}><input type="radio" name={name} value={value} defaultChecked={value === chosen} disabled={isFixed} /><span className={className || undefined}>{words}</span></label>
         ))}
       </div>
     </fieldset>

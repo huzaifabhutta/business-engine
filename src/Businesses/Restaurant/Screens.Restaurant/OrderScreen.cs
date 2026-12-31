@@ -37,7 +37,7 @@ internal sealed class OrderScreen : DeskScreen
             WhenEmpty = work.Data.Dishes.Count == 0 ? emptyMenu : _words["nothing-found"],
         };
         _search = new TextPart(_words["find-dish"]) { Longest = 60, List = _dishes, Typed = () => RenderDishes() };
-        _groups = new ListPart(_words["groups"]) { Shape = ListShape.Rail, Moved = OpenGroup };
+        _groups = new ListPart(_words["menu.categories"]) { Shape = ListShape.Rail, Moved = OpenGroup };
         _lines = new ListPart(_words["desk.order"], _ => EditAsync()) { WhenEmpty = _words["order-empty"], IsChosenFirst = true, Moved = () => Refresh() };
         _totals = new OrderTotals(_work, DeskKey.F6, mode => PayAsync(mode));
         order.IsOpen = true;

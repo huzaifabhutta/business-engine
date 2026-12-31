@@ -667,7 +667,11 @@ public interface IModuleTables
 }
 
 public sealed record ModuleContext(
-    Guid BusinessId, Guid SiteId, Guid UserId, DateTimeOffset Time, DateOnly BusinessDate, IModuleTables Tables, IJobCollector Jobs);
+    Guid BusinessId, Guid SiteId, Guid UserId, DateTimeOffset Time, DateOnly BusinessDate, IModuleTables Tables, IJobCollector Jobs)
+{
+    /// <summary>For a module that brings many items at once, such as from a file. They are saved with its own rows, or not at all.</summary>
+    public required IItemBook Items { get; init; }
+}
 
 public interface IModuleCommandHandler<in TCommand, TResult>
     where TCommand : ICommand<TResult>

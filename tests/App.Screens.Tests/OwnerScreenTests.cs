@@ -74,7 +74,7 @@ public sealed class OwnerScreenTests(Browser browser)
         await owner.SeesAsync("Special Margarita");
         await owner.SeesAsync("Rs 315");
 
-        await owner.Page.GetByText("Special Margarita").First.ClickAsync();
+        await owner.PressAsync("Special Margarita");
         await owner.PressAsync("Save");
         await owner.SeesAsync("This setting is managed online.");
         await owner.PictureAsync("settings-managed-online");
@@ -113,8 +113,10 @@ public sealed class OwnerScreenTests(Browser browser)
         await owner.PictureAsync("owner-1-plan");
 
         await owner.GoToAsync("Menu");
+        await owner.PressExactlyAsync("Enter manually");
         await owner.PressAsync("Add category");
         await SaveNamedAsync(owner, "BBQ");
+        await owner.Page.Locator(".tabs").GetByText("Items").ClickAsync();
         await owner.PressExactlyAsync("Add item");
         await owner.Page.GetByLabel("Name", new() { Exact = true }).FillAsync("Seekh Kebab");
         await owner.PressAsync("Add size");
@@ -127,6 +129,7 @@ public sealed class OwnerScreenTests(Browser browser)
         await owner.PictureAsync("owner-2-dish");
         await owner.PressExactlyAsync("Save");
         await Assertions.Expect(owner.Page.Locator("dialog")).ToHaveCountAsync(0);
+        await owner.Page.Locator(".tabs").GetByText("Modifiers").ClickAsync();
         await owner.PressAsync("Add modifier");
         await owner.Page.GetByLabel("Name", new() { Exact = true }).FillAsync("Raita");
         await owner.Page.GetByLabel("Price").FillAsync("60");
@@ -158,7 +161,7 @@ public sealed class OwnerScreenTests(Browser browser)
 
         var owner = await node.AddAsync("Ayesha", RestaurantNode.OwnerPin);
         await owner.GoToAsync("Menu");
-        await owner.PressAsync("Naan Rs 40");
+        await owner.PressExactlyAsync("Naan");
         await owner.Page.Locator(".size-row").GetByLabel("Price").FillAsync("45");
         await owner.PressExactlyAsync("Save");
         await owner.SeesAsync("Saved");

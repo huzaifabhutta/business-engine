@@ -12,7 +12,7 @@ const groups = {
     "settlement.brought-back",
   ],
   customers: ["customer.paid", "customer.slip-issued", "customer.limit-changed", "contact.saved"],
-  items: ["item.saved", "item.availability", "item.described", "item.picture-changed", "stock.changed"],
+  items: ["item.saved", "items.saved", "item.availability", "item.described", "item.picture-changed", "stock.changed"],
   staff: [
     "staff.saved", "staff.removed", "staff.permissions-changed", "staff.pin-changed", "staff.sign-in", "staff.sign-out", "online.invited", "online.joined", "online.sign-in", "support.allowed",
     "support.visited", "support.ended",

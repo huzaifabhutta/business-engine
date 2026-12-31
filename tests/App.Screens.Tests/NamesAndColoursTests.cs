@@ -14,9 +14,12 @@ public sealed class NamesAndColoursTests(Browser browser)
         await using var node = await RestaurantNode.OpenAsync(browser);
         var owner = await node.AddAsync("Ayesha", RestaurantNode.OwnerPin, station: "2");
         await owner.GoToAsync("Menu");
+        await owner.Page.Locator(".tabs").GetByText("Categories").ClickAsync();
         await ColourAsync(owner, 0, "کڑاہی اور ہانڈی", "Red");
         await ColourAsync(owner, 1, "تندور", "Yellow");
         await ColourAsync(owner, 2, "مشروبات", "Teal");
+        await owner.PictureAsync("menu-categories");
+        await owner.Page.Locator(".tabs").GetByText("Items").ClickAsync();
         await owner.PressAsync("Chicken Karahi");
         await owner.FillAsync("Name in Urdu", Karahi);
         await owner.PictureAsync("names-1-dish");
@@ -54,7 +57,7 @@ public sealed class NamesAndColoursTests(Browser browser)
 
     private static async Task ColourAsync(Tablet owner, int category, string name, string colour)
     {
-        await owner.Page.Locator(".menu-list section").Nth(category).GetByRole(AriaRole.Button, new() { Name = "Edit", Exact = true }).ClickAsync();
+        await owner.Page.Locator(".menu-table .link").Nth(category).ClickAsync();
         await owner.FillAsync("Name in Urdu", name);
         await owner.ChooseAsync(colour);
         if (category == 0) await owner.PictureAsync("names-0-category");

@@ -24,7 +24,7 @@ export async function refresh(type) {
   const seesOrders = api.may("orders.take");
   if (seesOrders && (everything || type.startsWith("order."))) work.push(readOrders());
   if (seesOrders && (everything || tableChanges.includes(type))) work.push(readTables());
-  if (everything || type === "item.saved" || /^restaurant\.save-(dish|extra|menu-group)$/.test(type)) work.push(readMenu());
+  if (everything || type === "item.saved" || /^restaurant\.(import-menu|save-(dish|extra|menu-group))$/.test(type)) work.push(readMenu());
   if (everything || type === "restaurant.save-place") work.push(readPlaces());
   if (everything || type === "item.availability") work.push(readSoldOut());
   await Promise.all(work);

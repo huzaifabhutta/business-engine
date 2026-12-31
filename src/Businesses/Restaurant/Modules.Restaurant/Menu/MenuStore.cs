@@ -6,6 +6,8 @@ namespace Modules.Restaurant.Menu;
 /// <summary>Reads and writes the menu. It is the same for every site of a business.</summary>
 internal static class MenuStore
 {
+    private const int RowsAtOnce = 100;
+
     public const string Structure =
         """
         CREATE TABLE restaurant_menu_groups (
@@ -169,28 +171,48 @@ internal static class MenuStore
             ("second", group.SecondName), ("color", group.Color?.ToString())).ConfigureAwait(false);
     }
 
-    public static async Task SaveAsync(Dish dish, DateOnly today, IModuleTables tables, CancellationToken cancel)
+    public static Task SaveAsync(Dish dish, DateOnly today, IModuleTables tables, CancellationToken cancel) => SaveAsync([dish], today, tables, cancel);
+
+    /// <summary>Saves many dishes with few questions to the database, because a file can bring hundreds.</summary>
+    public static async Task SaveAsync(IReadOnlyList<Dish> dishes, DateOnly today, IModuleTables tables, CancellationToken cancel)
     {
-        await tables.ExecuteAsync(
-            """
-            INSERT INTO restaurant_dishes (business_id, item_id, group_id, position, is_active, added_on) VALUES (@business, @item, @group, @position, @active, @today)
-            ON CONFLICT (business_id, item_id) DO UPDATE SET group_id = excluded.group_id, position = excluded.position, is_active = excluded.is_active,
-              added_on = CASE WHEN restaurant_dishes.is_active = 0 AND excluded.is_active = 1 THEN excluded.added_on ELSE restaurant_dishes.added_on END
-            """,
-            cancel, ("item", dish.ItemId), ("group", dish.GroupId), ("position", (long)dish.Position), ("active", dish.IsActive ? 1L : 0L), ("today", today)).ConfigureAwait(false);
-        await tables.ExecuteAsync(
-            "UPDATE restaurant_sizes SET is_active = 0 WHERE business_id = @business AND item_id = @item", cancel, ("item", dish.ItemId)).ConfigureAwait(false);
-        for (var i = 0; i < dish.Sizes.Count; i++)
+        foreach (var some in dishes.Chunk(RowsAtOnce))
         {
             await tables.ExecuteAsync(
-                """
+                $"""
+                INSERT INTO restaurant_dishes (business_id, item_id, group_id, position, is_active, added_on)
+                VALUES {Repeat(some.Length, i => $"(@business, @item{i}, @group{i}, @position{i}, @active{i}, @today)")}
+                ON CONFLICT (business_id, item_id) DO UPDATE SET group_id = excluded.group_id, position = excluded.position, is_active = excluded.is_active,
+                  added_on = CASE WHEN restaurant_dishes.is_active = 0 AND excluded.is_active = 1 THEN excluded.added_on ELSE restaurant_dishes.added_on END
+                """,
+                cancel,
+                [
+                    ("today", today), .. some.SelectMany((d, i) => new (string, object?)[]
+                    {
+                        ($"item{i}", d.ItemId), ($"group{i}", d.GroupId), ($"position{i}", (long)d.Position), ($"active{i}", d.IsActive ? 1L : 0L),
+                    }),
+                ]).ConfigureAwait(false);
+            await tables.ExecuteAsync(
+                $"UPDATE restaurant_sizes SET is_active = 0 WHERE business_id = @business AND item_id IN ({Repeat(some.Length, i => $"@item{i}")})",
+                cancel, [.. some.Select((d, i) => ($"item{i}", (object?)d.ItemId))]).ConfigureAwait(false);
+        }
+
+        foreach (var some in dishes.SelectMany(d => d.Sizes.Select((size, position) => (d.ItemId, Size: size, Position: position))).Chunk(RowsAtOnce))
+        {
+            await tables.ExecuteAsync(
+                $"""
                 INSERT INTO restaurant_sizes (business_id, size_id, item_id, name, price_paisa, position, is_active)
-                VALUES (@business, @size, @item, @name, @price, @position, 1)
+                VALUES {Repeat(some.Length, i => $"(@business, @size{i}, @item{i}, @name{i}, @price{i}, @position{i}, 1)")}
                 ON CONFLICT (business_id, size_id) DO UPDATE SET name = excluded.name, price_paisa = excluded.price_paisa,
                   position = excluded.position, is_active = 1
                 """,
-                cancel, ("size", dish.Sizes[i].SizeId), ("item", dish.ItemId), ("name", dish.Sizes[i].Name),
-                ("price", Prices.ToPaisa(dish.Sizes[i].Price)), ("position", (long)i)).ConfigureAwait(false);
+                cancel,
+                [
+                    .. some.SelectMany((s, i) => new (string, object?)[]
+                    {
+                        ($"size{i}", s.Size.SizeId), ($"item{i}", s.ItemId), ($"name{i}", s.Size.Name), ($"price{i}", Prices.ToPaisa(s.Size.Price)), ($"position{i}", (long)s.Position),
+                    }),
+                ]).ConfigureAwait(false);
         }
     }
 
@@ -212,6 +234,8 @@ internal static class MenuStore
                 cancel, ("extra", extra.ExtraId), ("group", group)).ConfigureAwait(false);
         }
     }
+
+    private static string Repeat(int count, Func<int, string> part) => string.Join(", ", Enumerable.Range(0, count).Select(part));
 
     private static DishSize ReadSize(IModuleRow row) => new(row.Id("size_id"), row.TextOrNull("name"), Prices.FromPaisa(row.Number("price_paisa")));
 }

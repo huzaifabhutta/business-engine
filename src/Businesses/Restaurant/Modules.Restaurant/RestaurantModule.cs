@@ -4,6 +4,7 @@ using Modules.Restaurant.Costs;
 using Modules.Restaurant.Findings;
 using Modules.Restaurant.Kitchen;
 using Modules.Restaurant.Menu;
+using Modules.Restaurant.Menu.Rows;
 using Modules.Restaurant.Orders;
 using Modules.Restaurant.Reports;
 using Modules.Restaurant.Tables;
@@ -66,6 +67,9 @@ public sealed class RestaurantModule : IModule
         registry.AddCommand(new SaveMenuGroupHandler());
         registry.AddCommand(new SaveDishHandler());
         registry.AddCommand(new SaveExtraHandler());
+        registry.AddCommand(new ImportMenuHandler());
+        registry.AddQuery(new CheckMenuRowsHandler());
+        registry.AddQuery(new ListStartingMenusHandler());
         registry.AddCommand(new SavePlaceHandler());
         registry.AddQuery(new ReadMenuHandler());
         registry.AddQuery(new ListPlacesHandler());

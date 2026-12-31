@@ -36,7 +36,8 @@ internal sealed class ModuleCommandAdapter<TCommand, TResult>(string module, str
     {
         var changes = new ChangeNotes();
         var result = await ModuleRunner.RunAsync(
-            moment.Modules.Find(key), (context, limit) => handler.HandleAsync(command, context, limit), moment, transaction, cancel, changes)
+            moment.Modules.Find(key), (context, limit) => handler.HandleAsync(command, context, limit), moment, transaction, cancel, changes,
+            handler.ChangesSettings)
             .ConfigureAwait(false);
         await transaction.Events.AddAsync(Action, moment, command, cancel).ConfigureAwait(false);
         await transaction.Audit.AddAsync(moment.Context, Action, null, changes.Details ?? command, cancel).ConfigureAwait(false);

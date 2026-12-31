@@ -19,6 +19,9 @@ public sealed record ModuleContext(
     /// <summary>Takes down what was before and what is now. In a query, nobody reads it.</summary>
     public required IChangeNotes Changes { get; init; }
 
+    /// <summary>The items of the business, for a module that brings many at once.</summary>
+    public required IItemBook Items { get; init; }
+
     /// <summary>The names of the parts that are switched on, such as "shop.fitting". What a part registered sleeps by itself, so only shared code asks.</summary>
     public IReadOnlyList<string> Parts { get; init; } = [];
 

@@ -49,4 +49,7 @@ export const readSite = (): Promise<Site> => api.readSite(currentLanguage());
 export const introduce = (name: string): Promise<void> => api.introduce(name);
 export const signIn = (user: Person, pin: string): Promise<Commands["SignIn"]["gives"]> => api.signIn(user, pin);
 
+/** False for an owner who came in over the internet. That browser is no device of the site. */
+export const onSite = (): boolean => Boolean(api.device()?.deviceId);
+
 export const deviceId = (): string => api.device().deviceId;

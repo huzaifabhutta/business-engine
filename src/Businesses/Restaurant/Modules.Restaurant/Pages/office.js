@@ -5,11 +5,11 @@ import "./words.js";
 import { codesPage } from "./codes.js";
 import { data, hasDisplay, hasTables, refresh } from "./data.js";
 import { live } from "./live.js";
-import { menuPage } from "./menu.js";
 import { placesPage } from "./places.js";
 import { visitors } from "./visitors.js";
 
-// It is made with React, and only loaded for whoever opens it.
+// They are made with React, and only loaded for whoever opens them.
+const menuPage = { name: "menu", title: "menu", needs: "items.manage", load: () => import("../../react/restaurant/menu.js").then(file => file.menuPage) };
 const planPage = { name: "plan", title: "plan", needs: "restaurant.manage-tables", load: () => import("../../react/restaurant/plan.js").then(file => file.planPage) };
 
 export function open(site) {
@@ -34,7 +34,7 @@ export function open(site) {
     },
     profitReport: { name: "restaurant.profit-by-dish", needs: "restaurant.manage-costs" },
     activities: {
-      items: ["restaurant.save-dish", "restaurant.save-extra", "restaurant.save-menu-group", "restaurant.save-costs"],
+      items: ["restaurant.import-menu", "restaurant.save-dish", "restaurant.save-extra", "restaurant.save-menu-group", "restaurant.save-costs"],
       orders: ["restaurant.finish-kitchen-ticket"],
       settings: ["restaurant.save-area", "restaurant.save-table", "restaurant.arrange-area", "restaurant.save-place", "selfordering.save-spot", "selfordering.replace-code", "selfordering.choose-acceptance"],
     },

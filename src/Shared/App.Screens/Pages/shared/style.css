@@ -166,7 +166,7 @@ input.pin.pin { padding-inline: 0; font-size: 28px; font-weight: 800; letter-spa
 .row.employee .person { display: flex; align-items: center; gap: var(--gap); flex: 1 1 8rem; min-width: 0; }
 .setup { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap); align-content: start; }
 .tabs { display: flex; gap: 4px 24px; overflow-x: auto; }
-.tabs a { flex: none; display: grid; align-content: center; min-height: var(--press); color: var(--soft-ink); font-size: 18px; font-weight: 700; text-decoration: none; }
+.tabs a { flex: none; display: grid; align-content: center; min-width: 44px; min-height: var(--press); color: var(--soft-ink); font-size: 18px; font-weight: 700; text-decoration: none; }
 .tabs a[aria-current] { color: var(--ink); box-shadow: inset 0 -3px 0 var(--ink); }
 .profile { background: var(--sheet); gap: 20px !important; padding: 20px; max-width: 44rem; justify-items: stretch; }
 .profile > button { justify-self: start; }
