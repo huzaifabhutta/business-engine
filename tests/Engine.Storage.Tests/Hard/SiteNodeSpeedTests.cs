@@ -18,6 +18,7 @@ public sealed class SiteNodeSpeedTests(PostgresServer server)
 
     [Fact]
     [Trait("Speed", "Slow")]
+    [Trait("Speed", "Measured")]
     public async Task A_node_with_a_large_database_starts_finds_items_and_uses_memory_within_its_limits()
     {
         await using var till = await Till.OpenAsync(DatabaseKind.Sqlite, server);

@@ -7,6 +7,7 @@ namespace App.Screens.Tests;
 [CollectionDefinition(nameof(KitchenSpeedTests), DisableParallelization = true)]
 [Collection(nameof(KitchenSpeedTests))]
 [Trait("Speed", "Slow")]
+[Trait("Speed", "Measured")]
 public sealed class KitchenSpeedTests(Browser browser)
 {
     [Fact]

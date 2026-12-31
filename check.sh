@@ -33,7 +33,10 @@ run tools python3 -m unittest discover -s tools -q
 wait
 # The time limits are requirement QLT-5. With all programs at once, each one mostly waits for the others.
 if [ "$1" = "--full" ]; then
-  run tests "$dotnet" test --no-build --max-parallel-test-modules 4 --timeout 10m
+  run tests "$dotnet" test --no-build --max-parallel-test-modules 4 --timeout 10m --filter-not-trait Speed=Measured
+  wait
+  # These measure how long people wait. Beside other tests, they would measure those too. Exit code 8 means that a program has none of them.
+  run speed "$dotnet" test --no-build --max-parallel-test-modules 1 --timeout 10m --filter-trait Speed=Measured --ignore-exit-code 8
   wait
   # Coverage changes the compiled engine while it measures. Packing uses the whole computer, and some tests measure how long people wait.
   run coverage coverage

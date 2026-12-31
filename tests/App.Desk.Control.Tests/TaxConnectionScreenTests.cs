@@ -84,6 +84,7 @@ public sealed class TaxConnectionScreenTests : IDisposable
         await technician.TypeAsync(Cashier.OwnerPin);
         await technician.PressAsync(DeskKey.Enter);
         await technician.SeesAsync("The branch is live. Sign in again.");
+        await technician.DoesNotSeeAsync("Sandbox. Sales here are not real.");
 
         // The real database has the same staff with the same PINs.
         await technician.SignInAsync("Usman", Cashier.StaffPin);
@@ -125,6 +126,7 @@ public sealed class TaxConnectionScreenTests : IDisposable
         await technician.TypeAsync(Cashier.OwnerPin);
         await technician.PressAsync(DeskKey.Enter);
         await technician.SeesAsync("The branch is live. Sign in again.");
+        await technician.DoesNotSeeAsync("Sandbox. Sales here are not real.");
         await technician.SignInAsync("Usman", Cashier.StaffPin);
         await technician.SeesAsync($"Not connected to {name}.");
         await technician.PressAsync(DeskKey.F7);

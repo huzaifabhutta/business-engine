@@ -12,6 +12,7 @@ public sealed class ReplacementSpeedTests(PostgresServer server)
 {
     [Fact]
     [Trait("Speed", "Slow")]
+    [Trait("Speed", "Measured")]
     public async Task Two_years_of_sales_are_at_the_new_computer_long_before_an_hour_has_passed()
     {
         await using var pair = await SyncPair.OpenAsync(server, new SelfOrderingModule());

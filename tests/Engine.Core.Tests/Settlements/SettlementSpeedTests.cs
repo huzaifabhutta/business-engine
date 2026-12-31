@@ -8,6 +8,7 @@ public sealed class SettlementSpeedTests
 {
     [Fact]
     [Trait("Speed", "Slow")]
+    [Trait("Speed", "Measured")]
     public void A_quarter_of_a_year_of_a_busy_business_is_matched_within_a_second()
     {
         var random = new Random(17);

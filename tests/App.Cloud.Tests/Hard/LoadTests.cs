@@ -29,6 +29,7 @@ public sealed partial class LoadTests(PostgresServer server)
     /// </summary>
     [Fact]
     [Trait("Speed", "Slow")]
+    [Trait("Speed", "Measured")]
     public async Task A_hundred_sites_send_five_hundred_events_a_second_and_nothing_piles_up()
     {
         var seconds = int.TryParse(Environment.GetEnvironmentVariable("LOAD_SECONDS"), CultureInfo.InvariantCulture, out var asked) ? asked : 10;

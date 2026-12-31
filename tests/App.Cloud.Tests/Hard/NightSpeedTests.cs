@@ -10,6 +10,7 @@ public sealed class NightSpeedTests(PostgresServer server)
 
     [Fact]
     [Trait("Speed", "Slow")]
+    [Trait("Speed", "Measured")]
     public async Task The_night_of_ten_busy_sites_opens_within_two_seconds()
     {
         await using var cloud = await OnlineCloud.StartAsync(server);

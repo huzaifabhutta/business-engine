@@ -14,6 +14,7 @@ public sealed class ReportSpeedTests(PostgresServer server)
 
     [Fact]
     [Trait("Speed", "Slow")]
+    [Trait("Speed", "Measured")]
     public async Task Sales_stay_fast_during_a_30_day_report_and_the_closing_and_report_are_fast_too()
     {
         await using var till = await Till.OpenAsync(DatabaseKind.Sqlite, server);
@@ -52,6 +53,7 @@ public sealed class ReportSpeedTests(PostgresServer server)
 
     [Fact]
     [Trait("Speed", "Slow")]
+    [Trait("Speed", "Measured")]
     public async Task The_dashboard_is_there_at_once_with_a_year_of_sales()
     {
         await using var till = await Till.OpenAsync(DatabaseKind.Sqlite, server);

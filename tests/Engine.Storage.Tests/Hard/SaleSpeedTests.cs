@@ -15,6 +15,7 @@ public sealed class SaleSpeedTests(PostgresServer server)
 
     [Fact]
     [Trait("Speed", "Slow")]
+    [Trait("Speed", "Measured")]
     public async Task Sales_stay_fast_with_two_years_of_data()
     {
         await using var till = await Till.OpenAsync(DatabaseKind.Sqlite, server);
@@ -37,6 +38,7 @@ public sealed class SaleSpeedTests(PostgresServer server)
 
     [Fact]
     [Trait("Speed", "Slow")]
+    [Trait("Speed", "Measured")]
     public async Task Sales_stay_fast_while_two_years_of_data_are_backed_up()
     {
         await using var till = await Till.OpenAsync(DatabaseKind.Sqlite, server);
@@ -58,6 +60,7 @@ public sealed class SaleSpeedTests(PostgresServer server)
 
     [Fact]
     [Trait("Speed", "Slow")]
+    [Trait("Speed", "Measured")]
     public async Task Two_years_of_data_are_checked_for_damage_before_anyone_gets_impatient()
     {
         await using var till = await Till.OpenAsync(DatabaseKind.Sqlite, server);
