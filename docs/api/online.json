@@ -1755,6 +1755,13 @@
                   },
                   "language": {
                     "type": "string"
+                  },
+                  "kind": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "default": null
                   }
                 },
                 "required": [

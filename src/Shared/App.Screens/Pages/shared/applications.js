@@ -25,9 +25,17 @@ let running = { name: null, pages: new Set(), site: null, business: null };
 let businesses = null;
 
 /** What the kinds of business have for the applications, by the name of their module. */
-async function findBusiness(site) {
+const readBusinesses = () =>
   businesses ??= fetch("/screens/businesses.json", { cache: "no-store" }).then(answer => answer.json()).catch(() => { businesses = null; throw new api.NoConnection(); });
-  const all = await businesses;
+
+/** The kinds of business that can register here, with their names in English and Urdu. */
+export const readKinds = async () => Object.entries(await readBusinesses()).filter(([, { program }]) => program).map(([name, { title }]) => ({ name, title }));
+
+/** What the program for the computer of this branch is called. Only the pages over the internet know it. */
+export const nameOfProgram = () => running.business.program ?? "";
+
+async function findBusiness(site) {
+  const all = await readBusinesses();
   const name = site.modules.find(module => module in all);
   if (!name) return { name: null, applications: {}, pages: {} };
   const { needs, ...business } = all[name];

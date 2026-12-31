@@ -41,6 +41,9 @@ if [ "$1" = "--full" ]; then
   # Coverage changes the compiled engine while it measures. Packing uses the whole computer, and some tests measure how long people wait.
   run coverage coverage
   COMPRESSION=zlib run setup tools/build_setup.sh test
+  wait
+  # Each kind of business has a program of its own, with nothing of another one inside.
+  run editions tools/check_editions.sh
 else
   run tests "$dotnet" test --no-build --max-parallel-test-modules 2 --timeout 30s --filter-not-trait Speed=Slow
 fi

@@ -4,6 +4,7 @@ using App.Cloud.Guests;
 using App.Cloud.Online;
 using App.Cloud.Requests;
 using App.Screens;
+using App.Updates;
 using App.Web;
 using App.Web.Operations;
 using Engine.Contracts.Security;
@@ -117,13 +118,13 @@ public sealed partial class CloudNode : IAsyncDisposable
         }));
         web.MapGet(SyncHeaders.UpdatePath, http => AnswerAsync(http, inbox, log, async sender =>
         {
-            var signed = options.Releases is { } shelf ? await shelf.FindAsync(sender.SiteId, ReadWord(http, "kind"), http.RequestAborted).ConfigureAwait(false) : null;
+            var signed = options.Releases is { } shelf ? await shelf.FindAsync(sender.SiteId, ReadProgram(http), ReadWord(http, "kind"), http.RequestAborted).ConfigureAwait(false) : null;
             return Results.Text(signed ?? string.Empty, "application/json");
         }));
         web.MapGet(SyncHeaders.UpdateFilePath, http => AnswerAsync(http, inbox, log, async sender =>
         {
             var version = ReadWord(http, "version");
-            var file = options.Releases is { } shelf ? await shelf.FindFileAsync(sender.SiteId, ReadWord(http, "kind"), version, http.RequestAborted).ConfigureAwait(false) : null;
+            var file = options.Releases is { } shelf ? await shelf.FindFileAsync(sender.SiteId, ReadProgram(http), ReadWord(http, "kind"), version, http.RequestAborted).ConfigureAwait(false) : null;
             if (file is null) throw new RefusedException("update.not-offered", "This version is no longer offered to this site.");
             LogUpdate(log, sender.SiteId, version);
             return Results.File(file, "application/zip", enableRangeProcessing: true);
@@ -154,7 +155,7 @@ public sealed partial class CloudNode : IAsyncDisposable
         var pages = BusinessPages.Find(options.Modules.Select(m => (m.Name, m.GetType().Assembly)));
         var guests = new GuestDesk(database, options.Time, new ModuleHost(options.Modules), requests, pages);
         new GuestApi(guests, log).Map(web);
-        ScreenPages.MapForOwners(web, pages);
+        ScreenPages.MapForOwners(web, pages, options.Kinds.ToDictionary(k => k.Module.Name, k => k.Product));
         ScreenPages.MapForGuests(web);
         await web.StartAsync(cancel).ConfigureAwait(false);
         return new CloudNode(web, api, database, requests, guests) { _computers = computers };
@@ -293,6 +294,9 @@ public sealed partial class CloudNode : IAsyncDisposable
     }
 
     private static string ReadWord(HttpContext http, string name) => http.Request.Query[name].ToString();
+
+    /// <summary>Which program asks. One from before there were several does not say it.</summary>
+    private static string ReadProgram(HttpContext http) => ReadWord(http, "program") is { Length: > 0 } program ? program : ThisProgram.First;
 
     private static Guid ReadId(HttpContext http, string header) => Guid.TryParse(http.Request.Headers[header], out var id) && id != Guid.Empty
         ? id

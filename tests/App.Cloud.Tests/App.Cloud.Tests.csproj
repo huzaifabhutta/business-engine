@@ -5,6 +5,7 @@
     <ProjectReference Include="../../src/Apps/App.Cloud/App.Cloud.csproj" />
     <ProjectReference Include="../../src/Apps/App.Release/App.Release.csproj" />
     <ProjectReference Include="../../src/Apps/App.Site/App.Site.csproj" />
+    <ProjectReference Include="../Kinds/Kiosk/Demo.Kiosk/Demo.Kiosk.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="../Architecture.Tests/Repository.cs" LinkBase="Shared" />

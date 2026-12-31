@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- As in App.Desk, which it belongs to. -->
+    <IsRidAgnostic>false</IsRidAgnostic>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="../../../../src/Apps/App.Desk/App.Desk.csproj" />
+    <ProjectReference Include="../Modules.Kiosk/Modules.Kiosk.csproj" />
+  </ItemGroup>
+</Project>

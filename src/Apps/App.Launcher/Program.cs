@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
+using App.Updates;
 using App.Updates.Exchange;
 using App.Updates.Packages;
 using App.Updates.Programs;
@@ -37,7 +38,7 @@ internal static class Program
     {
         var (updates, log) = Prepare(programs, args);
         var builder = Host.CreateEmptyApplicationBuilder(new HostApplicationBuilderSettings());
-        builder.Services.AddWindowsService(service => service.ServiceName = "Business Engine");
+        builder.Services.AddWindowsService(service => service.ServiceName = ThisProgram.Product);
         builder.Services.AddHostedService(_ => new Supervision(new SiteSupervisor(programs, updates, args, new SupervisorTimes(), log.Write)));
         using var host = builder.Build();
         await host.RunAsync().ConfigureAwait(false);
@@ -61,9 +62,9 @@ internal static class Program
     private static (UpdateExchange Updates, LauncherLog Log) Prepare(ProgramFolder programs, string[] args)
     {
         var data = args.SkipWhile(a => a != "--data").Skip(1).FirstOrDefault()
-            ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "BusinessEngine");
+            ?? ThisProgram.DataFolder;
         var log = new LauncherLog(Path.Combine(data, "logs", "launcher.log"), TimeProvider.System);
-        var reader = new PackageReader(ReadKey(), RuntimeInformation.ProcessArchitecture.ToString().ToLowerInvariant());
+        var reader = new PackageReader(ReadKey(), RuntimeInformation.ProcessArchitecture.ToString().ToLowerInvariant(), ThisProgram.Name);
         return (new UpdateExchange(programs, reader, data, args, new SupervisorTimes().Trial, log.Write), log);
     }
 

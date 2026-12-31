@@ -1,5 +1,7 @@
 import { type ReactNode, useState } from "react";
+import { readKinds } from "../../../Pages/shared/applications.js";
 import { Field, Form, SendButton } from "../shared/Form";
+import { useAnswer } from "../shared/useAnswer";
 import { hasLanguage, send, t } from "./connection";
 
 const Areas = ["PRA", "SRB", "KPRA", "BRA", "FBR"] as const;
@@ -8,6 +10,8 @@ const Areas = ["PRA", "SRB", "KPRA", "BRA", "FBR"] as const;
 export function RegisterBusiness({ instead }: { instead: ReactNode }) {
   // The page stays in the language of the person, whatever the receipts are in.
   const [language] = useState(() => document.documentElement.lang === "ur" && hasLanguage() ? "ur" : "en");
+  const [kinds] = useAnswer(readKinds);
+  if (!kinds) return null;
   return (
     <>
       <h1>{t("register")}</h1>
@@ -16,11 +20,20 @@ export function RegisterBusiness({ instead }: { instead: ReactNode }) {
         const { link } = await send("Register", {
           businessName: values.text("business"), siteName: values.text("branch") || null, siteCode: values.text("code"), address: values.text("address"),
           area: values.exact("area"), ownerName: values.text("owner"), language: values.exact("language"),
+          kind: kinds.length > 1 ? values.exact("kind") : null,
         });
 
         // The link works only once, so it does not stay in the history of the browser.
         location.replace(link.slice(link.indexOf("#")));
       }}>
+        {kinds.length > 1 && (
+          <Field label={t("register.kind")}>
+            <select name="kind" required defaultValue="">
+              <option value="" disabled>{t("register.kind-select")}</option>
+              {kinds.map(({ name, title }) => <option key={name} value={name}>{title[document.documentElement.lang === "ur" ? 1 : 0]}</option>)}
+            </select>
+          </Field>
+        )}
         <Field label={t("profile.business")}><input name="business" required maxLength={60} autoComplete="organization" autoFocus /></Field>
         <Field label={t("profile.branch")} hint={t("register.branch-hint")}><input name="branch" maxLength={60} autoComplete="off" /></Field>
         <Field label={t("profile.address")}><input name="address" required maxLength={120} autoComplete="street-address" /></Field>

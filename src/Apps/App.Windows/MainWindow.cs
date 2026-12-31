@@ -5,6 +5,7 @@ using System.Windows.Input;
 using System.Windows.Threading;
 using App.Desk;
 using App.Desk.Parts;
+using App.Updates;
 using App.Windows.Views;
 using DeskApp = App.Desk.Desk;
 
@@ -37,7 +38,7 @@ internal sealed class MainWindow : Window
     public MainWindow(DeskApp desk, Func<Task> end)
     {
         (_desk, _end) = (desk, end);
-        (Title, Width, Height, MinWidth, MinHeight) = ("Business Engine", 1280, 800, 960, 600);
+        (Title, Width, Height, MinWidth, MinHeight) = (ThisProgram.Product, 1280, 800, 960, 600);
         (WindowState, Background, Focusable) = (WindowState.Maximized, Look.Floor, true);
         (FontFamily, FontSize, Foreground, UseLayoutRounding) = (Look.Family, Look.Normal, Look.Ink, true);
         FontWeight = Look.Medium;

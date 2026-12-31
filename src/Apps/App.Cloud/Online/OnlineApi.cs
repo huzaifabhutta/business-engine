@@ -24,7 +24,7 @@ internal static class OnlineApi
             database, options.Time, modules, [.. EngineHandlers.CreateQueries(modules), .. EngineHandlers.CreateOnlineQueries()], isOnline: true);
         return new EngineApi(
             CreateEngine(options, database, modules, hasher, box, log), queries, database, modules, options.Time, log,
-            new OnlineAccess(new OnlineIdentifier(reader, options.Time), new OnlineDoors(reader, hasher, options.Support, new SystemIdSource(options.Time), new RegistrationLimit(options.Time)).Create));
+            new OnlineAccess(new OnlineIdentifier(reader, options.Time), new OnlineDoors(reader, hasher, options.Support, new SystemIdSource(options.Time), new RegistrationLimit(options.Time), options.Kinds).Create));
     }
 
     /// <summary>What exists only over the internet. The description of the API of a site has everything else.</summary>
@@ -34,7 +34,7 @@ internal static class OnlineApi
         var hasher = new PinHasher(secrets);
         var commands = EngineHandlers.CreateOnline(ids, secrets, hasher, null!, TimeProvider.System);
         var queries = new QueryEngine(null!, TimeProvider.System, new ModuleHost([]), EngineHandlers.CreateOnlineQueries(), isOnline: true);
-        return OperationList.CreateOnline(commands, queries, null!, new OnlineDoors(null!, hasher, [], ids, new RegistrationLimit(TimeProvider.System)).Create(null!));
+        return OperationList.CreateOnline(commands, queries, null!, new OnlineDoors(null!, hasher, [], ids, new RegistrationLimit(TimeProvider.System), []).Create(null!));
     }
 
     /// <summary>Invites the first owner, for whoever runs the cloud.</summary>

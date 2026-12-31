@@ -1,10 +1,32 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="../Editions.props" />
   <PropertyGroup>
     <!-- As in App.Desk, which it belongs to. -->
     <IsRidAgnostic>false</IsRidAgnostic>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../Apps/App.Desk/App.Desk.csproj" />
-    <ProjectReference Include="../Restaurant/Screens.Restaurant/Screens.Restaurant.csproj" />
+    <ProjectReference Include="@(BusinessKind->'%(Folder)Screens.%(Identity)/Screens.%(Identity).csproj')" />
   </ItemGroup>
+
+  <!-- The screens of the kinds that are inside. Their names are the convention: Screens.KIND has KINDScreens. -->
+  <Target Name="ListScreens" BeforeTargets="CoreCompile" DependsOnTargets="PrepareForBuild">
+    <PropertyGroup>
+      <ScreensFile>$(IntermediateOutputPath)KindScreens.g.cs</ScreensFile>
+    </PropertyGroup>
+    <ItemGroup>
+      <ScreensLine Include="// &lt;auto-generated/&gt;" />
+      <ScreensLine Include="namespace Screens.Shipped%3B" />
+      <ScreensLine Include="public static partial class ShippedScreens" />
+      <ScreensLine Include="{" />
+      <ScreensLine Include="    static partial void AddScreens(global::System.Collections.Generic.List&lt;global::App.Desk.DeskBusiness&gt; screens)" />
+      <ScreensLine Include="    {" />
+      <ScreensLine Include="@(BusinessKind->'        screens.Add(new global::Screens.%(Identity).%(Identity)Screens())%3B')" />
+      <ScreensLine Include="    }" />
+      <ScreensLine Include="}  // class" />
+      <Compile Include="$(ScreensFile)" />
+      <FileWrites Include="$(ScreensFile)" />
+    </ItemGroup>
+    <WriteLinesToFile File="$(ScreensFile)" Lines="@(ScreensLine)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+  </Target>
 </Project>

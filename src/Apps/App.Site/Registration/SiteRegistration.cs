@@ -80,7 +80,7 @@ internal sealed class SiteRegistration(SqliteDatabase database, DataFolder folde
             // Kept before it is sent. If the answer gets lost, the same key works with the same code again.
             var key = folder.FindPreparedKey() ?? LongSecret.Create(new SystemSecretSource());
             folder.PrepareKey(key, null);
-            var site = await SiteConnector.ConnectAsync(cloud, code, key, Handler, cancel).ConfigureAwait(false);
+            var site = await SiteConnector.ConnectAsync(cloud, code, key, [.. options.Modules.Select(m => m.Name)], Handler, cancel).ConfigureAwait(false);
             folder.PrepareKey(key, site.SiteId);
             return site;
         }

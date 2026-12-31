@@ -2,6 +2,7 @@ using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using App.Updates;
 using App.Updates.Packages;
 
 namespace App.Release;
@@ -24,14 +25,14 @@ internal static class PackageWriter
 
     /// <summary>Packs a folder and signs it.</summary>
     /// <returns>The file with the program. What was signed is beside it, with the ending ".json".</returns>
-    public static string Pack(string folder, string version, string kind, string privateFile, string target, CompressionLevel level = CompressionLevel.SmallestSize)
+    public static string Pack(string folder, string version, string kind, string privateFile, string target, string program = ThisProgram.First, CompressionLevel level = CompressionLevel.SmallestSize)
     {
         Directory.CreateDirectory(target);
-        var unfinished = Path.Combine(target, $"{version}-{kind}.unfinished");
+        var unfinished = Path.Combine(target, $"{program}-{version}-{kind}.unfinished");
         File.Delete(unfinished);
         ZipFile.CreateFromDirectory(folder, unfinished, level, includeBaseDirectory: false);
         PackageInfo info;
-        using (var stream = File.OpenRead(unfinished)) info = new PackageInfo(version, kind, stream.Length, Convert.ToHexString(SHA256.HashData(stream)));
+        using (var stream = File.OpenRead(unfinished)) info = new PackageInfo(version, kind, stream.Length, Convert.ToHexString(SHA256.HashData(stream)), program);
         var file = Path.Combine(target, info.FileName());
         File.Move(unfinished, file, overwrite: true);
         File.WriteAllText(Path.ChangeExtension(file, ".json"), Sign(info, File.ReadAllText(privateFile)).Write());

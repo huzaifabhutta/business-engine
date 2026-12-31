@@ -169,7 +169,7 @@ The list of standard reports is in specification section 7.1.
 
 | ID | Requirement | Level | Checked by |
 |---|---|---|---|
-| MOD-1 | Modules are switched on per business in settings, without a separate program version | Must | System |
+| MOD-1 | Within an edition, modules are switched on per business in settings, without a separate program version. An edition is the program for one kind of business | Must | System |
 | MOD-2 | Each module's tables start with its own name, and it manages their structure changes | Must | Storage |
 | MOD-3 | Switching a module off hides it but deletes nothing | Must | System |
 | MOD-4 | Labels are looked up by engine name and language, and fall back to the engine name | Must | Unit |

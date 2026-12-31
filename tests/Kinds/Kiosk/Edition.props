@@ -1,0 +1,6 @@
+<Project>
+  <ItemGroup>
+    <!-- Only for tests: the smallest kind of business. It proves that an edition contains nothing of another one. -->
+    <BusinessKind Include="Kiosk" Product="Kiosk Engine" Program="KioskEngine" Port="5180" Features="" Folder="$(MSBuildThisFileDirectory)" />
+  </ItemGroup>
+</Project>

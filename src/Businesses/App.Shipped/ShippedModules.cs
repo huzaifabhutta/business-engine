@@ -1,25 +1,25 @@
 using App.DemoKit;
-using Demo.Restaurant;
+using App.Updates;
 using Engine.Contracts.Modules;
-using Modules.Restaurant;
-using Modules.SelfOrdering;
 
 namespace App.Shipped;
 
-/// <summary>
-/// The modules that are part of the program. Each business switches on what it needs. Only this project knows them all, so another kind of
-/// business is added here.
-/// </summary>
+/// <summary>What is inside this program: one kind of business in an edition, and all of them in the online service.</summary>
 public static class ShippedModules
 {
-    /// <summary>All of them.</summary>
-    public static IReadOnlyList<IModule> All { get; } = [new RestaurantModule(), new SelfOrderingModule()];
+    /// <summary>The kinds of business.</summary>
+    public static IReadOnlyList<Kind> Kinds { get; } = KindList.Read();
 
-    /// <summary>What a new business begins with. Orders from guests come over the internet, so somebody has to switch them on who knows about it.</summary>
-    public static IReadOnlyList<string> AtStart { get; } = [.. All.Select(m => m.Name).Where(n => n != SelfOrderingModule.ModuleName)];
+    /// <summary>The modules of the kinds, and those that several kinds can have.</summary>
+    public static IReadOnlyList<IModule> All { get; } = [.. Kinds.Select(k => k.Module), .. KindList.ReadFeatures()];
 
-    /// <summary>Makes the invented business that the demonstration shows.</summary>
-    /// <param name="time">When it plays.</param>
+    /// <summary>What a new site has switched on. The rest is switched on in the settings.</summary>
+    public static IReadOnlyList<string> AtStart => [Own.Module.Name];
+
+    private static Kind Own => Kinds.Single(k => k.Program == ThisProgram.Name);
+
+    /// <summary>Makes the invented business of a demonstration.</summary>
+    /// <param name="time">Its clock.</param>
     /// <returns>The business.</returns>
-    public static IDemoBusiness Demonstrate(DemoTime time) => new RestaurantDemonstration(time);
+    public static IDemoBusiness Demonstrate(DemoTime time) => Own.Demonstrate(time);
 }

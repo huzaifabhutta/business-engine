@@ -110,14 +110,15 @@ public sealed class CloudConnection : IDisposable
     }
 
     /// <summary>Asks which version of the program this site may get.</summary>
+    /// <param name="program">Which program this is. Each edition has its own updates.</param>
     /// <param name="kind">The kind of this computer.</param>
     /// <param name="cancel">Stops waiting.</param>
     /// <returns>The signed text about it, or null if there is none.</returns>
     /// <exception cref="CloudRefusedException">The cloud does not answer this site.</exception>
     /// <exception cref="HttpRequestException">The cloud could not be reached, or has a problem of its own.</exception>
-    public async Task<string?> FindUpdateAsync(string kind, CancellationToken cancel)
+    public async Task<string?> FindUpdateAsync(string program, string kind, CancellationToken cancel)
     {
-        var text = await AskAsync(HttpMethod.Get, $"{SyncHeaders.UpdatePath}?kind={kind}", null, ReadTextAsync, cancel).ConfigureAwait(false);
+        var text = await AskAsync(HttpMethod.Get, $"{SyncHeaders.UpdatePath}?program={program}&kind={kind}", null, ReadTextAsync, cancel).ConfigureAwait(false);
         return text.Length > 0 ? text : null;
     }
 
@@ -133,6 +134,7 @@ public sealed class CloudConnection : IDisposable
     }
 
     /// <summary>Gets the file of a version, and goes on where an earlier try ended.</summary>
+    /// <param name="program">Which program this is. Each edition has its own updates.</param>
     /// <param name="kind">The kind of this computer.</param>
     /// <param name="version">The version.</param>
     /// <param name="file">Where to write it. It already has the beginning, up to its position.</param>
@@ -140,10 +142,10 @@ public sealed class CloudConnection : IDisposable
     /// <returns>A task that ends when all is there.</returns>
     /// <exception cref="CloudRefusedException">The cloud does not offer this version any more.</exception>
     /// <exception cref="HttpRequestException">The connection broke, or nothing came for a while.</exception>
-    public async Task DownloadUpdateAsync(string kind, string version, Stream file, CancellationToken cancel)
+    public async Task DownloadUpdateAsync(string program, string kind, string version, Stream file, CancellationToken cancel)
     {
         ArgumentNullException.ThrowIfNull(file);
-        using var request = CreateRequest(HttpMethod.Get, $"{SyncHeaders.UpdateFilePath}?kind={kind}&version={version}", null);
+        using var request = CreateRequest(HttpMethod.Get, $"{SyncHeaders.UpdateFilePath}?program={program}&kind={kind}&version={version}", null);
         if (file.Position > 0) request.Headers.Range = new RangeHeaderValue(file.Position, null);
         using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancel).ConfigureAwait(false);
         await CheckAsync(response, cancel).ConfigureAwait(false);

@@ -4,6 +4,7 @@ using App.Cloud.Releases;
 using App.Release;
 using App.Site;
 using App.Site.Updates;
+using App.Updates;
 using App.Updates.Exchange;
 using App.Updates.Packages;
 using App.Updates.Programs;
@@ -39,7 +40,7 @@ public sealed class UpdateDownloadTests(PostgresServer server) : IDisposable
         shelf.Offer("1.1.0", pair.Sender.SiteId);
         await WaitAsync(() => updates.Find() is not null);
         var (package, file) = updates.Find()!.Value;
-        new PackageReader(await File.ReadAllTextAsync(In("public.pem"), Cancel), "x64").Unpack(package, file, "1.0.0", In("unpacked"));
+        new PackageReader(await File.ReadAllTextAsync(In("public.pem"), Cancel), "x64", ThisProgram.Name).Unpack(package, file, "1.0.0", In("unpacked"));
         Assert.Equal(await File.ReadAllBytesAsync(In("built/BusinessEngine"), Cancel), await File.ReadAllBytesAsync(In("unpacked/BusinessEngine"), Cancel));
 
         // It is not downloaded again and again.
@@ -112,10 +113,10 @@ public sealed class UpdateDownloadTests(PostgresServer server) : IDisposable
         // The connection breaks after a third. What came stays.
         using var file = new MemoryStream();
         wire.BreakAfter = bytes.Length / 3;
-        await Assert.ThrowsAsync<HttpRequestException>(() => connection.DownloadUpdateAsync("x64", "1.1.0", file, Cancel));
+        await Assert.ThrowsAsync<HttpRequestException>(() => connection.DownloadUpdateAsync(ThisProgram.Name, "x64", "1.1.0", file, Cancel));
         Assert.Equal(bytes.Length / 3, file.Length);
         wire.BreakAfter = null;
-        await connection.DownloadUpdateAsync("x64", "1.1.0", file, Cancel);
+        await connection.DownloadUpdateAsync(ThisProgram.Name, "x64", "1.1.0", file, Cancel);
         Assert.Equal((bytes.Length - (bytes.Length / 3), HttpStatusCode.PartialContent), (wire.Length, wire.Status));
         Assert.Equal(bytes, file.ToArray());
 
@@ -123,10 +124,37 @@ public sealed class UpdateDownloadTests(PostgresServer server) : IDisposable
         file.SetLength(100);
         file.Position = 100;
         wire.ForgetsRange = true;
-        await connection.DownloadUpdateAsync("x64", "1.1.0", file, Cancel);
+        await connection.DownloadUpdateAsync(ThisProgram.Name, "x64", "1.1.0", file, Cancel);
         Assert.Equal(bytes, file.ToArray());
         shelf.Withdraw("1.1.0");
-        Assert.Equal("update.not-offered", (await Assert.ThrowsAsync<CloudRefusedException>(() => connection.DownloadUpdateAsync("x64", "1.1.0", file, Cancel))).Code);
+        Assert.Equal("update.not-offered", (await Assert.ThrowsAsync<CloudRefusedException>(() => connection.DownloadUpdateAsync(ThisProgram.Name, "x64", "1.1.0", file, Cancel))).Code);
+    }
+
+    [Fact]
+    public async Task Each_program_is_offered_only_its_own_update_and_an_old_branch_that_does_not_name_its_program_still_gets_one()
+    {
+        await using var pair = await SyncPair.OpenAsync(server);
+        var (shelf, _, sender) = await PrepareAsync(pair);
+        shelf.Add(Pack("1.1.0"));
+        shelf.Add(Pack("2.0.0", "KioskEngine"));
+        shelf.Offer("1.1.0", null);
+        shelf.Offer("KioskEngine-2.0.0", null);
+        await using var cloud = await CloudNode.StartAsync(TestCloud.Options(pair) with { Releases = shelf }, Cancel);
+        using var connection = new CloudConnection(cloud.Address, sender, new HttpClientHandler());
+        using var old = new CloudConnection(cloud.Address, sender, new OldWire());
+        Assert.Equal(("BusinessEngine", "1.1.0"), await FindAsync(connection, ThisProgram.First));
+        Assert.Equal(("KioskEngine", "2.0.0"), await FindAsync(connection, "KioskEngine"));
+        Assert.Null(await connection.FindUpdateAsync("OtherEngine", "x64", Cancel));
+        Assert.Equal(("BusinessEngine", "1.1.0"), await FindAsync(old, ThisProgram.First));
+        using var file = new MemoryStream();
+        await old.DownloadUpdateAsync(ThisProgram.First, "x64", "1.1.0", file, Cancel);
+        Assert.Equal(await File.ReadAllBytesAsync(In("out/BusinessEngine-1.1.0-x64.zip"), Cancel), file.ToArray());
+
+        static async Task<(string, string)> FindAsync(CloudConnection branch, string program)
+        {
+            var info = SignedPackage.Parse((await branch.FindUpdateAsync(program, "x64", Cancel))!).ReadUnchecked();
+            return (info.Program, info.Version);
+        }
     }
 
     private async Task<(ReleaseShelf Shelf, SiteNodeOptions Options, SyncIdentity Sender)> PrepareAsync(SyncPair pair)
@@ -152,12 +180,24 @@ public sealed class UpdateDownloadTests(PostgresServer server) : IDisposable
 
     private string In(string path) => Path.Combine(_root.FullName, path);
 
-    private string Pack(string version)
+    private string Pack(string version, string program = ThisProgram.First)
     {
         // Chance cannot be compressed, so the file has several pieces.
         Directory.CreateDirectory(In("built"));
         File.WriteAllBytes(In("built/BusinessEngine"), RandomNumberGenerator.GetBytes(400_000));
-        return PackageWriter.Pack(In("built"), version, "x64", In("private.pem"), In("out"));
+        return PackageWriter.Pack(In("built"), version, "x64", In("private.pem"), In("out"), program);
+    }
+
+    /// <summary>Asks as a branch did before there were several programs.</summary>
+    private sealed class OldWire() : DelegatingHandler(new HttpClientHandler())
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            var address = $"{request.RequestUri}";
+            Assert.Contains("program=BusinessEngine&", address, StringComparison.Ordinal);
+            request.RequestUri = new Uri(address.Replace("program=BusinessEngine&", "", StringComparison.Ordinal));
+            return base.SendAsync(request, cancellationToken);
+        }
     }
 
     private static string ReadLogs(SiteNodeOptions options) => string.Concat(Directory.GetFiles(Path.Combine(options.DataFolder, "logs")).Select(f =>

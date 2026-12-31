@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using App.Updates;
 using App.Updates.Exchange;
 using App.Updates.Packages;
 using App.Updates.Programs;
@@ -46,7 +47,7 @@ internal sealed partial class UpdateDownload : IAsyncDisposable
     private async Task GetAsync(CloudConnection cloud, ProgramFolder programs, CancellationToken cancel)
     {
         var state = programs.Read();
-        var text = await cloud.FindUpdateAsync(_options.ComputerKind, cancel).ConfigureAwait(false);
+        var text = await cloud.FindUpdateAsync(ThisProgram.Name, _options.ComputerKind, cancel).ConfigureAwait(false);
         var package = text is null ? null : SignedPackage.Parse(text);
         var info = package?.ReadUnchecked();
         if (info is null || Version.Parse(info.Version) <= Version.Parse(state.Current) || state.Failed.Contains(info.Version))
@@ -86,7 +87,7 @@ internal sealed partial class UpdateDownload : IAsyncDisposable
         {
             if (file.Length > info.Size) file.SetLength(0);
             file.Seek(0, SeekOrigin.End);
-            if (file.Position < info.Size) await cloud.DownloadUpdateAsync(_options.ComputerKind, info.Version, file, cancel).ConfigureAwait(false);
+            if (file.Position < info.Size) await cloud.DownloadUpdateAsync(ThisProgram.Name, _options.ComputerKind, info.Version, file, cancel).ConfigureAwait(false);
         }
     }
 

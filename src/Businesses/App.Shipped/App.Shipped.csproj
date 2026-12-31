@@ -1,8 +1,37 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="../Editions.props" />
   <ItemGroup>
+    <!-- What an edition does not have is not referred to, so its libraries never come near the program. -->
+    <Feature Include="@(BusinessKind->'%(Features)')" />
     <ProjectReference Include="../../Shared/App.DemoKit/App.DemoKit.csproj" />
-    <ProjectReference Include="../Restaurant/Demo.Restaurant/Demo.Restaurant.csproj" />
-    <ProjectReference Include="../Restaurant/Modules.Restaurant/Modules.Restaurant.csproj" />
-    <ProjectReference Include="../../Features/Modules.SelfOrdering/Modules.SelfOrdering.csproj" />
+    <ProjectReference Include="../../Shared/App.Updates/App.Updates.csproj" />
+    <ProjectReference Include="@(BusinessKind->'%(Folder)Demo.%(Identity)/Demo.%(Identity).csproj')" />
+    <ProjectReference Include="@(BusinessKind->'%(Folder)Modules.%(Identity)/Modules.%(Identity).csproj')" />
+    <ProjectReference Include="@(Feature->'$(FeaturesFolder)Modules.%(Identity)/Modules.%(Identity).csproj')" />
   </ItemGroup>
+
+  <!-- The list of the kinds that are inside. Their names are the convention: Modules.KIND has KINDModule, and Demo.KIND has KINDDemonstration. -->
+  <Target Name="ListKinds" BeforeTargets="CoreCompile" DependsOnTargets="PrepareForBuild">
+    <PropertyGroup>
+      <KindsFile>$(IntermediateOutputPath)KindList.g.cs</KindsFile>
+    </PropertyGroup>
+    <ItemGroup>
+      <KindsLine Include="// &lt;auto-generated/&gt;" />
+      <KindsLine Include="namespace App.Shipped%3B" />
+      <KindsLine Include="internal static partial class KindList" />
+      <KindsLine Include="{" />
+      <KindsLine Include="    static partial void AddKinds(global::System.Collections.Generic.List&lt;Kind&gt; kinds)" />
+      <KindsLine Include="    {" />
+      <KindsLine Include="@(BusinessKind->'        kinds.Add(new Kind(&quot;%(Product)&quot;, &quot;%(Program)&quot;, new global::Modules.%(Identity).%(Identity)Module(), time => new global::Demo.%(Identity).%(Identity)Demonstration(time)))%3B')" />
+      <KindsLine Include="    }  // kinds" />
+      <KindsLine Include="    static partial void AddFeatures(global::System.Collections.Generic.List&lt;global::Engine.Contracts.Modules.IModule&gt; features)" />
+      <KindsLine Include="    {  // features" />
+      <KindsLine Include="@(Feature->'        features.Add(new global::Modules.%(Identity).%(Identity)Module())%3B')" />
+      <KindsLine Include="    }" />
+      <KindsLine Include="}  // class" />
+      <Compile Include="$(KindsFile)" />
+      <FileWrites Include="$(KindsFile)" />
+    </ItemGroup>
+    <WriteLinesToFile File="$(KindsFile)" Lines="@(KindsLine)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+  </Target>
 </Project>

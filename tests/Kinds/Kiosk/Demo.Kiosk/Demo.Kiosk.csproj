@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../../../../src/Shared/App.DemoKit/App.DemoKit.csproj" />
+    <ProjectReference Include="../../../../src/Engine.Runtime/Engine.Runtime.csproj" />
+    <ProjectReference Include="../Modules.Kiosk/Modules.Kiosk.csproj" />
+  </ItemGroup>
+</Project>

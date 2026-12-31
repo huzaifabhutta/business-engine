@@ -33,6 +33,27 @@ public sealed partial class OwnerPagesTests
     }
 
     [Fact]
+    public async Task With_two_kinds_of_business_the_owner_selects_one_and_sees_which_program_to_install()
+    {
+        await using var cloud = await OnlineCloud.StartWithTwoKindsAsync(server);
+        await using var phone = await browser.OpenAsync(cloud.Node.Address, 390, 844);
+        await phone.Page.GotoAsync("/#/register");
+        await phone.Page.GetByLabel("Business name").FillAsync("Corner Kiosk");
+        await phone.Page.GetByLabel("Address").FillAsync("Mall Road");
+        await phone.Page.GetByLabel("Owner name").FillAsync("Bilal");
+        await phone.PressExactlyAsync("Register");
+        await Assertions.Expect(phone.Page.GetByLabel("Type of business")).ToBeFocusedAsync();
+        await CheckAsync(phone, "owner-44-register-kind");
+        await phone.Page.GetByLabel("Type of business").SelectOptionAsync("Kiosk");
+        await phone.PressExactlyAsync("Register");
+        await phone.SeesAsync("Welcome, Bilal");
+        await FillInJoinAsync(cloud, phone);
+        await phone.Page.Locator(".last-contact a").ClickAsync();
+        await phone.SeesAsync("Install Kiosk Engine on the main computer");
+        await CheckAsync(phone, "owner-45-access-kiosk");
+    }
+
+    [Fact]
     public async Task A_business_is_registered_in_Urdu()
     {
         await using var cloud = await OnlineCloud.StartAsync(server);

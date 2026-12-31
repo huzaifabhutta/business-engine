@@ -2,6 +2,7 @@ using System.Formats.Asn1;
 using System.Net;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
+using App.Updates;
 using Engine.Contracts.Security;
 
 namespace App.Site.Sharing.Encryption;
@@ -60,7 +61,7 @@ internal sealed class SiteAuthority : IDisposable
 
         // Two shops of one owner can be on the same tablet, so each has a name of its own there.
         var name = Convert.ToHexString(SHA256.HashData(key.ExportSubjectPublicKeyInfo()))[..4];
-        var request = new CertificateRequest($"CN=Business Engine {name}", key, HashAlgorithmName.SHA256);
+        var request = new CertificateRequest($"CN={ThisProgram.Product} {name}", key, HashAlgorithmName.SHA256);
         request.CertificateExtensions.Add(new X509BasicConstraintsExtension(true, true, 0, true));
         request.CertificateExtensions.Add(new X509KeyUsageExtension(X509KeyUsageFlags.KeyCertSign, true));
         request.CertificateExtensions.Add(new X509EnhancedKeyUsageExtension([ForServers], false));

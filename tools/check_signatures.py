@@ -6,15 +6,17 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+import editions
+
 ROOT = Path(__file__).resolve().parent.parent
 SIGNER = ROOT / ".tools/signer/osslsigncode"
 TEST = "Business Engine TEST"
-PROGRAMS = {"Business Engine.exe", "BusinessEngine.exe", "BusinessEngine.dll"}
 
 
 def our_names(root=ROOT):
     """The files that our projects make. Whatever else is packed belongs to others, and keeps their signature."""
-    return PROGRAMS | {f"{project.stem}{kind}" for project in (root / "src").rglob("*.csproj") for kind in (".dll", ".exe")}
+    programs = {f"{name}{kind}" for e in editions.read_all() for name in (e.product, e.program) for kind in (".dll", ".exe")}
+    return programs | {f"{project.stem}{kind}" for project in (root / "src").rglob("*.csproj") for kind in (".dll", ".exe")}
 
 
 def our_files(folder):

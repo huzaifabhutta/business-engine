@@ -19,7 +19,7 @@ public sealed record SignedPackage(string Content, string Signature)
     /// <returns>Version, kind, size and fingerprint.</returns>
     /// <exception cref="PackageException">Something is missing.</exception>
     public PackageInfo ReadUnchecked() =>
-        Read(() => JsonSerializer.Deserialize(Content, UpdateJson.Default.PackageInfo)) is { Kind: not null, Sha256: not null } info
+        Read(() => JsonSerializer.Deserialize(Content, UpdateJson.Default.PackageInfo)) is { Kind: not null, Sha256: not null, Program.Length: > 0 } info && info.Program.All(char.IsAsciiLetter)
             && System.Version.TryParse(info.Version, out var version) && $"{version.Major}.{version.Minor}.{version.Build}" == info.Version ? info : throw PackageException.Damaged();
 
     /// <summary>The text of the file.</summary>

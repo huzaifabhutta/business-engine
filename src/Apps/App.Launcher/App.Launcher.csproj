@@ -1,8 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="../../Businesses/Editions.props" />
   <PropertyGroup>
     <!-- Without a console, because people start it with a double click. -->
     <OutputType>WinExe</OutputType>
-    <AssemblyName>Business Engine</AssemblyName>
+    <AssemblyName>$(EditionProduct)</AssemblyName>
+    <ApplicationIcon Condition="Exists('$(EditionIcon)')">$(EditionIcon)</ApplicationIcon>
     <PublishSingleFile>true</PublishSingleFile>
     <PublishTrimmed>true</PublishTrimmed>
   </PropertyGroup>

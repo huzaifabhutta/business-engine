@@ -16,7 +16,7 @@ public sealed class ProgramFolder(string path)
     private string StateFile => System.IO.Path.Combine(path, VersionsName, "current.json");
 
     /// <summary>The program that people and Windows start. It is the same for all versions.</summary>
-    public string Launcher => System.IO.Path.Combine(path, OperatingSystem.IsWindows() ? "Business Engine.exe" : "Business Engine");
+    public string Launcher => System.IO.Path.Combine(path, OperatingSystem.IsWindows() ? $"{ThisProgram.Product}.exe" : ThisProgram.Product);
 
     /// <summary>Finds the folder that a running program belongs to.</summary>
     /// <param name="folder">Where the running program is.</param>
@@ -72,7 +72,7 @@ public sealed class ProgramFolder(string path)
     /// <summary>The program file of a version.</summary>
     /// <param name="version">The version.</param>
     /// <returns>The file.</returns>
-    public string ProgramOf(string version) => System.IO.Path.Combine(FolderOf(version), OperatingSystem.IsWindows() ? "BusinessEngine.exe" : "BusinessEngine");
+    public string ProgramOf(string version) => System.IO.Path.Combine(FolderOf(version), OperatingSystem.IsWindows() ? $"{ThisProgram.Name}.exe" : ThisProgram.Name);
 
     internal string FolderOf(string version) => System.IO.Path.Combine(path, VersionsName, version);
 

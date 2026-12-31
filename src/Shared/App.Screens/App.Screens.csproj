@@ -1,4 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="../../Businesses/Editions.props" />
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
@@ -14,8 +15,9 @@
   </PropertyGroup>
   <ItemGroup>
     <ReactInput Include="$(ReactSource)src/**;$(ReactSource)*.mjs;$(ReactSource)*.json;$(ReactSource).npmrc" />
-    <!-- The pages of all kinds of business are made together, so that a browser gets React only once. -->
-    <ReactInput Include="$(MSBuildThisFileDirectory)../../Businesses/*/*/Web/**;$(MSBuildThisFileDirectory)../../Businesses/*/*/Pages/**/*.js" />
+    <!-- The pages of all kinds of business in this program are made together, so that a browser gets React only once. -->
+    <ReactInput Include="$(BusinessesFolder)*/*/Web/**;$(BusinessesFolder)*/*/Pages/**/*.js;$(BusinessesFolder)*/Edition.props" />
+    <ReactInput Include="$(MoreBusinesses)*/*/Web/**;$(MoreBusinesses)*/*/Pages/**/*.js" Condition="'$(MoreBusinesses)' != ''" />
     <ReactInput Include="$(MSBuildThisFileDirectory)Pages/**/*.js;$(MSBuildThisFileDirectory)../../../docs/api/*.json" />
   </ItemGroup>
   <Target Name="BuildReactPages" BeforeTargets="BeforeBuild" Condition="'$(DesignTimeBuild)' != 'true'" Inputs="@(ReactInput);$(MSBuildThisFileFullPath)" Outputs="$(ReactTarget)built.txt">
@@ -23,7 +25,7 @@
       <Output TaskParameter="ExitCode" PropertyName="NodeExitCode" />
     </Exec>
     <Error Condition="'$(NodeExitCode)' != '0'" Code="REACT" Text="Node.js is missing. It is needed to build the pages, not to run the program. Install version 24 or later from https://nodejs.org (Windows: winget install OpenJS.NodeJS.LTS), then open a new window and build again." />
-    <Exec Command="node &quot;$(ReactSource)build.mjs&quot; &quot;$(ReactTarget)pages&quot;" />
+    <Exec Command="node &quot;$(ReactSource)build.mjs&quot; &quot;$(ReactTarget)pages&quot; @(BusinessKind->'&quot;%(Folder).&quot;', ' ')" />
     <WriteLinesToFile File="$(ReactTarget)built.txt" Lines="$([System.DateTime]::UtcNow.ToString('O'))" Overwrite="true" />
   </Target>
   <Target Name="AddReactPages" AfterTargets="BuildReactPages" Condition="'$(DesignTimeBuild)' != 'true'">

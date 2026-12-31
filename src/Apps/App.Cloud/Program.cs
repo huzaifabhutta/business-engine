@@ -3,6 +3,7 @@ using System.Text.Json;
 using App.Cloud;
 using App.Cloud.Online;
 using App.Cloud.Releases;
+using App.Updates;
 using App.Web.Description;
 using App.Web.Json;
 using Engine.Contracts.Commands;
@@ -79,7 +80,8 @@ switch (args)
         return Try(() =>
         {
             var info = shelf.Add(file);
-            return $"Version {info.Version} for {info.Kind} is here. Offer it with --offer {info.Version} SITE-ID.";
+            var release = info.Program == ThisProgram.First ? info.Version : $"{info.Program}-{info.Version}";
+            return $"Version {info.Version} of {info.Program} for {info.Kind} is here. Offer it with --offer {release} SITE-ID.";
         });
     case ["--offer", var version, var who] when options.Releases is { } shelf && (who == "everyone" || Guid.TryParse(who, out _)):
         return Try(() =>

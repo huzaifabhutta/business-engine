@@ -12,7 +12,7 @@
   </ItemGroup>
   <ItemGroup>
     <!-- The screens of every kind of business use the parts of this app. -->
-    <BusinessScreens Include="../../Businesses/*/Screens.*/*.csproj" />
+    <BusinessScreens Include="../../Businesses/*/Screens.*/*.csproj;../../../tests/Kinds/*/Screens.*/*.csproj" />
     <InternalsVisibleTo Include="@(BusinessScreens->'%(Filename)')" />
     <InternalsVisibleTo Include="App.Desk.Control.Tests" />
     <InternalsVisibleTo Include="App.Desk.Tests" />

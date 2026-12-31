@@ -23,5 +23,5 @@
       "react/*": ["./node_modules/@types/react/*"]
     }
   },
-  "include": ["src", "generated", "../../../Businesses/*/*/Web"]
+  "include": ["src", "generated", "../../../Businesses/*/*/Web", "../../../../tests/Kinds/*/*/Web"]
 }

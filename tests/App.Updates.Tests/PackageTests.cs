@@ -27,7 +27,7 @@ public sealed class PackageTests : IDisposable
     public void A_signed_package_is_unpacked_with_everything_in_it()
     {
         var (signed, file) = Pack("1.10.0", "x64");
-        new PackageReader(_publicKey, "x64").Unpack(signed, file, "1.9.0", In("new"));
+        new PackageReader(_publicKey, "x64", ThisProgram.First).Unpack(signed, file, "1.9.0", In("new"));
         Assert.Equal(("the program", "چائے"), (File.ReadAllText(In("new/BusinessEngine.dll")), File.ReadAllText(In("new/words/ur.json"))));
         Assert.Equal("BusinessEngine-1.10.0-x64.zip", Path.GetFileName(file));
     }
@@ -41,7 +41,7 @@ public sealed class PackageTests : IDisposable
         Refuses("not signed by us", PackageWriter.Sign(info, File.ReadAllText(In("stranger.pem"))), file);
         Refuses("not signed by us", new SignedPackage(PackageWriter.Sign(info, File.ReadAllText(_privateFile)).Content, string.Empty), file);
         Refuses("not signed by us", new SignedPackage(PackageWriter.Sign(info, File.ReadAllText(_privateFile)).Content, "no signature!"), file);
-        var refusal = Assert.Throws<PackageException>(() => new PackageReader(null, "x64").Check(PackageWriter.Sign(info, File.ReadAllText(_privateFile)), "1.0.0"));
+        var refusal = Assert.Throws<PackageException>(() => new PackageReader(null, "x64", ThisProgram.First).Check(PackageWriter.Sign(info, File.ReadAllText(_privateFile)), "1.0.0"));
         Assert.Contains("built without a key", refusal.Message, StringComparison.Ordinal);
     }
 
@@ -60,7 +60,7 @@ public sealed class PackageTests : IDisposable
         File.WriteAllBytes(file, [.. bytes, 0]);
         Refuses("damaged", signed, file);
         File.WriteAllBytes(file, bytes);
-        new PackageReader(_publicKey, "x64").Unpack(signed, file, "1.0.0", In("good"));
+        new PackageReader(_publicKey, "x64", ThisProgram.First).Unpack(signed, file, "1.0.0", In("good"));
     }
 
     [Theory]
@@ -72,6 +72,31 @@ public sealed class PackageTests : IDisposable
         var (signed, file) = Pack(version, kind);
         Refuses(reason, signed, file);
     }
+
+    [Fact]
+    public void An_update_of_another_program_is_refused_and_one_without_a_name_is_for_the_first_program()
+    {
+        var file = PackageWriter.Pack(In("built"), "1.1.0", "x64", _privateFile, In("out"), "KioskEngine");
+        Assert.Equal("KioskEngine-1.1.0-x64.zip", Path.GetFileName(file));
+        var other = SignedPackage.Parse(File.ReadAllText(Path.ChangeExtension(file, ".json")));
+        Refuses("The update is for KioskEngine, and this is BusinessEngine.", other, file);
+        Assert.Equal("KioskEngine", new PackageReader(_publicKey, "x64", "KioskEngine").Check(other, "1.0.0").Program);
+
+        // As it was written before there were several programs.
+        using var key = ECDsa.Create();
+        key.ImportFromPem(File.ReadAllText(_privateFile));
+        const string Content = """{"version":"1.1.0","kind":"x64","size":1,"sha256":"00"}""";
+        var old = new SignedPackage(Content, Convert.ToBase64String(key.SignData(System.Text.Encoding.UTF8.GetBytes(Content), HashAlgorithmName.SHA256)));
+        Assert.Equal("BusinessEngine-1.1.0-x64.zip", new PackageReader(_publicKey, "x64", ThisProgram.First).Check(old, "1.0.0").FileName());
+        Assert.Throws<PackageException>(() => new PackageReader(_publicKey, "x64", "KioskEngine").Check(old, "1.0.0"));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("../Engine")]
+    [InlineData("Engine 2")]
+    public void The_name_of_a_program_has_only_letters_because_it_names_a_file(string program) =>
+        Assert.Throws<PackageException>(() => PackageWriter.Sign(new PackageInfo("1.0.0", "x64", 1, "00", program), File.ReadAllText(_privateFile)).ReadUnchecked());
 
     [Theory]
     [InlineData("../outside.txt")]
@@ -122,7 +147,7 @@ public sealed class PackageTests : IDisposable
 
     private void Refuses(string reason, SignedPackage signed, string file)
     {
-        var refusal = Assert.Throws<PackageException>(() => new PackageReader(_publicKey, "x64").Unpack(signed, file, "1.0.0", In("refused")));
+        var refusal = Assert.Throws<PackageException>(() => new PackageReader(_publicKey, "x64", ThisProgram.First).Unpack(signed, file, "1.0.0", In("refused")));
         Assert.Contains(reason, refusal.Message, StringComparison.Ordinal);
         Assert.Empty(Directory.Exists(In("refused")) ? Directory.GetFiles(In("refused")) : []);
     }

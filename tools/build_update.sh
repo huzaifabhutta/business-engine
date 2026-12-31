@@ -1,6 +1,7 @@
 #!/bin/sh
 # Builds the Windows app and makes signed updates of it, for ordinary computers and for ARM. The version stands in Directory.Build.props.
 # build_update.sh PRIVATE-KEY-FILE [TARGET-FOLDER]
+# It makes them for every edition (src/Businesses), or for the one that EDITION names, such as EDITION=Restaurant.
 # tools/release_settings.sh names what else has to be set.
 set -e
 . "$(dirname "$0")/release_settings.sh"
@@ -14,8 +15,12 @@ export DOTNET_CLI_TELEMETRY_OPTOUT=1 DOTNET_NOLOGO=1 LICENCE_KEYS ONLINE_SERVICE
 dotnet=$(command -v dotnet || echo "$HOME/.dotnet/dotnet")
 version=$(sed -n 's/.*<Version>\(.*\)<\/Version>.*/\1/p' Directory.Build.props)
 python3 tools/check_packages.py --release
-tools/build_windows_app.sh
-for kind in x64 arm64; do
-  python3 tools/check_signatures.py --customers "artifacts/windows-$kind/publish/App.Windows/release_win-$kind"
-  "$dotnet" run --project src/Apps/App.Release -- --pack "artifacts/windows-$kind/publish/App.Windows/release_win-$kind" "$version" "$kind" "$key" "$target"
+for edition in ${EDITION:-$(python3 tools/editions.py)}; do
+  names=$(python3 tools/editions.py "$edition"); eval "$names"
+  tools/build_windows_app.sh "$edition"
+  for kind in x64 arm64; do
+    folder=artifacts/editions/$edition/windows-$kind/publish/App.Windows/release_win-$kind
+    python3 tools/check_signatures.py --customers "$folder"
+    "$dotnet" run --project src/Apps/App.Release -- --pack "$folder" "$version" "$kind" "$key" "$target" "$EDITION_PROGRAM"
+  done
 done

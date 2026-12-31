@@ -98,11 +98,12 @@ public static class ScreenPages
     /// <summary>Adds the pages for owners, who can be anywhere.</summary>
     /// <param name="routes">The web program.</param>
     /// <param name="businesses">The pages of the kinds of business.</param>
-    public static void MapForOwners(IEndpointRouteBuilder routes, IReadOnlyList<BusinessPages> businesses)
+    /// <param name="programs">What the program for the computer of a branch is called, by the name of the kind of business.</param>
+    public static void MapForOwners(IEndpointRouteBuilder routes, IReadOnlyList<BusinessPages> businesses, IReadOnlyDictionary<string, string> programs)
     {
         foreach (var file in Files.Where(f => !IsStart(f))) MapFile(routes, file, $"/screens/{file}");
         MapFile(routes, "apps/owner/index.html", OfficeAddress);
-        MapBusinesses(routes, businesses);
+        MapBusinesses(routes, businesses, programs);
 
         // The browser keeps what follows the #, so a link to a page still leads there.
         routes.MapGet("/", () => Results.Redirect(OfficeAddress));
@@ -127,12 +128,12 @@ public static class ScreenPages
     }
 
     /// <summary>Tells the applications which kinds of business have pages for them, and sends these pages.</summary>
-    private static void MapBusinesses(IEndpointRouteBuilder routes, IReadOnlyList<BusinessPages> businesses)
+    private static void MapBusinesses(IEndpointRouteBuilder routes, IReadOnlyList<BusinessPages> businesses, IReadOnlyDictionary<string, string>? programs = null)
     {
         routes.MapGet("/screens/businesses.json", (HttpContext http) =>
         {
             http.Response.Headers.CacheControl = "no-store";
-            return http.Response.WriteAsJsonAsync(businesses.ToDictionary(b => b.Name, b => new { b.Applications, b.Needs, b.Pages, b.HasStyle }), http.RequestAborted);
+            return http.Response.WriteAsJsonAsync(businesses.ToDictionary(b => b.Name, b => new { b.Title, Program = programs?.GetValueOrDefault(b.Name), b.Applications, b.Needs, b.Pages, b.HasStyle }), http.RequestAborted);
         });
         foreach (var business in businesses)
             foreach (var file in business.Files) MapFile(routes, file, business.Read(file), $"/screens/{business.Folder}{file}");

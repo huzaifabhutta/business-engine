@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { nameOfProgram } from "../../../Pages/shared/applications.js";
 import { useChanges } from "../shared/changes";
 import { ActionButton } from "../shared/Form";
 import { Sheet } from "../shared/Sheet";
@@ -20,14 +21,14 @@ export function ComputerSection() {
       <h1>{t("computer")}</h1>
       {info && (
         <div className="facts">
-          <p>{t(stateOf(info))}</p>
+          <p>{t(stateOf(info), { program: nameOfProgram() })}</p>
           {info.codeEndsAt && <p>{t("computer.open")} <bdi>{dateAndTime(info.codeEndsAt)}</bdi></p>}
           {!info.hasRecords && <ActionButton run={create}>{t("computer.create")}</ActionButton>}
         </div>
       )}
       {created && (
         <Sheet title={t("computer")} onClose={() => setCreated(null)}>
-          <p>{t("computer.enter")}</p>
+          <p>{t("computer.enter", { program: nameOfProgram() })}</p>
           <p className="support-code">{created.code}</p>
           <p className="hint">{t("computer.once")} {t("access.ends")} <bdi>{dateAndTime(created.endsAt)}</bdi></p>
         </Sheet>

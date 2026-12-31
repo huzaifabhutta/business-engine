@@ -21,6 +21,9 @@ public sealed class ConnectComputerHandler(TimeProvider time) : OpenCommandHandl
         if (kept.UsedKeyHash is { } used && used != key) throw Unknown();
         var settings = await transaction.Settings.FindLatestAsync(cancel).ConfigureAwait(false)
             ?? throw new RefusedException("settings.missing", "This site is not set up yet.");
+
+        // The code stays good for the right program.
+        if (settings.Modules.Except(command.Modules).Any()) throw new RefusedException("connection.other-program", "This business needs another program.");
         if (kept.UsedKeyHash is null)
         {
             if (await transaction.Online.HasRecordsAsync(cancel).ConfigureAwait(false)) throw CreateConnectionCodeHandler.InUse();

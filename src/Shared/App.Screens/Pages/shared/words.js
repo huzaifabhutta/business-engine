@@ -984,6 +984,7 @@ const words = {
   "refused:request.too-often": ["Too many attempts. Try again in one hour.", "کوششیں حد سے زیادہ ہیں۔ ایک گھنٹے بعد دوبارہ کوشش کریں۔"],
   "refused:registration.paused": ["No more registrations are accepted today. Try again tomorrow or contact support.", "آج مزید رجسٹریشن قبول نہیں کی جا رہی۔ کل دوبارہ کوشش کریں یا سپورٹ سے رابطہ کریں۔"],
   "refused:connection.code-wrong": ["This code is incorrect, was already used or has expired. Create a new code online.", "یہ کوڈ غلط ہے، استعمال ہو چکا ہے یا اس کی مدت ختم ہو گئی ہے۔ آن لائن نیا کوڈ بنائیں۔"],
+  "refused:connection.other-program": ["This business needs a different program. Install the one shown online under Access.", "اس کاروبار کو دوسرا پروگرام درکار ہے۔ وہ انسٹال کریں جو آن لائن رسائی کے صفحے پر دکھایا گیا ہے۔"],
   "refused:connection.in-use": ["The computer of this branch already sends records. Contact support to replace it.", "اس برانچ کا کمپیوٹر پہلے سے ریکارڈ بھیج رہا ہے۔ اسے تبدیل کرنے کے لیے سپورٹ سے رابطہ کریں۔"],
   "refused:connection.not-offered": ["This program is not connected to an online service. Continue without a code.", "یہ پروگرام کسی آن لائن سروس سے منسلک نہیں۔ کوڈ کے بغیر جاری رکھیں۔"],
   "refused:connection.no-internet": ["The online service does not respond. Check the internet connection and try again.", "آن لائن سروس جواب نہیں دے رہی۔ انٹرنیٹ کنکشن چیک کر کے دوبارہ کوشش کریں۔"],

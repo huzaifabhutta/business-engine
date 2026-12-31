@@ -1,0 +1,9 @@
+<Project>
+  <ItemGroup>
+    <!--
+      Product: what people read, the name of the service and of the start in the menu. Program: the name of files and folders. An installed program is
+      only found again with these two, so they never change once a customer has it. Port: the first of its addresses, a hundred apart from other kinds.
+    -->
+    <BusinessKind Include="Restaurant" Product="Business Engine" Program="BusinessEngine" Port="5080" Features="SelfOrdering" Folder="$(MSBuildThisFileDirectory)" />
+  </ItemGroup>
+</Project>

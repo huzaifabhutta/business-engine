@@ -63,6 +63,9 @@ public sealed record CloudNodeOptions(string Database)
     /// <summary>The modules that sites may use. They are the same as in the site program.</summary>
     public IReadOnlyList<IModule> Modules { get; init; } = ShippedModules.All;
 
+    /// <summary>The kinds of business that can register. Each has a program of its own.</summary>
+    public IReadOnlyList<Kind> Kinds { get; init; } = ShippedModules.Kinds;
+
     /// <summary>Encrypts what must be read again, such as the secrets of the second step. It has 64 digits from 0 to F.</summary>
     public SecretText? SecretKey { get; init; }
 

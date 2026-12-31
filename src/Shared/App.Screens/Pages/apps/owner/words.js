@@ -15,6 +15,8 @@ export const words = addWords({
 
   "register": ["Register a business", "کاروبار رجسٹر کریں"],
   "register.explain": ["Register the first branch here. Support adds further branches.", "پہلی برانچ یہاں رجسٹر کریں۔ مزید برانچیں سپورٹ شامل کرتی ہے۔"],
+  "register.kind": ["Type of business", "کاروبار کی قسم"],
+  "register.kind-select": ["Select", "منتخب کریں"],
   "register.branch-hint": ["Example: Gulberg. Leave empty if there is only one branch.", "مثال: گلبرگ۔ ایک ہی برانچ ہو تو خالی چھوڑیں۔"],
   "register.code": ["Branch code", "برانچ کوڈ"],
   "register.code-hint": ["1 to 10 capital letters or digits. It is part of every invoice number and must be unique for each branch.", "1 سے 10 بڑے حروف یا ہندسے۔ یہ ہر انوائس نمبر کا حصہ ہے اور ہر برانچ کے لیے الگ ہونا چاہیے۔"],
@@ -159,12 +161,12 @@ export const words = addWords({
   "access.ends": ["Valid once, until", "ایک بار کارآمد، اس وقت تک:"],
 
   "computer": ["Branch computer", "برانچ کا کمپیوٹر"],
-  "computer.explain": ["No computer is connected yet. Install the Windows app on the main computer and enter a code from here.", "ابھی کوئی کمپیوٹر منسلک نہیں۔ مرکزی کمپیوٹر پر Windows ایپ انسٹال کریں اور یہاں کا کوڈ درج کریں۔"],
+  "computer.explain": ["No computer is connected yet. Install {program} on the main computer and enter a code from here.", "ابھی کوئی کمپیوٹر منسلک نہیں۔ مرکزی کمپیوٹر پر {program} انسٹال کریں اور یہاں کا کوڈ درج کریں۔"],
   "computer.connected": ["The computer is connected. Records are sent once the branch goes live.", "کمپیوٹر منسلک ہے۔ برانچ کے لائیو ہونے پر ریکارڈ بھیجا جاتا ہے۔"],
   "computer.sending": ["The computer is connected and sends its records. Contact support to replace it.", "کمپیوٹر منسلک ہے اور ریکارڈ بھیج رہا ہے۔ اسے تبدیل کرنے کے لیے سپورٹ سے رابطہ کریں۔"],
   "computer.open": ["A code is valid until", "ایک کوڈ اس وقت تک کارآمد ہے:"],
   "computer.create": ["Create code", "کوڈ بنائیں"],
-  "computer.enter": ["On the main computer, select \"Use registration code\" and enter:", "مرکزی کمپیوٹر پر \"رجسٹریشن کوڈ استعمال کریں\" منتخب کر کے یہ درج کریں:"],
+  "computer.enter": ["On the main computer, open {program}, select \"Use registration code\" and enter:", "مرکزی کمپیوٹر پر {program} کھولیں، \"رجسٹریشن کوڈ استعمال کریں\" منتخب کر کے یہ درج کریں:"],
   "computer.once": ["A new code replaces this one.", "نیا کوڈ اس کی جگہ لے لیتا ہے۔"],
 
   "support": ["Support", "سپورٹ"],

@@ -17,6 +17,7 @@ using Engine.Runtime.Items;
 using Engine.Runtime.Settings;
 using Engine.Storage.Tests;
 using Engine.Storage.Tests.Sales;
+using Modules.Kiosk;
 using Modules.Restaurant;
 
 namespace App.Cloud.Recovery.Tests.Registration;
@@ -125,6 +126,28 @@ public sealed class RegistrationTests(PostgresServer server) : IDisposable
     }
 
     [Fact]
+    public async Task Two_kinds_of_business_live_beside_each_other_and_a_code_works_only_in_the_right_program()
+    {
+        await using var cloud = await OnlineCloud.StartWithTwoKindsAsync(server);
+        using var stranger = cloud.Open();
+        Assert.Equal("request.invalid", await stranger.RefusalAsync("commands/Register", Form));
+        Assert.Equal("request.invalid", await stranger.RefusalAsync("commands/Register", new Dictionary<string, string>(Form) { ["kind"] = "selfordering" }));
+        using var diner = await RegisterAsync(cloud, "restaurant");
+        using var kiosk = await RegisterAsync(cloud, "kiosk", "bilal@example.com");
+        var (forDiner, forKiosk) = (await CreateCodeAsync(diner), await CreateCodeAsync(kiosk));
+        await using var right = await SiteNode.StartAsync(Options(cloud, "right"), Cancel);
+        await using var other = await SiteNode.StartAsync(Options(cloud, "other") with { Modules = [new KioskModule()] }, Cancel);
+
+        // The wrong program does not use the code up.
+        Assert.Equal("connection.other-program", await RefusedAsync(right, forKiosk));
+        Assert.Equal("connection.other-program", await RefusedAsync(other, forDiner));
+        Assert.Equal("restaurant", ModuleOf(await ConnectAsync(right, forDiner)));
+        Assert.Equal("kiosk", ModuleOf(await ConnectAsync(other, forKiosk)));
+
+        static string? ModuleOf(JsonElement connected) => Assert.Single(connected.GetProperty("settings").GetProperty("modules").EnumerateArray()).GetString();
+    }
+
+    [Fact]
     public void No_more_businesses_than_expected_can_be_registered_in_one_day()
     {
         var time = new ManualTime(DateTimeOffset.UnixEpoch);
@@ -149,7 +172,7 @@ public sealed class RegistrationTests(PostgresServer server) : IDisposable
 
         async Task<(HttpStatusCode, string?)> GuessAsync()
         {
-            using var answer = await http.PostAsJsonAsync("/v1/sync/connection", new { code = $"AAAA-AAAA-AAAA-{Guid.NewGuid().ToString("N")[..4]}", key = new string('k', 64) }, Cancel);
+            using var answer = await http.PostAsJsonAsync("/v1/sync/connection", new { code = $"AAAA-AAAA-AAAA-{Guid.NewGuid().ToString("N")[..4]}", key = new string('k', 64), modules = new[] { "restaurant" } }, Cancel);
             return (answer.StatusCode, (await answer.Content.ReadFromJsonAsync<JsonElement>(Cancel)).GetProperty("code").GetString());
         }
     }
@@ -192,10 +215,11 @@ public sealed class RegistrationTests(PostgresServer server) : IDisposable
         ["language"] = "en",
     };
 
-    private static async Task<OnlineBrowser> RegisterAsync(OnlineCloud cloud)
+    private static async Task<OnlineBrowser> RegisterAsync(OnlineCloud cloud, string? kind = null, string name = Name)
     {
         var owner = cloud.Open();
-        var info = await owner.JoinAsync((await owner.DoAsync("Register", Form)).GetProperty("link").GetString()!, Name);
+        var form = kind is null ? Form : new Dictionary<string, string>(Form) { ["kind"] = kind };
+        var info = await owner.JoinAsync((await owner.DoAsync("Register", form)).GetProperty("link").GetString()!, name);
         Assert.Equal(("Karachi Darbar", "Nadia"), (info.GetProperty("businessName").GetString(), info.GetProperty("name").GetString()));
         return owner;
     }

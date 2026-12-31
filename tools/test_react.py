@@ -11,6 +11,7 @@ from pathlib import Path
 
 import check_packages
 import check_windows_app
+import editions
 
 ROOT = Path(__file__).resolve().parent.parent
 DOTNET = shutil.which("dotnet") or str(Path.home() / ".dotnet/dotnet")
@@ -94,7 +95,7 @@ class Packages(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             (Path(folder) / "node.exe").write_bytes(b"MZ")
             (Path(folder) / "node_modules").mkdir()
-            found = check_windows_app.find_problems(Path(folder), "x64")
+            found = check_windows_app.find_problems(Path(folder), "x64", editions.find("Restaurant"))
             self.assertIn("node.exe is only for building and does not belong to the program.", found)
             self.assertIn("node_modules is only for building and does not belong to the program.", found)
 

@@ -1,5 +1,5 @@
 // Makes the React pages: types from the description of the API, the type check, then a few files that a browser can read.
-// The usual build calls it: node build.mjs TARGET-FOLDER
+// The usual build calls it: node build.mjs TARGET-FOLDER FOLDER-OF-A-KIND… Without a kind, all of them are made.
 
 import { spawnSync } from "node:child_process";
 import { copyFileSync, existsSync, globSync, mkdirSync, readFileSync, statSync, utimesSync, writeFileSync } from "node:fs";
@@ -9,10 +9,11 @@ import { describe } from "./describe.mjs";
 
 const web = dirname(fileURLToPath(import.meta.url));
 const pages = resolve(web, "../Pages");
-const kinds = resolve(web, "../../../Businesses");
+const all = resolve(web, "../../../Businesses");
+const kinds = process.argv.length > 3 ? process.argv.slice(3).map(folder => resolve(folder)) : globSync("*/Edition.props", { cwd: all }).map(file => join(all, dirname(file)));
 
 // A kind of business can have React pages of its own, in a folder "Web" beside its other pages. Its module has the name of its folder.
-const businesses = globSync("*/*/Web", { cwd: kinds }).map(folder => ({ name: folder.split(sep)[0].toLowerCase(), web: join(kinds, folder), pages: resolve(kinds, folder, "../Pages") }));
+const businesses = kinds.flatMap(kind => globSync("*/Web", { cwd: kind }).map(folder => ({ name: basename(kind).toLowerCase(), web: join(kind, folder), pages: resolve(kind, folder, "../Pages") })));
 
 // Modules that any kind of business can have, such as Modules.SelfOrdering.
 const features = globSync("Modules.*", { cwd: resolve(web, "../../../Features") }).map(folder => folder.slice("Modules.".length).toLowerCase());

@@ -6,6 +6,7 @@ from pathlib import Path
 
 import check_signatures
 import check_windows_app
+import editions
 
 ROOT = Path(__file__).resolve().parent.parent
 SCRIPT = ROOT / "tools/setup/setup.nsi"
@@ -16,11 +17,11 @@ WANTED = {
     "the start with the computer": r"start= auto",
     "the start after a crash": r'sc\.exe" failure',
     "the right to start and stop it": r"\(A;;CCLCSWRPWPLOCRRC;;;IU\)",
-    "the ports in the firewall, only for private networks": r"add rule .*localport=5080,5443,5081,5444,5090,5453 profile=private,domain",
-    "closed records": r'BusinessEngine" /inheritance:r',
+    "the ports in the firewall, only for private networks": r"add rule .*localport=\$\{PORTS\} profile=private,domain",
+    "closed records": r'\$APPDATA\\\$\{NAME\}" /inheritance:r',
     "the trial of the new version": r'--use \$\{VERSION\}',
     "the start menu": r'CreateShortcut "\$SMPROGRAMS',
-    "the demonstration beside the real business": r'CreateShortcut "\$SMPROGRAMS\\\$\{PRODUCT\} Demonstration\.lnk" .*--demo --address http://127\.0\.0\.1:5090',
+    "the demonstration beside the real business": r'CreateShortcut "\$SMPROGRAMS\\\$\{PRODUCT\} Demonstration\.lnk" .*--demo --address http://127\.0\.0\.1:\$\{DEMO_PORT\}',
     "the desktop": r'CreateShortcut "\$DESKTOP',
     "the list of programs of Windows": r'"UninstallString"',
 }
@@ -37,7 +38,7 @@ def script_problems(script):
     install = "\n".join(section(script, "Install"))
     problems = [f"Setup.exe does not install {what}." for what, pattern in WANTED.items() if not re.search(pattern, install)]
     removing = [line for line in section(script, "Uninstall") if not line.startswith("MessageBox")]
-    problems += [f"Removing the program touches the records: {line}" for line in removing if "$APPDATA" in line or "BusinessEngine" in line]
+    problems += [f"Removing the program touches the records: {line}" for line in removing if "$APPDATA" in line]
     problems += [f"Removing the program deletes too much: {line}" for line in removing if re.match(r"RMDir\s+/r", line) and line != 'RMDir /r "$INSTDIR\\versions"']
     return problems
 
@@ -47,22 +48,22 @@ def packed_files(log):
     return re.findall(r'^File: "([^"]+)"(?!->)', log, re.M)
 
 
-def content_problems(stage, log, version, kind):
+def content_problems(stage, log, version, kind, edition):
     """What is missing in the folder that was packed, or was not packed."""
-    program = stage / "Business Engine.exe"
+    program = stage / f"{edition.product}.exe"
     if not program.is_file():
         return ["The launcher is missing."]
     problems = [] if check_windows_app.machine_of(program) == check_windows_app.MACHINES[kind] else [f"The launcher is not for {kind}."]
-    problems += check_windows_app.find_problems(stage / "versions" / version, kind)
+    problems += check_windows_app.find_problems(stage / "versions" / version, kind, edition)
     wanted = sorted(p.name for p in stage.rglob("*") if p.is_file())
     packed = sorted(packed_files(log))
     return problems + ([] if packed == wanted else [f"{len(packed)} files were packed instead of {len(wanted)}."])
 
 
-def main(file, stage, log, version, kind, option=""):
+def main(file, stage, log, version, kind, name, option=""):
     """Prints what is wrong."""
     file, stage, data = Path(file), Path(stage), Path(file).read_bytes()
-    problems = script_problems(SCRIPT.read_text()) + content_problems(stage, Path(log).read_text(errors="replace"), version, kind)
+    problems = script_problems(SCRIPT.read_text()) + content_problems(stage, Path(log).read_text(errors="replace"), version, kind, editions.find(name))
     signed = [file, stage.with_name(f"{stage.name}-uninstaller.exe"), *check_signatures.our_files(stage)]
     problems += check_signatures.find_problems(signed, for_customers=option == "--customers")
     problems += [] if b"requireAdministrator" in data else ["Setup.exe does not ask for the rights that it needs."]

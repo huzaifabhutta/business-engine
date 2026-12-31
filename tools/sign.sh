@@ -40,7 +40,7 @@ for file in "$@"; do
   make code "" codeSigning
   make time " time" critical,timeStamping
   rm -f "$file.signed"
-  "$signer" sign -certs "$test/code.pem" -key "$test/code.key" -TSA-certs "$test/time.pem" -TSA-key "$test/time.key" -h sha256 -n "Business Engine" \
+  "$signer" sign -certs "$test/code.pem" -key "$test/code.key" -TSA-certs "$test/time.pem" -TSA-key "$test/time.key" -h sha256 -n "${EDITION_PRODUCT:-Business Engine}" \
     -in "$file" -out "$file.signed" >/dev/null
   mv "$file.signed" "$file"
 done

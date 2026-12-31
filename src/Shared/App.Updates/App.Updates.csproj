@@ -9,4 +9,25 @@
     <InternalsVisibleTo Include="App.Site" />
     <InternalsVisibleTo Include="App.Updates.Tests" />
   </ItemGroup>
+
+  <!-- The names of the edition, for ThisProgram. -->
+  <Import Project="../../Businesses/Editions.props" />
+  <Target Name="WriteNames" BeforeTargets="CoreCompile" DependsOnTargets="PrepareForBuild">
+    <PropertyGroup>
+      <NamesFile>$(IntermediateOutputPath)ThisProgram.g.cs</NamesFile>
+    </PropertyGroup>
+    <ItemGroup>
+      <NamesLine Include="// &lt;auto-generated/&gt;" />
+      <NamesLine Include="namespace App.Updates%3B" />
+      <NamesLine Include="public static partial class ThisProgram" />
+      <NamesLine Include="{" />
+      <NamesLine Include="    private const string EditionProduct = &quot;$(EditionProduct)&quot;%3B" />
+      <NamesLine Include="    private const string EditionProgram = &quot;$(EditionProgram)&quot;%3B" />
+      <NamesLine Include="    private const int EditionPort = $(EditionPort)%3B" />
+      <NamesLine Include="}" />
+      <Compile Include="$(NamesFile)" />
+      <FileWrites Include="$(NamesFile)" />
+    </ItemGroup>
+    <WriteLinesToFile File="$(NamesFile)" Lines="@(NamesLine)" Overwrite="true" WriteOnlyWhenDifferent="true" />
+  </Target>
 </Project>

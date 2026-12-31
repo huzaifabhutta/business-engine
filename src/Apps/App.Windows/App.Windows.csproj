@@ -1,8 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="../../Businesses/Editions.props" />
   <PropertyGroup>
     <!-- The only project that may use Windows features (PLT-2). It can also be built on a Mac. -->
     <OutputType>WinExe</OutputType>
-    <AssemblyName>BusinessEngine</AssemblyName>
+    <AssemblyName>$(EditionProgram)</AssemblyName>
+    <ApplicationIcon Condition="Exists('$(EditionIcon)')">$(EditionIcon)</ApplicationIcon>
     <TargetFramework>net10.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
     <EnableWindowsTargeting>true</EnableWindowsTargeting>

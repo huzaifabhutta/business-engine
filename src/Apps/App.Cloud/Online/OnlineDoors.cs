@@ -1,3 +1,4 @@
+using App.Shipped;
 using App.Web.Operations;
 using Engine.Contracts.Commands;
 using Engine.Contracts.Security;
@@ -8,7 +9,7 @@ using Engine.Runtime.Security;
 namespace App.Cloud.Online;
 
 /// <summary>What exists only over the internet: joining, signing in, and inviting another owner.</summary>
-internal sealed class OnlineDoors(OnlineReader reader, PinHasher hasher, IReadOnlyList<SupportMember> support, IIdSource ids, RegistrationLimit limit)
+internal sealed class OnlineDoors(OnlineReader reader, PinHasher hasher, IReadOnlyList<SupportMember> support, IIdSource ids, RegistrationLimit limit, IReadOnlyList<Kind> kinds)
 {
     /// <summary>In mobile networks, several businesses can come from the same address.</summary>
     internal const int RegistrationsInHour = 5;
@@ -46,7 +47,7 @@ internal sealed class OnlineDoors(OnlineReader reader, PinHasher hasher, IReadOn
     private async Task<InvitationLink> RegisterAsync(IEngine engine, Register command, CommandContext context, CancellationToken cancel)
     {
         var owner = ids.Create();
-        var settings = command.ToSettings(owner);
+        var settings = command.ToSettings(owner, kinds);
         limit.Count();
         var (business, site) = (ids.Create(), ids.Create());
         var invitation = await engine.ExecuteAsync(new RegisterBusiness(settings), Move(context, new OnlineAddress(business, site, owner)), cancel).ConfigureAwait(false);

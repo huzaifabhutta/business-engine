@@ -5,6 +5,7 @@ using App.Desk;
 using App.Desk.Connection;
 using App.Desk.Start;
 using App.Site;
+using App.Updates;
 using App.Updates.Programs;
 using App.Windows.Printing;
 using App.Windows.Running;
@@ -18,9 +19,6 @@ namespace App.Windows;
 /// <summary>Starts the app, or the site without a window.</summary>
 internal static class Program
 {
-    private const string Name = "BusinessEngine";
-    private const string ServiceName = "Business Engine";
-
     [STAThread]
     private static int Main(string[] args)
     {
@@ -32,7 +30,7 @@ internal static class Program
             return 2;
         }
 
-        var site = start.Site with { Program = Name, Protection = new WindowsProtection(), Spooler = new WindowsSpooler(), Connectors = ShippedConnectors.All };
+        var site = start.Site with { Program = ThisProgram.Name, Protection = new WindowsProtection(), Spooler = new WindowsSpooler(), Connectors = ShippedConnectors.All };
         return start.HasNoWindow ? RunWithoutWindow(site, start.HasReader) : RunApp(start, site);
     }
 
@@ -48,9 +46,9 @@ internal static class Program
 
     private static int RunApp(AppStart start, SiteNodeOptions site)
     {
-        var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), Name, site.IsDemonstration ? "app-demonstration" : "app");
+        var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), ThisProgram.Name, site.IsDemonstration ? "app-demonstration" : "app");
         string? next;
-        using (var only = new OnlyOne(site.IsDemonstration ? $"{Name}.Demonstration" : Name))
+        using (var only = new OnlyOne(site.IsDemonstration ? $"{ThisProgram.Name}.Demonstration" : ThisProgram.Name))
         {
             if (!only.IsFirst)
             {
@@ -82,7 +80,7 @@ internal static class Program
             if (app.MainWindow is { IsLoaded: true }) return;
 
             // Without a window, nobody could see that it still runs.
-            MessageBox.Show(e.Exception.Message, ServiceName, MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(e.Exception.Message, ThisProgram.Product, MessageBoxButton.OK, MessageBoxImage.Error);
             app.Shutdown(1);
         };
 
@@ -101,7 +99,7 @@ internal static class Program
     {
         MainWindow? window = null;
         var programs = otherComputer is null && !site.IsDemonstration ? ProgramFolder.Around(AppContext.BaseDirectory) : null;
-        var own = new OwnSite(site, new SiteService(ServiceName));
+        var own = new OwnSite(site, new SiteService(ThisProgram.Product));
         var desk = new DeskApp(new DeskOptions(otherComputer ?? own.Address, new FileDeskStore(folder, site.Protection))
         {
             Prepare = otherComputer is null ? own.StartAsync : _ => Task.CompletedTask,

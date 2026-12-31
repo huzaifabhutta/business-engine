@@ -62,7 +62,7 @@ internal sealed class InstalledPrograms : IDisposable
     public SiteSupervisor Supervise(SupervisorTimes? times = null, params string[] args) => new(Programs, Exchange(times), ["--data", Data, .. args], times ?? Fast, Log.Add);
 
     public UpdateExchange Exchange(SupervisorTimes? times = null) =>
-        new(Programs, new PackageReader(File.ReadAllText(PublicKeyFile), Kind), Data, ["--data", Data], (times ?? Fast).Trial, Log.Add);
+        new(Programs, new PackageReader(File.ReadAllText(PublicKeyFile), Kind, ThisProgram.Name), Data, ["--data", Data], (times ?? Fast).Trial, Log.Add);
 
     /// <summary>An update that is completely downloaded.</summary>
     public void Offer(string version, params string[] does)
@@ -72,7 +72,7 @@ internal sealed class InstalledPrograms : IDisposable
         OfferFolder(version, built);
     }
 
-    public void OfferFolder(string version, string built) => PackageWriter.Pack(built, version, Kind, PrivateKeyFile, Updates.Path, CompressionLevel.Fastest);
+    public void OfferFolder(string version, string built) => PackageWriter.Pack(built, version, Kind, PrivateKeyFile, Updates.Path, level: CompressionLevel.Fastest);
 
     public static SupervisorTimes Fast { get; } = new() { FirstPause = TimeSpan.FromMilliseconds(10), LongestPause = TimeSpan.FromMilliseconds(40), Stop = TimeSpan.FromSeconds(5), Trial = TimeSpan.FromSeconds(10) };
 

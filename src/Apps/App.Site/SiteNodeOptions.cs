@@ -11,6 +11,7 @@ using App.Site.Practice;
 using App.Site.Printing;
 using App.Site.Secrets;
 using App.Site.Updates;
+using App.Updates;
 using App.Updates.Exchange;
 using App.Updates.Programs;
 using Engine.Contracts.Modules;
@@ -57,7 +58,7 @@ public sealed record SiteNodeOptions(string DataFolder)
     /// <summary>
     /// Where to listen. An address for others means that they may connect from the start. Even then, everything that they send is encrypted.
     /// </summary>
-    public string Address { get; init; } = "http://127.0.0.1:5080";
+    public string Address { get; init; } = $"http://127.0.0.1:{ThisProgram.Port}";
 
     /// <summary>The modules that are shipped with the program.</summary>
     public IReadOnlyList<IModule> Modules { get; init; } = ShippedModules.All;
@@ -196,8 +197,7 @@ public sealed record SiteNodeOptions(string DataFolder)
     /// <returns>The options, or null if something is not understood.</returns>
     public static SiteNodeOptions? Read(IReadOnlyList<string> args)
     {
-        var options = new SiteNodeOptions(
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "BusinessEngine"));
+        var options = new SiteNodeOptions(ThisProgram.DataFolder);
         if (args.Contains("--demo"))
         {
             options = options with { IsDemonstration = true, DataFolder = DemoMaker.DefaultFolder };

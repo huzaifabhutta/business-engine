@@ -1,6 +1,7 @@
 using System.IO;
 using System.Runtime.InteropServices;
 using App.Printing.Printers;
+using App.Updates;
 using static App.Windows.Printing.PrintQueues;
 
 namespace App.Windows.Printing;
@@ -57,7 +58,7 @@ public sealed class WindowsSpooler : ISpooler
     public int Add(string printer, ReadOnlyMemory<byte> bytes)
     {
         using var queue = Find(printer) ?? throw Refused();
-        var (name, kind) = (Marshal.StringToHGlobalUni("Business Engine"), Marshal.StringToHGlobalUni("RAW"));
+        var (name, kind) = (Marshal.StringToHGlobalUni(ThisProgram.Product), Marshal.StringToHGlobalUni("RAW"));
         try
         {
             var entry = Start(queue, 1, new Document(name, 0, kind));

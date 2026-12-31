@@ -53,6 +53,11 @@
     <Project Path="tests/Engine.Runtime.Tests/Engine.Runtime.Tests.csproj" />
     <Project Path="tests/Engine.Storage.Tests/Engine.Storage.Tests.csproj" />
   </Folder>
+  <Folder Name="/tests/Kinds/">
+    <Project Path="tests/Kinds/Kiosk/Demo.Kiosk/Demo.Kiosk.csproj" />
+    <Project Path="tests/Kinds/Kiosk/Modules.Kiosk/Modules.Kiosk.csproj" />
+    <Project Path="tests/Kinds/Kiosk/Screens.Kiosk/Screens.Kiosk.csproj" />
+  </Folder>
   <Folder Name="/tests/Samples/">
     <Project Path="tests/Samples/Engine.BrokenSample/Engine.BrokenSample.csproj" />
     <Project Path="tests/Samples/Modules.BrokenSample/Modules.BrokenSample.csproj" />

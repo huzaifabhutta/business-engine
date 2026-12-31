@@ -1,11 +1,19 @@
 using App.Desk;
-using Screens.Restaurant;
 
 namespace Screens.Shipped;
 
-/// <summary>The kinds of business that the Windows app has screens for. Another one is added here.</summary>
-public static class ShippedScreens
+/// <summary>The Windows screens of the kinds of business that are inside this program. The build writes the other part of this class (Editions.props).</summary>
+public static partial class ShippedScreens
 {
-    /// <summary>All of them.</summary>
-    public static IReadOnlyList<DeskBusiness> All { get; } = [new RestaurantScreens()];
+    /// <summary>The screens of each kind.</summary>
+    public static IReadOnlyList<DeskBusiness> All { get; } = Read();
+
+    private static List<DeskBusiness> Read()
+    {
+        var screens = new List<DeskBusiness>();
+        AddScreens(screens);
+        return screens;
+    }
+
+    static partial void AddScreens(List<DeskBusiness> screens);
 }

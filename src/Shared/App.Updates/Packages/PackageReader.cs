@@ -7,7 +7,8 @@ namespace App.Updates.Packages;
 /// <summary>Checks and unpacks updates. The launcher trusts nobody else, not even the system that downloaded them.</summary>
 /// <param name="publicKey">The key that belongs to the one that signs, or null if the program was built without one. Then it accepts nothing.</param>
 /// <param name="kind">The kind of this computer.</param>
-public sealed class PackageReader(string? publicKey, string kind)
+/// <param name="program">Which program this is (<see cref="ThisProgram.Name"/>).</param>
+public sealed class PackageReader(string? publicKey, string kind, string program)
 {
     /// <summary>Checks a package and unpacks it.</summary>
     /// <param name="package">What was package.</param>
@@ -46,6 +47,7 @@ public sealed class PackageReader(string? publicKey, string kind)
         if (publicKey is null) throw new PackageException("This program was built without a key for updates.");
         if (!IsSigned(package, publicKey)) throw new PackageException("The update is not signed by us.");
         var info = package.ReadUnchecked();
+        if (info.Program != program) throw new PackageException($"The update is for {info.Program}, and this is {program}.");
         if (info.Kind != kind) throw new PackageException($"The update is for {info.Kind}, and this computer has {kind}.");
         if (Version.Parse(info.Version) <= Version.Parse(current)) throw new PackageException($"The update has version {info.Version}, and {current} is already used.");
         return info;

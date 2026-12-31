@@ -1,6 +1,7 @@
 ; The one file that a customer opens. It copies the program, and asks Windows to run it as a service, to let it through the firewall for
 ; private networks, and to show it in the start menu. Everything that decides something is in the program itself.
-; It is built by tools/build_setup.sh, which names KIND, VERSION, STAGE, TARGET, SIGN and COMPRESSION.
+; It is built by tools/build_setup.sh, which names KIND, VERSION, STAGE, TARGET, SIGN and COMPRESSION, and
+; from src/Businesses/*/Edition.props PRODUCT, NAME, PORTS, DEMO_PORT and ICON. Each edition has its own, so two can be on one computer.
 
 Unicode true
 ManifestDPIAware true
@@ -13,9 +14,8 @@ SetCompressor /SOLID ${COMPRESSION}
 !include x64.nsh
 !include FileFunc.nsh
 
-!define PRODUCT "Business Engine"
-!define PROGRAM "Business Engine.exe"
-!define UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\BusinessEngine"
+!define PROGRAM "${PRODUCT}.exe"
+!define UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\${NAME}"
 
 ; Windows accounts by their numbers, because their names depend on the language: the system, managers of the computer, and local services.
 !define SYSTEM "*S-1-5-18"
@@ -41,6 +41,8 @@ VIAddVersionKey "LegalCopyright" "${PRODUCT}"
 !finalize '"${SIGN}" "%1"'
 
 !define MUI_ABORTWARNING
+!define MUI_ICON "${ICON}"
+!define MUI_UNICON "${ICON}"
 !define MUI_WELCOMEPAGE_TITLE "${PRODUCT} ${VERSION}"
 !define MUI_WELCOMEPAGE_TEXT "This makes this computer the main computer of your business. Tablets, phones and kitchen screens connect to it over Wi-Fi, and need no installation.$\r$\n$\r$\nIf ${PRODUCT} is here already, it is brought to this version. All records stay."
 !define MUI_FINISHPAGE_TITLE "Everything is ready"
@@ -66,7 +68,7 @@ VIAddVersionKey "LegalCopyright" "${PRODUCT}"
   DetailPrint "Stopping the system"
   !insertmacro Do '"$SYSDIR\net.exe" stop "${PRODUCT}"'
   again_${ID}:
-  !insertmacro Do '"$SYSDIR\cmd.exe" /c tasklist /FI "IMAGENAME eq BusinessEngine.exe" /NH | find /I "BusinessEngine.exe"'
+  !insertmacro Do '"$SYSDIR\cmd.exe" /c tasklist /FI "IMAGENAME eq ${NAME}.exe" /NH | find /I "${NAME}.exe"'
   StrCmp $0 "0" 0 closed_${ID}
   MessageBox MB_RETRYCANCEL|MB_ICONEXCLAMATION "Please close ${PRODUCT} on this computer first." /SD IDCANCEL IDRETRY again_${ID}
   !insertmacro Do '"$SYSDIR\net.exe" start "${PRODUCT}"'
@@ -113,9 +115,9 @@ Section "Install"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
 
   ; The service has few rights. It may write new versions, but not change the launcher that checks them. Only it and managers see the records.
-  CreateDirectory "$APPDATA\BusinessEngine"
+  CreateDirectory "$APPDATA\${NAME}"
   !insertmacro Do '"$SYSDIR\icacls.exe" "$INSTDIR\versions" /grant "${SERVICES}:(OI)(CI)M"'
-  !insertmacro Do '"$SYSDIR\icacls.exe" "$APPDATA\BusinessEngine" /inheritance:r /grant "${SYSTEM}:(OI)(CI)F" "${MANAGERS}:(OI)(CI)F" "${SERVICES}:(OI)(CI)F"'
+  !insertmacro Do '"$SYSDIR\icacls.exe" "$APPDATA\${NAME}" /inheritance:r /grant "${SYSTEM}:(OI)(CI)F" "${MANAGERS}:(OI)(CI)F" "${SERVICES}:(OI)(CI)F"'
 
   ; Over an earlier version, this tries the new one with the real records, and goes back if it does not start.
   DetailPrint "Preparing the records"
@@ -130,14 +132,14 @@ Section "Install"
   ; The usual rights, and people at this computer (IU) may also start (RP) and stop (WP) it, for the control panel.
   !insertmacro Do '"$SYSDIR\sc.exe" sdset "${PRODUCT}" "D:(A;;CCLCSWRPWPDTLOCRRC;;;SY)(A;;CCDCLCSWRPWPDTLOCRSDRCWDWO;;;BA)(A;;CCLCSWRPWPLOCRRC;;;IU)(A;;CCLCSWLOCRRC;;;SU)"'
 
-  ; Only for networks that Windows calls private. Nothing listens there before a manager shares the program. 5443 is encrypted, and 5080
-  ; only offers the certificate for it. The invented restaurant has 5090 and 5453, so that it can be open beside the real business.
-  ; 5081 and 5444 are for the test database of a business that is live.
+  ; Only for networks that Windows calls private. Nothing listens there before a manager shares the program. The first port only
+  ; offers the certificate for the second one, which is encrypted. Two more are for the test database of a business that is live, and two for
+  ; the demonstration, so that it can be open beside the real business.
   !insertmacro Do '"$SYSDIR\netsh.exe" advfirewall firewall delete rule name="${PRODUCT}"'
-  !insertmacro Do '"$SYSDIR\netsh.exe" advfirewall firewall add rule name="${PRODUCT}" dir=in action=allow protocol=TCP localport=5080,5443,5081,5444,5090,5453 profile=private,domain'
+  !insertmacro Do '"$SYSDIR\netsh.exe" advfirewall firewall add rule name="${PRODUCT}" dir=in action=allow protocol=TCP localport=${PORTS} profile=private,domain'
 
   CreateShortcut "$SMPROGRAMS\${PRODUCT}.lnk" "$INSTDIR\${PROGRAM}"
-  CreateShortcut "$SMPROGRAMS\${PRODUCT} Demonstration.lnk" "$INSTDIR\${PROGRAM}" "--demo --address http://127.0.0.1:5090"
+  CreateShortcut "$SMPROGRAMS\${PRODUCT} Demonstration.lnk" "$INSTDIR\${PROGRAM}" "--demo --address http://127.0.0.1:${DEMO_PORT}"
   CreateShortcut "$DESKTOP\${PRODUCT}.lnk" "$INSTDIR\${PROGRAM}"
   WriteRegStr HKLM "${UNINSTALL_KEY}" "DisplayName" "${PRODUCT}"
   WriteRegStr HKLM "${UNINSTALL_KEY}" "DisplayVersion" "${VERSION}"
@@ -152,10 +154,10 @@ Section "Install"
   DetailPrint "Starting the system"
   !insertmacro Do '"$SYSDIR\net.exe" start "${PRODUCT}"'
   ${If} $1 != 0
-    MessageBox MB_OK|MB_ICONEXCLAMATION "Version ${VERSION} is not used on this computer. The version before goes on with all records. Our support finds the reason in $APPDATA\BusinessEngine\logs\launcher.log." /SD IDOK
+    MessageBox MB_OK|MB_ICONEXCLAMATION "Version ${VERSION} is not used on this computer. The version before goes on with all records. Our support finds the reason in $APPDATA\${NAME}\logs\launcher.log." /SD IDOK
     SetErrorLevel 1
   ${ElseIf} $0 != 0
-    MessageBox MB_OK|MB_ICONEXCLAMATION "Everything is installed, but the system did not start. Please restart the computer. If that does not help, our support finds the reason in $APPDATA\BusinessEngine\logs\launcher.log." /SD IDOK
+    MessageBox MB_OK|MB_ICONEXCLAMATION "Everything is installed, but the system did not start. Please restart the computer. If that does not help, our support finds the reason in $APPDATA\${NAME}\logs\launcher.log." /SD IDOK
     SetErrorLevel 1
   ${EndIf}
 SectionEnd
@@ -174,5 +176,5 @@ Section "Uninstall"
   DeleteRegKey HKLM "${UNINSTALL_KEY}"
 
   ; Invoices have to be kept for years, so nothing here ever deletes them.
-  MessageBox MB_OK|MB_ICONINFORMATION "The program was removed. All records and backups are still in $APPDATA\BusinessEngine. If you install it again, it goes on with them." /SD IDOK
+  MessageBox MB_OK|MB_ICONINFORMATION "The program was removed. All records and backups are still in $APPDATA\${NAME}. If you install it again, it goes on with them." /SD IDOK
 SectionEnd

@@ -1,5 +1,6 @@
 using System.Text.Json;
 using App.DemoKit;
+using App.Updates;
 using Engine.Contracts.Commands;
 using Engine.Contracts.Devices;
 using Engine.Contracts.Health;
@@ -22,7 +23,7 @@ internal static class DemoMaker
 
     /// <summary>The folder that is used if nobody names another one.</summary>
     public static string DefaultFolder { get; } =
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "BusinessEngine Demonstration");
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), $"{ThisProgram.Name} Demonstration");
 
     /// <summary>Makes the business and its sales, unless this was already done today.</summary>
     /// <param name="options">Where to make it, and the real time.</param>

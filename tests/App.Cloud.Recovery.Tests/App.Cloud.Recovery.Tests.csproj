@@ -3,6 +3,7 @@
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <ProjectReference Include="../../src/Apps/App.Cloud/App.Cloud.csproj" />
     <ProjectReference Include="../../src/Apps/App.Site/App.Site.csproj" />
+    <ProjectReference Include="../Kinds/Kiosk/Demo.Kiosk/Demo.Kiosk.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="../App.Cloud.Tests/TestCloud.cs;../App.Cloud.Tests/Online/OnlineCloud.cs;../App.Cloud.Tests/Online/OnlineBrowser.cs;../App.Cloud.Tests/Requests/HandoverSite.cs" LinkBase="Shared" />

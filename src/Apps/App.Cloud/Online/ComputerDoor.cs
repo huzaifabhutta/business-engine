@@ -30,12 +30,12 @@ internal sealed class ComputerDoor(IEngine engine, OnlineReader reader, TimeProv
             if (http.Features.Get<IHttpMaxRequestBodySizeFeature>() is { IsReadOnly: false } size) size.MaxRequestBodySize = LargestQuestion;
             if (!http.Request.HasJsonContentType()) throw new CommandRefusedException("request.invalid", "The content type must be application/json.");
             var question = await http.Request.ReadFromJsonAsync<ConnectionQuestion>(http.RequestAborted).ConfigureAwait(false);
-            if (question is not { Code: not null, Key: not null }) throw new CommandRefusedException("request.invalid", "The question must have a code and a key.");
+            if (question is not { Code: not null, Key: not null, Modules: not null }) throw new CommandRefusedException("request.invalid", "The question must have a code and a key.");
 
             var code = new SecretText(question.Code);
             var address = await reader.FindConnectionAsync(code, http.RequestAborted).ConfigureAwait(false);
             var context = new CommandContext(Guid.NewGuid(), address.BusinessId, address.SiteId, CloudNode.NodeId, Guid.Empty, time.GetUtcNow());
-            var site = await engine.ExecuteAsync(new ConnectComputer(code, new SecretText(question.Key)), context, http.RequestAborted).ConfigureAwait(false);
+            var site = await engine.ExecuteAsync(new ConnectComputer(code, new SecretText(question.Key), question.Modules), context, http.RequestAborted).ConfigureAwait(false);
             await http.Response.WriteAsJsonAsync(site, EngineJson.Options, http.RequestAborted).ConfigureAwait(false);
         }
         catch (CommandRefusedException refusal)

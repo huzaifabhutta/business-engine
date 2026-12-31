@@ -50,7 +50,7 @@ One engine holds the rules every business shares: items, billing, tax, payments,
 |---|---|---|
 | `Engine.*` | The engine | No |
 | `Shared` | Pages, building blocks, API, printing and updates for every application | No |
-| `Businesses` | One folder for each kind of business, and the two lists of those that are shipped | Yes |
+| `Businesses` | One folder for each kind of business, and what makes programs of them (3.1) | Yes |
 | `Features` | What several kinds of business can switch on, such as orders from guests | No |
 | `Connectors` | One for each tax authority | No |
 | `Apps` | What is started: the site, the cloud, the Windows app, and the tools that install and publish them | No |
@@ -69,13 +69,26 @@ One engine holds the rules every business shares: items, billing, tax, payments,
 | `App.Printing` | Draws receipts and jobs for each paper size, and speaks the language of the printers | Contracts |
 | `App.Site` | The site node: a class for the Windows app to start, and a program or Windows service. | Everything above |
 | `App.DemoKit` | What a demonstration of any business needs: a clock that moves, and days that are played | Engine.Contracts |
-| `App.Shipped` | The list of the modules that are shipped, and which invented business the demonstration shows. Another kind of business is added here | Modules.\*, Demo.\* |
+| `App.Shipped` | The kinds of business that are in the program, each with its module and its demonstration. The build writes the list from the folders of the kinds | Modules.\*, Demo.\* |
 | `Screens.Shipped` | The same list for the screens of the Windows app | Screens.\* |
 | `App.Desk` | The app for the main computer without its window: every screen, key and rule, so it is tested on any computer. It uses only the API, like a tablet. A kind of business fills its places (`DeskBusiness`) | App.Site and below |
 | `Screens.Restaurant`, `Demo.Restaurant` | One kind of business: its screens in the Windows app, and an invented one to show | App.Desk, App.DemoKit, its module |
 | `App.Windows`, `App.Cloud` | Screens, printing, charts, PDF and Excel files, start-up | Everything above |
 
 An automated test fails the build if `Engine.*` refers to `Modules.*`, if one module refers to another, or if a domain word such as *kitchen*, *medicine* or *rider* appears in engine code.
+
+### 3.1 Editions
+
+An **edition** is the program for one kind of business. A customer gets only the rules, screens, pages, words and demonstration of that kind.
+
+- **One place:** `src/Businesses/KIND/Edition.props` names the product, the files and folders, the first port and the features. Beside it are `Modules.KIND`, `Screens.KIND`, `Demo.KIND` and the icon. The build finds a new kind by its folder. Nothing else lists the kinds.
+- **One setting:** `-p:Edition=KIND`. What belongs to others is not referred to, so it never reaches the program. Without the setting, all kinds are inside, as the online service needs it.
+- **Apart on one computer:** each edition has its own name, icon, folders, service, records and ports. An installed program is only found again by its names, so they never change.
+- **Updates** name their program. Another one refuses them, and the online service offers each site only its own. A package that names none is for the first edition.
+- **Registering online:** the owner selects the kind of business. The code for the computer works only in the right program, and a wrong one does not use it up.
+- **An edition is a kind of business, never one customer or one part.** Each is built, checked, signed and offered separately. Parts such as orders by QR code are switched on in the settings.
+
+The full check builds every edition and looks into the finished files. A tiny kind in `tests/Kinds`, which no customer gets, proves that this check finds what does not belong.
 
 ## 4. Shared data
 
@@ -463,7 +476,7 @@ It may not change engine tables, change how a bill is calculated, or call anothe
 
 ### 10.3 Keeping the engine domain-free
 
-**Adding a new business type.** Before any code, fill in the table in section 4.1 for it. If every need fits, only a module is written. If something does not fit, ask whether at least two business types need it:
+**Adding a new business type.** It gets a folder in `src/Businesses`, which also gives it a program of its own (3.1). Before any code, fill in the table in section 4.1 for it. If every need fits, only a module is written. If something does not fit, ask whether at least two business types need it:
 
 - **Yes:** add a general building block, with a neutral name.
 - **No:** it stays in the module.

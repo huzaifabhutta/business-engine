@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text.Json;
+using App.Updates;
 using App.Updates.Packages;
 
 namespace App.Cloud.Releases;
@@ -29,7 +30,7 @@ public sealed class ReleaseShelf(string folder)
         }
 
         Directory.CreateDirectory(folder);
-        var signed = SignedFile(info.Version, info.Kind);
+        var signed = SignedFile(info.Program, info.Version, info.Kind);
         if (File.Exists(signed) && File.ReadAllText(signed) != text) throw new IOException($"Another package of version {info.Version} is there already. A changed program needs a new version.");
         File.Copy(file, Path.Combine(folder, info.FileName()), overwrite: true);
         File.WriteAllText(signed, text);
@@ -37,51 +38,57 @@ public sealed class ReleaseShelf(string folder)
     }
 
     /// <summary>Offers a version.</summary>
-    /// <param name="version">The version.</param>
+    /// <param name="release">The version, with the name of its program in front if it is not the first one.</param>
     /// <param name="site">The site that may get it, or null for all sites.</param>
     /// <exception cref="IOException">The version is not on the shelf.</exception>
-    public void Offer(string version, Guid? site)
+    public void Offer(string release, Guid? site)
     {
-        if (!Directory.Exists(folder) || Directory.GetFiles(folder, $"BusinessEngine-{version}-*.json").Length == 0) throw new IOException($"Version {version} is not here. Add it with --release first.");
+        if (!Directory.Exists(folder) || Directory.GetFiles(folder, $"{NameOf(release)}-*.json").Length == 0) throw new IOException($"{release} is not here. Add it with --release first.");
         Change(offers =>
         {
-            var before = offers.GetValueOrDefault(version) ?? new Offer(false, []);
-            offers[version] = site is { } one ? before with { Sites = [.. before.Sites.Append(one).Distinct()] } : before with { ToEveryone = true };
+            var before = offers.GetValueOrDefault(release) ?? new Offer(false, []);
+            offers[release] = site is { } one ? before with { Sites = [.. before.Sites.Append(one).Distinct()] } : before with { ToEveryone = true };
         });
     }
 
     /// <summary>Takes a version back. Sites that did not install it yet will not. Those that use it already go on with it.</summary>
-    /// <param name="version">The version.</param>
+    /// <param name="release">The version, with the name of its program in front if it is not the first one.</param>
     /// <returns>False if it was not offered.</returns>
-    public bool Withdraw(string version)
+    public bool Withdraw(string release)
     {
         var wasOffered = false;
-        Change(offers => wasOffered = offers.Remove(version));
+        Change(offers => wasOffered = offers.Remove(release));
         return wasOffered;
     }
 
     /// <summary>Finds the newest version that a site may get.</summary>
     /// <param name="site">The site.</param>
+    /// <param name="program">The name of the program that asks (<see cref="ThisProgram.Name"/>).</param>
     /// <param name="kind">The kind of its computer.</param>
     /// <param name="cancel">Stops reading.</param>
     /// <returns>The text that was signed, or null if there is none.</returns>
-    internal async Task<string?> FindAsync(Guid site, string kind, CancellationToken cancel)
+    internal async Task<string?> FindAsync(Guid site, string program, string kind, CancellationToken cancel)
     {
         if (kind is not ("x64" or "arm64")) return null;
-        var newest = Read().Offers.Where(o => o.Value.Includes(site)).Select(o => o.Key).Where(v => File.Exists(SignedFile(v, kind))).MaxBy(Version.Parse);
-        return newest is null ? null : await File.ReadAllTextAsync(SignedFile(newest, kind), cancel).ConfigureAwait(false);
+        var newest = Read().Offers.Where(o => o.Value.Includes(site)).Select(o => o.Key).Where(r => NameOf(r).StartsWith($"{program}-", StringComparison.Ordinal))
+            .Select(r => NameOf(r)[(program.Length + 1)..]).Where(v => File.Exists(SignedFile(program, v, kind))).MaxBy(Version.Parse);
+        return newest is null ? null : await File.ReadAllTextAsync(SignedFile(program, newest, kind), cancel).ConfigureAwait(false);
     }
 
     /// <summary>The file with the program that a site may get now.</summary>
     /// <param name="site">The site.</param>
+    /// <param name="program">The name of the program that asks (<see cref="ThisProgram.Name"/>).</param>
     /// <param name="kind">The kind of its computer.</param>
     /// <param name="version">The version that it asks for.</param>
     /// <param name="cancel">Stops reading.</param>
     /// <returns>The file, or null if this version is not the one that is offered.</returns>
-    internal async Task<string?> FindFileAsync(Guid site, string kind, string version, CancellationToken cancel) =>
-        await FindAsync(site, kind, cancel).ConfigureAwait(false) is { } signed && SignedPackage.Parse(signed).ReadUnchecked() is var info && info.Version == version ? Path.Combine(folder, info.FileName()) : null;
+    internal async Task<string?> FindFileAsync(Guid site, string program, string kind, string version, CancellationToken cancel) =>
+        await FindAsync(site, program, kind, cancel).ConfigureAwait(false) is { } signed && SignedPackage.Parse(signed).ReadUnchecked() is var info && info.Version == version ? Path.Combine(folder, info.FileName()) : null;
 
-    private string SignedFile(string version, string kind) => Path.Combine(folder, $"BusinessEngine-{version}-{kind}.json");
+    /// <summary>"1.2.0" is that version of the first program. The others are named in front, such as "Other-1.2.0".</summary>
+    private static string NameOf(string release) => release.Contains('-', StringComparison.Ordinal) ? release : $"{ThisProgram.First}-{release}";
+
+    private string SignedFile(string program, string version, string kind) => Path.Combine(folder, $"{program}-{version}-{kind}.json");
 
     private ReleaseList Read() => File.Exists(ListFile) ? JsonSerializer.Deserialize<ReleaseList>(File.ReadAllText(ListFile), Json)! : ReleaseList.Empty;
 

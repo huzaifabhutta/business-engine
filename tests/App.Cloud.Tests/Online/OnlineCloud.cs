@@ -1,4 +1,6 @@
 using App.Cloud.Online;
+using App.Shipped;
+using Demo.Kiosk;
 using Engine.Contracts.Commands;
 using Engine.Contracts.Modules;
 using Engine.Contracts.Security;
@@ -10,6 +12,7 @@ using Engine.Storage.Tests;
 using Engine.Storage.Tests.Documents;
 using Engine.Storage.Tests.Sales;
 using Engine.Storage.Tests.Sync;
+using Modules.Kiosk;
 
 namespace App.Cloud.Tests.Online;
 
@@ -33,6 +36,14 @@ internal sealed class OnlineCloud(SyncPair pair, CloudNode node) : IAsyncDisposa
         await pair.SendAllAsync();
         await CloudNode.ManageAsync(TestCloud.Options(pair), pair.Sender.BusinessId, Cancel);
         return new OnlineCloud(pair, await CloudNode.StartAsync(TestCloud.Options(pair) with { Support = support ?? [] }, Cancel));
+    }
+
+    /// <summary>An online service for two kinds of business. The second one exists only for tests.</summary>
+    public static async Task<OnlineCloud> StartWithTwoKindsAsync(PostgresServer server)
+    {
+        var pair = await SyncPair.OpenAsync(server);
+        var kinds = new[] { ShippedModules.Kinds.Single(), new Kind("Kiosk Engine", "KioskEngine", new KioskModule(), time => new KioskDemonstration(time)) };
+        return new OnlineCloud(pair, await CloudNode.StartAsync(TestCloud.Options(pair) with { Modules = [.. ShippedModules.All, kinds[1].Module], Kinds = kinds }, Cancel));
     }
 
     /// <summary>A browser that nobody has signed in with yet.</summary>

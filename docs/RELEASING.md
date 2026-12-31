@@ -48,8 +48,14 @@ Each site hears of it within a day.
    export ONLINE_SERVICE=https://online.example.com           # where businesses register
    ```
 
-4. Run `tools/build_update.sh ~/keys/update-private.pem`. It makes two packages in `artifacts/updates`, one for ordinary computers and one for ARM. Beside each is a small text with its signature.
-5. Run `tools/build_setup.sh ~/keys/update-public.pem`. It makes `Setup.exe` for both kinds in `artifacts/setup`, for new customers, and checks what is inside. It refuses while a package of the React pages has a known serious weakness, so it needs the internet. Never give a customer one that was built with `test`: it would refuse every update and ask for no licence.
+4. Run `tools/build_update.sh ~/keys/update-private.pem`. For each edition, it makes two packages in `artifacts/updates`, one for ordinary computers and one for ARM. Beside each is a small text with its signature.
+5. Run `tools/build_setup.sh ~/keys/update-public.pem`. For each edition, it makes `Setup.exe` for both kinds of computer in `artifacts/setup`, for new customers, and checks what is inside. It refuses while a package of the React pages has a known serious weakness, so it needs the internet. Never give a customer one that was built with `test`: it would refuse every update and ask for no licence.
+
+Each kind of business has a program of its own, an edition (`docs/ENGINE.md`, 3.1). Both scripts make all of them. `EDITION=Restaurant` in front of a script makes only that one. All have the same version number.
+
+## Another edition
+
+Its folder in `src/Businesses` needs `Edition.props` and `Program.ico`. Before the first customer gets it, look at the names once more: `Product` and `Program` name the folders, the service and the updates of every installed program, and can never change afterwards. The ports must not meet those of another edition. `tools/test_editions.py` checks that.
 
 ## The certificate for Windows
 
@@ -83,6 +89,8 @@ It tells Windows who made a program. Without one that Windows trusts, it warns p
 
 ## What Setup.exe does
 
+These are the names of the restaurant edition. Others have their own, so two editions can be on one computer.
+
 - It puts the program into `Program Files\Business Engine`: a small launcher, and each version in a folder of its own.
 - It makes the service **Business Engine**, which starts with the computer and after a crash. The service has few rights. People at the computer may start and stop it.
 - It lets the ports 5080 and 5443 through the firewall, 5081 and 5444 for the test database of a live restaurant, and 5090 and 5453 for the invented restaurant, only in networks that Windows calls private. Nothing listens there before a manager shares the program. Everything goes over 5443, which is encrypted. 5080 only offers the certificate that a new device needs.
@@ -105,6 +113,7 @@ App.Cloud --offer 1.2.0 everyone
 App.Cloud --withdraw 1.2.0                            # if something is wrong
 ```
 
+- `1.2.0` alone is the restaurant edition. Others are named in front, such as `--offer OtherEngine-1.2.0 everyone`. `--release` prints the right words. Each site only ever gets its own edition.
 - A site asks every few hours. It downloads in the background, and goes on after a broken connection.
 - It installs when no order is open and nobody did anything for 30 minutes: between 3 and 7 in the morning, or just after the computer was switched on. A backup is always made first.
 - If the new version does not start there, the site goes back to the old one with all its records, and does not try that version again. Publish the repaired program under a new number.

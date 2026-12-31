@@ -40,6 +40,7 @@ This makes `artifacts/setup/BusinessEngine-Setup-VERSION-x64.exe`, the one file 
 
 - `docs/ENGINE.md`: what the engine does. `docs/TECHNICAL-REQUIREMENTS.md`: how well. `docs/CONVENTIONS.md`: how the code is written.
 - `plans/`: how work is planned and checked. Newer plans are not part of the repository.
+- Each kind of business has a program of its own, an edition: a folder in `src/Businesses`. `-p:Edition=Restaurant` builds it. Without that, everything is inside.
 - Building needs the .NET 10 SDK and Node.js 24 or later. Node.js makes the pages for the browser and is not part of the program: whoever uses it installs neither.
 - `./check.sh` runs every quick check, and `./check.sh --full` runs all of them. Both need Google Chrome for the tests of the screens.
 

@@ -14,15 +14,19 @@ namespace App.Cloud.Online;
 /// <param name="Area">Who receives its sales tax, such as "PRA".</param>
 /// <param name="OwnerName">Who registers it.</param>
 /// <param name="Language">"en" or "ur".</param>
-internal sealed record Register(string BusinessName, string? SiteName, string SiteCode, string Address, string Area, string OwnerName, string Language)
+/// <param name="Kind">The kind of business. It can be left out as long as there is only one.</param>
+internal sealed record Register(string BusinessName, string? SiteName, string SiteCode, string Address, string Area, string OwnerName, string Language, string? Kind = null)
 {
     /// <summary>What the first site begins with.</summary>
     /// <param name="ownerId">The ID of the owner.</param>
+    /// <param name="kinds">The kinds of business that can register.</param>
     /// <returns>The settings. The rates of tax are entered at the computer of the site.</returns>
-    public SiteSettings ToSettings(Guid ownerId)
+    public SiteSettings ToSettings(Guid ownerId, IReadOnlyList<Kind> kinds)
     {
         if (Language is not ("en" or "ur")) throw new CommandRefusedException("request.invalid", "The language must be en or ur.");
         var area = TaxArea.All.FirstOrDefault(a => a.Code == Area) ?? throw new CommandRefusedException("request.invalid", $"The area '{Area}' does not exist.");
+        var kind = Kind is null && kinds is [var only] ? only : kinds.FirstOrDefault(k => k.Module.Name == Kind)
+            ?? throw new CommandRefusedException("request.invalid", $"The kind of business '{Kind}' does not exist.");
         var business = BusinessName.Trim();
         return new SiteSettings
         {
@@ -35,7 +39,7 @@ internal sealed record Register(string BusinessName, string? SiteName, string Si
             Authority = new TaxAuthority(area.Code, area.Basis),
             Mode = OperatingMode.Test,
             TaxRules = [],
-            Modules = ShippedModules.AtStart,
+            Modules = [kind.Module.Name],
             Staff = [new StaffMember(ownerId, OwnerName.Trim(), StaffRole.Owner)],
         };
     }

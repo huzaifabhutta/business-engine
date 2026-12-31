@@ -14,12 +14,15 @@ public sealed class BusinessPages
     {
         (Name, _pages) = (name, pages);
         var content = JsonSerializer.Deserialize<Content>(pages.Read(Description), JsonSerializerOptions.Web)!;
-        (Applications, Needs, Pages) = (content.Applications, content.Needs ?? new Dictionary<string, string>(), content.Pages);
+        (Title, Applications, Needs, Pages) = (content.Title, content.Applications, content.Needs ?? new Dictionary<string, string>(), content.Pages);
         Files = [.. pages.Files.Where(f => f != Description)];
     }
 
     /// <summary>The name of the module.</summary>
     public string Name { get; }
+
+    /// <summary>What people call this kind of business, in English and Urdu.</summary>
+    public IReadOnlyList<string> Title { get; }
 
     /// <summary>The applications that it has pages for, and what each is called there. The name is also its address.</summary>
     public IReadOnlyDictionary<string, string> Applications { get; }
@@ -57,5 +60,5 @@ public sealed class BusinessPages
     /// <returns>What is in it.</returns>
     public byte[] Read(string file) => _pages.Read(file);
 
-    private sealed record Content(IReadOnlyDictionary<string, string> Applications, IReadOnlyDictionary<string, string>? Needs, IReadOnlyDictionary<string, string> Pages);
+    private sealed record Content(IReadOnlyList<string> Title, IReadOnlyDictionary<string, string> Applications, IReadOnlyDictionary<string, string>? Needs, IReadOnlyDictionary<string, string> Pages);
 }

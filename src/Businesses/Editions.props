@@ -1,0 +1,30 @@
+<Project>
+  <!--
+    An edition is a program with one kind of business in it, such as -p:Edition=Restaurant. Without that setting, all kinds are inside: the online
+    service serves every customer, and the tests need them too. Each kind has a folder here with its Edition.props, and nothing else lists them.
+  -->
+  <PropertyGroup>
+    <BusinessesFolder>$(MSBuildThisFileDirectory)</BusinessesFolder>
+    <FeaturesFolder>$(MSBuildThisFileDirectory)../Features/</FeaturesFolder>
+    <!-- Kinds from another folder, which ends with a slash. Only the tests have one. -->
+    <MoreBusinesses Condition="'$(MoreBusinesses)' == ''"></MoreBusinesses>
+    <!-- A program with all kinds has the names of the first one. -->
+    <NamedEdition>$(Edition)</NamedEdition>
+    <NamedEdition Condition="'$(Edition)' == ''">Restaurant</NamedEdition>
+    <EditionFile>$(BusinessesFolder)$(NamedEdition)/Edition.props</EditionFile>
+    <EditionFile Condition="!Exists('$(EditionFile)')">$(MoreBusinesses)$(NamedEdition)/Edition.props</EditionFile>
+  </PropertyGroup>
+
+  <Import Project="$(BusinessesFolder)*/Edition.props" Condition="'$(Edition)' == ''" />
+  <Import Project="$(MoreBusinesses)*/Edition.props" Condition="'$(Edition)' == '' and '$(MoreBusinesses)' != ''" />
+  <Import Project="$(EditionFile)" Condition="'$(Edition)' != ''" />
+
+  <!-- Names of files have to be known before any list is read, so these are taken from the text. -->
+  <PropertyGroup>
+    <EditionText>$([System.IO.File]::ReadAllText('$(EditionFile)'))</EditionText>
+    <EditionProduct>$([System.Text.RegularExpressions.Regex]::Match($(EditionText), `Product="([^"]+)"`).Groups[1].Value)</EditionProduct>
+    <EditionProgram>$([System.Text.RegularExpressions.Regex]::Match($(EditionText), `Program="([^"]+)"`).Groups[1].Value)</EditionProgram>
+    <EditionPort>$([System.Text.RegularExpressions.Regex]::Match($(EditionText), `Port="([^"]+)"`).Groups[1].Value)</EditionPort>
+    <EditionIcon>$([System.IO.Path]::GetDirectoryName('$(EditionFile)'))/Program.ico</EditionIcon>
+  </PropertyGroup>
+</Project>
