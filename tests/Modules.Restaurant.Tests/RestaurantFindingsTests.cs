@@ -3,11 +3,13 @@ using Engine.Contracts.Orders;
 using Engine.Contracts.Reports;
 using Engine.Contracts.Security;
 using Engine.Runtime.Items;
+using Engine.Storage.Tests;
 using Engine.Storage.Tests.Findings;
+using Engine.Storage.Tests.Modules.Restaurant;
 using Modules.Restaurant.Kitchen;
 using Modules.Restaurant.Menu;
 
-namespace Engine.Storage.Tests.Modules.Restaurant;
+namespace Modules.Restaurant.Tests;
 
 /// <summary>The restaurant opened on Monday, 28 December. Each period is a week or four from then on.</summary>
 public sealed class RestaurantFindingsTests(PostgresServer server)

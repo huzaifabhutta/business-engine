@@ -29,7 +29,7 @@ public sealed class SettingsCopyTests(PostgresServer server)
         Assert.Equal(all.Except(ofModules).Order(), SettingsCopy.Copied.Concat(SettingsCopy.Left.Keys).Order());
 
         // Whoever adds a table to a module decides here whether a business has to keep it when it begins to sell.
-        Assert.Equal(["restaurant_invoiced", "restaurant_paid", "restaurant_sent", "restaurant_tickets"], ofModules.Except(database.SettingsTables).Order());
+        Assert.Equal(["restaurant_invoiced", "restaurant_paid", "restaurant_paid_tables", "restaurant_sent", "restaurant_tickets"], ofModules.Except(database.SettingsTables).Order());
     }
 
     [Fact]
@@ -49,7 +49,7 @@ public sealed class SettingsCopyTests(PostgresServer server)
         // Something was there to be left behind.
         foreach (var table in new[] { "documents", "orders", "cash_entries", "customer_entries", "counters", "events", "restaurant_tickets", "restaurant_paid" })
             Assert.True(await CountAsync(till.Site, table) > 0, table);
-        string[] left = [.. SettingsCopy.Left.Keys.Except(["tax_connections", "structure_steps"]), "restaurant_invoiced", "restaurant_paid", "restaurant_sent", "restaurant_tickets"];
+        string[] left = [.. SettingsCopy.Left.Keys.Except(["tax_connections", "structure_steps"]), "restaurant_invoiced", "restaurant_paid", "restaurant_paid_tables", "restaurant_sent", "restaurant_tickets"];
         foreach (var table in left) Assert.Equal((table, 0), (table, await CountAsync(copy, table)));
     }
 

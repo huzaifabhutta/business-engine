@@ -15,6 +15,7 @@ internal sealed class PlanView : PartView
 {
     private const double OutlineWidth = 9;
     private const double ThinWidth = 2.5;
+    private const double PaidEdge = 4;
     private const double LinkWidth = 34;
     private const double SeatCover = 0.55;
     private const double NumberSize = 28;
@@ -177,6 +178,7 @@ internal sealed class PlanView : PartView
         {
             var button = _buttons[row.Title];
             (button.Background, button.Foreground) = Look.Tone(row.Tone);
+            (button.BorderBrush, button.BorderThickness) = (Look.Pay, new Thickness(row.Tone == RowTone.Paid ? PaidEdge : 0));
             button.Content = row.Spot is { } spot ? DrawSpot(row, spot) : RowsView.DrawTile(row);
         }
     }

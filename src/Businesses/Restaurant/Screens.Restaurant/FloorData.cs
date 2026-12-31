@@ -19,6 +19,7 @@ internal sealed class FloorData
     private readonly TimeProvider _time;
     private readonly Newest<IReadOnlyList<OrderInfo>> _orders;
     private readonly Newest<TablePlan> _tables;
+    private readonly Newest<IReadOnlyList<PaidTable>> _paid;
     private readonly Newest<IReadOnlyList<Place>> _places;
     private readonly Newest<IReadOnlyList<SoldOutInfo>> _soldOut;
     private readonly Newest<IReadOnlyList<StaffName>> _names;
@@ -33,6 +34,7 @@ internal sealed class FloorData
         (_site, _time) = (site, time);
         _orders = new(() => client.AskAsync(new ListOpenOrders(), cancel), orders => Orders = orders);
         _tables = new(() => client.AskAsync(new ListTables(), cancel), plan => Plan = plan);
+        _paid = new(() => client.AskAsync(new ListPaidTables(), cancel), paid => Paid = paid);
         _places = new(() => client.AskAsync(new ListPlaces(), cancel), UsePlaces);
         _tickets = new(
             async () => IsOn(RestaurantModule.KitchenDisplay) ? await client.AskAsync(new ListUnservedTickets(), cancel).ConfigureAwait(true) : [],
@@ -48,6 +50,9 @@ internal sealed class FloorData
 
     /// <summary>Every open order.</summary>
     public IReadOnlyList<OrderInfo> Orders { get; private set; } = [];
+
+    /// <summary>Guests who paid before all their food came. Their orders are closed, but they sit there.</summary>
+    public IReadOnlyList<PaidTable> Paid { get; private set; } = [];
 
     public TablePlan Plan { get; private set; } = new([], []);
 
@@ -67,6 +72,7 @@ internal sealed class FloorData
     {
         var work = new List<Task>();
         if (type is null || type.StartsWith("order.", StringComparison.Ordinal)) work.Add(ReadOrdersAsync());
+        if ((type is null or "restaurant.free-table" || type.StartsWith("order.", StringComparison.Ordinal)) && IsOn(RestaurantModule.TableService)) work.Add(_paid.ReadAsync());
         if ((type is null or "restaurant.save-area" or "restaurant.save-table" or "restaurant.arrange-area") && IsOn(RestaurantModule.TableService)) work.Add(_tables.ReadAsync());
         if (type is null or "item.saved" or "restaurant.import-menu" or "restaurant.save-dish" or "restaurant.save-extra" or "restaurant.save-menu-group") work.Add(_menu.ReadAsync());
         if (type is null or "restaurant.save-place") work.Add(ReadKitchenAsync());
@@ -82,19 +88,27 @@ internal sealed class FloorData
 
     public IReadOnlyList<OrderInfo> OrdersOf(Table table) => [.. Orders.Where(o => OrderTables.Of(o.Content).Contains(table.TableId))];
 
+    public IReadOnlyList<PaidTable> PaidAt(Table table) => [.. Paid.Where(p => p.TableIds.Contains(table.TableId))];
+
     /// <summary>What a table with these orders needs. Food that waits comes before guests who wait to pay.</summary>
-    public RowTone StateOf(IReadOnlyList<OrderInfo> orders) => Cooking.StateOf(_cooking, [.. orders.Select(o => o.Content.OrderId)], _time.GetUtcNow()) switch
+    public RowTone StateOf(IReadOnlyList<OrderInfo> orders, params IReadOnlyList<PaidTable> paid) => CookingOf(orders, paid) switch
     {
         RowTone.Late => RowTone.Late,
         RowTone.Ready => RowTone.Ready,
-        _ => orders.Any(o => o.Invoice is not null) ? RowTone.Due : orders.Count > 0 ? RowTone.Busy : RowTone.None,
+        _ => orders.Any(o => o.Invoice is not null) ? RowTone.Due : orders.Count > 0 ? RowTone.Busy : paid.Count > 0 ? RowTone.Paid : RowTone.None,
     };
+
+    /// <summary>How far the kitchen is with all of them.</summary>
+    public RowTone CookingOf(IReadOnlyList<OrderInfo> orders, IReadOnlyList<PaidTable> paid) =>
+        Cooking.StateOf(_cooking, [.. orders.Select(o => o.Content.OrderId), .. paid.Select(p => p.OrderId)], _time.GetUtcNow());
 
     /// <summary>Whether it cannot be ordered: all of the dish, or only this size.</summary>
     public bool IsSoldOut(Guid itemId, Guid? sizeId) => _gone.Any(g => g.ItemId == itemId && (g.VariantId is null || g.VariantId == sizeId) && !(g.Until <= _time.GetUtcNow()));
 
     public string? NameOf(IReadOnlyDictionary<string, string>? attributes) =>
-        attributes?.GetValueOrDefault("waiter") is { } waiter && Guid.TryParse(waiter, out var id) ? _known.FirstOrDefault(s => s.UserId == id)?.Name : null;
+        attributes?.GetValueOrDefault("waiter") is { } waiter && Guid.TryParse(waiter, out var id) ? NameOf(id) : null;
+
+    public string? NameOf(Guid? userId) => _known.FirstOrDefault(s => s.UserId == userId)?.Name;
 
     public int MinutesSince(DateTimeOffset time) => Math.Max(0, (int)(_time.GetUtcNow() - time).TotalMinutes);
 

@@ -107,6 +107,44 @@ public sealed class FloorTests
     }
 
     [Fact]
+    public async Task Guests_who_paid_before_their_food_came_keep_the_table_until_somebody_frees_it()
+    {
+        await using var node = await Cashier.OpenRestaurantAsync();
+        var groups = (await node.Counter.AskAsync(new ReadMenu())).Groups;
+        var place = await node.Counter.SendAsync(new SavePlace(new Place(Guid.NewGuid(), "Main kitchen", 1, true, false, true, [.. groups.Select(g => g.GroupId)])));
+        await using var cashier = await Cashier.SignInAsync(node, "Sana", station: "2");
+        foreach (var table in new[] { "3", "4" })
+        {
+            await OrderAsync(cashier, table);
+            await cashier.OpenTableAsync(table);
+            await cashier.PressAsync(DeskKey.F6);
+            await cashier.PressAsync(DeskKey.F5, DeskKey.Enter);
+            await cashier.SeesAsync("== Receipt ");
+            await cashier.PressAsync(DeskKey.Enter);
+            await WaitForAsync(cashier, table, RowTone.Paid);
+        }
+
+        Assert.Equal("Paid · Cooking", (await SpotAsync(cashier, "3"))!.Below);
+        Assert.Equal("10 free · 2 occupied", await cashier.LookAsync(d => ListOf(d).Summary));
+        foreach (var ticket in await node.Counter.AskAsync(new ListKitchenTickets(place))) await node.Counter.SendAsync(new FinishKitchenTicket(ticket.Number, true));
+        await WaitForAsync(cashier, "3", RowTone.Ready);
+        await node.Counter.SendAsync(new ServeTickets([1, 2], true));
+        await WaitForAsync(cashier, "3", RowTone.Paid);
+        Assert.Equal("Paid", (await SpotAsync(cashier, "3"))!.Below);
+
+        // They want dessert, or they leave.
+        await cashier.OpenTableAsync("3");
+        await cashier.SeesAsync("These guests have paid. Free the table when they leave.");
+        await cashier.PressAsync(DeskKey.F5);
+        await cashier.SeesAsync("== Table 3");
+        await cashier.PressAsync(DeskKey.F1);
+        await cashier.OpenTableAsync("4");
+        await cashier.PressAsync(DeskKey.Enter);
+        await WaitForAsync(cashier, "4", RowTone.None);
+        await cashier.SeesAsync("4 · Free");
+    }
+
+    [Fact]
     public async Task Joined_tables_are_connected_and_only_the_first_one_has_the_amount()
     {
         await using var node = await Cashier.OpenRestaurantAsync();

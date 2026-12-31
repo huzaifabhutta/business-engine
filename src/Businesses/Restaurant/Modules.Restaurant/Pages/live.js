@@ -10,6 +10,7 @@ import { openSoldOut } from "./sold-out.js";
 // The tile counts all of them. A longer list would hide what else needs somebody.
 const MostOrders = 5;
 
+const guestsOf = ({ guests }) => guests.table ? t("table", { name: guests.table }) : guests.customer ?? t(guests.channel);
 const isLate = ticket => minutesSince(ticket.sentAt) >= LateMinutes;
 
 export const live = {
@@ -17,7 +18,7 @@ export const live = {
   read: readCooking,
 
   tiles() {
-    const occupied = new Set(data.orders.flatMap(order => tablesOf(order.content.attributes)));
+    const occupied = new Set([...data.orders.flatMap(order => tablesOf(order.content.attributes)), ...data.paid.flatMap(paid => paid.tableIds)]);
     const tickets = openTickets();
     const late = tickets.filter(isLate).length;
     return [
@@ -36,11 +37,12 @@ export const live = {
     const waiting = new Map();
     for (const ticket of openTickets().filter(isLate).sort((a, b) => a.sentAt.localeCompare(b.sentAt))) waiting.set(ticket.orderId, [...waiting.get(ticket.orderId) ?? [], ticket]);
     for (const [orderId, tickets] of [...waiting].slice(0, MostOrders)) {
+
+      // Whoever has paid already waits as well.
       const order = findOrder(orderId);
-      if (!order) continue;
       found.push({
-        key: `late ${orderId}`, title: t("live.waiting", { place: titleOf(order), minutes: minutesSince(tickets[0].sentAt) }),
-        detail: tickets.flatMap(ticket => ticket.lines).map(line => `${line.quantity} ${line.name}`).join(", "), ...(mayOpen("order") && { action: t("show-order"), run: () => goTo("order", orderId) }),
+        key: `late ${orderId}`, title: t("live.waiting", { place: order ? titleOf(order) : guestsOf(tickets[0]), minutes: minutesSince(tickets[0].sentAt) }),
+        detail: tickets.flatMap(ticket => ticket.lines).map(line => `${line.quantity} ${line.name}`).join(", "), ...(order && mayOpen("order") && { action: t("show-order"), run: () => goTo("order", orderId) }),
       });
     }
 

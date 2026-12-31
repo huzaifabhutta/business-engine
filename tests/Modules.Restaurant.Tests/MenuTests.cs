@@ -1,7 +1,9 @@
 using Engine.Contracts.Security;
+using Engine.Storage.Tests;
+using Engine.Storage.Tests.Modules.Restaurant;
 using Modules.Restaurant.Menu;
 
-namespace Engine.Storage.Tests.Modules.Restaurant;
+namespace Modules.Restaurant.Tests;
 
 public sealed class MenuTests(PostgresServer server)
 {

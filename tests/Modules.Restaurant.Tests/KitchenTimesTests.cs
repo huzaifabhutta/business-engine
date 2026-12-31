@@ -1,9 +1,11 @@
 using Engine.Contracts.Orders;
 using Engine.Contracts.Reports;
 using Engine.Contracts.Security;
+using Engine.Storage.Tests;
+using Engine.Storage.Tests.Modules.Restaurant;
 using Modules.Restaurant.Kitchen;
 
-namespace Engine.Storage.Tests.Modules.Restaurant;
+namespace Modules.Restaurant.Tests;
 
 /// <summary>The kitchen has a screen. The tandoor has only a printer, so nobody marks anything as done there.</summary>
 public sealed class KitchenTimesTests(PostgresServer server)

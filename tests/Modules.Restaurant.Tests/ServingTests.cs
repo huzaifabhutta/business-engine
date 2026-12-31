@@ -1,11 +1,13 @@
 using Engine.Contracts.Orders;
 using Engine.Contracts.Sales;
 using Engine.Contracts.Security;
+using Engine.Storage.Tests;
+using Engine.Storage.Tests.Modules.Restaurant;
 using Engine.Storage.Tests.Sales;
 using Modules.Restaurant.Kitchen;
 using Modules.Restaurant.Tables;
 
-namespace Engine.Storage.Tests.Modules.Restaurant;
+namespace Modules.Restaurant.Tests;
 
 /// <summary>What is finished waits until somebody brought it to the guests. The kitchen has a screen. The tandoor only prints, so nobody hears of it.</summary>
 public sealed class ServingTests(PostgresServer server)
@@ -61,13 +63,14 @@ public sealed class ServingTests(PostgresServer server)
 
     [Theory]
     [OnEachDatabase]
-    public async Task Nothing_waits_for_guests_who_have_their_invoice_or_whose_order_was_cancelled(DatabaseKind kind)
+    public async Task What_guests_ate_long_before_their_invoice_or_what_was_cancelled_does_not_wait(DatabaseKind kind)
     {
         await using var diner = await Diner.OpenAsync(kind, server);
         diner.Site.Role = StaffRole.Manager;
         await diner.OpenKitchensAsync();
         var (invoiced, cancelled) = (await OrderAsync(diner, diner.One), await OrderAsync(diner, diner.Two));
         await diner.Till.SendAsync(new FinishKitchenTicket(1, true));
+        diner.Site.Time.Now += TimeSpan.FromMinutes(16);
         await diner.Till.SendAsync(new FinishKitchenTicket(2, true));
         await diner.Till.SendAsync(new IssueInvoice(new SaleDraft(Guid.NewGuid(), invoiced.OrderId, invoiced.Lines, 0, [Till.Pay(PaymentMethod.Cash, 2_134.40m)])));
         Assert.Equal([(2, "finished")], await WaitingAsync(diner));

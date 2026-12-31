@@ -123,7 +123,7 @@ public sealed class OrderTests(PostgresServer server)
     internal static OrderDraft Draft(Till till) =>
         new(Guid.NewGuid(), "counter", [Till.Line(till.Large, 1)], new Fulfilment(FulfilmentMethod.Immediate, null, null, null), []);
 
-    internal static SaleDraft Sale(OrderDraft order, params Payment[] payments) => new(Guid.NewGuid(), order.OrderId, order.Lines, 0, payments);
+    internal static SaleDraft Sale(OrderDraft order, params Payment[] payments) => Till.SaleOf(order, payments);
 
     private static async Task<Order> FindAsync(Till till, Guid id) => (await till.ReadAsync(t => t.Orders.FindAsync(id, CancellationToken.None)))!;
 

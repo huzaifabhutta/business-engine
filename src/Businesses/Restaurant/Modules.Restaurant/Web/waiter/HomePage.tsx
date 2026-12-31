@@ -5,8 +5,9 @@ import { amountOf, data, minutesOf, tablesOf } from "../../Pages/data.js";
 import { draftsOfTable } from "../../Pages/draft.js";
 import { openTable } from "../orders/openTable";
 import { openSoldOut, soldOutWords } from "../../Pages/sold-out.js";
-import { type Table, t } from "../connection";
+import { type PaidTable, type Table, t } from "../connection";
 import { areas, describe, shownTables } from "../floor/state";
+import { paidWords } from "../floor/tables";
 import { useFloor } from "../floor/useFloor";
 import { cookingOf, type Draft, goTo, type OpenOrder, tableNames } from "../orders/order";
 import { ReadyBar } from "./serve";
@@ -27,6 +28,9 @@ export function HomePage() {
   const seated = orders.filter(isAtTable);
   const [mine, others] = [seated.filter(isMine), seated.filter(order => !isMine(order))];
   const tables = shownTables();
+  const paid = (data.paid as PaidTable[]).filter(one => one.waiterId === me || !one.waiterId);
+  const leadOf = (one: PaidTable) => tables.find(table => table.tableId === one.tableIds[0]);
+  const namesOf = (one: PaidTable) => tableNames({ table: one.tableIds.join() });
   const unsent = [...new Set(tables.flatMap(table => draftsOfTable(table.tableId) as Draft[]))];
   const free = tables.filter(table => { const state = describe(table); return !state.isTaken && !state.isUnsaved; });
   const used = areas().filter(area => free.some(table => table.areaId === area.areaId));
@@ -35,14 +39,23 @@ export function HomePage() {
     <div className="hand">
       <div className="hand-body">
         {ready.map(order => <ReadyBar key={order.content.orderId} order={order.content} title={placeOf(order)} />)}
+        {paid.map(one => <ReadyBar key={one.orderId} order={one} title={t("table", { name: namesOf(one) })} />)}
         <h2>{t("my-tables")}</h2>
-        {mine.length + unsent.length === 0 && <p className="hand-note">{t("no-tables-of-mine")}</p>}
+        {mine.length + unsent.length + paid.length === 0 && <p className="hand-note">{t("no-tables-of-mine")}</p>}
         {unsent.map(draft => (
           <button key={draft.orderId} type="button" className="my-table due" data-table={tableNames(draft.attributes)} onClick={() => goTo("review", draft.orderId)}>
             <TableNumber name={tableNames(draft.attributes)} /><span><strong>{t("not-sent")}</strong></span>
           </button>
         ))}
         {mine.map(order => <MyTable key={order.content.orderId} order={order} />)}
+        {paid.map(one => {
+          const table = leadOf(one);
+          return table && (
+            <button key={one.orderId} type="button" className="my-table paid" data-table={namesOf(one)} onClick={() => openTable(table)}>
+              <TableNumber name={namesOf(one)} /><span><strong>{paidWords(describe(table))}</strong></span>
+            </button>
+          );
+        })}
         {used.map(area => (
           <section key={area.areaId}>
             <h2>{used.length > 1 ? `${t("free")} · ${area.name}` : t("free")}</h2>

@@ -56,7 +56,7 @@ internal sealed class FloorScreen : DeskScreen
         var rows = new List<Row>();
         foreach (var area in plan.Areas)
         {
-            Row[] here = [.. plan.Tables.Where(t => t.AreaId == area.AreaId && (t.IsActive || _work.Data.OrdersOf(t).Count > 0)).Select(t => CreateRow(area, t))];
+            Row[] here = [.. plan.Tables.Where(t => t.AreaId == area.AreaId && (t.IsActive || _work.Data.OrdersOf(t).Count + _work.Data.PaidAt(t).Count > 0)).Select(t => CreateRow(area, t))];
             if (here.Length == 0) continue;
             rows.AddRange(here);
             pages.Add(Draw(area, here));
@@ -70,7 +70,8 @@ internal sealed class FloorScreen : DeskScreen
     private PlanPage Draw(Area area, Row[] rows)
     {
         var tables = rows.Where(r => r.Spot is not null).Select(r => ((Table)r.Subject!, r.Tone)).ToArray();
-        var joined = _work.Data.Orders.Where(o => OrderTables.Of(o.Content).Count > 1).Select(o => ((IReadOnlyCollection<Guid>)OrderTables.Of(o.Content), _work.Data.StateOf([o])));
+        var joined = _work.Data.Orders.Where(o => OrderTables.Of(o.Content).Count > 1).Select(o => ((IReadOnlyCollection<Guid>)OrderTables.Of(o.Content), _work.Data.StateOf([o])))
+            .Concat(_work.Data.Paid.Where(p => p.TableIds.Count > 1).Select(p => ((IReadOnlyCollection<Guid>)p.TableIds, _work.Data.StateOf([], p))));
         var worst = new[] { RowTone.Late, RowTone.Ready, RowTone.Due }.FirstOrDefault(tone => rows.Any(r => r.Tone == tone));
         return RoomPlan.Draw(area, tables, _work.Data.Plan.Parts.Where(p => p.AreaId == area.AreaId), joined, _words) with { Tone = worst, Sign = SignOf(worst) };
     }
@@ -95,11 +96,13 @@ internal sealed class FloorScreen : DeskScreen
     private Row CreateRow(Area area, Table table)
     {
         var orders = _work.Data.OrdersOf(table);
+        var paid = _work.Data.PaidAt(table);
         var hasNew = _work.Drafts.FindNew(table.TableId).Count > 0;
 
         // A table that was taken off the plan has no place there any more.
         var spot = table.IsActive ? RoomPlan.SpotOf(table) : null;
-        var row = new Row(table.Name) { Group = area.Name, Subject = table, Badge = hasNew ? _words["not-sent"] : null, Tone = _work.Data.StateOf(orders) };
+        var row = new Row(table.Name) { Group = area.Name, Subject = table, Badge = hasNew ? _words["not-sent"] : null, Tone = _work.Data.StateOf(orders, paid) };
+        if (orders.Count == 0 && paid.Count > 0) return DescribePaid(row, spot, paid[0]);
         if (orders.Count == 0) return row with { Detail = $"{_words["free"]} · {_words["seats", ("count", table.Seats)]}", Spot = Write(hasNew ? _words["not-sent"] : null) };
 
         // The other tables only point to the first one, so that nobody counts an amount twice.
@@ -137,6 +140,46 @@ internal sealed class FloorScreen : DeskScreen
             OtherCorner = spot.Width > Wide ? otherCorner : null,
         };
     }
+
+    /// <summary>These guests have paid. What is left to know is whether their food came.</summary>
+    private Row DescribePaid(Row row, RowSpot? spot, PaidTable paid)
+    {
+        var lead = _work.Data.Plan.Tables.FirstOrDefault(t => t.TableId == paid.TableIds[0]);
+        var cooking = _work.Data.CookingOf([], [paid]) switch { RowTone.Late => _words["late"], RowTone.Ready => _words["ready"], RowTone.Busy => _words["cooking"], _ => null };
+        var words = lead is not null && !lead.TableId.Equals(((Table)row.Subject!).TableId) ? _words["with-table", ("name", lead.Name)]
+            : cooking is null ? _words["table.paid"] : $"{_words["table.paid"]} · {cooking}";
+        var who = _work.Data.NameOf(paid.WaiterId) ?? _words["by-guest"];
+        return row with
+        {
+            IsOn = true,
+            Badge = row.Badge ?? _words["table.paid"],
+            Detail = cooking is null ? $"{who} · {_work.Minutes(paid.PaidAt)}" : $"{who} · {cooking}",
+            Spot = spot is null ? null : spot with { Below = row.Badge ?? words, Corner = spot.Width > Wide ? who : null },
+        };
+    }
+
+    /// <summary>Guests who paid may still sit there. Whoever knows that they left frees the table, and they can also order once more.</summary>
+    private void AskAboutPaid(Table table)
+    {
+        var form = new DeskForm(_words["table", ("name", table.Name)]);
+        form.Say(new Fact(string.Empty, _words["table.paid-hint"]));
+        form.Do =
+        [
+            new(_words["new-order"], DeskKey.F5, () =>
+            {
+                _work.Desk.Close(form);
+                return OpenNewAsync(table);
+            }),
+            new(_words["table.free"], DeskKey.Enter, async () =>
+            {
+                await _work.Desk.Client.SendAsync(new FreeTable(table.TableId), _work.Desk.Session).ConfigureAwait(true);
+                _work.Desk.Close(form);
+            }) { IsMain = true },
+        ];
+        _work.Desk.Open(form);
+    }
+
+    private Task OpenNewAsync(Table table) => _work.OpenOrderAsync(_work.Drafts.Create(Channels.DineIn, new() { [OrderAttributes.Table] = $"{table.TableId}" }));
 
     /// <summary>New guests who need several tables.</summary>
     private Task JoinTables()
@@ -176,7 +219,13 @@ internal sealed class FloorScreen : DeskScreen
 
         _work.LastTable = table;
         OrderChanges[] orders = [.. _work.Data.OrdersOf(table).Select(_work.Drafts.Of), .. _work.Drafts.FindNew(table.TableId)];
-        if (orders.Length == 0) return _work.OpenOrderAsync(_work.Drafts.Create(Channels.DineIn, new() { [OrderAttributes.Table] = $"{table.TableId}" }));
+        if (orders.Length == 0 && _work.Data.PaidAt(table).Count > 0)
+        {
+            AskAboutPaid(table);
+            return Task.CompletedTask;
+        }
+
+        if (orders.Length == 0) return OpenNewAsync(table);
         if (orders.Length == 1) return _work.OpenOrderAsync(orders[0]);
 
         var list = new ListPart(_words["tables"], row => _work.OpenOrderAsync((OrderChanges)row.Subject!));

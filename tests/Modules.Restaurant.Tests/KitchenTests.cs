@@ -10,11 +10,13 @@ using Engine.Runtime.Json;
 using Engine.Runtime.Orders;
 using Engine.Runtime.Settings;
 using Engine.Runtime.Storage;
+using Engine.Storage.Tests;
+using Engine.Storage.Tests.Modules.Restaurant;
 using Microsoft.Data.Sqlite;
 using Modules.Restaurant.Kitchen;
 using Modules.Restaurant.Orders;
 
-namespace Engine.Storage.Tests.Modules.Restaurant;
+namespace Modules.Restaurant.Tests;
 
 /// <summary>The kitchen has a screen and a printer. The tandoor only has a printer.</summary>
 public sealed class KitchenTests(PostgresServer server)

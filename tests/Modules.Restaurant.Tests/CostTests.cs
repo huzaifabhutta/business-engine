@@ -5,11 +5,13 @@ using Engine.Contracts.Reports;
 using Engine.Contracts.Returns;
 using Engine.Contracts.Sales;
 using Engine.Contracts.Security;
+using Engine.Storage.Tests;
 using Engine.Storage.Tests.Findings;
+using Engine.Storage.Tests.Modules.Restaurant;
 using Engine.Storage.Tests.Sales;
 using Modules.Restaurant.Costs;
 
-namespace Engine.Storage.Tests.Modules.Restaurant;
+namespace Modules.Restaurant.Tests;
 
 /// <summary>Costs of a half karahi for 950, a full one for 1,800 and naan for 40.</summary>
 public sealed class CostTests(PostgresServer server)

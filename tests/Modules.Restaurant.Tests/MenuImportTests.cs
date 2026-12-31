@@ -3,12 +3,13 @@ using Engine.Contracts.Activity;
 using Engine.Contracts.Items;
 using Engine.Contracts.Security;
 using Engine.Runtime.Catalog;
+using Engine.Storage.Tests;
+using Engine.Storage.Tests.Modules.Restaurant;
 using Engine.Storage.Tests.Sales;
-using Modules.Restaurant;
 using Modules.Restaurant.Menu;
 using Modules.Restaurant.Menu.Rows;
 
-namespace Engine.Storage.Tests.Modules.Restaurant;
+namespace Modules.Restaurant.Tests;
 
 /// <summary>A menu that comes from a file, all of it or nothing.</summary>
 public sealed class MenuImportTests(PostgresServer server)

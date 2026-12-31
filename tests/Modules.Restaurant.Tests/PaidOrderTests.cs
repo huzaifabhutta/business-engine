@@ -7,12 +7,14 @@ using Engine.Contracts.Returns;
 using Engine.Contracts.Sales;
 using Engine.Contracts.Security;
 using Engine.Runtime.Items;
+using Engine.Storage.Tests;
+using Engine.Storage.Tests.Modules.Restaurant;
 using Engine.Storage.Tests.Sales;
 using Modules.Restaurant.Kitchen;
 using Modules.Restaurant.Orders;
 using Modules.Restaurant.Tables;
 
-namespace Engine.Storage.Tests.Modules.Restaurant;
+namespace Modules.Restaurant.Tests;
 
 public sealed class PaidOrderTests(PostgresServer server)
 {
@@ -76,7 +78,7 @@ public sealed class PaidOrderTests(PostgresServer server)
         await diner.Till.SendAsync(new PlaceOrder(order));
         var invoice = await diner.Till.SendAsync(new IssueInvoice(new SaleDraft(Guid.NewGuid(), order.OrderId, order.Lines, 0, [Till.Pay(PaymentMethod.Cash, 2_088)])));
         Assert.Equal([new("Table", "1")], (await diner.Till.SendAsync(new IssueReceipt(invoice.SaleId, ReceiptMedium.Digital))).Notes);
-        Assert.Equal([new("Table", "1")], Assert.Single((await diner.Site.AskAsync(new Contracts.Cash.ReadOpenDay())).DueInvoices).Notes);
+        Assert.Equal([new("Table", "1")], Assert.Single((await diner.Site.AskAsync(new Engine.Contracts.Cash.ReadOpenDay())).DueInvoices).Notes);
         Assert.Equal([("1", 1m, 2_088m)], await ByTableAsync());
 
         var paid = await diner.Till.SendAsync(new ReceiveInvoicePayment(invoice.SaleId, [Till.Pay(PaymentMethod.Card, 1_944)], Guid.NewGuid()));
@@ -150,7 +152,7 @@ public sealed class PaidOrderTests(PostgresServer server)
         Assert.Equal((5_602.80m, total, total, total), (total, Sum(tables), Sum(waiters), Sum(dishes)));
 
         // The next day has only a return, and it still counts for the table.
-        await diner.Till.SendAsync(new Contracts.Cash.CloseDay(Today, [new(diner.Site.Device, 0)]));
+        await diner.Till.SendAsync(new Engine.Contracts.Cash.CloseDay(Today, [new(diner.Site.Device, 0)]));
         await diner.Till.SendAsync(new ReturnGoods(new ReturnDraft(Guid.NewGuid(), first.SaleId, naan, [Till.Pay(PaymentMethod.Cash, back.Total)], "Cold")));
         Assert.Equal([("dine-in", "1", 0m, -46.40m)], (await RunAsync("restaurant.sales-by-table", 1)).Rows.Select(r => ((string?)r[0], (string?)r[1], (decimal)r[2]!, (decimal)r[5]!)));
 

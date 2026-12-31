@@ -4,7 +4,7 @@ import * as api from "../../shared/api.js";
 import { t } from "../../shared/words.js";
 import { lineTotal, toPaisa } from "../../shared/amounts.js";
 
-export const data = { site: null, orders: [], areas: [], tables: [], parts: [], groups: [], dishes: [], extras: [], places: [], soldOut: [], items: new Map() };
+export const data = { site: null, orders: [], paid: [], areas: [], tables: [], parts: [], groups: [], dishes: [], extras: [], places: [], soldOut: [], items: new Map() };
 
 // Parts that a restaurant can do without.
 const isOn = part => data.site.parts.includes(part);
@@ -23,6 +23,7 @@ export async function refresh(type) {
   // A kitchen, and whoever only looks at reports, may not read orders.
   const seesOrders = api.may("orders.take");
   if (seesOrders && (everything || type.startsWith("order."))) work.push(readOrders());
+  if (seesOrders && (everything || type.startsWith("order.") || type === "restaurant.free-table")) work.push(readPaid());
   if (seesOrders && (everything || tableChanges.includes(type))) work.push(readTables());
   if (everything || type === "item.saved" || /^restaurant\.(import-menu|save-(dish|extra|menu-group))$/.test(type)) work.push(readMenu());
   if (everything || type === "restaurant.save-place") work.push(readPlaces());
@@ -44,6 +45,9 @@ export function newestOnly(ask, use) {
 
 export const readOrders = newestOnly(() => api.ask("ListOpenOrders"), orders => { data.orders = orders; });
 
+// Guests who paid before their food came. Their order is closed, but they sit there.
+const readPaid = newestOnly(async () => hasTables() ? api.ask("restaurant.ListPaidTables") : [], paid => { data.paid = paid; });
+
 const noTables = { areas: [], tables: [] };
 const readTables = newestOnly(async () => hasTables() ? api.ask("restaurant.ListTables") : noTables, plan => { ({ areas: data.areas, tables: data.tables, parts: data.parts = [] } = plan); });
 
@@ -64,6 +68,7 @@ export const placeOf = groupId => data.places.find(p => p.groupIds.includes(grou
 // Guests can sit at several tables that stand together. The first one leads.
 export const tablesOf = attributes => attributes?.table ? attributes.table.split(",") : [];
 
+export const paidAt = tableId => data.paid.filter(paid => paid.tableIds.includes(tableId));
 export const ordersOfTable = id => data.orders.filter(o => tablesOf(o.content.attributes).includes(id));
 
 // "Table 4 + 5", or null without a table.

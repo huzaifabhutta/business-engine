@@ -20,9 +20,12 @@ internal sealed class TableCheck : IOrderCheck
         var added = tables.Except(had).ToArray();
         var plan = await TableStore.ReadAsync(context.Tables, cancel).ConfigureAwait(false);
         if (added.Any(id => !plan.Tables.Any(t => t.TableId == id && t.IsActive))) return gone;
-        return tables.Count > 1 && await FindOccupiedAsync(order, tables, added, context, cancel).ConfigureAwait(false) is { } occupied
-            ? $"Table {plan.Tables.First(t => t.TableId == occupied).Name} is occupied. Merge the orders instead."
-            : null;
+        if (tables.Count == 1) return null;
+        if (await FindOccupiedAsync(order, tables, added, context, cancel).ConfigureAwait(false) is { } occupied) return $"Table {NameOf(occupied)} is occupied. Merge the orders instead.";
+        var paid = (await PaidTableStore.ReadAsync(context.Time, context.Tables, cancel).ConfigureAwait(false)).Where(p => !p.TableIds.Contains(tables[0])).SelectMany(p => p.TableIds);
+        return added.Intersect(paid).Cast<Guid?>().FirstOrDefault() is { } taken ? $"The guests of table {NameOf(taken)} have paid and are still there. Free the table first." : null;
+
+        string NameOf(Guid id) => plan.Tables.First(t => t.TableId == id).Name;
     }
 
     /// <summary>

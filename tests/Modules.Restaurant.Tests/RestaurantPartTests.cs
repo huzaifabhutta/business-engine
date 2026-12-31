@@ -9,16 +9,16 @@ using Engine.Contracts.Settings;
 using Engine.Runtime.Queries;
 using Engine.Runtime.Requests;
 using Engine.Runtime.Settings;
-using Engine.Storage.Tests.Orders;
+using Engine.Storage.Tests;
+using Engine.Storage.Tests.Modules.Restaurant;
 using Engine.Storage.Tests.Sales;
-using Modules.Restaurant;
 using Modules.Restaurant.Kitchen;
 using Modules.Restaurant.Orders;
 using Modules.Restaurant.Tables;
 using Modules.SelfOrdering;
 using Modules.SelfOrdering.Spots;
 
-namespace Engine.Storage.Tests.Modules.Restaurant;
+namespace Modules.Restaurant.Tests;
 
 /// <summary>A restaurant that does without tables, without kitchen screens, or without orders from phones.</summary>
 public sealed class RestaurantPartTests(PostgresServer server)
@@ -154,7 +154,7 @@ public sealed class RestaurantPartTests(PostgresServer server)
     private static async Task<Receipt> SellAsync(Diner diner, OrderDraft order)
     {
         await diner.Till.SendAsync(new PlaceOrder(order));
-        var sale = OrderTests.Sale(order, Till.Pay(PaymentMethod.Cash, 46.40m));
+        var sale = Till.SaleOf(order, Till.Pay(PaymentMethod.Cash, 46.40m));
         await diner.Till.SendAsync(new CompleteSale(sale));
         return await diner.Till.SendAsync(new IssueReceipt(sale.SaleId, ReceiptMedium.Paper));
     }

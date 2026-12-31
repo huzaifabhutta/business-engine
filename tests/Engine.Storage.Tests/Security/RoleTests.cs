@@ -20,7 +20,7 @@ public sealed class RoleTests
 
     private const string EveryoneButTechnicians =
         "AnswerRequest AskOwners CancelInvoice ChangeAvailability ChangeFulfilment ChangeOrder CloseDay CompleteSale EndCall FindContacts FindItems "
-        + "FinishKitchenTicket IssueInvoice IssuePaymentSlip IssueReceipt JoinOrders ListCalls ListChanges ListItems ListKitchenTickets ListOpenOrders "
+        + "FinishKitchenTicket FreeTable IssueInvoice IssuePaymentSlip IssueReceipt JoinOrders ListCalls ListChanges ListItems ListKitchenTickets ListOpenOrders ListPaidTables "
         + "ListPlaces ListRequests ListSales ListSoldOut ListStaffNames ListTables ListUnservedTickets ListWaitingJobs MarkJob MoveCash OfferCash OpenDrawer PlaceOrder "
         + "PrepareLines PriceInvoice PriceReturn PriceSale QueueJob ReadCatalog ReadClosing ReadCustomer ReadHealth ReadItemDescription ReadMenu "
         + "ReadOpenDay ReadOwnCash ReadOwnerQuestion ReadReceiptDesign ReadSyncState ReadTaxResult ReceiveCash ReceiveCustomerPayment ReceiveInvoicePayment SaveContact ServeTickets SplitOrder WithdrawQuestion";
@@ -49,8 +49,8 @@ public sealed class RoleTests
     [Fact]
     public void An_assistant_takes_orders_and_their_payments_and_nothing_else_of_a_counter() => Assert.Equal(
         [
-            "AnswerRequest", "AskOwners", "ChangeAvailability", "ChangeFulfilment", "ChangeOrder", "CompleteSale", "EndCall", "FindContacts", "FindItems", "FinishKitchenTicket", "IssueInvoice", "IssueReceipt", "JoinOrders", "ListCalls",
-            "ListChanges", "ListItems", "ListKitchenTickets", "ListOpenOrders", "ListPlaces", "ListReports", "ListRequests", "ListSoldOut", "ListStaffNames", "ListTables", "ListUnservedTickets", "OfferCash", "PlaceOrder",
+            "AnswerRequest", "AskOwners", "ChangeAvailability", "ChangeFulfilment", "ChangeOrder", "CompleteSale", "EndCall", "FindContacts", "FindItems", "FinishKitchenTicket", "FreeTable", "IssueInvoice", "IssueReceipt", "JoinOrders", "ListCalls",
+            "ListChanges", "ListItems", "ListKitchenTickets", "ListOpenOrders", "ListPaidTables", "ListPlaces", "ListReports", "ListRequests", "ListSoldOut", "ListStaffNames", "ListTables", "ListUnservedTickets", "OfferCash", "PlaceOrder",
             "PrepareLines", "PriceInvoice", "PriceSale", "ReadCatalog", "ReadHealth", "ReadItemDescription", "ReadMenu", "ReadOwnCash", "ReadOwnerQuestion", "ReadSyncState", "ReadTaxResult", "ReceiveInvoicePayment", "SaveContact", "ServeTickets", "SetPin", "SignIn", "SignOut", "SplitOrder", "WithdrawQuestion",
         ],
         AllowedTo(StaffRole.Assistant));

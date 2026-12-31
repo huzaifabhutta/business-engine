@@ -1,13 +1,14 @@
 using Engine.Contracts.Orders;
 using Engine.Contracts.Sales;
 using Engine.Contracts.Security;
-using Engine.Storage.Tests.Orders;
+using Engine.Storage.Tests;
+using Engine.Storage.Tests.Modules.Restaurant;
 using Engine.Storage.Tests.Sales;
 using Modules.Restaurant.Menu;
 using Modules.Restaurant.Orders;
 using Modules.Restaurant.Tables;
 
-namespace Engine.Storage.Tests.Modules.Restaurant;
+namespace Modules.Restaurant.Tests;
 
 public sealed class DishOrderTests(PostgresServer server)
 {
@@ -31,7 +32,7 @@ public sealed class DishOrderTests(PostgresServer server)
         // Half with butter 1,070, full 1,800 and 5 naan for 200: 3,070 and 16% tax.
         var open = Assert.Single(await diner.Site.AskAsync(new ListOpenOrders()));
         Assert.Equal((4, $"{diner.Two.TableId}"), (open.Content.Lines.Count, open.Content.Attributes![OrderAttributes.Table]));
-        var sale = await diner.Till.SendAsync(new CompleteSale(OrderTests.Sale(open.Content, Till.Pay(PaymentMethod.Cash, 3_561.20m))));
+        var sale = await diner.Till.SendAsync(new CompleteSale(Till.SaleOf(open.Content, Till.Pay(PaymentMethod.Cash, 3_561.20m))));
         Assert.Equal((3_070m, 3_561.20m), (sale.Net, sale.Total));
     }
 
@@ -78,7 +79,7 @@ public sealed class DishOrderTests(PostgresServer server)
         await diner.ReasonAsync(changed with { Lines = [old, Diner.Line(diner.Karahi, diner.Full)] }, 2);
 
         // 1,070 and 40 with 16% tax, at the prices the guests saw.
-        Assert.Equal(1_287.60m, (await diner.Till.SendAsync(new CompleteSale(OrderTests.Sale(changed, Till.Pay(PaymentMethod.Cash, 1_287.60m))))).Total);
+        Assert.Equal(1_287.60m, (await diner.Till.SendAsync(new CompleteSale(Till.SaleOf(changed, Till.Pay(PaymentMethod.Cash, 1_287.60m))))).Total);
     }
 
     [Theory]

@@ -55,6 +55,7 @@ public sealed class RestaurantModule : IModule
         registry.AddStructureStep("menu-looks", MenuStore.Looks);
         registry.AddStructureStep("invoiced", InvoicedOrderStore.Structure);
         registry.AddStructureStep("serving", TicketStore.Serving);
+        registry.AddStructureStep("paid-tables", PaidTableStore.Structure);
         registry.AddSettings(
             "restaurant_areas", "restaurant_tables", "restaurant_menu_groups", "restaurant_dishes", "restaurant_sizes", "restaurant_extras",
             "restaurant_extra_groups", "restaurant_places", "restaurant_place_groups", "restaurant_costs",
@@ -111,6 +112,8 @@ public sealed class RestaurantModule : IModule
         part.AddCommand(new SaveTableHandler());
         part.AddCommand(new ArrangeAreaHandler());
         part.AddQuery(new ListTablesHandler());
+        part.AddCommand(new FreeTableHandler());
+        part.AddQuery(new ListPaidTablesHandler());
         part.AddAttribute(new AttributeDefinition(OrderAttributes.Table, AttributeKind.Text, null));
         part.AddOrderCheck(new TableCheck());
         part.AddReceiptNotes(new TableNote());

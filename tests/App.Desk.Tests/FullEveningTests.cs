@@ -76,6 +76,15 @@ public sealed class FullEveningTests
     private static async Task OrderAsync(Cashier waiter, int order)
     {
         await waiter.OpenTableAsync(TableOf(order));
+        if (await waiter.LookAsync(d => d.Dialog is not null))
+        {
+            // The guests before paid while their food was still being made, and have left by now.
+            await waiter.PressAsync(DeskKey.Enter);
+            await waiter.DoesNotSeeAsync("Enter Free table");
+            await waiter.SeesAsync($"{TableOf(order)} · Free");
+            await waiter.OpenTableAsync(TableOf(order));
+        }
+
         await waiter.AddAsync("karahi chicken");
         await waiter.PressAsync(DeskKey.Right, DeskKey.Enter);
         for (var i = 0; i < NaanOf(order); i++) await waiter.AddAsync("naan");

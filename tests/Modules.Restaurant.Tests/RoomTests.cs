@@ -1,9 +1,11 @@
 using Engine.Contracts.Orders;
 using Engine.Contracts.Security;
+using Engine.Storage.Tests;
+using Engine.Storage.Tests.Modules.Restaurant;
 using Modules.Restaurant.Orders;
 using Modules.Restaurant.Tables;
 
-namespace Engine.Storage.Tests.Modules.Restaurant;
+namespace Modules.Restaurant.Tests;
 
 public sealed class RoomTests(PostgresServer server)
 {

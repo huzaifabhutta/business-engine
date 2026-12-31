@@ -4,13 +4,14 @@ using Engine.Contracts.Receipts;
 using Engine.Contracts.Reports;
 using Engine.Contracts.Sales;
 using Engine.Contracts.Security;
-using Engine.Storage.Tests.Orders;
+using Engine.Storage.Tests;
+using Engine.Storage.Tests.Modules.Restaurant;
 using Engine.Storage.Tests.Sales;
 using Modules.Restaurant.Kitchen;
 using Modules.Restaurant.Orders;
 using Modules.Restaurant.Tables;
 
-namespace Engine.Storage.Tests.Modules.Restaurant;
+namespace Modules.Restaurant.Tests;
 
 /// <summary>Guests who sit at several tables that stand together.</summary>
 public sealed class SharedTableTests(PostgresServer server)
@@ -35,7 +36,7 @@ public sealed class SharedTableTests(PostgresServer server)
         await diner.Till.SendAsync(new PlaceOrder(next));
         Assert.Equal("Table 1 is occupied. Merge the orders instead.", await diner.ReasonAsync(At(next, diner.Two, diner.One), 1));
         Assert.Equal("Table 4 is occupied. Merge the orders instead.", await diner.ReasonAsync(At(diner.Order(three, Diner.Line(diner.Naan, diner.Plain)), three, four)));
-        await diner.Till.SendAsync(new CompleteSale(OrderTests.Sale(At(order, four, diner.One), Till.Pay(PaymentMethod.Cash, 46.40m))));
+        await diner.Till.SendAsync(new CompleteSale(Till.SaleOf(At(order, four, diner.One), Till.Pay(PaymentMethod.Cash, 46.40m))));
         Assert.Equal(2, await diner.Till.SendAsync(new ChangeOrder(At(next, diner.Two, diner.One, four), 1)));
     }
 
@@ -78,7 +79,7 @@ public sealed class SharedTableTests(PostgresServer server)
         Assert.Contains((await diner.Site.AskAsync(new ListWaitingJobs("Tandoor"))).Select(j => j.Content.Title), t => t.EndsWith("Table 1 + 2 → Table 2", StringComparison.Ordinal));
         await diner.Till.SendAsync(new ChangeOrder(At(order, diner.Two, diner.One), 2));
         var total = 1_800m + 40;
-        var sale = await diner.Till.SendAsync(new CompleteSale(OrderTests.Sale(At(order, diner.Two, diner.One), Till.Pay(PaymentMethod.Cash, total * 1.16m))));
+        var sale = await diner.Till.SendAsync(new CompleteSale(Till.SaleOf(At(order, diner.Two, diner.One), Till.Pay(PaymentMethod.Cash, total * 1.16m))));
         Assert.Equal([new("Table", "2 + 1")], (await diner.Till.SendAsync(new IssueReceipt(sale.SaleId, ReceiptMedium.Digital))).Notes);
 
         diner.Site.Role = StaffRole.Manager;

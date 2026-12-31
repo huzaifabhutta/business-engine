@@ -84,6 +84,17 @@ public sealed class WaiterScreenTests(Browser browser)
         await Assertions.Expect(bilal.Page.Locator(".change")).ToContainTextAsync("Rs 378.40");
         await bilal.PictureAsync("waiter-7-receipt");
         await bilal.PressExactlyAsync("Done");
+
+        // Their drink is still being made, so they sit there although everything is paid.
+        await Assertions.Expect(bilal.TableCard("4 + 5")).ToContainTextAsync("Paid · Cooking");
+        foreach (var ticket in await node.Node.Counter.AskAsync(new ListUnservedTickets())) await node.Node.Counter.SendAsync(new FinishKitchenTicket(ticket.Number, true));
+        await bilal.SeesAsync("Table 4 + 5 is ready to serve");
+        await bilal.PictureAsync("waiter-7-paid");
+        await Readable.CheckBothAsync(bilal, "paid tables");
+        await bilal.PressExactlyAsync("Mark served");
+        await Assertions.Expect(bilal.TableCard("4 + 5")).ToHaveTextAsync("4 + 5Paid");
+        await bilal.PressTableAsync("4 + 5");
+        await bilal.PressExactlyAsync("Free table");
         await Assertions.Expect(bilal.TableCard("4")).ToContainTextAsync("4 seats");
 
         // The next guests pay by card, which is no cash that somebody holds.

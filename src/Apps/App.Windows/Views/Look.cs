@@ -113,7 +113,7 @@ internal static class Look
     /// <summary>A few words that stand out. Without a state they wait for somebody.</summary>
     public static Border Badge(string words, RowTone tone = RowTone.None)
     {
-        var (fill, colour) = Tone(tone is RowTone.Ready or RowTone.Late ? tone : RowTone.Due);
+        var (fill, colour) = tone == RowTone.Paid ? (Pay, OnDark) : Tone(tone is RowTone.Ready or RowTone.Late ? tone : RowTone.Due);
         return new Border
         {
             Child = Text(words, Tiny, colour, isBold: true),

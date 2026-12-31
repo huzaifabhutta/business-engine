@@ -30,7 +30,7 @@ internal sealed class KitchenSender : IEventReaction
         if (order.Status == FulfilmentStatus.Requested) return;
 
         // Nobody gets anything any more.
-        if (!order.IsWanted) await TicketStore.CloseAsync(order.OrderId, context.Time, context.Tables, cancel).ConfigureAwait(false);
+        if (!order.IsWanted) await TicketStore.CloseAsync(order.OrderId, context.Time, context.Time, context.Tables, cancel).ConfigureAwait(false);
 
         var sent = await SentStore.ReadAsync(order.OrderId, context.Tables, cancel).ConfigureAwait(false);
         var changes = await CompareAsync(order, sent, context.Tables, cancel).ConfigureAwait(false);

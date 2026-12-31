@@ -65,6 +65,9 @@ internal static class TicketStore
     public const string UnservedTickets =
         "SELECT * FROM restaurant_tickets WHERE business_id = @business AND site_id = @site AND served_at IS NULL AND done_at >= @since";
 
+    /// <summary>Not everybody marks what was brought. What was finished longer ago than this is no longer called ready on any screen.</summary>
+    public static readonly TimeSpan ReadyTime = TimeSpan.FromMinutes(15);
+
     private const int MostFinished = 20;
 
     /// <summary>Not everybody says that something was served. After this time, nobody waits for it any more.</summary>
@@ -130,13 +133,13 @@ internal static class TicketStore
             "UPDATE restaurant_tickets SET served_at = @at WHERE business_id = @business AND site_id = @site AND number = @number AND done_at IS NOT NULL",
             cancel, ("number", number), ("at", at)).ConfigureAwait(false) == 1;
 
-    /// <summary>Ends the waiting for an order. What is still being made stays with the kitchen.</summary>
-    public static Task CloseAsync(Guid orderId, DateTimeOffset at, IModuleTables tables, CancellationToken cancel) => tables.ExecuteAsync(
+    /// <summary>Ends the waiting for what was finished until a certain time. What is still being made stays with the kitchen.</summary>
+    public static Task CloseAsync(Guid orderId, DateTimeOffset at, DateTimeOffset until, IModuleTables tables, CancellationToken cancel) => tables.ExecuteAsync(
         """
         UPDATE restaurant_tickets SET served_at = @at
-        WHERE business_id = @business AND site_id = @site AND order_id = @order AND served_at IS NULL AND done_at IS NOT NULL
+        WHERE business_id = @business AND site_id = @site AND order_id = @order AND served_at IS NULL AND done_at <= @until
         """,
-        cancel, ("order", orderId), ("at", at));
+        cancel, ("order", orderId), ("at", at), ("until", until));
 
     /// <summary>Reads how long each finished ticket of a period took. Cancellations are no work, so they are left out.</summary>
     /// <returns>For each place its name and the minutes of its tickets, or null for one that nobody marked as done.</returns>

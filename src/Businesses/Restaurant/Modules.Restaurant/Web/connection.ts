@@ -28,6 +28,7 @@ export type StartingMenu = Queries["restaurant.ListStartingMenus"]["gives"][numb
 export type TablePlan = Queries["restaurant.ListTables"]["gives"];
 export type Area = TablePlan["areas"][number];
 export type Table = TablePlan["tables"][number];
+export type PaidTable = Queries["restaurant.ListPaidTables"]["gives"][number];
 export type TablePlace = NonNullable<Table["place"]>;
 export type RoomPart = NonNullable<TablePlan["parts"]>[number];
 export type PartKind = RoomPart["kind"];

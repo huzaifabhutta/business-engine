@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../../src/Engine.Storage/Engine.Storage.csproj" />
+    <ProjectReference Include="../../src/Businesses/Restaurant/Modules.Restaurant/Modules.Restaurant.csproj" />
+    <ProjectReference Include="../../src/Features/Modules.SelfOrdering/Modules.SelfOrdering.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../Engine.Storage.Tests/DamagedFile.cs;../Engine.Storage.Tests/DatabaseKind.cs;../Engine.Storage.Tests/OnEachDatabaseAttribute.cs;../Engine.Storage.Tests/PostgresServer.cs;../Engine.Storage.Tests/RawDatabase.cs;../Engine.Storage.Tests/Sample.cs;../Engine.Storage.Tests/TestSite.cs" LinkBase="Shared" />
+    <Compile Include="../Engine.Storage.Tests/Sales/Till.cs;../Engine.Storage.Tests/Modules/ModuleRules.cs;../Engine.Storage.Tests/Modules/Restaurant/Diner.cs" LinkBase="Shared" />
+    <Compile Include="../Engine.Storage.Tests/Documents/NoticeList.cs;../Engine.Storage.Tests/Findings/SoldWeeks.cs;../Engine.Storage.Tests/Taxes/FakeAuthority.cs;../Engine.Storage.Tests/Taxes/NotedStart.cs" LinkBase="Shared" />
+  </ItemGroup>
+</Project>

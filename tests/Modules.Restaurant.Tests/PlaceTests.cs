@@ -1,8 +1,10 @@
 using Engine.Contracts.Commands;
 using Engine.Contracts.Security;
+using Engine.Storage.Tests;
+using Engine.Storage.Tests.Modules.Restaurant;
 using Modules.Restaurant.Kitchen;
 
-namespace Engine.Storage.Tests.Modules.Restaurant;
+namespace Modules.Restaurant.Tests;
 
 public sealed class PlaceTests(PostgresServer server)
 {

@@ -1,5 +1,6 @@
 using Engine.Contracts.Commands;
 using Engine.Contracts.Customers;
+using Engine.Contracts.Orders;
 using Engine.Contracts.Sales;
 using Engine.Core.Amounts;
 using Engine.Runtime.Documents;
@@ -46,6 +47,9 @@ internal sealed class Till : IAsyncDisposable
         Guid.NewGuid(), item.ItemId, null, null, item.Name, quantity, item.Price.Amount, 0, item.TaxCategory);
 
     public static Payment Pay(PaymentMethod method, decimal amount) => new(method, amount, null);
+
+    /// <summary>The sale of a whole order.</summary>
+    public static SaleDraft SaleOf(OrderDraft order, params Payment[] payments) => new(Guid.NewGuid(), order.OrderId, order.Lines, 0, payments);
 
     /// <summary>Reads something in a transaction of its own.</summary>
     public async Task<T> ReadAsync<T>(Func<IEngineTransaction, Task<T>> read)

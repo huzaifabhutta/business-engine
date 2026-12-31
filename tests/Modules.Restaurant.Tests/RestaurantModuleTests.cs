@@ -1,9 +1,10 @@
 using Engine.Contracts.Modules;
 using Engine.Contracts.Security;
 using Engine.Runtime.Modules;
-using Modules.Restaurant;
+using Engine.Storage.Tests;
+using Engine.Storage.Tests.Modules;
 
-namespace Engine.Storage.Tests.Modules.Restaurant;
+namespace Modules.Restaurant.Tests;
 
 public sealed class RestaurantModuleTests(PostgresServer server) : ModuleRules(server)
 {
@@ -12,7 +13,7 @@ public sealed class RestaurantModuleTests(PostgresServer server) : ModuleRules(s
     {
         var structure = new ModuleHost([new RestaurantModule()]).Structures.Single();
         var open = structure.Steps.SelectMany(s => s.Sql.Split('\n')).Where(l => l.StartsWith("--@ open ", StringComparison.Ordinal)).Select(l => l["--@ open ".Length..].Trim());
-        string[] work = ["restaurant_tickets", "restaurant_sent"];
+        string[] work = ["restaurant_tickets", "restaurant_sent", "restaurant_paid_tables"];
         Assert.Equal(open.Order(), structure.SettingsTables.Concat(work).Order());
     }
 

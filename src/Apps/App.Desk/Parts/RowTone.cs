@@ -17,4 +17,7 @@ public enum RowTone
 
     /// <summary>Somebody waits there to pay.</summary>
     Due,
+
+    /// <summary>In use, and nothing is left to pay.</summary>
+    Paid,
 }

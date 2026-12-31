@@ -11,6 +11,7 @@
 .table.ready { background: var(--ready); }
 .table.late { background: var(--late); }
 .table.due { background: var(--wait); color: var(--ink); }
+.table.paid { background: var(--sheet); color: var(--ink); box-shadow: inset 0 0 0 4px var(--pay); }
 .table.due .badge { background: var(--ink); color: var(--on-dark); }
 .table-total { font-size: 18px; font-weight: 800; }
 .table-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; width: 100%; min-width: 0; }
@@ -162,6 +163,7 @@
 .room-link { stroke: var(--ink); stroke-width: 34; }
 .room-link.ready { stroke: var(--ready); }
 .room-link.due { stroke: var(--wait); }
+.room-link.paid { stroke: var(--pay); }
 .room-link.late { stroke: var(--late); }
 .room-link.chosen { stroke: var(--wait); }
 .table.chosen { background: var(--wait); color: var(--ink); }
@@ -196,6 +198,7 @@
 .my-table { display: grid; grid-template-columns: 76px minmax(0, 1fr) auto; align-items: center; width: 100%; min-height: 80px; margin-bottom: 2px; padding: 6px 16px; background: var(--ink); color: var(--on-dark); }
 .my-table.late { background: var(--late); }
 .my-table.ready { background: var(--ready); }
+.my-table.paid { background: var(--sheet); color: var(--ink); box-shadow: inset 0 0 0 4px var(--pay); }
 .my-table.due { background: var(--wait); color: var(--ink); }
 .my-table.other { min-height: 62px; background: var(--under); color: var(--ink); }
 .my-table strong { font-size: 18px; }
