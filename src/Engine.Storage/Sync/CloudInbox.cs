@@ -27,12 +27,16 @@ public sealed class CloudInbox(PostgresDatabase database, IReadOnlyList<ModuleSt
     /// <returns>A task that ends when the site may send.</returns>
     public Task AllowAsync(Guid businessId, Guid siteId, SecretText key, CancellationToken cancel) => database.WriteAsync(
         businessId, siteId,
-        session => session.ExecuteAsync(
-            """
-            INSERT INTO sync_sites (business_id, site_id, key_hash, last_number, last_fingerprint, is_complete) VALUES (@business, @site, @key, 0, '', 1)
-            ON CONFLICT (business_id, site_id) DO UPDATE SET key_hash = excluded.key_hash, node_id = NULL
-            """,
-            cancel, ("business", businessId), ("site", siteId), ("key", LongSecret.Hash(key))),
+        async session =>
+        {
+            await CloudLicences.ForgetComputerAsync(session, businessId, siteId, cancel).ConfigureAwait(false);
+            return await session.ExecuteAsync(
+                """
+                INSERT INTO sync_sites (business_id, site_id, key_hash, last_number, last_fingerprint, is_complete) VALUES (@business, @site, @key, 0, '', 1)
+                ON CONFLICT (business_id, site_id) DO UPDATE SET key_hash = excluded.key_hash, node_id = NULL
+                """,
+                cancel, ("business", businessId), ("site", siteId), ("key", LongSecret.Hash(key))).ConfigureAwait(false);
+        },
         cancel);
 
     /// <summary>Checks who sends, before anything else about a message is looked at.</summary>

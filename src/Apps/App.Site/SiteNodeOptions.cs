@@ -120,6 +120,9 @@ public sealed record SiteNodeOptions(string DataFolder)
     /// <summary>How often to look at the computer.</summary>
     internal HealthTimes HealthTimes { get; init; } = new();
 
+    /// <summary>How often to look whether the licence has to be renewed.</summary>
+    internal TimeSpan LicencePause { get; init; } = TimeSpan.FromHours(1);
+
     /// <summary>The folder of the real records, if this is the test database beside them.</summary>
     internal string? RealFolder { get; init; }
 

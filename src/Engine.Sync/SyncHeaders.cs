@@ -24,6 +24,9 @@ public static class SyncHeaders
     /// <summary>Where a site brings answers to orders from the internet, and hears of new ones.</summary>
     public const string RequestsPath = "/v1/sync/requests";
 
+    /// <summary>Where a site renews the licence of its computer.</summary>
+    public const string LicencePath = "/v1/sync/licence";
+
     /// <summary>The business.</summary>
     public const string BusinessId = "X-Business-Id";
 

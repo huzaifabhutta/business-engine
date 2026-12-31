@@ -3,6 +3,8 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using Engine.Contracts.Commands;
 using Engine.Core.Refusals;
+using Engine.Runtime.Commands;
+using Engine.Runtime.Licences;
 using Engine.Runtime.Modules;
 using Engine.Runtime.Recovery;
 using Engine.Storage;
@@ -80,10 +82,12 @@ internal sealed class SiteReplacement(SiteNodeOptions options, Func<string?> ask
         await CompareAsync(database, cloud, candidate, code, cancel).ConfigureAwait(false);
 
         var until = await database.FindLastEntryTimeAsync(cancel).ConfigureAwait(false);
-        var engine = SiteEngine.Create(database, options, modules, new Logs.LoggedNotices(null));
+        var computerKey = folder.FindComputerKey(options.LicenceKeys);
+        var engine = SiteEngine.Create(database, options, modules, new Logs.LoggedNotices(null), licences: computerKey is null ? null : new LicenceGuard(options.LicenceKeys, computerKey));
         var context = new CommandContext(Guid.NewGuid(), code.BusinessId, code.SiteId, nodeId, Guid.Empty, options.Time.GetUtcNow());
         await engine.ExecuteAsync(new ContinueSite(ContinueReason.Replaced, until), context, cancel).ConfigureAwait(false);
         var access = await SiteAccess.RenewAsync(engine, context with { CommandId = Guid.NewGuid() }, null, options.Address, cancel).ConfigureAwait(false);
+        if (computerKey is not null) await RenewLicenceAsync(cloud, engine, computerKey, context with { CommandId = Guid.NewGuid() }, cancel).ConfigureAwait(false);
         await database.FinishFileAsync(cancel).ConfigureAwait(false);
         folder.SaveCloudKey(code.Key);
         folder.Replace(candidate, nodeId, options.Time.GetUtcNow());
@@ -91,6 +95,20 @@ internal sealed class SiteReplacement(SiteNodeOptions options, Func<string?> ask
         return new ReplacedSite(until, access);
 
         SqliteDatabase Open() => new(candidate.Source, nodeId, options.Time, new SystemIdSource(options.Time));
+    }
+
+    /// <summary>The new computer should sell at once. If there is no licence for it, the records still arrive, and the program says later what is missing.</summary>
+    private async Task RenewLicenceAsync(CloudConnection cloud, CommandEngine engine, string computerKey, CommandContext context, CancellationToken cancel)
+    {
+        try
+        {
+            var licence = await TryAsync(() => cloud.RenewLicenceAsync(computerKey, cancel), cancel).ConfigureAwait(false);
+            await engine.ExecuteAsync(new ReceiveLicence(licence), context, cancel).ConfigureAwait(false);
+        }
+        catch (Exception problem) when (problem is CloudRefusedException or CommandRefusedException)
+        {
+            say($"There is no licence for this computer: {problem.Message}");
+        }
     }
 
     private async Task FillAsync(SqliteDatabase database, CloudConnection cloud, ReplacementCode code, CancellationToken cancel)

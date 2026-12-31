@@ -108,14 +108,19 @@ public sealed class CloudConnection : IDisposable
     /// <exception cref="HttpRequestException">The cloud could not be reached, or has a problem of its own.</exception>
     public async Task<string?> FindUpdateAsync(string kind, CancellationToken cancel)
     {
-        var text = await AskAsync(HttpMethod.Get, $"{SyncHeaders.UpdatePath}?kind={kind}", null, ReadAsync, cancel).ConfigureAwait(false);
+        var text = await AskAsync(HttpMethod.Get, $"{SyncHeaders.UpdatePath}?kind={kind}", null, ReadTextAsync, cancel).ConfigureAwait(false);
         return text.Length > 0 ? text : null;
+    }
 
-        static async Task<string> ReadAsync(Stream answer, CancellationToken stop)
-        {
-            using var reader = new StreamReader(answer);
-            return await reader.ReadToEndAsync(stop).ConfigureAwait(false);
-        }
+    /// <summary>Asks for a new licence.</summary>
+    /// <param name="computerKey">The public key of this computer. The licence is only for it.</param>
+    /// <param name="cancel">Cancels the question.</param>
+    /// <returns>The signed licence.</returns>
+    /// <exception cref="CloudRefusedException">There is none for this computer.</exception>
+    public async Task<string> RenewLicenceAsync(string computerKey, CancellationToken cancel)
+    {
+        using var content = new StringContent(computerKey);
+        return await AskAsync(HttpMethod.Post, SyncHeaders.LicencePath, content, ReadTextAsync, cancel).ConfigureAwait(false);
     }
 
     /// <summary>Gets the file of a version, and goes on where an earlier try ended.</summary>
@@ -142,6 +147,12 @@ public sealed class CloudConnection : IDisposable
 
     /// <inheritdoc/>
     public void Dispose() => _http.Dispose();
+
+    private static async Task<string> ReadTextAsync(Stream answer, CancellationToken cancel)
+    {
+        using var reader = new StreamReader(answer);
+        return await reader.ReadToEndAsync(cancel).ConfigureAwait(false);
+    }
 
     private async Task<T> PostAsync<T>(string path, byte[] message, CancellationToken cancel)
         where T : class

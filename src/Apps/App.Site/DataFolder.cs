@@ -334,6 +334,15 @@ internal sealed class DataFolder : IDisposable
         }
     }
 
+    /// <summary>The public half of that key, or null for a program that asks for no licence.</summary>
+    /// <param name="licenceKeys">The keys of the online service that the program knows.</param>
+    public string? FindComputerKey(IReadOnlyList<string> licenceKeys)
+    {
+        if (licenceKeys.Count == 0) return null;
+        using var key = ReadComputerKey();
+        return key.PublicKey;
+    }
+
     private string ComputerKeyFile => Path.Combine(_path, "computer-key");
 
     /// <summary>The key that proves to the cloud which site this is.</summary>

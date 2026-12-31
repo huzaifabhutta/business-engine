@@ -6,6 +6,7 @@ using App.Web.Description;
 using App.Web.Json;
 using Engine.Contracts.Security;
 using Engine.Core.Refusals;
+using Engine.Runtime.Licences;
 using Engine.Runtime.Modules;
 using Engine.Runtime.Security;
 using Engine.Storage;
@@ -13,6 +14,7 @@ using Engine.Storage;
 var options = new CloudNodeOptions(Environment.GetEnvironmentVariable("ENGINE_DATABASE") ?? string.Empty)
 {
     SecretKey = Environment.GetEnvironmentVariable("ENGINE_SECRET_KEY") is { Length: > 0 } key ? new SecretText(key) : null,
+    LicenceKey = Environment.GetEnvironmentVariable("ENGINE_LICENCE_KEY") is { Length: > 0 } licenceKey ? new SecretText(licenceKey) : null,
     Releases = Environment.GetEnvironmentVariable("ENGINE_RELEASES") is { Length: > 0 } folder ? new ReleaseShelf(folder) : null,
     Support = SupportMember.Read(Environment.GetEnvironmentVariable("ENGINE_SUPPORT")),
 };
@@ -45,6 +47,14 @@ switch (args)
 
     case ["--manage", var business] when options.Database.Length > 0 && Guid.TryParse(business, out var businessId):
         Console.WriteLine(await CloudNode.ManageAsync(options, businessId) ? "The settings are managed here now." : "They were already managed here.");
+        return 0;
+    case ["--new-licence-key"]:
+        using (var pair = LicenceKey.Create())
+        {
+            Console.WriteLine($"For ENGINE_LICENCE_KEY, which nobody else may see: {pair.PrivateKey}");
+            Console.WriteLine($"For the file with the public keys, which is built into the programs: {pair.PublicKey}");
+        }
+
         return 0;
     case ["--support", var member] when member.IndexOfAny([';', '=']) < 0:
         var secret = LongSecret.Create(new SystemSecretSource());

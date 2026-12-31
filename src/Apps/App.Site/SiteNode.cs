@@ -138,8 +138,8 @@ public sealed partial class SiteNode : IAsyncDisposable
             var live = new LiveStart(database, folder, options, modules);
             var test = new TestDatabase(database, folder, options, web.Services.GetRequiredService<ILogger<TestDatabase>>());
             sharing.WhenOpened = test.Share;
-            using var computerKey = options.LicenceKeys.Count > 0 ? folder.ReadComputerKey() : null;
-            var licences = computerKey is null ? null : new LicenceGuard(options.LicenceKeys, computerKey.PublicKey);
+            var computerKey = folder.FindComputerKey(options.LicenceKeys);
+            var licences = computerKey is null ? null : new LicenceGuard(options.LicenceKeys, computerKey);
             var commands = SiteEngine.Create(database, options, modules, notices, printing, sharing, wish, options.RealFolder is null ? live : null, test, licences);
             var queries = new QueryEngine(database, options.Time, modules, [.. EngineHandlers.CreateQueries(modules, options.Connectors), new ReadPrintersHandler(printing), new DrawSampleReceiptHandler(), new ListLocalPrintersHandler(options.Spooler), new ReadSharingHandler(sharing), new ReadTestDatabaseHandler(test), new ReadSupportReportHandler(folder.Database, folder.Logs, options)]);
             var api = new EngineApi(commands, queries, database, modules, options.Time, web.Services.GetRequiredService<ILogger<EngineApi>>(),
@@ -190,7 +190,9 @@ public sealed partial class SiteNode : IAsyncDisposable
             var download = options is { EndsWithInput: true, Programs: not null, Cloud: not null } && key is not null
                 ? new UpdateDownload(database, options, nodeId, key, web.Services.GetRequiredService<ILogger<UpdateDownload>>()) : null;
             if (options.RealFolder is null) test.Start(new Uri(web.Urls.First()).Port);
-            IAsyncDisposable?[] background = [test, updates, download, health, backup, taxes, printing, sending];
+            var renewal = options is { Cloud: { } service, RealFolder: null } && key is not null && computerKey is not null
+                ? new LicenceRenewal(database, api.Engine, service, nodeId, (key, computerKey), options.Time, options.LicencePause, web.Services.GetRequiredService<ILogger<LicenceRenewal>>()) : null;
+            IAsyncDisposable?[] background = [test, updates, download, health, backup, taxes, printing, sending, renewal];
             return new SiteNode(folder, source, web, sharing, api, queries, [.. background.OfType<IAsyncDisposable>()]) { Printing = printing, Backups = backups, Test = test, UpdateReady = updates?.Ready, LiveReady = live.Ready };
         }
         catch (IOException problem) when (problem.InnerException is AddressInUseException)

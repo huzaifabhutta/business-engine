@@ -42,6 +42,8 @@ public sealed class CloudCopy(PostgresDatabase database, IReadOnlyList<ModuleStr
             if (!found[0].IsComplete || !found[0].WasUsed)
                 throw new RefusedException("sync.copy-unfinished", "The cloud never got all records of this site, so another computer cannot continue from here. Use a backup.");
 
+            await CloudLicences.ForgetComputerAsync(session, businessId, siteId, cancel).ConfigureAwait(false);
+
             // The new computer numbers what it sends from 1.
             return await session.ExecuteAsync(
                 $"""

@@ -25,6 +25,7 @@ public sealed record CloudNodeOptions(string Database)
         App.Cloud --release PACKAGE-FILE
         App.Cloud --offer VERSION SITE-ID|everyone
         App.Cloud --withdraw VERSION
+        App.Cloud --new-licence-key
 
         --prepare brings the database to the newest structure. It needs ENGINE_DATABASE_OWNER.
         --allow lets a site send its records, and prints its new key. An older key stops working.
@@ -38,6 +39,9 @@ public sealed record CloudNodeOptions(string Database)
         --offer lets one site get a version, or everyone. Begin with a few sites that you can call, and look at --sites the next day.
         --withdraw stops a version. Sites that have not installed it will not. Those that use it already need a newer one.
 
+        --new-licence-key prints a new pair of keys for licences.
+
+        ENGINE_LICENCE_KEY signs the licences of all sites. Keep a copy elsewhere: every program knows its public half, and accepts no other one.
         ENGINE_RELEASES names the folder of the shelf. Without it, no site gets updates.
         The database is named by ENGINE_DATABASE, which must not be a user that owns the tables.
         ENGINE_SECRET_KEY encrypts the secrets of the second step. Make it once with "openssl rand -hex 32", and keep a copy elsewhere:
@@ -54,6 +58,9 @@ public sealed record CloudNodeOptions(string Database)
 
     /// <summary>Encrypts what must be read again, such as the secrets of the second step. It has 64 digits from 0 to F.</summary>
     public SecretText? SecretKey { get; init; }
+
+    /// <summary>The private key for licences, or null if this service gives none.</summary>
+    public SecretText? LicenceKey { get; init; }
 
     /// <summary>Who may visit a business when its owner allows it.</summary>
     public IReadOnlyList<SupportMember> Support { get; init; } = [];

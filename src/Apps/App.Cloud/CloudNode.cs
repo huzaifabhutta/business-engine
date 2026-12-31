@@ -31,6 +31,7 @@ public sealed partial class CloudNode : IAsyncDisposable
 {
     /// <summary>The most bytes of one message, compressed.</summary>
     private const int LargestRequest = 8_000_000;
+    private const int LongestComputerKey = 1_000;
 
     private readonly WebApplication _web;
     private readonly EngineApi _api;
@@ -123,6 +124,17 @@ public sealed partial class CloudNode : IAsyncDisposable
             if (file is null) throw new RefusedException("update.not-offered", "This version is no longer offered to this site.");
             LogUpdate(log, sender.SiteId, version);
             return Results.File(file, "application/zip", enableRangeProcessing: true);
+        }));
+        var licences = new CloudLicences(database, options.LicenceKey, options.Time);
+        web.MapPost(SyncHeaders.LicencePath, http => AnswerAsync(http, inbox, log, async sender =>
+        {
+            // The key of a computer is short, and whoever sends more is not one of the sites.
+            using var reader = new StreamReader(http.Request.Body);
+            var computer = new char[LongestComputerKey];
+            var length = await reader.ReadBlockAsync(computer, http.RequestAborted).ConfigureAwait(false);
+            var licence = await licences.RenewAsync(sender, new string(computer, 0, length), http.RequestAborted).ConfigureAwait(false);
+            LogLicence(log, sender.SiteId);
+            return Results.Text(licence);
         }));
         api.Map(web, web.Lifetime.ApplicationStopping);
         var requests = new RequestDesk(new CloudRequests(database, options.Time), new RequestReader(database, options.Time), api, options.Time, options.RequestHold);
@@ -276,6 +288,9 @@ public sealed partial class CloudNode : IAsyncDisposable
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Site {Site} gets version {Version}")]
     private static partial void LogUpdate(ILogger log, Guid site, string version);
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "Site {Site} got a licence")]
+    private static partial void LogLicence(ILogger log, Guid site);
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Site {Site} has {Count} differences to the cloud")]
     private static partial void LogDifferences(ILogger log, Guid site, int count);
