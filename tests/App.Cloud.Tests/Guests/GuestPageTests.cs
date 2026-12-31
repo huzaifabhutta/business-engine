@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Text.RegularExpressions;
 using App.Cloud.Tests.Requests;
 using App.Screens;
@@ -32,11 +33,11 @@ public sealed partial class GuestPageTests(PostgresServer server, Browser browse
     public async Task A_guest_chooses_orders_follows_and_calls_on_a_small_phone()
     {
         await using var phone = await browser.OpenAsync(_place.Site.Cloud.Address, 360, 640);
-        var (loaded, addresses) = (0, new List<string>());
-        phone.Page.Response += async (_, answer) =>
+        var (loaded, addresses) = (new ConcurrentQueue<Task<byte[]>>(), new ConcurrentQueue<string>());
+        phone.Page.Response += (_, answer) =>
         {
-            addresses.Add(answer.Url);
-            if (answer.Status == 200) Interlocked.Add(ref loaded, (await answer.BodyAsync()).Length);
+            addresses.Enqueue(answer.Url);
+            if (answer.Status == 200) loaded.Enqueue(answer.BodyAsync());
         };
         await phone.Page.GotoAsync($"{ScreenPages.GuestAddress}#{_place.One}");
         await phone.SeesAsync("Table 1");
@@ -83,7 +84,7 @@ public sealed partial class GuestPageTests(PostgresServer server, Browser browse
         await phone.SeesAsync("A member of staff is on the way.");
         await Assertions.Expect(phone.Page.GetByRole(AriaRole.Button, new() { Name = "Request bill" })).ToBeEnabledAsync();
 
-        Assert.InRange(loaded, 10_000, MostBytes);
+        Assert.InRange((await Task.WhenAll(loaded)).Sum(body => body.Length), 10_000, MostBytes);
 
         // The code is the key to the table, so it never stands in an address that somebody writes down.
         Assert.All(addresses, a => Assert.DoesNotContain(_place.One, a, StringComparison.Ordinal));

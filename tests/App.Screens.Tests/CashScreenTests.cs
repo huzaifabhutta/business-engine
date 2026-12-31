@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Text.RegularExpressions;
 using App.Site.Tests;
 using Engine.Contracts.Cash;
@@ -78,10 +79,11 @@ public sealed partial class CashScreenTests(Browser browser)
         await PayInCashAsync(counter, "4", naan: 0);
 
         // 5,000 - 500 + 2,088. The page and every answer until the closing are searched for it.
-        var answers = new List<string>();
-        counter.Page.Response += async (_, response) =>
+        // An answer that is still on its way when the test ends must not matter, so nobody waits for it in the listener.
+        var answers = new ConcurrentQueue<Task<string>>();
+        counter.Page.Response += (_, response) =>
         {
-            if (response.Url.Contains("/v1/", StringComparison.Ordinal) && !response.Url.EndsWith("/changes", StringComparison.Ordinal)) answers.Add(await response.TextAsync());
+            if (response.Url.Contains("/v1/", StringComparison.Ordinal) && !response.Url.EndsWith("/changes", StringComparison.Ordinal)) answers.Enqueue(response.TextAsync());
         };
         await counter.GoToAsync("Cash drawer");
         await Assertions.Expect(counter.Page.GetByRole(AriaRole.Button, new() { Name = "Close day" })).ToBeDisabledAsync();
@@ -98,14 +100,14 @@ public sealed partial class CashScreenTests(Browser browser)
         var text = await counter.Page.Locator("body").InnerTextAsync();
         Assert.DoesNotMatch("6,?588|Expected:", text);
         Assert.NotEmpty(answers);
-        Assert.All(answers.ToArray(), answer => Assert.DoesNotMatch("6588|\"expected\"", Chance().Replace(answer, string.Empty)));
+        Assert.All(await Task.WhenAll(answers), answer => Assert.DoesNotMatch("6588|\"expected\"", Chance().Replace(answer, string.Empty)));
 
         await counter.PressExactlyAsync("Close day");
         await counter.Page.Locator("dialog").GetByRole(AriaRole.Button, new() { Name = "Close day" }).ClickAsync();
         await counter.SeesAsync("Rs 30 short");
         await counter.SeesAsync("Expected: Rs 6,588");
         await counter.PictureAsync("cash-3-result");
-        Assert.Contains(answers.ToArray(), answer => Chance().Replace(answer, string.Empty).Contains("6588", StringComparison.Ordinal));
+        Assert.Contains(await Task.WhenAll(answers), answer => Chance().Replace(answer, string.Empty).Contains("6588", StringComparison.Ordinal));
 
         // Counting again is not possible, because the day will be closed permanently.
         await counter.PressExactlyAsync("Start next day");
