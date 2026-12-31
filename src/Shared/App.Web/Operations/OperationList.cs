@@ -1,3 +1,4 @@
+using Engine.Contracts.Approvals;
 using Engine.Contracts.Calls;
 using Engine.Contracts.Commands;
 using Engine.Contracts.Devices;
@@ -37,11 +38,11 @@ public static class OperationList
     private static readonly HashSet<Type> OnlineToo =
     [
         typeof(SignOut), typeof(CopyReceipt), typeof(EndSupport), typeof(EnterSettlement), typeof(ImportSettlements), typeof(SaveSettlementTerms),
-        typeof(MatchSettlement), typeof(UndoSettlementMatch), typeof(SetSettlementAside), typeof(BringSettlementBack),
+        typeof(AnswerOwnerQuestion), typeof(MatchSettlement), typeof(UndoSettlementMatch), typeof(SetSettlementAside), typeof(BringSettlementBack),
     ];
 
     // They are about the numbers and the connections of the site's own computer.
-    private static readonly HashSet<Type> OnlyAtTheSite = [typeof(ListChanges), typeof(ReadSyncState), typeof(ReadHealth), typeof(ReadTaxResult), typeof(ReadTaxBacklog), typeof(ReadTaxConnection), typeof(CheckTaxService), typeof(ListRequests), typeof(ListCalls)];
+    private static readonly HashSet<Type> OnlyAtTheSite = [typeof(ListChanges), typeof(ReadSyncState), typeof(ReadHealth), typeof(ReadTaxResult), typeof(ReadTaxConnection), typeof(CheckTaxService), typeof(ListRequests), typeof(ListCalls), typeof(ReadOwnerQuestion)];
 
     /// <summary>Creates the list.</summary>
     /// <param name="commands">Which commands there are.</param>

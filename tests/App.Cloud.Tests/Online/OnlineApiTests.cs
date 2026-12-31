@@ -1,7 +1,12 @@
 using System.Net.Http.Json;
 using System.Text.Json;
+using App.Cloud.Online;
 using App.Screens;
 using App.Screens.Tests;
+using App.Site;
+using App.Web.Description;
+using App.Web.Json;
+using Architecture.Tests;
 using Engine.Contracts.Commands;
 using Engine.Contracts.Security;
 using Engine.Core.Amounts;
@@ -21,7 +26,7 @@ public sealed class OnlineApiTests(PostgresServer server)
         await using var cloud = await OnlineCloud.StartAsync(server);
         Assert.Equal(
             [
-                "AllowSupport", "ApplySettings", "BringSettlementBack", "ChangePermissions", "ChangePicture", "ChangeTaxRates", "CopyReceipt", "DescribeItem", "EndSupport", "EnterSettlement", "ImportSettlements", "InviteOwner", "Join", "MatchSettlement", "RemoveStaffMember", "restaurant.ArrangeArea", "restaurant.ImportMenu", "restaurant.SaveArea", "restaurant.SaveCosts", "restaurant.SaveDish", "restaurant.SaveExtra",
+                "AllowSupport", "AnswerOwnerQuestion", "ApplySettings", "BringSettlementBack", "ChangePermissions", "ChangePicture", "ChangeTaxRates", "CopyReceipt", "DescribeItem", "EndSupport", "EnterSettlement", "ImportSettlements", "InviteOwner", "Join", "MatchSettlement", "RemoveStaffMember", "restaurant.ArrangeArea", "restaurant.ImportMenu", "restaurant.SaveArea", "restaurant.SaveCosts", "restaurant.SaveDish", "restaurant.SaveExtra",
                 "restaurant.SaveMenuGroup", "restaurant.SavePlace", "restaurant.SaveTable", "SaveItem", "SaveReceiptDesign", "SaveSettlementTerms", "SaveSiteProfile", "SaveStaffMember", "selfordering.ChooseAcceptance", "selfordering.ReplaceCode", "selfordering.SaveSpot", "SetSettlementAside", "SignInWithPassword", "SignOut", "SwitchModule", "SwitchPart", "UndoSettlementMatch", "VisitAsSupport",
             ],
             cloud.Node.Operations.Where(o => o.IsCommand).Select(o => o.Name).Order(StringComparer.OrdinalIgnoreCase));
@@ -32,6 +37,19 @@ public sealed class OnlineApiTests(PostgresServer server)
             using var answer = await owner.PostAsync($"/v1/commands/{command}", new { });
             Assert.Equal(System.Net.HttpStatusCode.NotFound, answer.StatusCode);
         }
+    }
+
+    [Fact]
+    public async Task The_file_of_the_online_api_matches_the_program_and_has_all_that_a_site_does_not_offer()
+    {
+        const string File = "docs/api/online.json";
+        var described = OnlineApi.DescribeOperations();
+        var expected = ApiDescription.Create(described).ToJsonString(new(ApiJson.Options) { WriteIndented = true }) + "\n";
+        Assert.True(Repository.Read(File) == expected, $"{File} is old. If the change does not break older pages, write it again: App.Cloud --write-api-file {File}");
+
+        await using var cloud = await OnlineCloud.StartAsync(server);
+        var atTheSite = SiteNode.DescribeOperations().Select(o => o.Path).ToHashSet();
+        Assert.Equal(cloud.Node.Operations.Select(o => o.Path).Where(p => !atTheSite.Contains(p)), described.Select(o => o.Path).Where(p => !atTheSite.Contains(p)));
     }
 
     [Fact]

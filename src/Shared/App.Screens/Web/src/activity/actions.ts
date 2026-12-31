@@ -4,7 +4,7 @@ import { isKnown, t, type Word } from "../shared/words";
 
 const groups = {
   voids: ["order.reduced", "order.cancelled", "sale.returned", "invoice.cancelled"],
-  discounts: ["discount.given", "discount.approved", "price.lowered"],
+  discounts: ["discount.given", "discount.approved", "price.lowered", "owners.asked", "owners.answered", "owners.withdrawn"],
   payments: ["sale.completed", "invoice.issued", "invoice.paid", "receipt.issued", "receipt.copied-online"],
   orders: ["order.placed", "order.changed", "order.moved", "order.split", "order.joined", "request.added", "request.answered", "request.withdrawn", "call.added", "call.ended", "calls.ended"],
   cash: [

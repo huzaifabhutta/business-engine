@@ -32,6 +32,8 @@ public sealed class WaitingRequests(IEngineDatabase database, Guid businessId, G
             if (!known.SetEquals(list.Requests.Where(r => !r.IsAccepted).Select(r => r.Content.OrderId))) return true;
             var calls = (await transaction.Calls.ReadAsync(DateTimeOffset.MinValue, cancel).ConfigureAwait(false)).Select(c => c.Call.CallId).ToHashSet();
             if (!calls.SetEquals(list.Calls.Select(c => c.CallId))) return true;
+            var questions = (await transaction.Questions.ReadWaitingAsync(cancel).ConfigureAwait(false)).Select(q => q.Content.QuestionId).ToHashSet();
+            if (list.OwnerAnswers.Any(a => questions.Contains(a.QuestionId))) return true;
             foreach (var accepted in list.Requests.Where(r => r.IsAccepted))
             {
                 if (await transaction.Orders.FindAsync(accepted.Content.OrderId, cancel).ConfigureAwait(false) is null) return true;

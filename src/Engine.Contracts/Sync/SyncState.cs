@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Engine.Contracts.Sync;
 
 /// <summary>How sending to the cloud goes.</summary>
@@ -12,4 +14,8 @@ public sealed record SyncState(
 {
     /// <summary>Whether the settings of this site are changed online, and refused here.</summary>
     public bool IsManagedOnline { get; init; }
+
+    /// <summary>Whether sending worked the last time. The connection can still break in the next moment.</summary>
+    [JsonIgnore]
+    public bool IsConnected => IsStarted && Problem is null && LastSuccessAt is not null;
 }

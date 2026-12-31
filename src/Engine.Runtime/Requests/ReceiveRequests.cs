@@ -1,5 +1,6 @@
 using Engine.Contracts.Calls;
 using Engine.Contracts.Commands;
+using Engine.Runtime.Approvals;
 
 namespace Engine.Runtime.Requests;
 
@@ -12,4 +13,7 @@ public sealed record ReceiveRequests(IReadOnlyList<ListedRequest> Requests) : IC
 {
     /// <summary>Every customer who waits for the staff.</summary>
     public IReadOnlyList<CustomerCall> Calls { get; init; } = [];
+
+    /// <summary>What the owners said to questions of the staff.</summary>
+    public IReadOnlyList<OwnerAnswer> OwnerAnswers { get; init; } = [];
 }

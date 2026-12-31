@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json;
+using Engine.Contracts.Approvals;
 using Engine.Contracts.Security;
 using Engine.Runtime.Reports;
 using Engine.Storage.Tests;
@@ -22,6 +23,7 @@ public sealed class OtherOwnerTests(PostgresServer server) : IAsyncLifetime
         _owner = await _cloud.JoinAsync();
         var till = _cloud.Pair.Till;
         await MixedWork.DoAsync(till);
+        await till.SendAsync(new AskOwners(Guid.NewGuid(), Guid.NewGuid(), 500, "Waited too long", "Table 9"));
         await _cloud.Pair.SendAllAsync();
         _cloud.Time.Now += TimeSpan.FromMinutes(1);
         _receipt = Guid.Parse((await till.Site.Raw.ReadAsync<string>("SELECT document_id FROM documents WHERE kind = 'Sale' ORDER BY completed_at LIMIT 1"))!);
@@ -47,7 +49,9 @@ public sealed class OtherOwnerTests(PostgresServer server) : IAsyncLifetime
     public async Task What_is_asked_about_all_sites_has_only_those_of_the_owner_who_asks()
     {
         Assert.Equal("Second", Assert.Single((await _owner.AskAsync("ListSites")).EnumerateArray()).GetProperty("name").GetString());
+        Assert.Equal("Second", Assert.Single((await _owner.AskAsync("CompareSites", new { date = "2026-12-28" })).EnumerateArray()).GetProperty("name").GetString());
         Assert.Equal("Second", Assert.Single((await _owner.AskAsync("ReadNight", new { date = "2026-12-28" })).GetProperty("sites").EnumerateArray()).GetProperty("name").GetString());
+        Assert.Empty((await _owner.AskAsync("ListOwnerQuestions")).EnumerateArray());
         Assert.Empty((await _owner.AskAsync("ReadMissingMoney", new { date = "2027-01-20" })).EnumerateArray());
     }
 
@@ -90,7 +94,7 @@ public sealed class OtherOwnerTests(PostgresServer server) : IAsyncLifetime
         var raw = _cloud.Pair.Till.Site.Raw;
         string[] secrets =
         [
-            $"{_theirs}", "Main site", "LHR-1-0",
+            $"{_theirs}", "Main site", "Waited too long", "LHR-1-0",
             (await raw.ReadAsync<string>("SELECT order_id FROM orders LIMIT 1"))!, (await raw.ReadAsync<string>("SELECT line_id FROM document_lines LIMIT 1"))!, $"{_receipt}",
         ];
         var answered = 0;

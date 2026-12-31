@@ -64,7 +64,8 @@ internal sealed class RequestDesk(CloudRequests inbox, RequestReader reader, Eng
                 var change = api.NextChangeAsync(site.SiteId);
                 var requests = await inbox.ReadAsync(site, cancel).ConfigureAwait(false);
                 var calls = await reader.ReadCallsAsync(site.BusinessId, site.SiteId, cancel).ConfigureAwait(false);
-                var list = RequestList.Create(requests, calls);
+                var answers = await reader.ReadOwnerAnswersAsync(site.BusinessId, site.SiteId, cancel).ConfigureAwait(false);
+                var list = RequestList.Create(requests, calls, answers);
                 if (list.Version != question.Known || end.IsCompleted) return list;
 
                 // One that nobody answers has to leave the screens of the site too.

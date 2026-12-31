@@ -16,6 +16,9 @@ internal sealed class ApprovalForm(Desk desk, IReadOnlyList<StaffInfo> staff, St
     /// <summary>Whether something is taken away.</summary>
     public bool IsDanger { get; init; } = true;
 
+    /// <summary>What an owner can be asked instead, or null if none can be reached.</summary>
+    public OwnerRequest? Afar { get; init; }
+
     public static bool Needs(SiteRefusedException refusal) => refusal.Code is "permission.missing" or "order.reason-missing" or "return.reason-missing";
 
     /// <summary>Asks for it and does the change.</summary>
@@ -29,7 +32,9 @@ internal sealed class ApprovalForm(Desk desk, IReadOnlyList<StaffInfo> staff, St
         var reason = new TextPart(desk.Words[$"{words}-why"], givenReason);
         var form = new DeskForm(desk.Words[words], [reason, .. helper.Parts]);
         form.Say(new Fact(string.Empty, desk.Words[$"{words}-explain"]));
-        form.Do = [new(desk.Words[$"{words}-go"], DeskKey.Enter, GoAsync, () => reason.Trimmed.Length > 0 && helper.IsReady) { IsMain = true, IsDanger = IsDanger }];
+        var go = new DeskAction(desk.Words[$"{words}-go"], DeskKey.Enter, GoAsync, () => reason.Trimmed.Length > 0 && helper.IsReady) { IsMain = true, IsDanger = IsDanger };
+        form.Do = [go];
+        if (Afar is { } afar && helper.IsNeeded) new OwnerWait(desk, form, afar, reason, go).Offer();
         foreach (var field in form.Parts.OfType<TextPart>()) field.Typed = form.Update;
         desk.Open(form);
 

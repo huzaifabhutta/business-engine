@@ -1,5 +1,6 @@
 using Engine.Contracts.Notices;
 using Engine.Contracts.Tax;
+using Engine.Runtime.Approvals;
 using Engine.Runtime.Audit;
 using Engine.Runtime.Calls;
 using Engine.Runtime.Cash;
@@ -57,7 +58,7 @@ public static class EngineHandlers
             new ApplySettingsHandler(modules), new SwitchModuleHandler(modules), new SwitchPartHandler(modules), new SaveSiteProfileHandler(), new SaveReceiptDesignHandler(), new ChangeTaxRatesHandler(), new ReceiveSettingsHandler(time, modules), new ContinueSiteHandler(time), new RenewAccessHandler(hasher), new RecoverRecordsHandler(time), new SaveStaffMemberHandler(), new ChangePermissionsHandler(), new RemoveStaffMemberHandler(), new SaveItemHandler(), new DescribeItemHandler(), new ChangePictureHandler(), new ChangeAvailabilityHandler(), new SaveContactHandler(), new SetCreditLimitHandler(), new IssuePaymentSlipHandler(),
             new PlaceOrderHandler(), new ChangeOrderHandler(), new JoinOrdersHandler(), new SplitOrderHandler(), new ChangeFulfilmentHandler(),
             new AnswerRequestHandler(), new ReceiveRequestsHandler(), new EndCallHandler(),
-            new ApproveDiscountHandler(), new CompleteSaleHandler(ids, recorder), new ReturnGoodsHandler(ids, recorder),
+            new ApproveDiscountHandler(), new AskOwnersHandler(), new WithdrawQuestionHandler(), new CompleteSaleHandler(ids, recorder), new ReturnGoodsHandler(ids, recorder),
             new IssueInvoiceHandler(ids, recorder), new ReceiveInvoicePaymentHandler(ids, recorder), new CancelInvoiceHandler(ids, recorder),
             new MoveCashHandler(), new OpenDrawerHandler(), new ChangeStockHandler(), new ReceiveCustomerPaymentHandler(), new CloseDayHandler(), new OfferCashHandler(), new ReceiveCashHandler(),
             new StartTaxRequestHandler(), new RecordTaxResultHandler(time), new SendInvoiceAgainHandler(), new EnterTaxNumberHandler(connectors ?? []),
@@ -84,7 +85,7 @@ public static class EngineHandlers
             new EnterSettlementHandler(), new ImportSettlementsHandler(), new SaveSettlementTermsHandler(),
             new MatchSettlementHandler(), new UndoSettlementMatchHandler(), new SetSettlementAsideHandler(), new BringSettlementBackHandler(),
             new RequestOrderHandler(ids), new RequestChoicesHandler(ids), new WithdrawRequestHandler(), new AnswerRequestsHandler(),
-            new CallStaffHandler(), new EndCallsHandler(),
+            new CallStaffHandler(), new EndCallsHandler(), new AnswerOwnerQuestionHandler(),
         ];
     }
 
@@ -96,7 +97,7 @@ public static class EngineHandlers
     [
         new ReadClosingHandler(), new ListDevicesHandler(),
         new RunReportHandler(), new ListReportsHandler(), new ReadDashboardHandler(), new ReadFindingsHandler(), new PriceSaleHandler(), new PriceInvoiceHandler(), new PriceReturnHandler(), new ListSalesHandler(), new ReadOpenDayHandler(), new ReadOwnCashHandler(),
-        new FindItemsHandler(), new ListItemsHandler(), new ListSoldOutHandler(), new ReadCatalogHandler(), new PrepareLinesHandler(), new ReadItemDescriptionHandler(), new FindContactsHandler(), new ListCustomersHandler(), new ReadCustomerHandler(), new ListOpenOrdersHandler(), new ListRequestsHandler(), new ListCallsHandler(), new ListWaitingJobsHandler(), new ListChangesHandler(),
+        new FindItemsHandler(), new ListItemsHandler(), new ListSoldOutHandler(), new ReadCatalogHandler(), new PrepareLinesHandler(), new ReadItemDescriptionHandler(), new FindContactsHandler(), new ListCustomersHandler(), new ReadCustomerHandler(), new ListOpenOrdersHandler(), new ListRequestsHandler(), new ListCallsHandler(), new ReadOwnerQuestionHandler(), new ListWaitingJobsHandler(), new ListChangesHandler(),
         new ReadSyncStateHandler(), new ReadSiteProfileHandler(), new ReadReceiptDesignHandler(), new ListStaffNamesHandler(), new ReadHealthHandler(), new ReadTaxResultHandler(), new ReadTaxBacklogHandler(),
         new ReadTaxConnectionHandler(connectors ?? []), new CheckTaxServiceHandler(connectors ?? []), new ReadPartsHandler(modules), new ReadPermissionsHandler(), new SearchActivityHandler(modules),
     ];
@@ -105,7 +106,7 @@ public static class EngineHandlers
     /// <returns>One handler for each query.</returns>
     public static IReadOnlyList<IQueryHandler> CreateOnlineQueries() =>
     [
-        new ListSitesHandler(), new ReadNightHandler(), new ReadSupportHandler(), new ReadStatementHandler(),
+        new ListSitesHandler(), new CompareSitesHandler(), new ListOwnerQuestionsHandler(), new ReadSampleReceiptHandler(), new ReadNightHandler(), new ReadSupportHandler(), new ReadStatementHandler(),
         new ReadSettlementsHandler(), new ReadMissingMoneyHandler(),
     ];
 }

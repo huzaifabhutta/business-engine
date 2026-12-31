@@ -150,7 +150,6 @@ addWords({
   "refused:password.weak": ["This password is too weak. Enter at least 10 characters without repeating the same few.", "یہ پاس ورڈ کمزور ہے۔ کم از کم 10 حروف درج کریں اور ایک ہی حروف نہ دہرائیں۔"],
   "refused:settings.own-role": ["You cannot remove your own owner role.", "آپ اپنا مالک کا عہدہ ختم نہیں کر سکتے۔"],
   "refused:settings.owner-missing": ["At least one owner is required.", "کم از کم ایک مالک ضروری ہے۔"],
-  "refused:settings.managed-at-site": ["The settings of this business are managed at the branch, not online.", "اس کاروبار کی ترتیبات برانچ میں تبدیل ہوتی ہیں، آن لائن نہیں۔"],
   "refused:staff.signed-out": ["Your session has ended. Sign in again.", "آپ کا سیشن ختم ہو گیا۔ دوبارہ سائن ان کریں۔"],
   "refused:report.site-unknown": ["This {site} is not part of the business.", "یہ {site} اس کاروبار کی نہیں۔"],
   "refused:receipt.document-unknown": ["This invoice has not been received yet.", "یہ انوائس ابھی موصول نہیں ہوئی۔"],

@@ -14,6 +14,11 @@ public sealed record SiteArrival(Guid SiteId, DateTimeOffset? LastHeardAt, bool 
     // A connected site says something every minute. This leaves room for a slow line.
     private static readonly TimeSpan Quiet = TimeSpan.FromMinutes(10);
 
+    /// <summary>Until when the figures of the site say everything. A connected one that sent all of it is as good as now.</summary>
+    /// <param name="now">The time.</param>
+    /// <returns>The time, or null if it never sent anything.</returns>
+    public DateTimeOffset? UntilWhen(DateTimeOffset now) => LastHeardAt is { } heard && heard < now - Quiet ? heard : LastHeardAt is null ? null : now;
+
     /// <summary>Decides whether a day is final. A site sends its records in order and the closing last, so nothing of the day can follow it.</summary>
     /// <param name="date">The day.</param>
     /// <param name="day">When days start at the site.</param>

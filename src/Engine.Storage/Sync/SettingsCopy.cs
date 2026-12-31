@@ -56,6 +56,8 @@ public static class SettingsCopy
         ["settings_versions"] = "It belongs to the cloud.",
         ["settings_changes"] = "It belongs to the cloud.",
         ["customer_calls"] = "It belongs to the cloud.",
+        ["owner_questions"] = "It is about an order.",
+        ["owner_answers"] = "It is about an order.",
         ["settlements"] = "It belongs to the cloud.",
         ["settlement_decisions"] = "It belongs to the cloud.",
         ["settlement_terms"] = "It belongs to the cloud.",

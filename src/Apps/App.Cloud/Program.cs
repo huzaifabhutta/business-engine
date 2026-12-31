@@ -1,6 +1,9 @@
+using System.Text.Json;
 using App.Cloud;
 using App.Cloud.Online;
 using App.Cloud.Releases;
+using App.Web.Description;
+using App.Web.Json;
 using Engine.Contracts.Security;
 using Engine.Core.Refusals;
 using Engine.Runtime.Modules;
@@ -15,6 +18,10 @@ var options = new CloudNodeOptions(Environment.GetEnvironmentVariable("ENGINE_DA
 };
 switch (args)
 {
+    case ["--write-api-file", var target]:
+        var json = new JsonSerializerOptions(ApiJson.Options) { WriteIndented = true };
+        await File.WriteAllTextAsync(target, ApiDescription.Create(OnlineApi.DescribeOperations()).ToJsonString(json) + "\n");
+        return 0;
     case ["--prepare"] when Environment.GetEnvironmentVariable("ENGINE_DATABASE_OWNER") is { Length: > 0 } owner:
         await PostgresDatabase.PrepareAsync(owner, new ModuleHost(options.Modules).Structures, CancellationToken.None);
         return 0;

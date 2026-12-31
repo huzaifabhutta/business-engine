@@ -13,7 +13,6 @@ import { type Work, Workplace } from "./Workplace";
 interface Branch {
   siteId: string;
   name: string;
-  isOwner: boolean;
 }
 
 export interface OwnerParts {
@@ -65,8 +64,7 @@ export function OwnerApplication({ enter, pagesOf }: OwnerApplicationProps) {
     });
 
     async function prepare(): Promise<Work> {
-      const branches: Branch[] = await api.ask("ListSites");
-      const sites = branches.filter(b => b.isOwner);
+      const sites: Branch[] = await api.ask("ListSites");
       const site = await readSite();
       takeWordsOf(site);
       document.title = site.businessName;

@@ -104,7 +104,7 @@ internal sealed class PayScreen : DeskScreen
             return ReadPriceAsync();
         }
 
-        new DiscountForm(_work.Desk, _work.Data.Staff, _work.Person, Sale, _order.Content.Advances.Sum(a => a.Amount), choice =>
+        new DiscountForm(_work.Desk, _work.Data.Staff, _work.Person, Sale, Title, _order.Content.Advances.Sum(a => a.Amount), choice =>
         {
             _work.Discounts[_order.Content.OrderId] = choice;
             return ReadPriceAsync();

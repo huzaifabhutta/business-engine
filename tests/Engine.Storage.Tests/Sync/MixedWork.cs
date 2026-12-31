@@ -1,3 +1,4 @@
+using Engine.Contracts.Approvals;
 using Engine.Contracts.Cash;
 using Engine.Contracts.Customers;
 using Engine.Contracts.Items;
@@ -8,6 +9,7 @@ using Engine.Contracts.Returns;
 using Engine.Contracts.Sales;
 using Engine.Contracts.Tax;
 using Engine.Core.Health;
+using Engine.Runtime.Approvals;
 using Engine.Runtime.Items;
 using Engine.Runtime.Items.Presentation;
 using Engine.Runtime.Taxes;
@@ -58,6 +60,13 @@ internal static class MixedWork
         var open = await till.Site.AskAsync(new ReadOpenDay());
         await till.Site.NoteComputerAsync(new ComputerCondition("1.0.0", 9_000_000_000, till.Site.Time.Now, null, 1));
         await till.SendAsync(new CloseDay(open.BusinessDate, [.. open.Holders.Select(h => new CashCount(h.HolderId, 6_900))]));
+
+        // Only a site that has reached the cloud can ask, so this one is written directly. Nobody answered in time.
+        await using var transaction = await till.Site.Database.BeginAsync(till.Site.Business, till.Site.Site, CancellationToken.None);
+        var now = till.Site.Time.Now;
+        var question = new OwnerQuestion(Guid.NewGuid(), Guid.NewGuid(), 500, "Regular customer", "Counter", "Sana", now, now + AskOwnersHandler.Longest, OwnerQuestionState.Ended);
+        await transaction.Questions.SaveAsync(new KeptQuestion(question, till.Site.User, null), CancellationToken.None);
+        await transaction.CommitAsync();
     }
 
     /// <summary>Guests at a table, from the menu to the bill, so that a restaurant has something in each of its tables.</summary>

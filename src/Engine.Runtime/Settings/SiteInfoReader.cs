@@ -40,6 +40,7 @@ public sealed class SiteInfoReader(IEngineDatabase database, ModuleHost modules)
                 Parts = active.Parts,
                 IsStation = device?.StationCode is not null,
                 IsDisplay = device?.Use == DeviceUse.Display,
+                CanAskOwners = (await transaction.SyncState.ReadAsync(cancel).ConfigureAwait(false)).IsConnected,
             };
         }
     }

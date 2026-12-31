@@ -9,7 +9,7 @@ internal static class SyncedTables
         "site_settings", "site_nodes", "devices", "items", "item_descriptions", "sold_out", "contacts", "documents", "document_lines", "document_payments", "document_tax", "invoice_states", "received_payments",
         "tax_connections", "tax_submissions", "tax_exchanges", "orders", "cash_entries",
         "stock_entries", "customer_entries", "receipt_issues", "payment_slips", "exception_entries", "jobs", "events", "audit_entries", "audit_ends", "day_closings",
-        "cash_closings", "site_health",
+        "cash_closings", "owner_questions", "site_health",
     ];
 
     /// <summary>The tables that never leave the computer, and why.</summary>
@@ -28,6 +28,7 @@ internal static class SyncedTables
         ["order_requests"] = "It belongs to the cloud.",
         ["waiting_requests"] = "The cloud has them already.",
         ["customer_calls"] = "It belongs to the cloud. A site only has a copy of what is open.",
+        ["owner_answers"] = "It belongs to the cloud.",
         ["settlements"] = "It belongs to the cloud.",
         ["settlement_decisions"] = "It belongs to the cloud.",
         ["settlement_terms"] = "It belongs to the cloud.",

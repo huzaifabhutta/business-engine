@@ -103,6 +103,10 @@ public sealed partial class EngineApi : IDisposable
     /// <returns>A task that ends then. Take it before reading, so that no change in between is missed.</returns>
     public Task NextChangeAsync(Guid siteId) => _signal.NextAsync(siteId);
 
+    /// <summary>Wakes whoever waits for a change at a site, when something changed without a command.</summary>
+    /// <param name="siteId">The site.</param>
+    public void SayChanged(Guid siteId) => _signal.Announce(siteId);
+
     /// <inheritdoc/>
     public void Dispose() => _strangers.Dispose();
 

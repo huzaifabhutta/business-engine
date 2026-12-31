@@ -1,4 +1,5 @@
 using App.Web;
+using App.Web.Operations;
 using Engine.Contracts.Commands;
 using Engine.Runtime;
 using Engine.Runtime.Commands;
@@ -23,6 +24,16 @@ internal static class OnlineApi
         return new EngineApi(
             CreateEngine(options, database, modules, hasher, box, log), queries, database, modules, options.Time, log,
             new OnlineAccess(new OnlineIdentifier(reader, options.Time), new OnlineDoors(reader, hasher, options.Support).Create));
+    }
+
+    /// <summary>What exists only over the internet. The description of the API of a site has everything else.</summary>
+    internal static IReadOnlyList<Operation> DescribeOperations()
+    {
+        var (secrets, ids) = (new SystemSecretSource(), new SystemIdSource(TimeProvider.System));
+        var hasher = new PinHasher(secrets);
+        var commands = EngineHandlers.CreateOnline(ids, secrets, hasher, null!, TimeProvider.System);
+        var queries = new QueryEngine(null!, TimeProvider.System, new ModuleHost([]), EngineHandlers.CreateOnlineQueries(), isOnline: true);
+        return OperationList.CreateOnline(commands, queries, null!, new OnlineDoors(null!, hasher, []).Create(null!));
     }
 
     /// <summary>Invites the first owner, for whoever runs the cloud.</summary>

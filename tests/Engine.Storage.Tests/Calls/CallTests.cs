@@ -90,7 +90,7 @@ public sealed class CallTests(PostgresServer server)
             (await till.Site.EventsAsync()).Select(e => e.Type).Where(t => t.StartsWith("call.", StringComparison.Ordinal)));
 
         Task ReceiveAsync(params CustomerCall[] calls) => till.SendAsync(new ReceiveRequests([]) { Calls = calls });
-        Task<bool> IsNewsAsync(params CustomerCall[] calls) => waiting.IsNewsAsync(RequestList.Create([], calls), Cancel);
+        Task<bool> IsNewsAsync(params CustomerCall[] calls) => waiting.IsNewsAsync(RequestList.Create([], calls, []), Cancel);
     }
 
     private static CustomerCall Create(string place, DateTimeOffset called) => new(Guid.NewGuid(), "help", place, Place, called, called + CallStaffHandler.Longest);

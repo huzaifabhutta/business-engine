@@ -75,12 +75,16 @@ public sealed partial class CloudNode : IAsyncDisposable
         web.UseForwardedHeaders(new ForwardedHeadersOptions { ForwardedHeaders = ForwardedHeaders.XForwardedFor });
         var (database, inbox, settings, copy) = Open(options);
         var log = web.Services.GetRequiredService<ILogger<CloudNode>>();
+        var api = OnlineApi.Create(options, database, web.Services.GetRequiredService<ILogger<EngineApi>>());
         web.MapPost(SyncHeaders.BatchPath, http => AnswerAsync(http, inbox, log, async sender =>
         {
             var start = Stopwatch.GetTimestamp();
             var batch = await SyncMessage.UnpackAsync(http.Request.Body, http.RequestAborted).ConfigureAwait(false);
             var answer = await inbox.ReceiveAsync(sender, batch, http.RequestAborted).ConfigureAwait(false);
             var duration = Stopwatch.GetElapsedTime(start);
+
+            // The staff wait for this. When no owner can answer, the site should hear it at once.
+            if (batch.Entries.Any(e => e.Table == "owner_questions")) api.SayChanged(sender.SiteId);
             if (batch.Entries.Count > 0) LogReceived(log, sender.SiteId, batch.First, batch.Last, answer.LastNumber, duration);
             return Results.Json(answer);
         }));
@@ -120,7 +124,6 @@ public sealed partial class CloudNode : IAsyncDisposable
             LogUpdate(log, sender.SiteId, version);
             return Results.File(file, "application/zip", enableRangeProcessing: true);
         }));
-        var api = OnlineApi.Create(options, database, web.Services.GetRequiredService<ILogger<EngineApi>>());
         api.Map(web, web.Lifetime.ApplicationStopping);
         var requests = new RequestDesk(new CloudRequests(database, options.Time), new RequestReader(database, options.Time), api, options.Time, options.RequestHold);
         web.MapPost(SyncHeaders.RequestsPath, http => AnswerAsync(http, inbox, log, async sender =>

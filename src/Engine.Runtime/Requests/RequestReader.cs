@@ -1,4 +1,7 @@
+using Engine.Contracts.Approvals;
 using Engine.Contracts.Calls;
+using Engine.Contracts.Security;
+using Engine.Runtime.Approvals;
 using Engine.Runtime.Storage;
 
 namespace Engine.Runtime.Requests;
@@ -40,6 +43,28 @@ public sealed class RequestReader(IEngineDatabase database, TimeProvider time)
     public Task<IReadOnlyList<CustomerCall>> ReadCallsAsync(Guid businessId, Guid siteId, CancellationToken cancel) => ReadAsync<IReadOnlyList<CustomerCall>>(
         businessId, siteId,
         async transaction => [.. (await transaction.Calls.ReadAsync(time.GetUtcNow(), cancel).ConfigureAwait(false)).Where(c => !c.IsEnded).Select(c => c.Call)], cancel);
+
+    /// <summary>Reads what the owners said to questions that wait at a site. When none of them can sign in over the internet, the site hears that at once.</summary>
+    /// <param name="businessId">The business.</param>
+    /// <param name="siteId">The site.</param>
+    /// <param name="cancel">Stops reading.</param>
+    /// <returns>The answers.</returns>
+    public Task<IReadOnlyList<OwnerAnswer>> ReadOwnerAnswersAsync(Guid businessId, Guid siteId, CancellationToken cancel) => ReadAsync<IReadOnlyList<OwnerAnswer>>(
+        businessId, siteId,
+        async transaction =>
+        {
+            var waiting = await transaction.Questions.ReadWaitingAsync(cancel).ConfigureAwait(false);
+            if (waiting.Count == 0) return [];
+            var owners = (await transaction.Settings.FindLatestAsync(cancel).ConfigureAwait(false))?.Staff.Where(s => s.Role == StaffRole.Owner) ?? [];
+            foreach (var owner in owners)
+            {
+                if (await transaction.Online.FindAccountAsync(owner.UserId, cancel).ConfigureAwait(false) is not null)
+                    return await transaction.Questions.ReadAnswersAsync(cancel).ConfigureAwait(false);
+            }
+
+            return [.. waiting.Select(q => new OwnerAnswer(q.Content.QuestionId, OwnerQuestionState.NobodyThere, Guid.Empty, string.Empty))];
+        },
+        cancel);
 
     private async Task<T> ReadAsync<T>(Guid businessId, Guid siteId, Func<IEngineTransaction, Task<T>> read, CancellationToken cancel)
     {

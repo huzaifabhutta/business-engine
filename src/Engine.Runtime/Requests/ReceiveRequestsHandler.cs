@@ -1,4 +1,5 @@
 using Engine.Contracts.Calls;
+using Engine.Runtime.Approvals;
 using Engine.Runtime.Commands;
 using Engine.Runtime.Settings;
 using Engine.Runtime.Storage;
@@ -48,7 +49,9 @@ public sealed class ReceiveRequestsHandler : ProgramCommandHandler<ReceiveReques
         }
 
         await ReceiveCallsAsync(command.Calls, moment, transaction, cancel).ConfigureAwait(false);
-        await transaction.Audit.AddAsync(moment.Context, "requests.received", null, new { added, placed, ended = known.Count, calls = command.Calls.Count }, cancel).ConfigureAwait(false);
+        var approved = await OwnerQuestions.ReceiveAsync(command.OwnerAnswers, moment, transaction, cancel).ConfigureAwait(false);
+        await transaction.Audit.AddAsync(
+            moment.Context, "requests.received", null, new { added, placed, ended = known.Count, calls = command.Calls.Count, approved }, cancel).ConfigureAwait(false);
         return placed;
     }
 

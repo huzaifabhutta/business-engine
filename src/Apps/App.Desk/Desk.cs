@@ -272,6 +272,8 @@ public sealed class Desk : Observable, IAsyncDisposable
         Changed(nameof(Dialog));
     }
 
+    internal bool IsOpen(DeskScreen dialog) => _dialogs.Contains(dialog);
+
     internal void Close(DeskScreen dialog)
     {
         if (_dialogs.Remove(dialog)) Changed(nameof(Dialog));

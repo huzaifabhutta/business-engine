@@ -43,9 +43,9 @@ internal sealed class OnlineBrowser(OnlineCloud cloud) : IDisposable
         return info;
     }
 
-    public async Task<bool> SignInAsync(string name, string password = Password)
+    public async Task<bool> SignInAsync(string name, string password = Password, string? step = null)
     {
-        var answer = await SendAsync("commands/SignInWithPassword", new { signInName = name, password, secondStep = NextStep() });
+        var answer = await SendAsync("commands/SignInWithPassword", new { signInName = name, password, secondStep = step ?? NextStep() });
         if (answer.GetProperty("isSignedIn").GetBoolean()) Keep(answer);
         return answer.GetProperty("isSignedIn").GetBoolean();
     }

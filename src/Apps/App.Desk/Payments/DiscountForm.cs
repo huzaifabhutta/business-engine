@@ -16,6 +16,7 @@ internal sealed class DiscountForm
     private readonly IReadOnlyList<StaffInfo> _staff;
     private readonly StaffInfo _person;
     private readonly PriceSale _sale;
+    private readonly string? _place;
     private readonly decimal _subtotal;
     private readonly decimal _paid;
     private readonly Func<DiscountChoice, Task> _use;
@@ -27,11 +28,12 @@ internal sealed class DiscountForm
     /// <param name="staff">Who works here.</param>
     /// <param name="person">Who gives the discount.</param>
     /// <param name="sale">What is sold, and its order.</param>
+    /// <param name="place">Where the customer is, as the staff call it.</param>
     /// <param name="paid">What was paid before. The bill cannot be less.</param>
     /// <param name="use">Gets the discount that counts from now on.</param>
-    public DiscountForm(Desk desk, IReadOnlyList<StaffInfo> staff, StaffInfo person, PriceSale sale, decimal paid, Func<DiscountChoice, Task> use)
+    public DiscountForm(Desk desk, IReadOnlyList<StaffInfo> staff, StaffInfo person, PriceSale sale, string? place, decimal paid, Func<DiscountChoice, Task> use)
     {
-        (_desk, _staff, _person, _sale, _paid, _use) = (desk, staff, person, sale, paid, use);
+        (_desk, _staff, _person, _sale, _place, _paid, _use) = (desk, staff, person, sale, place, paid, use);
         _subtotal = LineTotals.TotalOf(sale.Lines);
         _value = new TextPart(desk.Words["discount.value"]) { IsLeftToRight = true, Longest = 12 };
         _kinds = new ListPart(desk.Words["discount"]) { Shape = ListShape.Tabs };
@@ -63,7 +65,9 @@ internal sealed class DiscountForm
             return;
         }
 
-        new ApprovalForm(_desk, _staff, _person) { IsDanger = false }.Ask("discount.approval", EnginePermissions.LargeDiscount, async (helper, reason) =>
+        var site = await _desk.Client.ReadSiteAsync(_desk.Words.Language, _desk.Session).ConfigureAwait(true);
+        var afar = site.CanAskOwners ? new OwnerRequest(_sale.SubjectId!.Value, needed, _place, () => _use(choice!)) : null;
+        new ApprovalForm(_desk, _staff, _person) { IsDanger = false, Afar = afar }.Ask("discount.approval", EnginePermissions.LargeDiscount, async (helper, reason) =>
         {
             await _desk.Client.SendAsync(new ApproveDiscount(_sale.SubjectId!.Value, needed, reason), _desk.Session, helper).ConfigureAwait(true);
             await _use(choice!).ConfigureAwait(true);
