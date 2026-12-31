@@ -23,4 +23,6 @@ for kind in Restaurant Kiosk; do
   fi
 done
 # An edition that runs has its own names, and its own business in the demonstration.
-python3 tools/try_edition.py artifacts/editions/site/Kiosk/publish/App.Site/release Kiosk
+for kind in Restaurant Kiosk; do
+  python3 tools/try_edition.py "artifacts/editions/site/$kind/publish/App.Site/release" "$kind"
+done

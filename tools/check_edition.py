@@ -27,7 +27,7 @@ def find_problems(folder, edition, every):
     names = {p.name for p in files}
     features = {f for e in every for f in e.features} - set(edition.features)
     strangers = [e for e in every if e.kind != edition.kind]
-    found = [f"Modules.{edition.kind}.dll is missing."] if f"Modules.{edition.kind}.dll" not in names else []
+    found = [f"Modules.{part}.dll is missing." for part in (edition.kind, *edition.features) if f"Modules.{part}.dll" not in names]
     found += [f"{part}.{e.kind}.dll belongs to another edition." for e in strangers for part in PARTS if f"{part}.{e.kind}.dll" in names]
     found += [f"Modules.{f}.dll is a part that this edition does not have." for f in sorted(features) if f"Modules.{f}.dll" in names]
 

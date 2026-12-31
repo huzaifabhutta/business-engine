@@ -25,6 +25,11 @@ def main(folder, kind):
         if kinds != [kind.lower()]:
             print(f"The {kind} edition has the pages of {kinds}.")
             return 1
+        for page in ("/", "/office", "/screens/shared/words.js", f"/screens/businesses/{kind.lower()}/words.js"):
+            with urllib.request.urlopen(address + page, timeout=10) as answer:
+                if not answer.read():
+                    print(f"The page {page} of the {kind} edition is empty.")
+                    return 1
         print(f"ok: the {kind} edition runs as {edition.product}")
         return 0
     finally:

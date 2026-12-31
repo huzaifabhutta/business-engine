@@ -34,6 +34,11 @@ class Editions(unittest.TestCase):
         self.assertEqual(["App.Screens.dll contains a page of Restaurant."], self.look({"Modules.Kiosk.dll": b"", "App.Screens.dll": b"Pages/react/restaurant/menu.js"}))
         self.assertEqual(["App.Desk.dll contains words of Restaurant."], self.look({"Modules.Kiosk.dll": b"", "App.Desk.dll": b'{"action.restaurant.save-dish":["x"]}'}))
 
+    def test_an_edition_without_one_of_its_own_parts_is_noticed(self):
+        with tempfile.TemporaryDirectory() as folder:
+            (Path(folder) / "Modules.Restaurant.dll").write_bytes(b"")
+            self.assertEqual(["Modules.SelfOrdering.dll is missing."], check_edition.find_problems(Path(folder), RESTAURANT, EVERY))
+
     def test_a_program_without_the_icon_of_its_edition_is_noticed(self):
         icon = (RESTAURANT.folder / "Program.ico").read_bytes()
         with tempfile.TemporaryDirectory() as folder:
