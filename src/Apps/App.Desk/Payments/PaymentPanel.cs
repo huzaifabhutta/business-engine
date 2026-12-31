@@ -1,3 +1,4 @@
+using App.Desk.Customers;
 using App.Desk.Parts;
 using App.Desk.Words;
 using Engine.Contracts.Orders;
@@ -18,10 +19,11 @@ internal sealed class PaymentPanel
     private readonly BillTotals _totals;
     private readonly IReadOnlyList<Payment> _advances;
     private readonly bool _canTake;
-    private readonly Func<IReadOnlyList<Payment>, decimal, Task> _finish;
+    private readonly Func<IReadOnlyList<Payment>, decimal, Guid?, Task> _finish;
     private readonly Action<Part?> _changed;
     private readonly Func<IReadOnlyList<Payment>, Task>? _print;
     private readonly OrderInvoice? _invoice;
+    private readonly CreditAccount? _credit;
     private readonly ListPart _modes;
     private readonly TextPart _received;
     private readonly ListPart _notes;
@@ -37,15 +39,17 @@ internal sealed class PaymentPanel
     /// <param name="price">What the engine says is owed.</param>
     /// <param name="advances">What was already paid.</param>
     /// <param name="canTake">Whether this computer may take payments.</param>
-    /// <param name="finish">Gets the payments and the change to give back.</param>
+    /// <param name="finish">Gets the payments, the change to give back, and who pays later.</param>
     /// <param name="changed">Draws it again, and goes to a part if one is given.</param>
     /// <param name="print">Prints the invoice before the money is there. It gets the payments that the customer plans.</param>
     /// <param name="invoice">The invoice that was printed before, or null.</param>
+    /// <param name="credit">Finds who pays later, or null where nobody can.</param>
     public PaymentPanel(
-        DeskWords words, SalePrice price, IReadOnlyList<Payment> advances, bool canTake, Func<IReadOnlyList<Payment>, decimal, Task> finish, Action<Part?> changed,
-        Func<IReadOnlyList<Payment>, Task>? print = null, OrderInvoice? invoice = null)
+        DeskWords words, SalePrice price, IReadOnlyList<Payment> advances, bool canTake, Func<IReadOnlyList<Payment>, decimal, Guid?, Task> finish, Action<Part?> changed,
+        Func<IReadOnlyList<Payment>, Task>? print = null, OrderInvoice? invoice = null, CreditAccount? credit = null)
     {
-        (_print, _invoice) = (print, invoice);
+        (_print, _invoice, _credit) = (print, invoice, credit);
+        if (credit is not null) credit.Changed = changed;
         (_words, _totals, _advances, _canTake, _finish, _changed) = (words, new BillTotals(price, advances), advances, canTake, finish, changed);
         _modes = new ListPart(words["pay"], row => ChooseAsync((PaymentMode)row.Subject!)) { Shape = ListShape.Totals };
         RenderModes();
@@ -71,6 +75,7 @@ internal sealed class PaymentPanel
     {
         PaymentMode.Cash => [_received, _notes, _modes],
         PaymentMode.Digital => [_methods, _reference, _modes],
+        PaymentMode.Account => [.. _credit!.Parts, _modes],
         null => [_modes],
         _ => [_count, .. _shares.SelectMany(s => new Part[] { s.Amount, s.Method }), _modes],
     };
@@ -94,6 +99,7 @@ internal sealed class PaymentPanel
                     new(_words["pay.change"], Change is >= 0 and var change ? _words.Rupees(change) : "–", FactKind.Figure),
                 ],
                 PaymentMode.Digital => [.. Replacement, new(_words["pay.total"], _words.Rupees(Due), FactKind.Figure)],
+                PaymentMode.Account => [.. Replacement, .. _credit!.FactsFor(Due)],
                 null => [new(string.Empty, _words["pay.choose"], FactKind.Figure)],
                 _ => [.. Replacement, new(_words["pay.total"], _words.Rupees(Due), FactKind.Figure), new(string.Empty, _words["pay.mixed-hint"], FactKind.Hint)],
             };
@@ -104,37 +110,46 @@ internal sealed class PaymentPanel
     [
         .. _mode is null
             ? Array.Empty<DeskAction>()
-            : [new(_mode == PaymentMode.Shares ? _words["pay.finish"] : _words["pay.take", ("amount", _words.Rupees(Due))], DeskKey.Enter, PayAsync, CanPay) { IsMain = true, IsPay = true }],
-        .. _print is null || _mode is null || Due == 0
+            : [new(PayWords, DeskKey.Enter, PayAsync, CanPay) { IsMain = true, IsPay = true }],
+        .. _print is null || _mode is null or PaymentMode.Account || Due == 0
             ? Array.Empty<DeskAction>()
             : [new(_words["pay.print-invoice"], DeskKey.ControlP, () => _print([.. _advances, .. Payments]), () => _mode == PaymentMode.Cash || CanPay()) { IsMain = true }],
         new(_words["pay.cash"], DeskKey.F5, () => ChooseAsync(PaymentMode.Cash)) { IsKeyOnly = true },
         new(_words["pay.digital"], DeskKey.F6, () => ChooseAsync(PaymentMode.Digital)) { IsKeyOnly = true },
         new(_words["pay.shares"], DeskKey.F7, () => ChooseAsync(PaymentMode.Shares)),
+        .. _credit is null ? Array.Empty<DeskAction>() : [new(_words["pay.account"], DeskKey.ControlU, () => ChooseAsync(PaymentMode.Account))],
     ];
 
     /// <summary>The tax can be another one than on the printed invoice.</summary>
     private Fact[] Replacement =>
         _invoice is not null && Due + _totals.Paid != _invoice.Total ? [new(string.Empty, _words["pay.invoice-replaced"], FactKind.Warning)] : [];
 
+    private string PayWords => _mode switch
+    {
+        PaymentMode.Shares => _words["pay.finish"],
+        PaymentMode.Account => _credit!.LaterOf(Due) is { } later ? _words["pay.account-charge", ("amount", _words.Rupees(later))] : _words["pay.account"],
+        _ => _words["pay.take", ("amount", _words.Rupees(Due))],
+    };
+
     /// <summary>What is still to be paid after the advance payments.</summary>
     private decimal Due => _mode switch
     {
         PaymentMode.Cash => _totals.DueFor(PaymentMethod.Cash),
         PaymentMode.Digital => _totals.DueFor(PaymentMethod.Card),
+        PaymentMode.Account => _totals.DueFor(PaymentMethod.CustomerCredit),
         _ => _totals.DueFor([.. _shares.Select(s => s.Chosen)]),
     };
 
     private decimal? Change => _received.Trimmed.Length == 0 ? 0 : Amounts.Read(_received.Text) - Due;
 
     /// <summary>The customer said how they pay.</summary>
-    public Task ChooseAsync(PaymentMode mode)
+    public async Task ChooseAsync(PaymentMode mode)
     {
         _mode = mode;
         RenderModes();
         _modes.Choose(r => r.Subject is PaymentMode one && one == mode);
         _changed(Parts[0]);
-        return Task.CompletedTask;
+        if (mode == PaymentMode.Account) await _credit!.OpenAsync().ConfigureAwait(true);
     }
 
     private void RenderModes()
@@ -159,6 +174,7 @@ internal sealed class PaymentPanel
     {
         PaymentMode.Cash => Change >= 0,
         PaymentMode.Digital => true,
+        PaymentMode.Account => _credit!.CanCharge(Due),
         _ => _count.Value == _shares.Count && _shares.All(s => s.Value > 0) && _shares.Sum(s => s.Value) == Due,
     };
 
@@ -167,10 +183,11 @@ internal sealed class PaymentPanel
         _ when Due == 0 => [],
         PaymentMode.Cash => [new(PaymentMethod.Cash, Due, null)],
         PaymentMode.Digital => [new((PaymentMethod)_methods.Chosen!.Subject!, Due, _reference.Trimmed.Length > 0 ? _reference.Trimmed : null)],
+        PaymentMode.Account => _credit!.PaymentsOf(Due),
         _ => [.. _shares.Select(s => new Payment(s.Chosen, s.Value!.Value, null))],
     };
 
-    private Task PayAsync() => _finish([.. _advances, .. Payments], _mode == PaymentMode.Cash ? Change!.Value : 0);
+    private Task PayAsync() => _finish([.. _advances, .. Payments], _mode == PaymentMode.Cash ? Change!.Value : 0, _mode == PaymentMode.Account ? _credit!.ContactId : null);
 
     /// <summary>Each note comes on top of those before, as the customer puts them down.</summary>
     private Task TakeNote(Row row)

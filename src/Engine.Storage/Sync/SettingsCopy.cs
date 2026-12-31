@@ -37,6 +37,7 @@ public static class SettingsCopy
         ["cash_entries"] = "It was paid.",
         ["stock_entries"] = "It was counted.",
         ["customer_entries"] = "What customers owe comes from sales.",
+        ["payment_slips"] = "It belongs to a payment.",
         ["exception_entries"] = "It belongs to a sale.",
         ["discount_approvals"] = "It belongs to a sale.",
         ["jobs"] = "It was printed.",

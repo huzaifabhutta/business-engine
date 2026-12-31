@@ -1,7 +1,6 @@
 using App.Printing;
 using Engine.Contracts.Commands;
 using Engine.Contracts.Jobs;
-using Engine.Contracts.Receipts;
 using Engine.Core.Taxes;
 using Engine.Runtime;
 using Engine.Runtime.Jobs;
@@ -41,12 +40,12 @@ internal sealed class PrintSource(
     }
 
     /// <summary>Reads how the receipts of the site look.</summary>
-    public async Task<ReceiptLook> ReadLookAsync(Receipt receipt, PaperSize paper, CancellationToken cancel)
+    public async Task<ReceiptLook> ReadLookAsync(string language, PaperSize paper, CancellationToken cancel)
     {
         var transaction = await database.BeginReadAsync(site.BusinessId, site.SiteId, cancel).ConfigureAwait(false);
         await using (transaction.ConfigureAwait(false))
         {
-            var (zone, words, logo) = await ReadLookAsync(transaction, receipt.Language, cancel).ConfigureAwait(false);
+            var (zone, words, logo) = await ReadLookAsync(transaction, language, cancel).ConfigureAwait(false);
             return new ReceiptLook(paper, zone, words, Logo.TryRead(logo));
         }
     }

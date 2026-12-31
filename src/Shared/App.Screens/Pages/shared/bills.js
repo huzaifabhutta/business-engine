@@ -80,7 +80,7 @@ export function billsPage(site, { hasReceipts = true, findDay = null } = {}) {
         const parts = bill.lines.filter(l => left(l) > 0).map(line => ({ line, chosen: 0 }));
         const total = h("strong", {}, "–");
         const reason = h("input", { required: true, maxlength: 200, autocomplete: "off" });
-        const method = h("select", {}, ["Cash", "Card", "Raast", "Wallet"].map(m =>
+        const method = h("select", {}, ["Cash", "Card", "Raast", "Wallet", ...(bill.payments.some(p => p.method === "CustomerCredit") ? ["CustomerCredit"] : [])].map(m =>
           h("option", { value: m, selected: m === bill.payments[0].method }, t(`method.${m}`))));
         const button = h("button", { class: "danger", disabled: true }, t("bills.pay-back"));
         const lines = () => parts.filter(p => p.chosen > 0).map(p => ({ saleLineId: p.line.lineId, quantity: String(p.chosen / 1000), isBackInStock: false }));

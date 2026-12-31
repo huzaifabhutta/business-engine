@@ -72,12 +72,12 @@ export const payPage = {
       showReceipt(documentId, { amount: triedChange, next: nextGuest(), isKept: documentId === order.invoice?.saleId });
     }
 
-    async function pay(payments, change, billDiscount) {
+    async function pay(payments, change, billDiscount, contactId) {
       const { invoice } = order;
       isLeaving = true;
       triedChange = change;
-      const paid = invoice ? await api.send("ReceiveInvoicePayment", { saleId: invoice.saleId, payments, replacementId: saleId, contactId: null })
-        : await api.send("CompleteSale", { sale: { saleId, orderId, lines: order.content.lines, billDiscount, payments, contactId: null } });
+      const paid = invoice ? await api.send("ReceiveInvoicePayment", { saleId: invoice.saleId, payments, replacementId: saleId, contactId })
+        : await api.send("CompleteSale", { sale: { saleId, orderId, lines: order.content.lines, billDiscount, payments, contactId } });
       await readOrders().catch(() => {});
       showPaid(paid.saleId);
     }
@@ -121,7 +121,8 @@ export const payPage = {
               h("button", { type: "button", onclick: () => showReceipt(invoice.saleId, { isAgain: true }) }, t("pay.print-again")),
               h("button", { type: "button", onclick: cancelInvoice }, t("pay.cancel-invoice"))),
             !invoice && advances.length === 0 && canDivide(lines) && h("button", { type: "button", onclick: () => openSplit(order) }, t("pay.by-dish")))),
-        paymentPanel({ subjectId: orderId, lines, advances, invoice, canTake, problem, finish: pay, issue: invoice ? null : printInvoice }));
+        paymentPanel({ subjectId: orderId, lines, advances, invoice, canTake, problem, finish: pay, issue: invoice ? null : printInvoice,
+          hasCredit: data.site.parts.includes("credit"), customerId: order.content.fulfilment.contactId }));
     }
 
     function openSplit(from) {

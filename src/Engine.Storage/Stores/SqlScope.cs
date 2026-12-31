@@ -11,9 +11,9 @@ internal sealed record SqlScope(SqlSession Session, Guid BusinessId, Guid SiteId
     public IReadOnlyList<string> SettingsTables { get; init; } = [];
 
     /// <summary>The columns that every new entry starts with.</summary>
-    public (string Name, object? Value)[] NewEntry(EntryStamp stamp) =>
+    public (string Name, object? Value)[] NewEntry(EntryStamp stamp, Guid? entryId = null) =>
     [
-        ("entry", Ids.Create()), ("business", BusinessId), ("site", SiteId), ("at", SqlText.From(stamp.At)),
+        ("entry", entryId ?? Ids.Create()), ("business", BusinessId), ("site", SiteId), ("at", SqlText.From(stamp.At)),
         ("date", SqlText.From(stamp.BusinessDate)), ("user", stamp.UserId),
     ];
 }

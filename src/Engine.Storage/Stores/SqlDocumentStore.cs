@@ -19,13 +19,13 @@ internal sealed class SqlDocumentStore(SqlScope scope) : IDocumentStore
     {
         await scope.Session.ExecuteAsync(
             """
-            INSERT INTO documents (document_id, business_id, site_id, kind, original_document_id, order_id, operator_id, invoice_number,
+            INSERT INTO documents (document_id, business_id, site_id, kind, original_document_id, order_id, contact_id, operator_id, invoice_number,
               completed_at, business_date, header_json, is_test_mode, discount_basis, language, labels_json, discount_paisa, net_paisa, tax_paisa)
-            VALUES (@id, @business, @site, @kind, @original, @order, @operator, @invoice, @at, @date, @header, @test, @basis, @language,
+            VALUES (@id, @business, @site, @kind, @original, @order, @contact, @operator, @invoice, @at, @date, @header, @test, @basis, @language,
               @labels, @discount, @net, @tax)
             """,
             cancel, ("id", document.DocumentId), ("business", scope.BusinessId), ("site", document.SiteId), ("kind", document.Kind.ToString()),
-            ("original", document.OriginalDocumentId), ("order", document.OrderId), ("operator", document.OperatorId),
+            ("original", document.OriginalDocumentId), ("order", document.OrderId), ("contact", document.ContactId), ("operator", document.OperatorId),
             ("invoice", document.InvoiceNumber), ("at", SqlText.From(document.CompletedAt)), ("date", SqlText.From(document.BusinessDate)),
             ("header", ToJson(document.Header)), ("test", document.IsTestMode ? 1L : 0L), ("basis", document.DiscountBasis.ToString()),
             ("language", document.Language), ("labels", ToJson(document.Labels)), ("discount", SqlAmounts.ToPaisa(document.Discount)),
@@ -54,7 +54,7 @@ internal sealed class SqlDocumentStore(SqlScope scope) : IDocumentStore
         var documents = await scope.Session.QueryAsync(
             """
             SELECT document_id, kind, original_document_id, order_id, site_id, operator_id, invoice_number, completed_at, business_date,
-              header_json, is_test_mode, discount_basis, language, labels_json
+              header_json, is_test_mode, discount_basis, language, labels_json, contact_id
             FROM documents WHERE document_id = @id
             """,
             r => ReadDocument(r, lines, payments), cancel, ("id", documentId)).ConfigureAwait(false);
@@ -192,6 +192,7 @@ internal sealed class SqlDocumentStore(SqlScope scope) : IDocumentStore
         OriginalDocumentId = r.GetGuidOrNull(2),
         OrderId = r.GetGuidOrNull(3),
         SiteId = r.GetGuid(4),
+        ContactId = r.GetGuidOrNull(14),
         OperatorId = r.GetGuid(5),
         InvoiceNumber = r.GetString(6),
         CompletedAt = SqlText.ToTime(r.GetString(7)),

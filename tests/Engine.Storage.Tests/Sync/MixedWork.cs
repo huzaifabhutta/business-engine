@@ -46,7 +46,9 @@ internal static class MixedWork
 
         await till.SendAsync(new IssueReceipt(onCredit.SaleId, ReceiptMedium.Paper));
         await till.SendAsync(new IssueReceipt(onCredit.SaleId, ReceiptMedium.Paper));
-        await till.SendAsync(new ReceiveCustomerPayment(till.Customer, new Payment(PaymentMethod.Raast, 204, "R-1")));
+        var payment = Guid.NewGuid();
+        await till.SendAsync(new ReceiveCustomerPayment(till.Customer, new Payment(PaymentMethod.Raast, 204, "R-1")) { PaymentId = payment });
+        await till.SendAsync(new IssuePaymentSlip(payment, ReceiptMedium.Paper));
         ReturnLine[] lines = [new(onCredit.Lines[1].LineId, 1, true)];
         var price = await till.Site.AskAsync(new PriceReturn(onCredit.SaleId, lines));
         await till.SendAsync(new ReturnGoods(new ReturnDraft(Guid.NewGuid(), onCredit.SaleId, lines, [Till.Pay(PaymentMethod.Cash, price.Total)], "Burnt")));

@@ -11,4 +11,7 @@ internal enum PaymentMode
 
     /// <summary>Several payments.</summary>
     Shares,
+
+    /// <summary>Later, by a customer who may owe something.</summary>
+    Account,
 }

@@ -35,12 +35,20 @@ internal static class PaymentPoster
             }
             else if (payment.Method == PaymentMethod.CustomerCredit)
             {
-                if (contactId is not { } debtor || await transaction.Customers.FindAsync(debtor, cancel).ConfigureAwait(false) is null)
+                if (contactId is not { } debtor || await transaction.Customers.FindAsync(debtor, cancel).ConfigureAwait(false) is not { } customer)
                     throw new RefusedException("credit.customer-missing", "Credit needs a saved customer.");
+                if (isSale) await CheckLimitAsync(customer, amount, transaction, cancel).ConfigureAwait(false);
                 var entry = new CustomerEntry(
                     debtor, isSale ? CustomerEntryKind.Sale : CustomerEntryKind.Return, isSale ? amount : -amount, null, null, documentId, stamp);
                 await transaction.Customers.AddAsync(entry, cancel).ConfigureAwait(false);
             }
         }
+    }
+
+    private static async Task CheckLimitAsync(Contact customer, Money amount, IEngineTransaction transaction, CancellationToken cancel)
+    {
+        if (customer.CreditLimit is not { } limit) throw new RefusedException("credit.not-allowed", "This customer cannot buy on credit. A manager can allow it.");
+        if (await transaction.Customers.BalanceAsync(customer.ContactId, cancel).ConfigureAwait(false) + amount > limit)
+            throw new RefusedException("credit.limit-exceeded", $"With this, the customer owes more than {limit}.");
     }
 }

@@ -2,6 +2,7 @@ using System.Text.Json;
 using App.Printing.Printers;
 using Engine.Contracts.Cash;
 using Engine.Contracts.Commands;
+using Engine.Contracts.Customers;
 using Engine.Contracts.Receipts;
 using Engine.Contracts.Sales;
 using Engine.Runtime.Json;
@@ -104,6 +105,10 @@ internal sealed partial class SitePrinting : IAsyncDisposable
             (IssueReceipt issue, Receipt receipt) when station is not null && receipt.IssuedAt >= _startedAt => (station.Printer, new CounterPrint(
                 issue.Medium == ReceiptMedium.Paper ? receipt : null,
                 station.HasDrawer && !receipt.IsDuplicate && receipt.Due is null && receipt.Payments.Any(p => p.Method == PaymentMethod.Cash), IsTest: false, Now)),
+            (IssuePaymentSlip issue, PaymentSlip slip) when station is not null && slip.IssuedAt >= _startedAt => (station.Printer, new CounterPrint(
+                null, station.HasDrawer && !slip.IsDuplicate && slip.Method == PaymentMethod.Cash, IsTest: false, Now)
+            { Slip = issue.Medium == ReceiptMedium.Paper ? slip : null }),
+
             // If another invoice took the place of the printed one, its first receipt opens the drawer.
             (ReceiveInvoicePayment paid, CompletedSale sale) when station is { HasDrawer: true } && sale.SaleId == paid.SaleId
                 && paid.Payments.Any(p => p.Method == PaymentMethod.Cash) => (station.Printer, new CounterPrint(null, OpensDrawer: true, IsTest: false, Now)),

@@ -1,6 +1,7 @@
 // Taking money for any kind of business. What is owed in cash and digitally is known before anyone chooses, because the tax can
 // depend on it. The engine works out both totals. This page only divides them.
 
+import { accountPanel } from "./account.js";
 import * as api from "./api.js";
 import { fromPaisa, lineTotal, rupees, shareEqually, toPaisa } from "./amounts.js";
 import { action, field, h, say, show } from "./dom.js";
@@ -17,7 +18,8 @@ const discounts = new Map();
 
 // "subjectId" is the order, or the sale if there is no order. "finish" gets the payments, the change to give back and the discount.
 // "issue" gets the same without the change, to print the invoice before the money is there. "invoice" is one that was printed so.
-export function paymentPanel({ subjectId, lines, advances = [], canTake, finish, problem, issue = null, invoice = null }) {
+// "hasCredit" says whether a customer can also pay later, and "customerId" who it is, if that is known.
+export function paymentPanel({ subjectId, lines, advances = [], canTake, finish, problem, issue = null, invoice = null, hasCredit = false, customerId = null }) {
   const totals = h("div", { class: "pay-totals" });
   const offer = h("div", { class: "pay-discount" });
   const panel = h("div", { class: "pay-panel" });
@@ -86,8 +88,10 @@ export function paymentPanel({ subjectId, lines, advances = [], canTake, finish,
     show(totals, choice("cash", "Cash"), choice("digital", "Card"));
     renderDiscount();
     if (!canTake) return show(panel, h("p", { class: "hint" }, t("pay.not-here")));
-    if (!chosen) return show(panel, h("button", { type: "button", onclick: () => choose("shares") }, t("pay.shares")));
-    show(panel, { cash, digital: digitally, shares }[chosen]());
+    if (!chosen) return show(panel, h("div", { class: "pay-buttons" },
+      h("button", { type: "button", onclick: () => choose("shares") }, t("pay.shares")),
+      hasCredit && h("button", { type: "button", onclick: () => choose("account") }, t("pay.account"))));
+    show(panel, { cash, digital: digitally, shares, account }[chosen]());
     panel.querySelector("input:not([type=radio])")?.focus({ preventScroll: true });
   }
 
@@ -97,10 +101,10 @@ export function paymentPanel({ subjectId, lines, advances = [], canTake, finish,
     render();
   }
 
-  function pay(parts, change = 0, use = finish) {
+  function pay(parts, change = 0, use = finish, contactId = null) {
     // Nothing is paid for what is free.
     const payments = parts.filter(p => p.amount > 0).map(p => ({ method: p.method, amount: fromPaisa(p.amount), reference: p.reference || null }));
-    return use([...advances, ...payments], change, fromPaisa(discountNow()));
+    return use([...advances, ...payments], change, fromPaisa(discountNow()), contactId);
   }
 
   // The invoice can be on the table before the money is there. Nobody needs one if everything was paid before.
@@ -152,6 +156,13 @@ export function paymentPanel({ subjectId, lines, advances = [], canTake, finish,
       h("div", { class: "segments" }, kinds.map(({ method, input }) => h("label", {}, input, h("span", {}, t(`method.${method}`))))),
       field(t("pay.reference"), reference, t("pay.reference-hint")), newInvoice(["Card"]),
       h("div", { class: "pay-buttons" }, printInvoice(payments, due), h("button", { class: "main" }, t("pay.take", { amount: rupees(due) }))));
+  }
+
+  // Somebody known pays later, all of it or what is left after some cash.
+  function account() {
+    const due = dueFor(["CustomerCredit"]);
+    return accountPanel({ due, customerId, problem, before: () => newInvoice(["CustomerCredit"]),
+      charge: (contactId, cash) => pay([{ method: "Cash", amount: cash }, { method: "CustomerCredit", amount: due - cash }], 0, finish, contactId) });
   }
 
   // One bill with several payments. Amounts that nobody typed share what is left, so they always add up.

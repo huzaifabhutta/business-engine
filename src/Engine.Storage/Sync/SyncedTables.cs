@@ -8,7 +8,7 @@ internal static class SyncedTables
     [
         "site_settings", "site_nodes", "devices", "items", "item_descriptions", "sold_out", "contacts", "documents", "document_lines", "document_payments", "document_tax", "invoice_states", "received_payments",
         "tax_connections", "tax_submissions", "tax_exchanges", "orders", "cash_entries",
-        "stock_entries", "customer_entries", "receipt_issues", "exception_entries", "jobs", "events", "audit_entries", "audit_ends", "day_closings",
+        "stock_entries", "customer_entries", "receipt_issues", "payment_slips", "exception_entries", "jobs", "events", "audit_entries", "audit_ends", "day_closings",
         "cash_closings", "site_health",
     ];
 

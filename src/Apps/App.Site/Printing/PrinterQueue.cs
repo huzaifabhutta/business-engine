@@ -103,7 +103,7 @@ internal sealed partial class PrinterQueue(
     {
         var age = TimeProvider.System.GetElapsedTime(print.AskedAt);
         var opensDrawer = print.OpensDrawer && age < times.Drawer;
-        if (age > times.Receipt || (print.Receipt is null && !print.IsTest && !opensDrawer)) return Forget();
+        if (age > times.Receipt || (print.Receipt is null && print.Slip is null && !print.IsTest && !opensDrawer)) return Forget();
 
         IReadOnlyList<DotImage> pages;
         try
@@ -134,7 +134,8 @@ internal sealed partial class PrinterQueue(
     private static async Task<IReadOnlyList<DotImage>> DrawAsync(PrintSource prints, LinkedPrinter printer, CounterPrint print, CancellationToken cancel)
     {
         var paper = FindPaper(printer);
-        if (print.Receipt is { } receipt) return ReceiptPicture.Draw(receipt, await prints.ReadLookAsync(receipt, paper, cancel).ConfigureAwait(false));
+        if (print.Receipt is { } receipt) return ReceiptPicture.Draw(receipt, await prints.ReadLookAsync(receipt.Language, paper, cancel).ConfigureAwait(false));
+        if (print.Slip is { } slip) return SlipPicture.Draw(slip, await prints.ReadLookAsync(slip.Language, paper, cancel).ConfigureAwait(false));
         return print.IsTest ? TestPicture.Draw(printer.Name, paper, await prints.ReadTimeAsync(cancel).ConfigureAwait(false)) : [];
     }
 

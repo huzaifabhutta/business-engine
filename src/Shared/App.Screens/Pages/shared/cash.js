@@ -47,6 +47,7 @@ export function cashPage(site, { payAt = null } = {}) {
               h("button", { type: "button", onclick: () => move("PaidOut") }, t("cash.PaidOut")),
               hasDrawer && h("button", { type: "button", onclick: openDrawer }, t("cash.open-drawer")))),
           dueInvoices(day, payAt),
+          moves(),
           h("section", {}, h("h1", {}, t("cash.close")),
             h("p", { class: "hint" }, t("cash.close-hint")),
             day.openOrders > 0 && h("p", { class: "warning" }, t("cash.open-orders", { count: day.openOrders })),
@@ -55,6 +56,14 @@ export function cashPage(site, { payAt = null } = {}) {
                 h("small", {}, counted.has(keyOf(holder)) ? t("cash.counted", { amount: rupees(counted.get(keyOf(holder))) }) : t("cash.not-counted"))),
               h("button", { type: "button", onclick: () => countCash(holder, keyOf(holder)) }, t("cash.count"))))),
             h("div", { class: "actions" }, h("button", { type: "button", class: "main", disabled: !isAllCounted, onclick: () => confirmClose(keyOf) }, t("cash.close")))));
+      }
+
+      function moves() {
+        if (day.moves.length === 0) return null;
+        return h("section", {}, h("h1", {}, t("cash.moves")), h("div", { class: "rows" }, day.moves.map(one => h("div", { class: "row bill" },
+          h("div", {}, h("strong", {}, t(one.isAccountPayment ? "cash.AccountPayment" : `cash.${one.kind}`), one.reason && h("bdi", {}, `: ${one.reason}`)),
+            h("small", {}, h("bdi", {}, dateAndTime(one.movedAt)), " · ", nameOf(one.operatorId) ?? "–")),
+          h("strong", {}, rupees(toPaisa(one.amount), one.kind === "PaidOut" ? "\u2212" : ""))))));
       }
 
       function move(kind) {

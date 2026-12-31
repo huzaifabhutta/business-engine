@@ -31,7 +31,8 @@ internal sealed class SaleMaker(IIdSource ids, DocumentRecorder recorder)
         var approval = await discounts.CheckLimitAsync(sale.OrderId ?? sale.SaleId, moment, transaction, cancel).ConfigureAwait(false);
         await moment.Modules.CheckSaleAsync(sale, moment, transaction, cancel).ConfigureAwait(false);
 
-        var document = await RecordAsync(sale, items, bill, order is { WasInvoiced: true }, moment, transaction, cancel).ConfigureAwait(false);
+        var known = sale with { ContactId = sale.ContactId ?? order?.Content.Fulfilment.ContactId };
+        var document = await RecordAsync(known, items, bill, order is { WasInvoiced: true }, moment, transaction, cancel).ConfigureAwait(false);
         await discounts.RecordAsync(sale.SaleId, approval, moment, transaction, cancel).ConfigureAwait(false);
         await MoveStockAsync(document, StockEntryKind.Sale, moment.Stamp, transaction, cancel).ConfigureAwait(false);
         return document;
@@ -85,6 +86,7 @@ internal sealed class SaleMaker(IIdSource ids, DocumentRecorder recorder)
             DocumentId = sale.SaleId,
             Kind = DocumentKind.Sale,
             OrderId = sale.OrderId,
+            ContactId = sale.ContactId,
             SiteId = moment.Context.SiteId,
             OperatorId = moment.Operator.UserId,
             InvoiceNumber = number,

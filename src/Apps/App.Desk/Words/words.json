@@ -24,6 +24,7 @@
   "desk.refund-go": ["Refund payment", "رقم ریفنڈ کریں"],
   "desk.receipt-at": ["Receipt sent to printer {name}.", "رسید پرنٹر {name} کو بھیج دی گئی۔"],
   "desk.no-printer": ["No printer is linked to this computer. A manager can link one in the Back Office under Settings.", "اس کمپیوٹر سے کوئی پرنٹر منسلک نہیں۔ مینیجر بیک آفس کی ترتیبات میں پرنٹر منسلک کر سکتا ہے۔"],
+  "desk.slip-at": ["Slip sent to printer {name}.", "ادائیگی کی رسید پرنٹر {name} کو بھیج دی گئی۔"],
   "desk.print-again": ["Reprint", "دوبارہ پرنٹ کریں"],
   "desk.set-up.title-1": ["Business profile, step 1 of 4", "کاروبار کی تفصیل، مرحلہ 1 از 4"],
   "desk.set-up.title-2": ["Taxes, step 2 of 4", "ٹیکس، مرحلہ 2 از 4"],

@@ -126,7 +126,7 @@ public sealed class ReceiptTests
         Assert.DoesNotContain("DUPLICATE", await cashier.ReadAsync(), StringComparison.Ordinal);
     }
 
-    private static async Task UntilAsync(Func<bool> isTrue)
+    internal static async Task UntilAsync(Func<bool> isTrue)
     {
         for (var i = 0; i < 400 && !isTrue(); i++) await Task.Delay(20, TestContext.Current.CancellationToken);
         Assert.True(isTrue());

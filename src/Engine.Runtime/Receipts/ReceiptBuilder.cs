@@ -36,6 +36,14 @@ public static class ReceiptBuilder
 
     /// <summary>Builds one copy, with what is known about its money now.</summary>
     internal static async Task<Receipt> BuildAsync(
+        FinishedDocument document, TaxResult taxResult, IReadOnlyList<ReceiptNote> notes, ReceiptCopy copy, IEngineTransaction transaction, CancellationToken cancel)
+    {
+        var receipt = await BuildPaidAsync(document, taxResult, notes, copy, transaction, cancel).ConfigureAwait(false);
+        return await transaction.Customers.FindDebtorAsync(document.DocumentId, cancel).ConfigureAwait(false) is { } debtor
+            ? receipt with { CustomerName = (await transaction.Customers.FindAsync(debtor, cancel).ConfigureAwait(false))?.Name } : receipt;
+    }
+
+    private static async Task<Receipt> BuildPaidAsync(
         FinishedDocument document, TaxResult taxResult, IReadOnlyList<ReceiptNote> notes, ReceiptCopy copy, IEngineTransaction transaction, CancellationToken cancel) =>
         await transaction.Invoices.FindAsync(document.DocumentId, cancel).ConfigureAwait(false) switch
         {

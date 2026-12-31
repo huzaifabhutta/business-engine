@@ -1,3 +1,4 @@
+using Engine.Contracts.Customers;
 using Engine.Contracts.Receipts;
 
 namespace App.Site.Printing;
@@ -7,4 +8,8 @@ namespace App.Site.Printing;
 /// <param name="OpensDrawer">Whether the cash drawer opens.</param>
 /// <param name="IsTest">Whether it is a test page.</param>
 /// <param name="AskedAt">When it was asked for, on the clock that measures waiting.</param>
-internal sealed record CounterPrint(Receipt? Receipt, bool OpensDrawer, bool IsTest, long AskedAt);
+internal sealed record CounterPrint(Receipt? Receipt, bool OpensDrawer, bool IsTest, long AskedAt)
+{
+    /// <summary>The slip for money that a customer paid towards the balance, or null.</summary>
+    public PaymentSlip? Slip { get; init; }
+}

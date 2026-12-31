@@ -30,6 +30,7 @@ internal sealed class Till : IAsyncDisposable
         await till.SendAsync(new SaveItem(till.Large));
         await till.SendAsync(new SaveItem(till.Small));
         await till.SendAsync(new SaveContact(till.Customer, "Bilal", "0300 0000000"));
+        await till.SendAsync(new SetCreditLimit(till.Customer, 1_000_000));
         return till;
     }
 

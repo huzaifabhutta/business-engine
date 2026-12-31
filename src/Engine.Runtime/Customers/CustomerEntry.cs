@@ -14,4 +14,8 @@ namespace Engine.Runtime.Customers;
 /// <param name="Stamp">Who and when.</param>
 public sealed record CustomerEntry(
     Guid ContactId, CustomerEntryKind Kind, Money Change, PaymentMethod? Method, string? Reference, Guid? DocumentId,
-    EntryStamp Stamp);
+    EntryStamp Stamp)
+{
+    /// <summary>The ID that it gets, or null for a new one.</summary>
+    public Guid? EntryId { get; init; }
+}

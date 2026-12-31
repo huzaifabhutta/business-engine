@@ -120,7 +120,7 @@ internal sealed class CashScreen : DeskScreen
             IsOn = _counts.Find(date, h.HolderId) is not null,
             Detail = _counts.Find(date, h.HolderId) is { } counted ? _words["cash.counted", ("amount", _words.Rupees(counted))] : _words["cash.not-counted"],
         }));
-        _moves.Fill(_day.Moves.Select(m => new Row(m.Reason is { } reason ? $"{_words[$"cash.{m.Kind}"]}: {reason}" : _words[$"cash.{m.Kind}"])
+        _moves.Fill(_day.Moves.Select(m => new Row(m.Reason is { } reason ? $"{_words[$"cash.{m.Kind}"]}: {reason}" : _words[m.IsAccountPayment ? "cash.AccountPayment" : $"cash.{m.Kind}"])
         {
             Subject = m,
             Detail = Holders.FirstOrDefault(h => h.HolderId == m.HolderId)?.Name,

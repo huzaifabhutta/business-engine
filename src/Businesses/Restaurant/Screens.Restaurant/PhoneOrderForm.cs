@@ -1,3 +1,4 @@
+using App.Desk.Customers;
 using App.Desk.Parts;
 using App.Desk.Words;
 using Engine.Contracts.Customers;
@@ -9,7 +10,6 @@ namespace Screens.Restaurant;
 /// <summary>Who is on the phone, and how the food gets to them.</summary>
 internal sealed class PhoneOrderForm
 {
-    private static readonly TimeSpan Pause = TimeSpan.FromMilliseconds(200);
     private readonly RestaurantWork _work;
     private readonly DeskWords _words;
     private readonly DeskForm _form;
@@ -24,8 +24,8 @@ internal sealed class PhoneOrderForm
     public PhoneOrderForm(RestaurantWork work)
     {
         (_work, _words) = (work, work.Desk.Words);
-        _found = new ListPart(_words["find-customer"], row => ChooseAsync(row.Subject as ContactInfo));
-        _find = new TextPart(_words["find-customer"]) { Longest = 60, List = _found, Typed = Find };
+        var search = new ContactSearch(work.Desk, _words["find-customer"], ChooseAsync, _words["new-customer"]);
+        (_find, _found) = (search.Field, search.Found);
         _name = new TextPart(_words["name"]) { Longest = 60 };
         _phone = new TextPart(_words["phone-number"]) { Longest = 20, IsLeftToRight = true };
         _method = new ListPart(_words["pickup"]) { Shape = ListShape.Tabs, Moved = ShowAddress };
@@ -35,6 +35,7 @@ internal sealed class PhoneOrderForm
         {
             Do = [new(_words["continue"], DeskKey.Enter, GoOnAsync, CanGoOn) { IsMain = true }],
         };
+        search.Typed = _form.Update;
         foreach (var field in new[] { _name, _phone, _address })
         {
             field.Show(false);
@@ -47,27 +48,6 @@ internal sealed class PhoneOrderForm
     public void Open() => _work.Desk.Open(_form);
 
     private bool CanGoOn() => _name.IsShown ? _name.Trimmed.Length > 0 && (!IsDelivery || _address.Trimmed.Length > 0) : _find.Trimmed.Length > 0;
-
-    private void Find()
-    {
-        _form.Update();
-        _work.Desk.Run(new DeskStep(new object(), FindAsync));
-    }
-
-    private async Task FindAsync()
-    {
-        // People type a whole number at once, and only the last of it matters.
-        var text = _find.Text;
-        await Task.Delay(Pause, _work.Desk.Session).ConfigureAwait(true);
-        if (text != _find.Text) return;
-        var contacts = text.Trim().Length > 0 ? await _work.Desk.Client.AskAsync(new FindContacts(text), _work.Desk.Session).ConfigureAwait(true) : [];
-        if (text != _find.Text) return;
-        _found.Fill(
-        [
-            .. contacts.Select(c => new Row(c.Name) { Detail = c.Phone, Subject = c }),
-            .. text.Trim().Length > 2 ? new[] { new Row(_words["new-customer"]) } : [],
-        ]);
-    }
 
     private Task ChooseAsync(ContactInfo? contact)
     {

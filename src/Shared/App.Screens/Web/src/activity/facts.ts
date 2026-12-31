@@ -20,7 +20,7 @@ const wordIn = (...lists: string[]) => (text: string) => {
 
 // Whatever is not here means nothing to a person, and stays out.
 const values: Record<string, (text: string) => string> = {
-  invoiceNumber: String, original: String, replaced: String, creditNote: String, quantity: count, unitPrice: money, price: money, cost: money, amount: money, discount: money, net: money, tax: money,
+  invoiceNumber: String, original: String, replaced: String, creditNote: String, quantity: count, unitPrice: money, price: money, cost: money, amount: money, limit: money, discount: money, net: money, tax: money,
   total: money, due: money, expected: money, counted: money, difference: money, change: count, kind: wordIn("cash.", "activity.value."), method: wordIn("method."), role: wordIn("role."),
   from: wordIn("activity.value."), to: wordIn("activity.value."), availability: wordIn("activity.value."), state: wordIn("activity.value."), status: wordIn("activity.value."), given: wordIn("permission."),
   taken: wordIn("permission."), module: wordIn("part."), part: wordIn("part."), isOn: yesOrNo, isActive: yesOrNo, isAccepted: yesOrNo, hasLogo: yesOrNo, group: String, groups: String,

@@ -364,12 +364,27 @@ body:has(.page-pay, .page-receipt) #messages { inset-inline-start: auto; }
 .activity td:last-child { width: 99%; min-width: 16rem; white-space: normal; }
 .activity td strong { display: block; }
 .page-activity .filters > :is(input, select) { flex-basis: 10rem; min-width: 0; }
+
+/* Customers and what they owe */
+:is(.customers, .account) tbody th { font-size: inherit; font-weight: 700; color: inherit; }
+.customers .link { min-height: 44px; margin-block: -12px; padding: 0; background: none; text-align: start; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+:is(.customers, .figures) .owed { color: var(--late); }
+.account td:last-child { padding-block: 4px; text-align: end; }
+.account button { background: none; text-decoration: underline; text-underline-offset: 4px; }
+.total-owed { flex: 1; align-content: center; padding: 6px 16px; background: var(--sheet); }
+.total-owed strong { font-size: 18px; }
+.page-head { display: grid; gap: 4px; justify-items: start; }
+.page-head .back { align-content: center; min-height: 44px; color: inherit; font-weight: 700; }
+.page-head h1 { overflow-wrap: anywhere; }
+.pay-account { display: grid; gap: 12px; }
+.account-customer { background: var(--sheet); }
+.pay-account .figures { grid-template-columns: 1fr 1fr; }
 .report .number { text-align: end; }
 .report tbody .number { font-weight: 700; }
 .report tfoot td { font-weight: 800; border-top: 2px solid var(--ink); }
 
 /* Receipts. The screen shows them as they are on paper that is 80 mm wide. */
-.page-receipt { grid-template-columns: minmax(0, 20rem) minmax(0, 80mm); justify-content: center; gap: 32px; }
+.page:has(> .receipt-side) { grid-template-columns: minmax(0, 20rem) minmax(0, 80mm); justify-content: center; gap: 32px; }
 .receipt-side { align-content: start; }
 .receipt-side button { min-height: 60px; }
 .change { display: grid; padding: 16px 18px; background: var(--wait); font-weight: 700; }
@@ -527,8 +542,8 @@ body:has(.page-pay, .page-receipt) #messages { inset-inline-start: auto; }
   .page:is(.page-order, .page-sale) .basket { display: none !important; }
   :is(.page-order.basket-open, .page-sale:has(.toggle[aria-expanded="true"])) .choice-side { display: none; }
   :is(.page-order.basket-open, .page-sale:has(.toggle[aria-expanded="true"])) .basket { display: grid !important; }
-  .page-pay, .page-receipt { grid-template-columns: minmax(0, 1fr); overflow: auto; align-content: start; }
-  .page-receipt { padding: 16px; }
+  .page-pay, .page:has(> .receipt-side) { grid-template-columns: minmax(0, 1fr); overflow: auto; align-content: start; }
+  .page:has(> .receipt-side) { padding: 16px; }
 
   /* Once a way of paying is chosen, the money needs the whole screen. The dishes are one tap away. */
   .page-pay:has(.pay.chosen) :is(.lines, .basket-foot > .total, .basket-foot:not(:has(.invoice-actions))) { display: none; }
@@ -557,6 +572,16 @@ body:has(.page-pay, .page-receipt) #messages { inset-inline-start: auto; }
   .activity :is(td, th):is(td, th) { padding: 0; white-space: normal; }
   .activity td:not(:last-child) { display: inline-block; margin-inline-end: 12px; font-size: var(--text-small); color: var(--soft-ink); }
   .activity td:last-child { width: auto; min-width: 0; }
+
+  /* Each customer and each entry is a card, because the columns do not fit beside each other. */
+  :is(.customers, .account) thead { display: none; }
+  :is(.customers, .account) :is(table, tbody) { display: block; }
+  :is(.customers, .account) tr { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; padding: 12px 16px; }
+  :is(.customers, .account) :is(td, th):is(td, th) { padding: 0; white-space: normal; }
+  :is(.customers, .account) td:empty { display: none; }
+  :is(.customers, .account) td[data-title]::before { content: attr(data-title) " "; font-size: var(--text-small); font-weight: 500; color: var(--soft-ink); }
+  :is(.customers, .account) th { grid-column: 1 / -1; }
+  .customers .link { margin-block: -6px; }
   :is(.page-reports, .page-activity) .filters > :is(input, select) { flex: 1 1 8rem; min-width: 0; padding-inline: 8px; }
   :is(.page-reports, .page-activity) .filters .groups { width: 100%; }
   :is(.page-reports, .page-activity) .filters .groups button { flex: 1 1 auto; padding-inline: 8px; }

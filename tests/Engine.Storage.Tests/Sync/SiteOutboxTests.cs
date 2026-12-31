@@ -142,7 +142,7 @@ public sealed class SiteOutboxTests(PostgresServer server)
     {
         await using var till = await OpenAsync();
         await till.Site.Raw.ExecuteAsync(
-            "WITH RECURSIVE s(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM s WHERE i < 9000) INSERT INTO contacts SELECT 'C' || i, 'B', 'Name', NULL, 'name' FROM s");
+            "WITH RECURSIVE s(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM s WHERE i < 9000) INSERT INTO contacts (contact_id, business_id, name, phone, search_text) SELECT 'C' || i, 'B', 'Name', NULL, 'name' FROM s");
         var outbox = Outbox(till);
         await outbox.StartCopyAsync(Cancel);
         var complete = new List<bool>();

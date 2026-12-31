@@ -19,7 +19,9 @@ public sealed class SaveContactHandler : CommandHandler<SaveContact, Guid>
     {
         if (string.IsNullOrWhiteSpace(command.Name)) throw new RefusedException("contact.name-missing", "A contact needs a name.");
 
-        var contact = new Contact(command.ContactId, command.Name, command.Phone);
+        // Whoever takes an order cannot see how much somebody may owe, so nothing of it changes here.
+        var before = await transaction.Customers.FindAsync(command.ContactId, cancel).ConfigureAwait(false);
+        var contact = new Contact(command.ContactId, command.Name, command.Phone) { CreditLimit = before?.CreditLimit };
         await transaction.Customers.SaveAsync(contact, cancel).ConfigureAwait(false);
         await transaction.Events.AddAsync("contact.saved", moment, contact, cancel).ConfigureAwait(false);
 

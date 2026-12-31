@@ -54,6 +54,9 @@ public static class EnginePermissions
     /// <summary>See who did what.</summary>
     public const string ViewActivity = "activity.view";
 
+    /// <summary>See all customers with what they bought and owe, and decide who may buy on credit.</summary>
+    public const string ManageCustomers = "customers.manage";
+
     /// <summary>Change items, their prices and pictures.</summary>
     public const string ManageItems = "items.manage";
 

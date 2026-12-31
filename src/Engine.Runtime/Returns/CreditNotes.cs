@@ -20,6 +20,7 @@ internal static class CreditNotes
             Kind = DocumentKind.CreditNote,
             OriginalDocumentId = sale.DocumentId,
             OrderId = sale.OrderId,
+            ContactId = sale.ContactId,
             SiteId = moment.Context.SiteId,
             OperatorId = moment.Operator.UserId,
             InvoiceNumber = number,

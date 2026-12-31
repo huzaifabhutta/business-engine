@@ -17,6 +17,17 @@ internal sealed class SqlReceiptStore(SqlScope scope) : IReceiptStore
         cancel, ("id", documentId), ("copy", (long)copyNumber), ("business", scope.BusinessId), ("site", scope.SiteId), ("medium", medium.ToString()),
         ("at", SqlText.From(stamp.At)), ("date", SqlText.From(stamp.BusinessDate)), ("user", stamp.UserId));
 
+    public async Task<int> CountSlipsAsync(Guid paymentId, CancellationToken cancel) => (await scope.Session.QueryAsync(
+        "SELECT COUNT(*) FROM payment_slips WHERE entry_id = @id", r => (int)r.GetInt64(0), cancel, ("id", paymentId)).ConfigureAwait(false)).Single();
+
+    public Task AddSlipAsync(Guid paymentId, int copyNumber, ReceiptMedium medium, EntryStamp stamp, CancellationToken cancel) => scope.Session.ExecuteAsync(
+        """
+        INSERT INTO payment_slips (entry_id, copy_number, business_id, site_id, medium, issued_at, business_date, user_id)
+        VALUES (@id, @copy, @business, @site, @medium, @at, @date, @user)
+        """,
+        cancel, ("id", paymentId), ("copy", (long)copyNumber), ("business", scope.BusinessId), ("site", scope.SiteId), ("medium", medium.ToString()),
+        ("at", SqlText.From(stamp.At)), ("date", SqlText.From(stamp.BusinessDate)), ("user", stamp.UserId));
+
     public async Task<int> CountOnlineAsync(Guid documentId, CancellationToken cancel) => (await scope.Session.QueryAsync(
         "SELECT COUNT(*) FROM online_receipts WHERE document_id = @id", r => (int)r.GetInt64(0), cancel, ("id", documentId)).ConfigureAwait(false)).Single();
 

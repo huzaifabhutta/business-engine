@@ -20,17 +20,17 @@ public sealed class RoleTests
 
     private const string EveryoneButTechnicians =
         "AnswerRequest CancelInvoice ChangeAvailability ChangeFulfilment ChangeOrder CloseDay CompleteSale EndCall FindContacts FindItems "
-        + "FinishKitchenTicket IssueInvoice IssueReceipt JoinOrders ListCalls ListChanges ListItems ListKitchenTickets ListOpenOrders "
+        + "FinishKitchenTicket IssueInvoice IssuePaymentSlip IssueReceipt JoinOrders ListCalls ListChanges ListItems ListKitchenTickets ListOpenOrders "
         + "ListPlaces ListRequests ListSales ListSoldOut ListStaffNames ListTables ListWaitingJobs MarkJob MoveCash OpenDrawer PlaceOrder "
-        + "PrepareLines PriceInvoice PriceReturn PriceSale QueueJob ReadCatalog ReadClosing ReadHealth ReadItemDescription ReadMenu "
+        + "PrepareLines PriceInvoice PriceReturn PriceSale QueueJob ReadCatalog ReadClosing ReadCustomer ReadHealth ReadItemDescription ReadMenu "
         + "ReadOpenDay ReadReceiptDesign ReadSyncState ReadTaxResult ReceiveCustomerPayment ReceiveInvoicePayment SaveContact SplitOrder";
 
     private const string TechniciansAndManagers =
         "ApproveDevice BlockDevice CheckTaxService ListDevices ReadTaxConnection SaveTaxConnection";
 
     private const string Managers =
-        "ApproveDiscount ArrangeArea ChangeStock ChooseAcceptance DrawCodes EnterTaxNumber ListSpots ReadAcceptance ReadDashboard "
-        + "ReadFindings ReadTaxBacklog ReplaceCode ReturnGoods RunReport SaveArea SavePlace SaveSpot SaveTable SearchActivity SendInvoiceAgain";
+        "ApproveDiscount ArrangeArea ChangeStock ChooseAcceptance DrawCodes EnterTaxNumber ListCustomers ListSpots ReadAcceptance ReadDashboard "
+        + "ReadFindings ReadTaxBacklog ReplaceCode ReturnGoods RunReport SaveArea SavePlace SaveSpot SaveTable SearchActivity SendInvoiceAgain SetCreditLimit";
 
     private const string Owners =
         "ApplySettings ChangePermissions ChangePicture ChangeTaxRates DescribeItem GoLive ReadCosts ReadParts ReadPermissions "

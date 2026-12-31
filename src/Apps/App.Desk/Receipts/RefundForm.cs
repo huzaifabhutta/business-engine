@@ -40,7 +40,9 @@ internal sealed class RefundForm
         _returnId = desk.Client.CreateId();
         _lines = new ListPart(_words["desk.receipt"], row => StepAsync(1, (Guid)row.Subject!)) { OpensWith = DeskKey.Space };
         _methods = new ListPart(_words["bills.how"]) { Shape = ListShape.Tabs };
-        _methods.Fill(Methods.Select(m => new Row(_words[$"method.{m}"]) { Subject = m }));
+        // What was charged to an account can go back there.
+        var isOnAccount = sale.Payments.Any(p => p.Method == PaymentMethod.CustomerCredit);
+        _methods.Fill((isOnAccount ? [.. Methods, PaymentMethod.CustomerCredit] : Methods).Select(m => new Row(_words[$"method.{m}"]) { Subject = m }));
         _methods.Choose(r => r.Subject is PaymentMethod method && method == sale.Payments[0].Method);
         _reason = new TextPart(_words["bills.why"]);
         _form = new DeskForm($"{_words["bills.take-back"]}: {sale.InvoiceNumber}", _lines, _reason, _methods)

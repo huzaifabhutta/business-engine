@@ -1,4 +1,5 @@
 using Engine.Contracts.Cash;
+using Engine.Contracts.Customers;
 using Engine.Contracts.Items;
 using Engine.Contracts.Jobs;
 using Engine.Contracts.Orders;
@@ -99,6 +100,9 @@ public sealed class SeparationTests(PostgresServer server)
         var till = await Till.OpenAsync(site);
         await till.SendAsync(new SignIn(TestSite.OwnerPin));
         await till.SendAsync(new SaveTaxConnection(Sample.Submission.Registrations, Sample.Submission.Classifications));
+        var payment = Guid.NewGuid();
+        await till.SendAsync(new ReceiveCustomerPayment(till.Customer, Till.Pay(PaymentMethod.Raast, 100)) { PaymentId = payment });
+        await till.SendAsync(new IssuePaymentSlip(payment, ReceiptMedium.Paper));
         for (var i = 1; i <= sales; i++)
         {
             await till.SendAsync(new PlaceOrder(OrderTests.Draft(till)));

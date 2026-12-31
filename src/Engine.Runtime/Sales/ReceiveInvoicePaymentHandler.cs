@@ -66,7 +66,7 @@ public sealed class ReceiveInvoicePaymentHandler(IIdSource ids, DocumentRecorder
         InvoiceDraft invoice, ReceiveInvoicePayment command, SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel)
     {
         await _canceller.CancelAsync(invoice.Document, null, moment, transaction, cancel).ConfigureAwait(false);
-        var sale = invoice.Sale with { SaleId = command.ReplacementId, Payments = command.Payments };
+        var sale = invoice.Sale with { SaleId = command.ReplacementId, Payments = command.Payments, ContactId = command.ContactId ?? invoice.Sale.ContactId };
         return await _maker.MakeAgainAsync(sale, invoice.Items, moment, transaction, cancel).ConfigureAwait(false);
     }
 }

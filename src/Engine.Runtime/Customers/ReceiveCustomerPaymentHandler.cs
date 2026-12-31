@@ -28,12 +28,14 @@ public sealed class ReceiveCustomerPaymentHandler : CommandHandler<ReceiveCustom
         if (await transaction.Customers.FindAsync(command.ContactId, cancel).ConfigureAwait(false) is null)
             throw new RefusedException("credit.customer-missing", "This customer does not exist.");
 
+        if (command.PaymentId is { } known && await transaction.Customers.FindPaymentAsync(known, cancel).ConfigureAwait(false) is not null)
+            throw new RefusedException("credit.payment-exists", "This payment was already saved.");
         var (money, drawer) = (new Money(amount), moment.Drawer);
-        var entry = new CustomerEntry(command.ContactId, CustomerEntryKind.Payment, -money, method, reference, null, moment.Stamp);
+        var entry = new CustomerEntry(command.ContactId, CustomerEntryKind.Payment, -money, method, reference, null, moment.Stamp) { EntryId = command.PaymentId };
         await transaction.Customers.AddAsync(entry, cancel).ConfigureAwait(false);
         if (method == PaymentMethod.Cash)
         {
-            var cash = new CashEntry(drawer, CashMovementKind.PaidIn, money, "Customer payment", null, null, moment.Stamp);
+            var cash = new CashEntry(drawer, CashMovementKind.PaidIn, money, null, null, null, moment.Stamp);
             await transaction.Cash.AddAsync(cash, cancel).ConfigureAwait(false);
         }
 

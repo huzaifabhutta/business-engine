@@ -1,9 +1,11 @@
 using App.Desk.Closing;
+using App.Desk.Customers;
 using App.Desk.Guests;
 using App.Desk.Parts;
 using App.Desk.Receipts;
 using App.Desk.Reports;
 using Engine.Contracts.Security;
+using Engine.Runtime.Settings;
 
 namespace App.Desk;
 
@@ -31,6 +33,9 @@ internal sealed class DeskWork
             .. _business?.Pages ?? [],
             .. canSell ? [new DeskPage(desk.Words["desk.receipts"], DeskKey.F3, () => new SalesScreen(desk, site.Staff, person)) { Owns = s => s is SalesScreen }] : Array.Empty<DeskPage>(),
             .. canSell ? [new DeskPage(desk.Words["cash"], DeskKey.F4, () => new CashScreen(desk, site.Staff, desk.Counts, canRead ? day => desk.GoAsync(ShowReports(day)) : null, _business is null ? null : _business.PayAsync)) { Owns = s => s is CashScreen or CountScreen }] : Array.Empty<DeskPage>(),
+            .. canSell && site.Parts.Contains(EngineParts.Credit)
+                ? [new DeskPage(desk.Words["customers"], DeskKey.ControlK, () => new CustomersScreen(desk)) { Owns = s => s is CustomersScreen or CustomerScreen or SlipScreen }]
+                : Array.Empty<DeskPage>(),
             .. canRead ? [new DeskPage(desk.Words["reports"], DeskKey.ControlR, () => ShowReports(null)) { Owns = s => s is ReportScreen }] : Array.Empty<DeskPage>(),
         ];
 

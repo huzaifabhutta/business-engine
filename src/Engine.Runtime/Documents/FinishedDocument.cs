@@ -44,6 +44,9 @@ public sealed record FinishedDocument
     /// <summary>The order it completed, if any.</summary>
     public Guid? OrderId { get; init; }
 
+    /// <summary>Who bought it, if known.</summary>
+    public Guid? ContactId { get; init; }
+
     /// <summary>The site.</summary>
     public required Guid SiteId { get; init; }
 

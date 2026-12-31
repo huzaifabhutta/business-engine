@@ -37,7 +37,7 @@ public sealed class RoleTests
         await using var cashier = await Cashier.SignInAsync(node, "Sana", station: "2");
         var sana = node.Staff[StaffRole.Operator];
         await node.Counter.SendAsync(new ChangePermissions(sana, ["orders.take", "sales.sell", "reports.view"]));
-        await SeesPagesAsync(cashier, "Tables", "Takeaway and phone", "Receipts", "Cash drawer", "Reports");
+        await SeesPagesAsync(cashier, "Tables", "Takeaway and phone", "Receipts", "Cash drawer", "Customers", "Reports");
         await node.Counter.SendAsync(new ChangePermissions(sana, ["orders.take"]));
         await SeesPagesAsync(cashier, "Tables", "Takeaway and phone");
     }

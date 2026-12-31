@@ -14,6 +14,10 @@ const afterwards = new Map();
 
 // What the next page says besides the receipt: an amount to hand over, and where to go from there. "isKept" is for a customer who
 // already has the invoice, so nothing is given out again unless somebody asks for it.
+/**
+ * @param {string} documentId
+ * @param {{ amount?: number, amountTitle?: string, next?: object | null, home?: string | null, isAgain?: boolean, isKept?: boolean }} options
+ */
 export function showReceipt(documentId, { amount = 0, amountTitle = "pay.change", next = null, home = null, isAgain = false, isKept = false } = {}) {
   afterwards.set(documentId, { amount, amountTitle, next, home, isKept });
   if (isAgain || isKept) given.delete(documentId);
@@ -56,7 +60,7 @@ export function receiptPage(start, {
   const homeOf = documentId => afterwards.get(documentId)?.home ?? start;
   return {
     name: "receipt",
-    tabOf: ([documentId]) => homeOf(documentId),
+    tabOf: ([documentId]) => homeOf(documentId).split("/")[0],
     open(page, [documentId]) {
       const { amount = 0, amountTitle, next, isKept } = afterwards.get(documentId) ?? {};
       const place = h("div", {});
@@ -127,6 +131,7 @@ function draw({ receipt, logo }) {
       row(word("InvoiceNumber"), receipt.invoiceNumber),
       row(word("CompletedAt"), dateAndTime(receipt.completedAt)),
       row(word("Operator"), receipt.header.operatorName),
+      receipt.customerName && row(word("Customer"), receipt.customerName),
       receipt.notes.map(note => row(word(note.label), note.value))),
     h("div", { class: "receipt-rows receipt-lines" }, receipt.lines.map(line => [
       row(line.name, fromPaisa(toPaisa(line.total) - toPaisa(line.tax))),

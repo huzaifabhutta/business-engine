@@ -17,7 +17,9 @@ export const codesPage = {
 
   // Rarely needed, so it is behind a button there and not in the header.
   tabOf: () => "plan",
-  needs: "selfordering.manage-codes",
+
+  // While the module is off, nobody has its own permission. The page still has to say how to switch it on.
+  get needs() { return isOn() ? "selfordering.manage-codes" : "restaurant.manage-tables"; },
   open(page, [printed, only]) {
     const start = printed === "print" ? () => openPrint(page, only ?? null) : () => openList(page);
     if (isOn()) start().catch(problem);

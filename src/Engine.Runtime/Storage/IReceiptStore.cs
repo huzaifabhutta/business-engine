@@ -20,6 +20,21 @@ public interface IReceiptStore
     /// <returns>A task that ends when it is added.</returns>
     Task AddAsync(Guid documentId, int copyNumber, ReceiptMedium medium, EntryStamp stamp, CancellationToken cancel);
 
+    /// <summary>Counts the slips of a payment towards a balance.</summary>
+    /// <param name="paymentId">The payment.</param>
+    /// <param name="cancel">Stops the work.</param>
+    /// <returns>0 when there is none yet.</returns>
+    Task<int> CountSlipsAsync(Guid paymentId, CancellationToken cancel);
+
+    /// <summary>Adds a slip of a payment towards a balance.</summary>
+    /// <param name="paymentId">The payment.</param>
+    /// <param name="copyNumber">1 for the original.</param>
+    /// <param name="medium">Paper or digital.</param>
+    /// <param name="stamp">Who and when.</param>
+    /// <param name="cancel">Stops the work.</param>
+    /// <returns>A task that ends when it is added.</returns>
+    Task AddSlipAsync(Guid paymentId, int copyNumber, ReceiptMedium medium, EntryStamp stamp, CancellationToken cancel);
+
     /// <summary>Counts the copies that were taken from the cloud.</summary>
     /// <param name="documentId">The sale or return.</param>
     /// <param name="cancel">Stops reading.</param>

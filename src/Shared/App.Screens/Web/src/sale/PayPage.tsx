@@ -14,7 +14,7 @@ type Payments = Command<"CompleteSale">["sale"]["payments"];
 const goBack = () => { location.hash = "#/sale"; };
 
 /** The bill of the shared sale, and its payment. */
-export function PayPage({ canTake }: { canTake: boolean }) {
+export function PayPage({ canTake, hasCredit }: { canTake: boolean; hasCredit: boolean }) {
   // What is paid stays the same, also when the basket is emptied afterwards.
   const [basket] = useState(useBasket());
   const [lines, setLines] = useState<SaleLines | null>(null);
@@ -43,18 +43,18 @@ export function PayPage({ canTake }: { canTake: boolean }) {
         </ul>
         <div className="basket-foot"><p className="total"><span>{t("sale.subtotal")}</span><strong>{rupees(totalOf(basket.lines))}</strong></p></div>
       </section>
-      {lines && <Payment basket={basket} lines={lines} canTake={canTake} />}
+      {lines && <Payment basket={basket} lines={lines} canTake={canTake} hasCredit={hasCredit} />}
     </>
   );
 }
 
 /** The panel that every kind of business uses. It draws itself. */
-function Payment({ basket: { saleId }, lines, canTake }: { basket: Basket; lines: SaleLines; canTake: boolean }) {
+function Payment({ basket: { saleId }, lines, canTake, hasCredit }: { basket: Basket; lines: SaleLines; canTake: boolean; hasCredit: boolean }) {
   const place = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    const finish = async (payments: Payments, change: number, billDiscount: string) => {
+    const finish = async (payments: Payments, change: number, billDiscount: string, contactId: string | null) => {
       try {
-        await send("CompleteSale", { sale: { saleId, orderId: null, lines, billDiscount, payments, contactId: null } });
+        await send("CompleteSale", { sale: { saleId, orderId: null, lines, billDiscount, payments, contactId } });
       } catch (problem) {
         if (codeOf(problem) !== "sale.exists") throw problem;
 
@@ -67,7 +67,7 @@ function Payment({ basket: { saleId }, lines, canTake }: { basket: Basket; lines
       clear();
       showReceipt(saleId, { amount: change });
     };
-    place.current!.replaceChildren(paymentPanel({ subjectId: saleId, lines, canTake, finish, problem: sayProblem }));
-  }, [saleId, lines, canTake]);
+    place.current!.replaceChildren(paymentPanel({ subjectId: saleId, lines, canTake, finish, problem: sayProblem, hasCredit }));
+  }, [saleId, lines, canTake, hasCredit]);
   return <div ref={place} className="hosted" />;
 }

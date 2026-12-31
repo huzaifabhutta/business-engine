@@ -46,28 +46,13 @@ public static class ReceiptPicture
 
         public void Write()
         {
-            WriteHeader();
+            PaperHead.Write(writer, look, receipt.Header, Word);
             WriteStamps();
             WriteFacts();
             if (look.Paper.PageHeight is null) WriteLines();
             else WriteTable();
             WriteTotals();
             WriteTax();
-        }
-
-        private void WriteHeader()
-        {
-            if (look.Logo is { } logo)
-            {
-                writer.Picture(logo.Fit((int)(writer.Width * 0.6f), look.Paper.TextSize * 6));
-                writer.Space(look.Paper.TextSize / 3f);
-            }
-
-            writer.Centre(receipt.Header.BusinessName, _large);
-            writer.Centre(receipt.Header.SiteName, _usual);
-            if (!string.IsNullOrWhiteSpace(receipt.Header.Address)) writer.Centre(receipt.Header.Address, _small);
-            if (receipt.Header.TaxRegistration is { } registration) writer.Centre($"{Word("TaxRegistration")} {registration}", _small);
-            writer.Space(look.Paper.TextSize / 3f);
         }
 
         private void WriteStamps()
@@ -85,6 +70,7 @@ public static class ReceiptPicture
             writer.Pair(Word("InvoiceNumber"), receipt.InvoiceNumber, _usual);
             writer.Pair(Word("CompletedAt"), Time(receipt.CompletedAt), _usual);
             writer.Pair(Word("Operator"), receipt.Header.OperatorName, _usual, isNumber: false);
+            if (receipt.CustomerName is { } customer) writer.Pair(Word("Customer"), customer, _usual, isNumber: false);
             foreach (var note in receipt.Notes) writer.Pair(Word(note.Label), note.Value, _usual, isNumber: false);
             writer.Rule();
         }

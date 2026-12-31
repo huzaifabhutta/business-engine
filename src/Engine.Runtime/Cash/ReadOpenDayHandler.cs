@@ -34,7 +34,11 @@ public sealed class ReadOpenDayHandler : QueryHandler<ReadOpenDay, OpenDay>
             [
                 .. entries.Where(e => e.Kind is CashMovementKind.OpeningFloat or CashMovementKind.PaidIn or CashMovementKind.PaidOut)
                     .OrderByDescending(e => e.Stamp.At)
-                    .Select(e => new CashMove(e.HolderId, Enum.Parse<CashMoveKind>(e.Kind.ToString()), e.Amount.Amount, e.Reason, e.Stamp.At, e.Stamp.UserId)),
+                    .Select(e => new CashMove(e.HolderId, Enum.Parse<CashMoveKind>(e.Kind.ToString()), e.Amount.Amount, e.Reason, e.Stamp.At, e.Stamp.UserId)
+                    {
+                        // Whoever adds cash gives a reason, and an advance belongs to an order.
+                        IsAccountPayment = e is { Kind: CashMovementKind.PaidIn, Reason: null, OrderId: null },
+                    }),
             ],
             DueInvoices = await DueInvoices.ReadAsync(moment, transaction, cancel).ConfigureAwait(false),
         };

@@ -32,7 +32,7 @@ internal sealed record InvoiceDraft(FinishedDocument Document, SaleDraft Sale, D
         })];
         var items = await SoldItems.FindAsync(lines, transaction, cancel).ConfigureAwait(false);
         foreach (var line in document.Lines) items[line.ItemId] = items[line.ItemId] with { PriceBasis = line.PriceBasis };
-        return new InvoiceDraft(document, new SaleDraft(saleId, orderId, lines, 0, []), items);
+        return new InvoiceDraft(document, new SaleDraft(saleId, orderId, lines, 0, []) { ContactId = document.ContactId }, items);
     }
 
     /// <summary>The order that the invoice belongs to.</summary>

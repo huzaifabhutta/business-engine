@@ -7,4 +7,8 @@ namespace Engine.Contracts.Cash;
 /// <param name="Reason">What was said about it.</param>
 /// <param name="MovedAt">When.</param>
 /// <param name="OperatorId">Who did it.</param>
-public sealed record CashMove(Guid HolderId, CashMoveKind Kind, decimal Amount, string? Reason, DateTimeOffset MovedAt, Guid OperatorId);
+public sealed record CashMove(Guid HolderId, CashMoveKind Kind, decimal Amount, string? Reason, DateTimeOffset MovedAt, Guid OperatorId)
+{
+    /// <summary>Whether a customer paid what they owed with it.</summary>
+    public bool IsAccountPayment { get; init; }
+}

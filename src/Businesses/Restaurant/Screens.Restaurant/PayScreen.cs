@@ -1,4 +1,5 @@
 using App.Desk.Connection;
+using App.Desk.Customers;
 using App.Desk.Parts;
 using App.Desk.Payments;
 using App.Desk.Words;
@@ -6,6 +7,7 @@ using Engine.Contracts.Commands;
 using Engine.Contracts.Orders;
 using Engine.Contracts.Sales;
 using Engine.Contracts.Security;
+using Engine.Runtime.Settings;
 
 namespace Screens.Restaurant;
 
@@ -127,7 +129,8 @@ internal sealed class PayScreen : DeskScreen
             return;
         }
 
-        _panel = new PaymentPanel(_words, price, order.Content.Advances, CanTake, PayAsync, Show, Invoice is null ? PrintInvoiceAsync : null, Invoice);
+        _panel = new PaymentPanel(_words, price, order.Content.Advances, CanTake, PayAsync, Show, Invoice is null ? PrintInvoiceAsync : null, Invoice,
+            _work.Site.Parts.Contains(EngineParts.Credit) ? new CreditAccount(_work.Desk, order.Content.Fulfilment.ContactId) : null);
         if (_mode is { } mode && Invoice is null && CanTake) await _panel.ChooseAsync(mode).ConfigureAwait(true);
         _mode = null;
         Refresh();
@@ -139,10 +142,11 @@ internal sealed class PayScreen : DeskScreen
         Refresh();
     }
 
-    private async Task PayAsync(IReadOnlyList<Payment> payments, decimal change)
+    private async Task PayAsync(IReadOnlyList<Payment> payments, decimal change, Guid? contactId)
     {
         _triedChange = change;
-        ICommand<CompletedSale> command = Invoice is { } invoice ? new ReceiveInvoicePayment(invoice.SaleId, payments, _saleId) : new CompleteSale(DraftOf(payments));
+        ICommand<CompletedSale> command = Invoice is { } invoice ? new ReceiveInvoicePayment(invoice.SaleId, payments, _saleId) { ContactId = contactId }
+            : new CompleteSale(DraftOf(payments) with { ContactId = contactId });
         if (await TrySendAsync(command).ConfigureAwait(true) is { } paid) await ShowReceiptAsync(paid.SaleId).ConfigureAwait(true);
     }
 

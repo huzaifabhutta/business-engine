@@ -23,7 +23,7 @@ export function runApplication(name: string, pagesOf: (parts: Parts) => Page[]):
 /** A kind of business that has no way of selling of its own uses the shared one. */
 export const sellingPages = (business: Business, site: Site): Page[] => business.pages.length > 0 ? business.pages : [
   { name: "sale", title: "sale", load: async () => (await import("./sale")).salePage },
-  { name: "pay", tabOf: () => "sale", load: async () => (await import("./sale")).payPage(Boolean(site.isStation) && may("sales.sell")) },
+  { name: "pay", tabOf: () => "sale", load: async () => (await import("./sale")).payPage(Boolean(site.isStation) && may("sales.sell"), site.parts?.includes("credit") === true) },
 ];
 
 /** The first address that everyone knows. It leads to the application for this device and person. */

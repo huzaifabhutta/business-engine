@@ -60,6 +60,12 @@ public enum DeskKey
     /// <summary>Control and H, for the report for support.</summary>
     ControlH,
 
+    /// <summary>Control and K, for customers.</summary>
+    ControlK,
+
+    /// <summary>Control and U, to charge a bill to an account.</summary>
+    ControlU,
+
     /// <summary>Control and T, for the switch between real sales and the sandbox.</summary>
     ControlT,
 
