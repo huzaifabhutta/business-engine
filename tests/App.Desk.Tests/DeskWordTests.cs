@@ -1,7 +1,16 @@
 using System.Text.RegularExpressions;
 using App.Desk.Words;
+using App.Printing.Printers;
 using App.Screens;
 using Architecture.Tests;
+using Engine.Contracts.Cash;
+using Engine.Contracts.Customers;
+using Engine.Contracts.Devices;
+using Engine.Contracts.Reports;
+using Engine.Contracts.Sales;
+using Engine.Contracts.Security;
+using Engine.Core.Health;
+using Modules.Restaurant.Tables;
 using Screens.Restaurant;
 
 namespace App.Desk.Tests;
@@ -33,6 +42,23 @@ public sealed partial class DeskWordTests
             .SelectMany(f => Use().Matches(File.ReadAllText(f))).Select(m => m.Groups[1].Value).Distinct().ToArray();
         Assert.True(used.Length > 15);
         Assert.All(used, key => Assert.Contains(key, Words.All.Keys));
+    }
+
+    /// <summary>The name of these words is made while the app runs, so the test above cannot see them.</summary>
+    [Fact]
+    public void Every_state_that_the_app_names_has_words()
+    {
+        string[] used =
+        [
+            .. Of<PaymentMethod>("method"), .. Of<StaffRole>("role"), .. Of<DeviceState>("devices"), .. Of<ExceptionKind>("exception"), .. Of<DayOfWeek>("weekday"),
+            .. Of<AccountEntryKind>("customers"), .. Of<RoomPartKind>("part"), .. Of<CashMoveKind>("cash"), .. Of<CashMoveKind>("cash").Select(k => $"{k}-hint"),
+            .. WithAdvice(Of<PrinterProblem>("printer")), .. WithAdvice(typeof(SiteWarnings).GetFields().Select(f => (string)f.GetRawConstantValue()!)),
+        ];
+        Assert.All(used, key => Assert.Contains(key, Words.All.Keys));
+
+        static IEnumerable<string> Of<T>(string group)
+            where T : struct, Enum => Enum.GetNames<T>().Select(n => $"{group}.{n}");
+        static IEnumerable<string> WithAdvice(IEnumerable<string> keys) => keys.SelectMany(k => new[] { k, $"{k}.do" });
     }
 
     [Theory]

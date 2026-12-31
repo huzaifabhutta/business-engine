@@ -734,7 +734,7 @@ public sealed class Desk : Observable, IAsyncDisposable
                 var printers = await Client.AskAsync(new ReadPrinters(), cancel).ConfigureAwait(true);
                 Fact[] warnings =
                 [
-                    .. health.Warnings.Select(w => new Fact(Words[$"health.{w}"], Words[$"health.{w}.do"], FactKind.Warning)),
+                    .. health.Warnings.Select(w => new Fact(Words[w], Words[$"{w}.do"], FactKind.Warning)),
                     .. printers.Printers.Where(p => p.Problem is not null)
                         .Select(p => new Fact($"{p.Name}: {Words[$"printer.{p.Problem}"]}", Words[$"printer.{p.Problem}.do"], FactKind.Warning)),
                 ];
