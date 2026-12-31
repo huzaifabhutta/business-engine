@@ -48,7 +48,7 @@ public enum DeskKey
     /// <summary>Control and G, for guests who wait. All function keys are taken, and this one works on every screen.</summary>
     ControlG,
 
-    /// <summary>Control and D, for a discount.</summary>
+    /// <summary>Control and D, for a discount, or for the devices in the control panel.</summary>
     ControlD,
 
     /// <summary>Control and P, to print.</summary>

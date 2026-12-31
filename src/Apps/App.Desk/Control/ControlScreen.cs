@@ -5,14 +5,13 @@ using App.Printing;
 using App.Printing.Layout;
 using App.Site.Health;
 using App.Site.Licences;
-using App.Site.Printing;
 using App.Site.Sharing;
 using Engine.Contracts.Devices;
 
 namespace App.Desk.Control;
 
 /// <summary>
-/// The control panel of the main computer: whether the system runs, how other devices connect, and which devices and printers there are.
+/// The first tab of the control panel of the main computer: whether the system runs, and how other devices connect.
 /// It also opens while nobody is signed in or the system is off. Then it shows only what everyone may know.
 /// </summary>
 internal sealed class ControlScreen : DeskScreen, IPictureScreen
@@ -25,10 +24,9 @@ internal sealed class ControlScreen : DeskScreen, IPictureScreen
     private readonly ServerForms _forms;
     private readonly bool _mayChange;
     private readonly ListPart _parts;
-    private readonly ListPart _devices;
-    private readonly ListPart _printers;
+    private readonly ControlTabs _tabs;
     private readonly SandboxPart _sandbox;
-    private IReadOnlyList<DeviceInfo> _known = [];
+    private int _waiting;
     private bool _isOpen = true;
     private bool _isChanging;
     private SiteState? _state;
@@ -50,12 +48,8 @@ internal sealed class ControlScreen : DeskScreen, IPictureScreen
         _forms = new ServerForms(desk, control, ChangeAsync);
         _sandbox = new SandboxPart(desk, mayChange ? ConnectTaxAsync : null, ReadAsync);
         _parts = new ListPart(desk.Words["part.status"], row => OpenPartAsync(row.Subject)) { Shape = ListShape.Wide };
-        _devices = new ListPart(desk.Words["devices"], row =>
-        {
-            new DeviceForm(desk).Open(_known.Single(d => d.DeviceId.Equals(row.Subject)));
-            return Task.CompletedTask;
-        });
-        _printers = new ListPart(desk.Words["printers"], row => _forms.AskToPrintAsync((string)row.Subject!)) { WhenEmpty = desk.Words["desk.control.no-printers"] };
+        _tabs = new ControlTabs(desk, ControlTab.Status, GoAsync);
+        _tabs.Show(Tabs);
     }
 
     public override string Title => _desk.Words["desk.control"];
@@ -72,7 +66,7 @@ internal sealed class ControlScreen : DeskScreen, IPictureScreen
         }
     }
 
-    public override IReadOnlyList<Part> Parts => _status.Count == 0 ? [] : _isRead ? [_parts, _sandbox.Part, _devices, _printers] : [_parts];
+    public override IReadOnlyList<Part> Parts => [.. _status.Count == 0 ? Array.Empty<Part>() : _isRead ? [_parts, _sandbox.Part] : [_parts], _tabs.Part];
 
     /// <summary>The address as a code, so that nobody has to type it into a tablet.</summary>
     public IReadOnlyList<DotImage> Picture { get; private set; } = [];
@@ -91,8 +85,7 @@ internal sealed class ControlScreen : DeskScreen, IPictureScreen
             ],
             _ => Array.Empty<DeskAction>(),
         },
-        .. MayConnectTax ? [new(_desk.Words["part.Tax"], DeskKey.F7, ConnectTaxAsync)] : Array.Empty<DeskAction>(),
-        .. _status.Count == 0 ? Array.Empty<DeskAction>() : [new(_desk.Words["support-file"], DeskKey.ControlH, ShowSupportAsync)],
+        .. _tabs.Actions,
         .. Back is null ? Array.Empty<DeskAction>() : [new(_desk.Words["sign-in.back"], DeskKey.Escape, Back)],
     ];
 
@@ -102,7 +95,12 @@ internal sealed class ControlScreen : DeskScreen, IPictureScreen
     internal Task AskToRestartAsync() => _forms.AskToRestartAsync();
 
     /// <summary>Also before the state is known, because whoever knows the key presses it at once.</summary>
-    private bool MayConnectTax => _mayChange && _state is (null or SiteState.Running or SiteState.RunningElsewhere);
+    private bool MayOpenOthers => _mayChange && _state is (null or SiteState.Running or SiteState.RunningElsewhere);
+
+    private IEnumerable<ControlTab> Tabs =>
+    [
+        ControlTab.Status, .. MayOpenOthers ? [ControlTab.Devices, ControlTab.Tax] : Array.Empty<ControlTab>(), .. _status.Count > 0 ? [ControlTab.Support] : Array.Empty<ControlTab>(),
+    ];
 
     internal override Task OpenAsync()
     {
@@ -126,10 +124,12 @@ internal sealed class ControlScreen : DeskScreen, IPictureScreen
     /// <summary>Looks again and again, because the system can also stop by itself.</summary>
     private async Task LookAsync()
     {
-        while (_isOpen)
+        // When the app ends, nothing takes time any more, and this would go round for ever.
+        var session = _desk.Session;
+        while (_isOpen && !session.IsCancellationRequested)
         {
             await ReadAsync().ConfigureAwait(true);
-            await Task.Delay(_desk.Times.Look, _desk.Session).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ContinueOnCapturedContext);
+            await Task.Delay(_desk.Times.Look, session).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ContinueOnCapturedContext);
         }
     }
 
@@ -187,41 +187,25 @@ internal sealed class ControlScreen : DeskScreen, IPictureScreen
         _status = parts;
         _parts.Fill(PartRows.Describe(_desk.Words, parts, _desk.Time.LocalTimeZone)
             .Select(row => row.Subject is SitePart.Backup && MayBackUp ? row with { Value = _desk.Words["desk.control.back-up"] }
-                : row.Subject is SitePart.Licence && MayRenew ? row with { Value = _desk.Words["desk.control.renew"] } : row));
+                : row.Subject is SitePart.Licence && MayRenew ? row with { Value = _desk.Words["desk.control.renew"] }
+                : row.Subject is SitePart.Printers && MayOpenOthers ? row with { Value = _desk.Words["devices"] } : row));
     }
 
     private async Task ReadAllAsync(int turn)
     {
         var sharing = await _desk.Client.AskAsync(new ReadSharing(), _desk.Session).ConfigureAwait(true);
         var devices = await _desk.Client.AskAsync(new ListDevices(), _desk.Session).ConfigureAwait(true);
-        var printers = await _desk.Client.AskAsync(new ReadPrinters(), _desk.Session).ConfigureAwait(true);
         var sandbox = await _sandbox.ReadAsync().ConfigureAwait(true);
         if (turn < _answered) return;
-        (_sharing, _isRead, _known) = (sharing, true, devices);
+        (_sharing, _isRead, _waiting) = (sharing, true, devices.Count(d => d.State == DeviceState.Waiting));
         _sandbox.Show(sandbox);
-        _devices.Fill(devices.OrderBy(d => d.State).ThenBy(d => d.Name, StringComparer.CurrentCultureIgnoreCase).Select(Describe));
-        _printers.Fill(printers.Printers.Select(p => new Row(p.Name)
-        {
-            Detail = p.Address,
-            Badge = p.Problem is { } problem ? _desk.Words[$"printer.{problem}"] : null,
-            Subject = p.Name,
-        }));
     }
-
-    private Row Describe(DeviceInfo device) => new($"{device.Name} · {DeviceForm.ShortCode(device.DeviceId)}")
-    {
-        Detail = string.Join(" · ", new[]
-        {
-            device.DeviceId == _desk.Client.Identity.DeviceId ? _desk.Words["devices.this"] : _desk.Words[$"devices.{device.State}"],
-            device.Use == DeviceUse.Display ? _desk.Words["devices.use-Display"] : null,
-            device.StationCode is { } station ? $"{_desk.Words["devices.station"]}: {station}" : null,
-        }.OfType<string>()),
-        Badge = device.State == DeviceState.Waiting ? _desk.Words["devices.approve"] : null,
-        Subject = device.DeviceId,
-    };
 
     private void Draw()
     {
+        _tabs.Show(Tabs, _isRead ? _waiting : 0);
+        _tabs.Yield(this, _parts);
+
         // The same picture stays, so that it does not flicker under the camera.
         if (_sharing?.Address != _drawn)
         {
@@ -244,7 +228,8 @@ internal sealed class ControlScreen : DeskScreen, IPictureScreen
 
     private Task OpenPartAsync(object? part) => part switch
     {
-        SitePart.Tax when MayConnectTax => ConnectTaxAsync(),
+        SitePart.Printers when MayOpenOthers => GoAsync(ControlTab.Devices),
+        SitePart.Tax when MayOpenOthers => ConnectTaxAsync(),
         SitePart.Backup when MayBackUp => _forms.AskToBackUpAsync(),
         SitePart.Licence when MayRenew => RenewLicenceAsync(),
         _ => Task.CompletedTask,
@@ -256,11 +241,35 @@ internal sealed class ControlScreen : DeskScreen, IPictureScreen
         _desk.Say(_desk.Words["desk.control.renew-started"]);
     }
 
-    private Task ConnectTaxAsync() => _desk.Person is { } person ? _desk.GoAsync(new TaxConnectionScreen(_desk, person, ReturnAsync)) : Task.CompletedTask;
+    private Task ConnectTaxAsync() => GoAsync(ControlTab.Tax);
 
-    private Task ShowSupportAsync() => _desk.GoAsync(new SupportScreen(_desk, _control, _status, _mayChange, ReturnAsync));
+    /// <summary>Opens a tab, also from another one.</summary>
+    private async Task GoAsync(ControlTab tab)
+    {
+        // This page is closed already if another tab is open, and what it knew is old by then.
+        if (tab == ControlTab.Support && !_isOpen) await ReadStatusAgainAsync().ConfigureAwait(true);
+        DeskScreen? page = tab switch
+        {
+            ControlTab.Devices => new DevicesScreen(_desk, GoAsync),
+            ControlTab.Tax => _desk.Person is { } person ? new TaxConnectionScreen(_desk, person, GoAsync) : null,
+            ControlTab.Support => new SupportScreen(_desk, _control, _status, _mayChange, [.. Tabs], GoAsync),
+            _ => new ControlScreen(_desk, _control, _mayChange, Back),
+        };
+        if (page is not null) await _desk.GoAsync(page).ConfigureAwait(true);
+    }
 
-    private Task ReturnAsync() => _desk.GoAsync(new ControlScreen(_desk, _control, _mayChange, Back));
+    private async Task ReadStatusAgainAsync()
+    {
+        try
+        {
+            _status = await _desk.Client.ReadPartsAsync(_desk.Session).ConfigureAwait(true);
+        }
+        catch (Exception problem) when (problem is NoConnectionException or SiteRefusedException { Code: not Desk.SignedOut })
+        {
+            // A server that does not run is a good reason for a report.
+            _status = PartRows.Silent;
+        }
+    }
 
     private Task StartAsync() => ChangeAsync(() => _control.StartAsync(_desk.Session));
 

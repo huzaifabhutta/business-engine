@@ -116,6 +116,14 @@ public sealed class Desk : Observable, IAsyncDisposable
     /// <summary>Whether the business has something to show on a display where nobody signs in.</summary>
     internal bool HasDisplays => _site is { } site && Businesses.Any(b => site.Modules.Contains(b.ModuleName) && b.HasDisplays(site));
 
+    /// <summary>Asks where the business has work printed.</summary>
+    internal async Task<IReadOnlyList<string>> ReadDestinationsAsync()
+    {
+        var names = new List<string>();
+        foreach (var business in Businesses.Where(b => _site?.Modules.Contains(b.ModuleName) == true)) names.AddRange(await business.ReadDestinationsAsync(this).ConfigureAwait(true));
+        return names;
+    }
+
     /// <summary>The cash that was counted already. It stays when someone else signs in or changes the language.</summary>
     internal CashCounts Counts { get; } = new();
 

@@ -2,7 +2,6 @@ using App.Desk.Connection;
 using App.Desk.Dialogs;
 using App.Desk.Parts;
 using App.Site.Backups;
-using App.Site.Printing;
 using Engine.Contracts.Commands;
 using Engine.Contracts.Security;
 
@@ -60,16 +59,6 @@ internal sealed class ServerForms(Desk desk, ISiteControl control, Func<Func<Tas
         var form = new DeskForm(desk.Words["desk.control.back-up"]);
         form.Say(new Fact(string.Empty, desk.Words["desk.control.back-up-hint"]));
         form.Do = [new(desk.Words["desk.control.back-up"], DeskKey.Enter, () => SendAsync(form, new MakeBackup(), desk.Words["desk.control.back-up-started"])) { IsMain = true }];
-        desk.Open(form);
-        return Task.CompletedTask;
-    }
-
-    /// <summary>Prints a test page, to see whether a printer works.</summary>
-    /// <param name="printer">Its name.</param>
-    public Task AskToPrintAsync(string printer)
-    {
-        var form = new DeskForm($"{desk.Words["printers.test"]}: {printer}");
-        form.Do = [new(desk.Words["printers.test"], DeskKey.Enter, () => SendAsync(form, new PrintTestPage(printer), desk.Words["printers.test-sent"])) { IsMain = true }];
         desk.Open(form);
         return Task.CompletedTask;
     }

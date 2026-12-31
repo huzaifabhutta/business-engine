@@ -18,6 +18,7 @@ internal sealed class RowsView : PartView
     private static readonly double[] WideShares = [3, 4, 1.6, 1.8];
     private const double ChoiceHeight = 46;
     private const double KnobSize = 26;
+    private const double MarkWidth = 8;
     private const double CountSize = 32;
     private readonly DeskApp _desk;
     private readonly ListPart _part;
@@ -121,7 +122,7 @@ internal sealed class RowsView : PartView
     private FrameworkElement DrawContent(Row row) => _part.Shape switch
     {
         ListShape.Tiles => DrawTile(row, choice => _desk.Click(_part, row, choice)),
-        ListShape.Wide => DrawWide(row),
+        ListShape.Wide => DrawWide(row, choice => _desk.Click(_part, row, choice)),
         ListShape.Tabs => DrawTab(row),
         ListShape.Rail => DrawNames(row, Look.Normal),
         ListShape.Totals => DrawTotal(row),
@@ -274,6 +275,7 @@ internal sealed class RowsView : PartView
     private static StackPanel DrawTab(Row row)
     {
         var tab = DrawNames(row, Look.Normal);
+        if (row.Key is { } key) tab.Children.Add(Write(Keys.NameOf(key), Look.Tiny, isSoft: true));
         if (row.Value is { } value) tab.Children.Add(Write(value, Look.Title));
         if (row.Detail is { } detail) tab.Children.Add(Write(detail, Look.Small, isSoft: true));
         return tab;
@@ -290,9 +292,10 @@ internal sealed class RowsView : PartView
     }
 
     /// <summary>A row across the large part of a screen. The same things stand below each other.</summary>
-    private static Grid DrawWide(Row row)
+    private static Grid DrawWide(Row row, Action<RowChoice> take)
     {
         var line = new Grid { MinHeight = Look.Press };
+        if (row.Tone != RowTone.None) line.Children.Add(new Border { Background = row.Tone == RowTone.Ready ? Look.Pay : Look.Tone(row.Tone).Fill, Width = MarkWidth, Margin = new Thickness(-Look.Gap, -7, 0, -7), HorizontalAlignment = HorizontalAlignment.Left });
         foreach (var share in WideShares) line.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(share, GridUnitType.Star) });
         var names = DrawNames(row, Look.Normal);
         names.VerticalAlignment = VerticalAlignment.Center;
@@ -300,6 +303,14 @@ internal sealed class RowsView : PartView
         Put(names, 0);
         if (row.Middle is { } middle) Put(Write(middle, Look.Small), 1);
         if (row.Badge is { } badge) Put(Look.Badge(badge, row.Tone), 2);
+        if (row.Choices.Count > 0)
+        {
+            var buttons = DrawButtons(row.Choices, take);
+            Put(buttons, 2);
+            Grid.SetColumnSpan(buttons, 2);
+            return line;
+        }
+
         if (row.Value is not { } value) return line;
         var amount = Write(value, Look.Normal);
         amount.HorizontalAlignment = HorizontalAlignment.Right;
@@ -312,6 +323,20 @@ internal sealed class RowsView : PartView
             Grid.SetColumn(content, column);
             line.Children.Add(content);
         }
+    }
+
+    /// <summary>What can be done with a wide row at once, at its end.</summary>
+    private static WrapPanel DrawButtons(IReadOnlyList<RowChoice> choices, Action<RowChoice> take)
+    {
+        var place = new WrapPanel { HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
+        foreach (var choice in choices)
+        {
+            var button = Look.Button(Write(choice.Label, Look.Small), () => take(choice), Look.Floor, Look.Ink);
+            (button.MinHeight, button.Margin, button.IsEnabled) = (ChoiceHeight, new Thickness(6, 2, 0, 2), choice.IsEnabled);
+            place.Children.Add(button);
+        }
+
+        return place;
     }
 
     /// <summary>A banknote comes on top of those before.</summary>

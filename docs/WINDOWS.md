@@ -93,8 +93,19 @@ It prints nothing at first. **Sandbox printing**, below the switch, lets it use 
 
 - **Restart server** (F8) solves most problems. Devices lose the connection for a moment and reconnect by themselves.
 - **Stop server** (F6) needs the PIN of a manager, because nobody can take orders until it is started again.
-- **Backup** in the list makes a backup at once, and a printer in the list prints a test page. Both need a manager or a technician.
+- **Backup** in the list makes a backup at once. It needs a manager or a technician.
+- **Devices** (Ctrl D) connects printers, tablets, phones and counters. It also needs a manager or a technician.
 - **Support** (Ctrl H) shows a report for whoever helps you, and saves it as a file. It has no sales, customers, names, PINs or keys. Read it before you send it.
+
+#### Connecting a printer
+
+1. Switch the printer on. A USB printer must be installed in Windows first, often with the driver of its maker. A network printer must be in the same network as this computer.
+2. Open **Control panel** > **Devices**. The search starts by itself and takes a few seconds. **Search again** (F5) repeats it.
+3. Press **Connect** beside the printer. A network printer shows only its address, because it does not say its name.
+4. Give it a name, choose the paper width, and switch on what it prints: order tickets, the receipts of a counter, or both.
+5. **Connect and print test page**, and answer what came out. If something is wrong, the answer says what to check.
+
+If a printer is not found, **Enter an address** (F6) takes one that you type, such as `192.168.1.50`. Most printers print it when you hold the feed button while switching them on. The search covers the addresses that differ from this computer only in their last number.
 
 The icon beside the clock says the same in one glance: a green tick, a yellow exclamation mark, or a red cross while the server is stopped. Windows may hide it behind the small arrow. A right click offers **Open**, **Show QR code for devices** and **Restart server**. The icon is there while the app is open.
 
@@ -140,7 +151,8 @@ Please try these, in the demonstration or in your own restaurant:
 - [ ] **Restart server** while a phone is connected: the phone goes on by itself.
 - [ ] **Support** under **F10** saves a file, and you find nothing private in it.
 - [ ] After restarting the laptop, a phone can connect without anyone opening the app.
-- [ ] With an 80 mm receipt printer, if you have one: add it in the browser under **Settings**, then print a receipt, also in Urdu.
+- [ ] With a receipt printer, if you have one: it appears under **Control panel** > **Devices**, **Connect** prints a test page, and then a receipt comes out, also in Urdu.
+- [ ] Pull its cable: **Devices** says within a few seconds of the next print that it is not connected.
 - [ ] Removing the program and installing it again: your own restaurant still has all its records.
 
 ## 7. Removing it

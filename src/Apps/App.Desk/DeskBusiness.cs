@@ -16,6 +16,11 @@ public abstract class DeskBusiness
     /// <param name="site">The site.</param>
     internal virtual bool HasDisplays(SiteInfo site) => false;
 
+    /// <summary>Where the business has work printed, such as preparation. A printer can be linked to each of these names.</summary>
+    /// <param name="desk">The app, with somebody signed in who may connect printers.</param>
+    /// <returns>The names. None if everything goes over the counter.</returns>
+    internal virtual Task<IReadOnlyList<string>> ReadDestinationsAsync(Desk desk) => Task.FromResult<IReadOnlyList<string>>([]);
+
     /// <summary>Begins to work for the person who signed in.</summary>
     /// <param name="desk">The app.</param>
     /// <param name="site">The site.</param>

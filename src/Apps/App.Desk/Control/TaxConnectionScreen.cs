@@ -13,6 +13,7 @@ internal sealed class TaxConnectionScreen : DeskScreen
     private readonly Desk _desk;
     private readonly StaffInfo _person;
     private readonly Func<Task> _back;
+    private readonly ControlTabs _tabs;
     private readonly ListPart _steps;
     private readonly Dictionary<TaxStep, bool> _isDone = [];
     private TaxConnection? _known;
@@ -21,10 +22,11 @@ internal sealed class TaxConnectionScreen : DeskScreen
     /// <summary>Creates the screen.</summary>
     /// <param name="desk">The app.</param>
     /// <param name="person">Who is signed in.</param>
-    /// <param name="back">Where Escape leads.</param>
-    public TaxConnectionScreen(Desk desk, StaffInfo person, Func<Task> back)
+    /// <param name="go">Opens another tab.</param>
+    public TaxConnectionScreen(Desk desk, StaffInfo person, Func<ControlTab, Task> go)
     {
-        (_desk, _person, _back) = (desk, person, back);
+        (_desk, _person, _back, _tabs) = (desk, person, () => go(ControlTab.Status), new ControlTabs(desk, ControlTab.Tax, go));
+        _tabs.Show(Enum.GetValues<ControlTab>());
         _steps = new ListPart(desk.Words["tax-link.steps"], row => EnterAsync((TaxStep)row.Subject!)) { Shape = ListShape.Wide };
     }
 
@@ -55,14 +57,15 @@ internal sealed class TaxConnectionScreen : DeskScreen
         }
     }
 
-    public override IReadOnlyList<Part> Parts => _known is { IsSupported: true } ? [_steps] : [];
+    public override IReadOnlyList<Part> Parts => _known is { IsSupported: true } ? [_steps, _tabs.Part] : [_tabs.Part];
 
-    public override IReadOnlyList<DeskAction> Actions => _known is not { IsSupported: true } known ? [.. Alone, Leave] :
+    public override IReadOnlyList<DeskAction> Actions => _known is not { IsSupported: true } known ? [.. Alone, .. _tabs.Actions, Leave] :
     [
         new(_desk.Words["tax-link.check"], DeskKey.F5, CheckAsync) { IsMain = !IsReady },
         .. known.IsTest ? [new(_desk.Words["tax-link.go-live"], DeskKey.F8, () => Forms.GoLiveAsync(known), () => IsReady) { IsMain = IsReady }]
             : Array.Empty<DeskAction>(),
         .. Alone,
+        .. _tabs.Actions,
         Leave,
     ];
 
@@ -122,6 +125,7 @@ internal sealed class TaxConnectionScreen : DeskScreen
             Describe(TaxStep.Program, _answers is null ? "checking" : null, 0, "do"),
             Describe(TaxStep.Rates, null, 0, "do"),
         ]);
+        _tabs.Yield(this, _steps);
         Refresh();
     }
 
