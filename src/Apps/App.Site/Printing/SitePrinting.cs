@@ -96,7 +96,10 @@ internal sealed partial class SitePrinting : IAsyncDisposable
 
     private (string Printer, CounterPrint Print)? Find(CommandContext context, object command, object? result)
     {
-        var station = Settings.Stations.FirstOrDefault(s => s.DeviceId == context.DeviceId);
+        // A phone has no printer. What was paid there comes out at a counter, and no drawer opens, because somebody else holds the cash.
+        var counter = (result as Receipt)?.CounterId;
+        var station = Settings.Stations.FirstOrDefault(s => s.DeviceId == (counter ?? context.DeviceId));
+        if (counter is not null) station = station is null ? null : station with { HasDrawer = false };
         return (command, result) switch
         {
             (PrintTestPage test, _) => (test.Printer, new CounterPrint(null, OpensDrawer: false, IsTest: true, Now)),

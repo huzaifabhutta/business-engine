@@ -20,17 +20,21 @@ public sealed class CompleteSaleHandler(IIdSource ids, DocumentRecorder recorder
     public override string Permission => EnginePermissions.Sell;
 
     /// <inheritdoc/>
+    public override string OtherPermission => EnginePermissions.Collect;
+
+    /// <inheritdoc/>
     protected override async Task<CompletedSale> HandleAsync(
         CompleteSale command, SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel)
     {
         var sale = command.Sale;
+        moment = await Collecting.PrepareAsync(sale.OrderId, moment, transaction, cancel).ConfigureAwait(false);
         if (await transaction.Documents.FindAsync(sale.SaleId, cancel).ConfigureAwait(false) is { } earlier)
             throw new RefusedException("sale.exists", $"This sale was already completed as {earlier.InvoiceNumber}.");
         var order = sale.OrderId is { } orderId ? await OrderPayment.CheckAsync(sale, orderId, transaction, cancel).ConfigureAwait(false) : null;
         var document = await _maker.MakeAsync(sale, order, moment, transaction, cancel).ConfigureAwait(false);
 
         var payments = order is null ? sale.Payments : OrderPayment.NewPayments(sale.Payments, order);
-        if (payments.Any(p => p.Method == PaymentMethod.CustomerCredit)) moment.RequirePart(EngineParts.Credit);
+        PaymentPoster.CheckCredit(payments, moment);
         await PaymentPoster.PostAsync(
             document.DocumentId, DocumentKind.Sale, payments, order?.CashHolderId ?? moment.Drawer, sale.ContactId, moment.Stamp, transaction, cancel)
             .ConfigureAwait(false);

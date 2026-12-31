@@ -37,6 +37,10 @@ internal sealed class SqlInvoiceStore(SqlScope scope) : IInvoiceStore
         }
     }
 
+    public async Task<bool> WasPaidToAsync(Guid documentId, Guid userId, CancellationToken cancel) => (await scope.Session.QueryAsync(
+        "SELECT COUNT(*) FROM received_payments WHERE business_id = @business AND site_id = @site AND document_id = @document AND user_id = @user",
+        r => r.GetInt64(0), cancel, ("business", scope.BusinessId), ("site", scope.SiteId), ("document", documentId), ("user", userId)).ConfigureAwait(false)).Single() > 0;
+
     public async Task<IReadOnlyList<Payment>> ReadPaymentsAsync(Guid documentId, CancellationToken cancel) => await scope.Session.QueryAsync(
         "SELECT method, amount_paisa, reference FROM received_payments WHERE document_id = @id ORDER BY position",
         r => new Payment(r.GetEnum<PaymentMethod>(0), SqlAmounts.ToMoney(r.GetInt64(1)).Amount, r.GetStringOrNull(2)), cancel, ("id", documentId)).ConfigureAwait(false);

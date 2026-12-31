@@ -1,7 +1,9 @@
 using System.Text.RegularExpressions;
+using App.Site.Tests;
 using Engine.Contracts.Cash;
 using Engine.Contracts.Sales;
 using Microsoft.Playwright;
+using Modules.Restaurant.Menu;
 
 namespace App.Screens.Tests;
 
@@ -176,6 +178,38 @@ public sealed partial class CashScreenTests(Browser browser)
         await counter.PressAsync("Charge Rs");
         await counter.PressExactlyAsync("Done");
         await counter.SeesAsync("Hall");
+    }
+
+    [Fact]
+    public async Task Cash_of_somebody_with_a_phone_is_received_at_the_counter_and_end_of_day_names_what_is_missing()
+    {
+        await using var node = await RestaurantNode.OpenAsync(browser);
+        var counter = await node.AddAsync("Sana", RestaurantNode.StaffPin, station: "2");
+        var dishes = (await node.Node.Counter.AskAsync(new ReadMenu())).Dishes;
+        var bilal = await Collector.AddAsync(node.Node, "Bilal");
+        var held = (await bilal.TakeCashAsync(await bilal.LineAsync(id => dishes.First(d => d.ItemId == id).Sizes[0].SizeId))).Total;
+        await counter.GoToAsync("Cash drawer");
+        await counter.SeesAsync("Not handed over");
+        await bilal.Phone.SendAsync(new OfferCash());
+        await counter.SeesAsync("Ready to hand over");
+        await counter.PictureAsync("held-1-list");
+        await counter.PressExactlyAsync("Receive cash");
+        await counter.PictureAsync("held-2-receive");
+        await counter.FillAsync("Amount received", (held - 10).ToString(System.Globalization.CultureInfo.InvariantCulture));
+        await counter.Page.Locator("dialog").GetByRole(AriaRole.Button, new() { Name = "Receive cash" }).ClickAsync();
+        await counter.SeesAsync("Rs 10 stays in the name of Bilal.");
+        Assert.Equal(10, Assert.Single((await node.Node.Counter.AskAsync(new ReadOpenDay())).Held).Amount);
+
+        foreach (var holder in await counter.Page.GetByRole(AriaRole.Button, new() { Name = "Count cash" }).AllAsync())
+        {
+            await holder.ClickAsync();
+            await counter.FillAsync("Counted total", "0");
+            await counter.PressExactlyAsync("Submit count");
+        }
+
+        await counter.PressExactlyAsync("Close day");
+        await counter.SeesAsync("Cash not handed over: Bilal Rs 10");
+        await counter.PictureAsync("held-3-close");
     }
 
     [Fact]

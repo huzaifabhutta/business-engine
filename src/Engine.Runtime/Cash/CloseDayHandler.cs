@@ -22,10 +22,16 @@ public sealed class CloseDayHandler : CommandHandler<CloseDay, DayClosing>
         await CheckDateAsync(command.BusinessDate, moment, transaction, cancel).ConfigureAwait(false);
 
         var entries = await transaction.Cash.ReadAsync(command.BusinessDate, cancel).ConfigureAwait(false);
-        var movements = entries.Select(e => new CashMovement(e.HolderId, e.Kind, e.Amount)).ToArray();
-        CheckCounts(command.Counts, movements);
+        var movements = entries.Select(StaffCash.ToMovement).ToArray();
+        var staff = await StaffCash.ReadAsync(moment, transaction, cancel).ConfigureAwait(false);
+        CashCount[] nothing =
+        [
+            .. staff.Where(p => p.Days.Any(d => d.Date == command.BusinessDate && d.Amount == Money.Zero) && command.Counts.All(c => c.HolderId != p.UserId))
+                .Select(p => new CashCount(p.UserId, 0)),
+        ];
+        CheckCounts([.. command.Counts, .. nothing], movements);
 
-        var closing = new DayClosing(command.BusinessDate, [.. command.Counts.Select(count =>
+        var closing = new DayClosing(command.BusinessDate, [.. command.Counts.Concat(nothing).Select(count =>
         {
             var result = CashClosing.Close(count.HolderId, movements, new Money(count.Counted));
             return new HolderClosing(count.HolderId, result.Expected.Amount, result.Counted.Amount, result.Difference.Amount);
@@ -37,7 +43,9 @@ public sealed class CloseDayHandler : CommandHandler<CloseDay, DayClosing>
         await transaction.Closings.AddAsync(closing, moment.Stamp, cancel).ConfigureAwait(false);
         await transaction.Events.AddAsync("day.closed", moment, closing, cancel).ConfigureAwait(false);
         await transaction.Audit.AddAsync(moment.Context, "day.closed", null, closing, cancel).ConfigureAwait(false);
-        return closing;
+
+        // Whoever gave everything to a drawer counted nothing, so nobody has to read about them. The records have them, or the day would look unfinished.
+        return closing with { Holders = [.. closing.Holders.Where(h => nothing.All(n => n.HolderId != h.HolderId))] };
     }
 
     private static async Task CheckDateAsync(DateOnly date, SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel)

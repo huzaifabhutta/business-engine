@@ -30,12 +30,15 @@ public sealed record SiteMoment(
     /// <summary>Marks new entries with this moment.</summary>
     public EntryStamp Stamp => new(Time, BusinessDate, Operator.UserId);
 
+    /// <summary>The counter whose invoice numbers are used while somebody takes a payment on a device that has none. Otherwise null.</summary>
+    public Device? Counter { get; init; }
+
     /// <summary>The station's part of the invoice number. Refused on a device that is no station.</summary>
     public string StationCode =>
-        Device.StationCode ?? throw new RefusedException("device.no-station", "This device cannot take payments.");
+        (Counter ?? Device).StationCode ?? throw new RefusedException("device.no-station", "This device cannot take payments.");
 
-    /// <summary>The cash drawer of this station. Refused on a device that is no station.</summary>
-    public Guid Drawer => StationCode.Length > 0 ? Device.DeviceId : Guid.Empty;
+    /// <summary>Who takes cash now: the drawer of this station, or the person on a device without one. Refused where nobody can take any.</summary>
+    public Guid Drawer => Counter is not null ? Operator.UserId : StationCode.Length > 0 ? Device.DeviceId : Guid.Empty;
 
     /// <summary>Finds everything out, and refuses devices and people that the site does not know.</summary>
     /// <param name="time">The clock.</param>
@@ -123,6 +126,14 @@ public sealed record SiteMoment(
         Device.Use == DeviceUse.Display
             ? permission == EnginePermissions.Prepare
             : StaffPermissions.Allows(Operator, permission, Modules);
+
+    /// <summary>Refuses a person who has neither of two permissions.</summary>
+    /// <param name="permission">The name of the usual one.</param>
+    /// <param name="other">Another one that is enough as well, or null.</param>
+    public void Require(string permission, string? other)
+    {
+        if (other is null || !Allows(other)) Require(permission);
+    }
 
     /// <summary>Refuses a person who does not have a permission.</summary>
     /// <param name="permission">The name of the permission.</param>

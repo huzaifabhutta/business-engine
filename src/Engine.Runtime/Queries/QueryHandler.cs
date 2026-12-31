@@ -24,6 +24,9 @@ public abstract class QueryHandler<TQuery, TResult> : IQueryHandler
     public abstract string Permission { get; }
 
     /// <inheritdoc/>
+    public virtual string? OtherPermission => null;
+
+    /// <inheritdoc/>
     public async Task<object> AskAsync(IEngineQueries engine, object query, QueryContext context, CancellationToken cancel) =>
         await engine.AskAsync((TQuery)query, context, cancel).ConfigureAwait(false);
 

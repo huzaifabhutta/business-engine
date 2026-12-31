@@ -84,7 +84,7 @@ public sealed class PartTests(PostgresServer server)
     {
         await using var till = await OpenAsync(DatabaseKind.Sqlite, new Shop());
         var parts = await till.Site.AskAsync(new ReadParts());
-        Assert.Equal([("shop", true, true), (Fitting, false, true), (EngineParts.Credit, false, true)], parts.Select(p => (p.Name, p.IsModule, p.IsOn)));
+        Assert.Equal([("shop", true, true), (Fitting, false, true), (EngineParts.Credit, false, true), (EngineParts.Collecting, false, true)], parts.Select(p => (p.Name, p.IsModule, p.IsOn)));
 
         var settings = Sample.Settings(till.Site.Staff) with { Modules = ["shop"] };
         var before = JsonSerializer.SerializeToNode(settings, EngineJson.Options)!.AsObject();

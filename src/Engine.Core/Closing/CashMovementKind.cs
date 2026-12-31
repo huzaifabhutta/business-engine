@@ -17,4 +17,10 @@ public enum CashMovementKind
 
     /// <summary>Taken out for another reason, such as an expense.</summary>
     PaidOut,
+
+    /// <summary>Given to a drawer by somebody who held it.</summary>
+    HandedOver,
+
+    /// <summary>Received from somebody who held it.</summary>
+    TakenOver,
 }

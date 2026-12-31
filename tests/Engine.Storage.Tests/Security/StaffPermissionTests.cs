@@ -82,7 +82,7 @@ public sealed class StaffPermissionTests(PostgresServer server)
         Assert.Equal(["everyone", "orders.take", "reports.view", "work.prepare"], (await PermissionsAsync(site, StaffRole.Operator)).Order());
 
         await site.SendAsync(new SaveStaffMember(person, "Sana Tariq", StaffRole.Assistant));
-        Assert.Equal(["everyone", "orders.take", "work.prepare"], (await PermissionsAsync(site, StaffRole.Operator)).Order());
+        Assert.Equal(["everyone", "orders.take", "payments.collect", "work.prepare"], (await PermissionsAsync(site, StaffRole.Operator)).Order());
     }
 
     [Fact]

@@ -34,7 +34,7 @@ public sealed class QueryEngine(IEngineDatabase database, TimeProvider time, Mod
             await using (transaction.ConfigureAwait(false))
             {
                 var moment = await SiteMoment.ReadAsync(time, modules, isOnline, sender, transaction, cancel).ConfigureAwait(false);
-                moment.Require(handler.Permission);
+                moment.Require(handler.Permission, handler.OtherPermission);
                 return (TResult)await handler.HandleAsync(query, moment, transaction, cancel).ConfigureAwait(false);
             }
         }

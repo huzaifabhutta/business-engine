@@ -39,6 +39,8 @@ internal static class MixedWork
         await till.SendAsync(new ChangeAvailability(till.Small.ItemId, null, Availability.SoldOutToday));
         var onCredit = till.Example(Till.Pay(PaymentMethod.Cash, 2_000), Till.Pay(PaymentMethod.CustomerCredit, 204));
         await till.SendAsync(new CompleteSale(onCredit));
+        await till.SendAsync(new MoveCash(till.Site.User, CashMoveKind.PaidIn, 100, "Change for the way"));
+        await till.SendAsync(new ReceiveCash(till.Site.User, 100, 100));
 
         // If the site is connected to a tax authority, this sale gets its number and the next ones wait.
         await till.SendAsync(new StartTaxRequest(onCredit.SaleId, "100001", "{}"));

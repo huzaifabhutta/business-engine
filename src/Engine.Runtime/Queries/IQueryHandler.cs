@@ -27,6 +27,9 @@ public interface IQueryHandler
     /// <summary>What the person who asks must be allowed to do.</summary>
     string Permission { get; }
 
+    /// <summary>Another permission that is enough as well, or null.</summary>
+    string? OtherPermission { get; }
+
     /// <summary>Answers a query.</summary>
     /// <param name="query">The query.</param>
     /// <param name="moment">The checked device and person, the time and the settings.</param>

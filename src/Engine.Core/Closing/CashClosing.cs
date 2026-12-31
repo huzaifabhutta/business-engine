@@ -33,13 +33,19 @@ public sealed class CashClosing
     public static CashClosing Close(Guid holderId, IEnumerable<CashMovement> movements, Money counted)
     {
         if (counted < Money.Zero) throw new RefusedException("closing.count-invalid", "The counted cash is below zero.");
-        return new CashClosing(holderId, Money.Sum(movements.Where(m => m.HolderId == holderId).Select(Effect)), counted);
+        return new CashClosing(holderId, Expect(holderId, movements), counted);
     }
+
+    /// <summary>Works out what a holder should have.</summary>
+    /// <param name="holderId">The holder. Movements of others are left out.</param>
+    /// <param name="movements">All cash movements since the last closing.</param>
+    /// <returns>The amount, which can be below zero.</returns>
+    public static Money Expect(Guid holderId, IEnumerable<CashMovement> movements) => Money.Sum(movements.Where(m => m.HolderId == holderId).Select(Effect));
 
     private static Money Effect(CashMovement movement)
     {
         if (movement.Amount < Money.Zero)
             throw new RefusedException("closing.movement-invalid", $"A cash movement of {movement.Amount} is below zero.");
-        return movement.Kind is CashMovementKind.Refund or CashMovementKind.PaidOut ? -movement.Amount : movement.Amount;
+        return movement.Kind is CashMovementKind.Refund or CashMovementKind.PaidOut or CashMovementKind.HandedOver ? -movement.Amount : movement.Amount;
     }
 }

@@ -123,9 +123,10 @@ public sealed class SeparationTests(PostgresServer server)
         await till.SendAsync(new DescribeItem(till.Large.ItemId, "For two"));
         await till.SendAsync(new ApproveDiscount(Guid.NewGuid(), 500, "Regular customer"));
 
-        // No command of a site fills these. They belong to the cloud and to sending records there.
+        // Most of these are filled by no command of a site. They belong to the cloud and to sending records there.
         await site.Raw.ExecuteAsync(
             $"""
+            INSERT INTO cash_offers VALUES ('{business}', '{business}', '{business}', '');
             INSERT INTO outbox VALUES ('{business}', '{business}', 1, 'items', 0, '', 1);
             INSERT INTO sync_state (business_id, site_id, confirmed_number, difference_count) VALUES ('{business}', '{business}', 0, 0);
             INSERT INTO site_health VALUES ('{business}', '{business}', '{business}', '1.0.0', NULL, NULL, NULL, 0, '');

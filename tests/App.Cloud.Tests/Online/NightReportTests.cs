@@ -38,7 +38,7 @@ public sealed class NightReportTests(PostgresServer server)
             site.GetProperty("payments").EnumerateArray().Select(p => $"{p.GetProperty("method").GetString()} {Amount(p, "amount"):0.00}"));
 
         var cash = (await RunAsync("DailyClosing")).Rows;
-        foreach (var (name, column) in new[] { ("paidOut", 7), ("expected", 8), ("counted", 9), ("difference", 10) }) Assert.Equal(cash.Sum(r => (decimal)r[column]!), Amount(site, name));
+        foreach (var (name, column) in new[] { ("paidOut", 7), ("expected", 9), ("counted", 10), ("difference", 11) }) Assert.Equal(cash.Sum(r => (decimal)r[column]!), Amount(site, name));
         Assert.True(Amount(site, "difference") != 0, "The sample must have a shortage, or this proves little.");
 
         Assert.Equal(

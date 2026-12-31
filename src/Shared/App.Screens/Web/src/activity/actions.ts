@@ -8,7 +8,7 @@ const groups = {
   payments: ["sale.completed", "invoice.issued", "invoice.paid", "receipt.issued", "receipt.copied-online"],
   orders: ["order.placed", "order.changed", "order.moved", "order.split", "order.joined", "request.added", "request.answered", "request.withdrawn", "call.added", "call.ended", "calls.ended"],
   cash: [
-    "cash.moved", "drawer.opened", "day.closed", "settlement.entered", "settlement.imported", "settlement.terms-saved", "settlement.matched", "settlement.match-undone", "settlement.set-aside",
+    "cash.moved", "cash.offered", "cash.received", "drawer.opened", "day.closed", "settlement.entered", "settlement.imported", "settlement.terms-saved", "settlement.matched", "settlement.match-undone", "settlement.set-aside",
     "settlement.brought-back",
   ],
   customers: ["customer.paid", "customer.slip-issued", "customer.limit-changed", "contact.saved"],

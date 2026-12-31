@@ -75,7 +75,8 @@ internal sealed class SqlReportStore(SqlScope scope) : IReportStore
                     return new ClosingRecord(
                         site, SqlText.ToDate(key.Date), key.Holder, names.GetValueOrDefault(key.Holder, string.Empty), Sum(CashMovementKind.OpeningFloat),
                         Sum(CashMovementKind.Sale), Sum(CashMovementKind.Refund), Sum(CashMovementKind.PaidIn), Sum(CashMovementKind.PaidOut),
-                        counts.TryGetValue(key, out var counted) ? counted : null);
+                        counts.TryGetValue(key, out var counted) ? counted : null)
+                    { Handovers = Sum(CashMovementKind.TakenOver) - Sum(CashMovementKind.HandedOver) };
                 }));
         }
 

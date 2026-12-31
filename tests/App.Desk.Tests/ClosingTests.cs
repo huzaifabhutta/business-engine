@@ -2,8 +2,10 @@ using System.Text.RegularExpressions;
 using App.Desk.Parts;
 using App.Printing.Tests.Printers;
 using App.Site.Printing;
+using App.Site.Tests;
 using Engine.Contracts.Cash;
 using Engine.Contracts.Devices;
+using Modules.Restaurant.Menu;
 
 namespace App.Desk.Tests;
 
@@ -250,6 +252,36 @@ public sealed partial class ClosingTests
 
         // Once at each of the two wires, because nobody knows which one a drawer uses.
         Assert.Equal(2, printer.Paper.DrawerPulses);
+    }
+
+    [Fact]
+    public async Task Cash_of_somebody_with_a_phone_is_received_at_the_counter_and_a_missing_part_stays_theirs()
+    {
+        await using var node = await Cashier.OpenRestaurantAsync();
+        await using var cashier = await Cashier.SignInAsync(node, "Sana", station: "2");
+        var dishes = (await node.Counter.AskAsync(new ReadMenu())).Dishes;
+        var bilal = await Collector.AddAsync(node, "Bilal");
+        var held = (await bilal.TakeCashAsync(await bilal.LineAsync(id => dishes.First(d => d.ItemId == id).Sizes[0].SizeId))).Total;
+        await cashier.PressAsync(DeskKey.F4);
+        await cashier.SeesAsync("Cash held by staff");
+        await cashier.SeesAsync("Not handed over");
+        await bilal.Phone.SendAsync(new OfferCash());
+        await cashier.SeesAsync("Ready to hand over");
+
+        await cashier.ClickAsync("Cash held by staff", "Bilal");
+        await cashier.SeesAsync("Receive cash from Bilal");
+        await cashier.TypeAsync((held - 10).ToString(System.Globalization.CultureInfo.InvariantCulture));
+        await cashier.PressAsync(DeskKey.Enter);
+        await cashier.SeesAsync("Rs 10 stays in the name of Bilal.");
+        Assert.Equal(10, Assert.Single((await node.Counter.AskAsync(new ReadOpenDay())).Held).Amount);
+
+        // Somebody else was faster.
+        await cashier.ClickAsync("Cash held by staff", "Bilal");
+        await cashier.TypeAsync("10");
+        await node.Counter.SendAsync(new ReceiveCash(bilal.User, 10, 10));
+        await cashier.PressAsync(DeskKey.Enter);
+        await cashier.SeesAsync("The amount held has changed.");
+        await cashier.DoesNotSeeAsync("Cash held by staff");
     }
 
     [Fact]

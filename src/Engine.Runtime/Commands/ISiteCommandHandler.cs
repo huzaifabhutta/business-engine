@@ -9,6 +9,9 @@ public interface ISiteCommandHandler : ICommandHandler
     /// <summary>What the sender must be allowed to do.</summary>
     string Permission { get; }
 
+    /// <summary>Another permission that is enough as well, or null.</summary>
+    string? OtherPermission { get; }
+
     /// <summary>
     /// Whether it writes an event, from which screens and the cloud learn about the change. Only what concerns nobody else has none,
     /// such as signing in. It is still in the audit log.

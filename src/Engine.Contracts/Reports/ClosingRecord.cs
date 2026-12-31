@@ -13,4 +13,8 @@ namespace Engine.Contracts.Reports;
 /// <param name="Counted">What was counted at the closing, or null while the day is open.</param>
 public sealed record ClosingRecord(
     Guid SiteId, DateOnly BusinessDate, Guid HolderId, string HolderName, decimal OpeningFloat, decimal Sales, decimal Refunds,
-    decimal PaidIn, decimal PaidOut, decimal? Counted);
+    decimal PaidIn, decimal PaidOut, decimal? Counted)
+{
+    /// <summary>What a drawer received from staff. For staff it is below zero, because they gave it away.</summary>
+    public decimal Handovers { get; init; }
+}

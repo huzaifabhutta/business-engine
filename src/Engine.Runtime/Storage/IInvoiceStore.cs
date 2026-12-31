@@ -36,6 +36,13 @@ public interface IInvoiceStore
     /// <returns>The payments, the first one first.</returns>
     Task<IReadOnlyList<Payment>> ReadPaymentsAsync(Guid documentId, CancellationToken cancel);
 
+    /// <summary>Tells whether a person received money for an invoice.</summary>
+    /// <param name="documentId">The invoice.</param>
+    /// <param name="userId">The person.</param>
+    /// <param name="cancel">Stops reading.</param>
+    /// <returns>True if at least one payment was received by them.</returns>
+    Task<bool> WasPaidToAsync(Guid documentId, Guid userId, CancellationToken cancel);
+
     /// <summary>Lists every invoice of the site that nobody has paid.</summary>
     /// <param name="cancel">Stops reading.</param>
     /// <returns>The invoices without notes, the oldest first.</returns>

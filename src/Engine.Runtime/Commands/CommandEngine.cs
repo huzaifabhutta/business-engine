@@ -61,7 +61,7 @@ public sealed partial class CommandEngine(IEngineDatabase database, TimeProvider
         {
             var moment = handler switch
             {
-                ISiteCommandHandler site => await CheckAccessAsync(site.Permission, context, transaction, cancel).ConfigureAwait(false),
+                ISiteCommandHandler site => await CheckAccessAsync(site, context, transaction, cancel).ConfigureAwait(false),
                 IProgramCommandHandler => await SiteMoment.ReadForProgramAsync(time, modules, isOnline, context, transaction, cancel).ConfigureAwait(false),
                 _ => null,
             };
@@ -97,10 +97,10 @@ public sealed partial class CommandEngine(IEngineDatabase database, TimeProvider
     }
 
     private async Task<SiteMoment> CheckAccessAsync(
-        string permission, CommandContext context, IEngineTransaction transaction, CancellationToken cancel)
+        ISiteCommandHandler handler, CommandContext context, IEngineTransaction transaction, CancellationToken cancel)
     {
         var moment = await SiteMoment.ReadAsync(time, modules, isOnline, context, transaction, cancel).ConfigureAwait(false);
-        moment.Require(permission);
+        moment.Require(handler.Permission, handler.OtherPermission);
         return moment;
     }
 

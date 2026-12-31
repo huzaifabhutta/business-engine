@@ -12,7 +12,7 @@ public sealed class DailyClosingReport : IReport
     [
         new("BusinessDate", ColumnKind.Date), new("SiteId", ColumnKind.Text), new("CashHolder", ColumnKind.Text),
         new("OpeningFloat", ColumnKind.Money), new("Sales", ColumnKind.Money), new("Refunds", ColumnKind.Money),
-        new("PaidIn", ColumnKind.Money), new("PaidOut", ColumnKind.Money), new("Expected", ColumnKind.Money),
+        new("PaidIn", ColumnKind.Money), new("PaidOut", ColumnKind.Money), new("Handovers", ColumnKind.Money), new("Expected", ColumnKind.Money),
         new("Counted", ColumnKind.Money), new("Difference", ColumnKind.Money),
     ];
 
@@ -35,6 +35,7 @@ public sealed class DailyClosingReport : IReport
             new(record.HolderId, CashMovementKind.Refund, new Money(record.Refunds)),
             new(record.HolderId, CashMovementKind.PaidIn, new Money(record.PaidIn)),
             new(record.HolderId, CashMovementKind.PaidOut, new Money(record.PaidOut)),
+            new(record.HolderId, record.Handovers < 0 ? CashMovementKind.HandedOver : CashMovementKind.TakenOver, new Money(Math.Abs(record.Handovers))),
         ];
 
         // The same rule as at the closing itself.
@@ -42,7 +43,7 @@ public sealed class DailyClosingReport : IReport
         return
         [
             record.BusinessDate, record.SiteId.ToString(), record.HolderName, record.OpeningFloat, record.Sales, record.Refunds, record.PaidIn,
-            record.PaidOut, closing.Expected.Amount, record.Counted, record.Counted is null ? null : closing.Difference.Amount,
+            record.PaidOut, record.Handovers, closing.Expected.Amount, record.Counted, record.Counted is null ? null : closing.Difference.Amount,
         ];
     }
 }

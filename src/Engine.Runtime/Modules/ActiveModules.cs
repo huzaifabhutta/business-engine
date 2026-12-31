@@ -8,7 +8,9 @@ using Engine.Contracts.Receipts;
 using Engine.Contracts.Reports;
 using Engine.Contracts.Sales;
 using Engine.Contracts.Security;
+using Engine.Core.Amounts;
 using Engine.Core.Refusals;
+using Engine.Runtime.Cash;
 using Engine.Runtime.Labels;
 using Engine.Runtime.Settings;
 using Engine.Runtime.Storage;
@@ -78,6 +80,8 @@ public sealed class ActiveModules
     internal async Task<IReadOnlyList<string>> FindOpenAsync(string key, SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel)
     {
         if (key == EngineParts.Credit) return await transaction.Customers.ListDebtorsAsync(MostNamed, cancel).ConfigureAwait(false);
+        if (key == EngineParts.Collecting)
+            return [.. (await StaffCash.ReadAsync(moment, transaction, cancel).ConfigureAwait(false)).Where(h => h.Total > Money.Zero).Select(h => h.Name).Take(MostNamed)];
         var open = new List<string>();
         foreach (var module in _modules.Where(m => m.Key == key || m.Name == key))
         {

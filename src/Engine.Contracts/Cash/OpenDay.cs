@@ -9,6 +9,9 @@ public sealed record OpenDay(DateOnly BusinessDate, IReadOnlyList<CashHolder> Ho
     /// <summary>What was moved without a sale, the newest first.</summary>
     public IReadOnlyList<CashMove> Moves { get; init; } = [];
 
+    /// <summary>Who holds cash away from the drawers, from every day that is not closed.</summary>
+    public IReadOnlyList<HeldAmount> Held { get; init; } = [];
+
     /// <summary>Every invoice that nobody has paid, the oldest first.</summary>
     public IReadOnlyList<DueInvoice> DueInvoices { get; init; } = [];
 }

@@ -15,6 +15,9 @@ public static class EnginePermissions
     /// <summary>Take payments, issue invoices and today's receipts, move and count cash.</summary>
     public const string Sell = "sales.sell";
 
+    /// <summary>Take the payment of an order on a device without a drawer, and hold the cash until a counter receives it.</summary>
+    public const string Collect = "payments.collect";
+
     /// <summary>Give a discount above the limit of the settings.</summary>
     public const string LargeDiscount = "sales.large-discount";
 

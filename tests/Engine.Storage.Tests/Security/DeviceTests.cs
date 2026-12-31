@@ -65,15 +65,15 @@ public sealed class DeviceTests(PostgresServer server)
 
     [Theory]
     [OnEachDatabase]
-    public async Task A_device_without_a_station_code_takes_orders_but_no_payments(DatabaseKind kind)
+    public async Task A_device_without_a_station_code_takes_orders_and_sells_nothing_without_one(DatabaseKind kind)
     {
         await using var till = await Till.OpenAsync(kind, server);
         till.Site.Device = await AddAsync(till, null);
 
         await till.SendAsync(new PlaceOrder(OrderTests.Draft(till)));
 
-        Assert.Equal("device.no-station", await till.RefusalAsync(new CompleteSale(till.Example(Till.Pay(PaymentMethod.Cash, 2_204)))));
-        Assert.Equal("device.no-station", await till.RefusalAsync(new CompleteSale(till.Example(Till.Pay(PaymentMethod.Card, 2_052)))));
+        Assert.Equal("payment.order-missing", await till.RefusalAsync(new CompleteSale(till.Example(Till.Pay(PaymentMethod.Cash, 2_204)))));
+        Assert.Equal("payment.order-missing", await till.RefusalAsync(new CompleteSale(till.Example(Till.Pay(PaymentMethod.Card, 2_052)))));
         Assert.Equal("device.no-station", await till.RefusalAsync(
             new PlaceOrder(OrderTests.Draft(till) with { Advances = [Till.Pay(PaymentMethod.Cash, 500)] })));
     }

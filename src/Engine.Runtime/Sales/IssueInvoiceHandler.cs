@@ -22,11 +22,15 @@ public sealed class IssueInvoiceHandler(IIdSource ids, DocumentRecorder recorder
     public override string Permission => EnginePermissions.Sell;
 
     /// <inheritdoc/>
+    public override string OtherPermission => EnginePermissions.Collect;
+
+    /// <inheritdoc/>
     protected override async Task<CompletedSale> HandleAsync(
         IssueInvoice command, SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel)
     {
         var sale = command.Sale;
         if (sale.OrderId is not { } orderId) throw new RefusedException("invoice.order-missing", "Only an order can have an invoice before it is paid.");
+        moment = await Collecting.PrepareAsync(orderId, moment, transaction, cancel).ConfigureAwait(false);
         if (await transaction.Documents.FindAsync(sale.SaleId, cancel).ConfigureAwait(false) is { } earlier)
             throw new RefusedException("sale.exists", $"This sale was already completed as {earlier.InvoiceNumber}.");
         var order = await OrderPayment.CheckAsync(sale, orderId, transaction, cancel).ConfigureAwait(false);

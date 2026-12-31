@@ -23,14 +23,18 @@ public sealed class ReceiveInvoicePaymentHandler(IIdSource ids, DocumentRecorder
     public override string Permission => EnginePermissions.Sell;
 
     /// <inheritdoc/>
+    public override string OtherPermission => EnginePermissions.Collect;
+
+    /// <inheritdoc/>
     protected override async Task<CompletedSale> HandleAsync(
         ReceiveInvoicePayment command, SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel)
     {
+        moment = await Collecting.PrepareAsync(command.SaleId, moment, transaction, cancel).ConfigureAwait(false);
         var invoice = await InvoiceDraft.FindDueAsync(command.SaleId, moment, transaction, cancel).ConfigureAwait(false);
         var order = await invoice.FindOrderAsync(transaction, cancel).ConfigureAwait(false);
         var payments = OrderPayment.NewPayments(command.Payments, order);
         if (payments.Any(p => p.Amount <= 0)) throw new RefusedException("document.payment-invalid", "A payment must be more than zero.");
-        if (payments.Any(p => p.Method == PaymentMethod.CustomerCredit)) moment.RequirePart(EngineParts.Credit);
+        PaymentPoster.CheckCredit(payments, moment);
 
         var paid = NeedsAnother(invoice, command.Payments, moment)
             ? await ReplaceAsync(invoice, command, moment, transaction, cancel).ConfigureAwait(false)

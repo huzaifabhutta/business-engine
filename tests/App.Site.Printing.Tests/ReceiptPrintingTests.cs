@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Net.Http.Json;
 using App.Printing;
 using App.Printing.Tests.Printers;
+using App.Site.Tests;
 using Engine.Contracts.Cash;
 using Engine.Contracts.Orders;
 using Engine.Contracts.Receipts;
@@ -50,6 +51,20 @@ public sealed class ReceiptPrintingTests
         await PrintingNode.UntilAsync(() => other.Paper.Pieces.Count == 1, "Nothing came out upstairs.");
         PrintingNode.AssertReceipt(upstairs, other.Paper.Pieces[0]);
         Assert.Equal((2, PulsesPerOpening, 0), (printer.Paper.Pieces.Count, printer.Paper.DrawerPulses, other.Paper.DrawerPulses));
+    }
+
+    [Fact]
+    public async Task What_was_paid_on_a_phone_comes_out_at_the_counter_and_opens_no_drawer()
+    {
+        await using var printer = new SimulatedPrinter();
+        await using var node = await PrintingNode.OpenAsync();
+        node.Node.Printing!.Save(new PrinterSettings([PrintingNode.Printer("Counter", printer.Port)], [], [node.Receipts("Counter")]));
+        var bilal = await Collector.AddAsync(node, "Bilal");
+        var sale = await bilal.TakeCashAsync(await bilal.LineAsync());
+        var receipt = await bilal.Phone.SendAsync(new IssueReceipt(sale.SaleId, ReceiptMedium.Paper));
+        await PrintingNode.UntilAsync(() => printer.Paper.Pieces.Count == 1, "No receipt came out.");
+        PrintingNode.AssertReceipt(receipt, printer.Paper.Pieces[0]);
+        Assert.Equal(0, printer.Paper.DrawerPulses);
     }
 
     [Fact]

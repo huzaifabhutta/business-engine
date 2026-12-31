@@ -23,9 +23,9 @@ internal sealed record Discounts(Money Full, Money Discount, Money LowerPrice)
         return new Discounts(full, bill.Discount, full - asked);
     }
 
-    /// <summary>Whether it is more than this person may give alone.</summary>
+    /// <summary>Whether it is more than this person may give alone. Whoever does not work at a counter may give nothing alone.</summary>
     public bool IsTooMuchFor(SiteMoment moment) =>
-        (Discount + LowerPrice).Amount * 100 > Full.Amount * moment.Settings.OperatorDiscountPercent && !moment.Allows(EnginePermissions.LargeDiscount);
+        (Discount + LowerPrice).Amount * 100 > Full.Amount * (moment.Allows(EnginePermissions.Sell) ? moment.Settings.OperatorDiscountPercent : 0) && !moment.Allows(EnginePermissions.LargeDiscount);
 
     /// <summary>Finds who allowed it, if this person may not give it alone.</summary>
     /// <returns>The approval. Null if there is no need for one, or if there is none.</returns>

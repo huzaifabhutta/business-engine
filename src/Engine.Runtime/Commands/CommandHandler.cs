@@ -24,6 +24,9 @@ public abstract class CommandHandler<TCommand, TResult> : ISiteCommandHandler
     public abstract string Permission { get; }
 
     /// <inheritdoc/>
+    public virtual string? OtherPermission => null;
+
+    /// <inheritdoc/>
     public virtual bool HasEvent => true;
 
     /// <inheritdoc/>

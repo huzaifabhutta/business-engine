@@ -36,6 +36,9 @@ public sealed record Receipt(
     /// <summary>Who owes it, when it was sold on credit. Otherwise null.</summary>
     public string? CustomerName { get; init; }
 
+    /// <summary>The counter where it is printed, if it was asked for on a device away from a counter. Otherwise null.</summary>
+    public Guid? CounterId { get; init; }
+
     /// <summary>True for every copy after the first. The copy must then be marked "Duplicate".</summary>
     public bool IsDuplicate => CopyNumber > 1;
 }

@@ -7,7 +7,7 @@ public static class RolePermissions
 {
     private static readonly string[] Technician = [EnginePermissions.Everyone, EnginePermissions.ManageDevices, EnginePermissions.ConnectTax];
     private static readonly string[] Preparer = [EnginePermissions.Everyone, EnginePermissions.Prepare];
-    private static readonly string[] Assistant = [.. Preparer, EnginePermissions.TakeOrders];
+    private static readonly string[] Assistant = [.. Preparer, EnginePermissions.TakeOrders, EnginePermissions.Collect];
     private static readonly string[] Operator = [.. Assistant, EnginePermissions.Sell];
 
     private static readonly string[] Manager =

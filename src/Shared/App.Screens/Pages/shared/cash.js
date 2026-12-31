@@ -46,6 +46,7 @@ export function cashPage(site, { payAt = null } = {}) {
               h("button", { type: "button", onclick: () => move("PaidIn") }, t("cash.PaidIn")),
               h("button", { type: "button", onclick: () => move("PaidOut") }, t("cash.PaidOut")),
               hasDrawer && h("button", { type: "button", onclick: openDrawer }, t("cash.open-drawer")))),
+          held(),
           dueInvoices(day, payAt),
           moves(),
           h("section", {}, h("h1", {}, t("cash.close")),
@@ -56,6 +57,36 @@ export function cashPage(site, { payAt = null } = {}) {
                 h("small", {}, counted.has(keyOf(holder)) ? t("cash.counted", { amount: rupees(counted.get(keyOf(holder))) }) : t("cash.not-counted"))),
               h("button", { type: "button", onclick: () => countCash(holder, keyOf(holder)) }, t("cash.count"))))),
             h("div", { class: "actions" }, h("button", { type: "button", class: "main", disabled: !isAllCounted, onclick: () => confirmClose(keyOf) }, t("cash.close")))));
+      }
+
+      function held() {
+        if (day.held.length === 0) return null;
+        return h("section", {}, h("h1", {}, t("cash.held")), h("p", { class: "hint" }, t("cash.held-hint")),
+          h("div", { class: "rows" }, day.held.map(person => h("div", { class: "row", "data-holder": person.userId },
+            h("div", {}, h("strong", {}, person.name), h("small", {}, person.offeredAt ? t("cash.offered", { time: dateAndTime(person.offeredAt) }) : t("cash.not-offered"))),
+            h("strong", {}, rupees(toPaisa(person.amount))),
+            toPaisa(person.amount) > 0 && h("button", { type: "button", class: person.offeredAt ? "main" : null, onclick: () => receive(person) }, t("cash.receive"))))));
+      }
+
+      // Unlike a drawer, the person knows the amount already. So the counter sees it too, and enters what is really there.
+      function receive(person) {
+        const amount = h("input", { required: true, inputmode: "decimal", autocomplete: "off", dir: "ltr" });
+        openSheet(t("cash.receive-from", { name: person.name }), close => h("form", { onsubmit: action(async () => {
+          const paisa = readAmount(amount);
+          if (!paisa) return say(t("cash.amount-wrong"), "bad");
+          try {
+            const rest = toPaisa(await api.send("ReceiveCash", { userId: person.userId, held: person.amount, received: fromPaisa(paisa) }));
+            say(rest === 0 ? t("cash.received-all", { amount: rupees(paisa), name: person.name }) : t("cash.received-part", { amount: rupees(paisa), rest: rupees(rest), name: person.name }));
+            close();
+          } catch (error) {
+            if (error.code === "cash.held-changed") close();
+            throw error;
+          } finally {
+            await read();
+          }
+        }, problem) }, h("p", { class: "hint" }, t("cash.receive-hint")),
+        h("p", { class: "result-amount" }, `${t("cash.held-amount")}: `, h("bdi", {}, rupees(toPaisa(person.amount)))),
+        field(t("cash.received-amount"), amount), h("button", { class: "main" }, t("cash.receive"))));
       }
 
       function moves() {
@@ -114,7 +145,8 @@ export function cashPage(site, { payAt = null } = {}) {
           counted.clear();
           close();
           renderResult(names);
-        }, problem) }, h("p", {}, t("cash.close-sure", { date: dayText(day.businessDate) })), h("button", { class: "main" }, t("cash.close"))));
+        }, problem) }, h("p", {}, t("cash.close-sure", { date: dayText(day.businessDate) })),
+        day.held.length > 0 && h("p", { class: "warning" }, t("cash.still-held", { names: day.held.map(person => `${person.name} ${rupees(toPaisa(person.amount))}`).join(", ") })), h("button", { class: "main" }, t("cash.close"))));
       }
 
       function renderResult(names) {

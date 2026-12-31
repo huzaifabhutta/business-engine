@@ -4,6 +4,7 @@ using Engine.Core.Closing;
 using Engine.Core.Refusals;
 using Engine.Runtime.Cash;
 using Engine.Runtime.Customers;
+using Engine.Runtime.Settings;
 using Engine.Runtime.Storage;
 
 namespace Engine.Runtime.Sales;
@@ -11,6 +12,15 @@ namespace Engine.Runtime.Sales;
 /// <summary>Puts the payments of a document into the cash and customer records.</summary>
 internal static class PaymentPoster
 {
+    /// <summary>Refuses credit where nobody can check who gets it.</summary>
+    public static void CheckCredit(IEnumerable<Payment> payments, SiteMoment moment)
+    {
+        if (payments.All(p => p.Method != PaymentMethod.CustomerCredit)) return;
+        moment.RequirePart(EngineParts.Credit);
+        if (moment.Counter is not null) throw new RefusedException("payment.credit-at-counter", "Only a counter can charge an account.");
+    }
+
+    /// <summary>Saves the payments of a document.</summary>
     /// <param name="documentId">The sale or credit note.</param>
     /// <param name="kind">Which of the two it is.</param>
     /// <param name="payments">What was paid, or given back.</param>

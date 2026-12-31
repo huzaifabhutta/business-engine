@@ -35,6 +35,7 @@ public static class SettingsCopy
         ["order_requests"] = "It was ordered.",
         ["waiting_requests"] = "It was ordered.",
         ["cash_entries"] = "It was paid.",
+        ["cash_offers"] = "It is about cash that was paid.",
         ["stock_entries"] = "It was counted.",
         ["customer_entries"] = "What customers owe comes from sales.",
         ["payment_slips"] = "It belongs to a payment.",

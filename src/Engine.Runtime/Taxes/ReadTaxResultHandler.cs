@@ -14,6 +14,9 @@ public sealed class ReadTaxResultHandler : QueryHandler<ReadTaxResult, TaxResult
     public override string Permission => EnginePermissions.Sell;
 
     /// <inheritdoc/>
+    public override string OtherPermission => EnginePermissions.Collect;
+
+    /// <inheritdoc/>
     protected override async Task<TaxResult> HandleAsync(ReadTaxResult query, SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel) =>
         await transaction.Documents.FindTaxResultAsync(query.DocumentId, cancel).ConfigureAwait(false)
             ?? throw new RefusedException("tax.document-unknown", "Only a completed sale or return is sent to the tax authority.");

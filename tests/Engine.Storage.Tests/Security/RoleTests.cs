@@ -21,9 +21,9 @@ public sealed class RoleTests
     private const string EveryoneButTechnicians =
         "AnswerRequest CancelInvoice ChangeAvailability ChangeFulfilment ChangeOrder CloseDay CompleteSale EndCall FindContacts FindItems "
         + "FinishKitchenTicket IssueInvoice IssuePaymentSlip IssueReceipt JoinOrders ListCalls ListChanges ListItems ListKitchenTickets ListOpenOrders "
-        + "ListPlaces ListRequests ListSales ListSoldOut ListStaffNames ListTables ListWaitingJobs MarkJob MoveCash OpenDrawer PlaceOrder "
+        + "ListPlaces ListRequests ListSales ListSoldOut ListStaffNames ListTables ListWaitingJobs MarkJob MoveCash OfferCash OpenDrawer PlaceOrder "
         + "PrepareLines PriceInvoice PriceReturn PriceSale QueueJob ReadCatalog ReadClosing ReadCustomer ReadHealth ReadItemDescription ReadMenu "
-        + "ReadOpenDay ReadReceiptDesign ReadSyncState ReadTaxResult ReceiveCustomerPayment ReceiveInvoicePayment SaveContact SplitOrder";
+        + "ReadOpenDay ReadOwnCash ReadReceiptDesign ReadSyncState ReadTaxResult ReceiveCash ReceiveCustomerPayment ReceiveInvoicePayment SaveContact SplitOrder";
 
     private const string TechniciansAndManagers =
         "ApproveDevice BlockDevice CheckTaxService ListDevices ReadTaxConnection SaveTaxConnection";
@@ -47,11 +47,11 @@ public sealed class RoleTests
         Assert.Equal(expected.SelectMany(e => e.Split(' ')).Order(StringComparer.Ordinal), AllowedTo(role));
 
     [Fact]
-    public void An_assistant_takes_orders_and_nothing_of_it_is_about_money_received() => Assert.Equal(
+    public void An_assistant_takes_orders_and_their_payments_and_nothing_else_of_a_counter() => Assert.Equal(
         [
-            "AnswerRequest", "ChangeAvailability", "ChangeFulfilment", "ChangeOrder", "EndCall", "FindContacts", "FindItems", "FinishKitchenTicket", "JoinOrders", "ListCalls",
-            "ListChanges", "ListItems", "ListKitchenTickets", "ListOpenOrders", "ListPlaces", "ListReports", "ListRequests", "ListSoldOut", "ListStaffNames", "ListTables", "PlaceOrder",
-            "PrepareLines", "PriceInvoice", "PriceSale", "ReadCatalog", "ReadHealth", "ReadItemDescription", "ReadMenu", "ReadSyncState", "SaveContact", "SetPin", "SignIn", "SignOut", "SplitOrder",
+            "AnswerRequest", "ChangeAvailability", "ChangeFulfilment", "ChangeOrder", "CompleteSale", "EndCall", "FindContacts", "FindItems", "FinishKitchenTicket", "IssueInvoice", "IssueReceipt", "JoinOrders", "ListCalls",
+            "ListChanges", "ListItems", "ListKitchenTickets", "ListOpenOrders", "ListPlaces", "ListReports", "ListRequests", "ListSoldOut", "ListStaffNames", "ListTables", "OfferCash", "PlaceOrder",
+            "PrepareLines", "PriceInvoice", "PriceSale", "ReadCatalog", "ReadHealth", "ReadItemDescription", "ReadMenu", "ReadOwnCash", "ReadSyncState", "ReadTaxResult", "ReceiveInvoicePayment", "SaveContact", "SetPin", "SignIn", "SignOut", "SplitOrder",
         ],
         AllowedTo(StaffRole.Assistant));
 
@@ -75,8 +75,8 @@ public sealed class RoleTests
         var active = modules.For(Sample.Settings(Enum.GetValues<StaffRole>().ToDictionary(r => r, _ => Guid.NewGuid())) with { Modules = [RestaurantModule.ModuleName, SelfOrderingModule.ModuleName] });
         var secrets = new SystemSecretSource();
         var handlers = EngineHandlers.CreateAll(new SystemIdSource(TimeProvider.System), secrets, new PinHasher(secrets), new NoticeList(), modules, TimeProvider.System);
-        return new CommandEngine(null!, TimeProvider.System, modules, handlers).Handlers.OfType<ISiteCommandHandler>().Select(h => (h.CommandType, h.Permission))
-            .Concat(new Engine.Runtime.Queries.QueryEngine(null!, TimeProvider.System, modules, EngineHandlers.CreateQueries(modules)).Handlers.Select(h => (h.QueryType, h.Permission)))
-            .Where(h => RolePermissions.Has(role, h.Permission) || active.Allows(role, h.Permission)).Select(h => h.Item1.Name).Order(StringComparer.Ordinal);
+        return new CommandEngine(null!, TimeProvider.System, modules, handlers).Handlers.OfType<ISiteCommandHandler>().Select(h => (h.CommandType, h.Permission, h.OtherPermission))
+            .Concat(new Engine.Runtime.Queries.QueryEngine(null!, TimeProvider.System, modules, EngineHandlers.CreateQueries(modules)).Handlers.Select(h => (h.QueryType, h.Permission, h.OtherPermission)))
+            .Where(h => new[] { h.Permission, h.OtherPermission }.OfType<string>().Any(p => RolePermissions.Has(role, p) || active.Allows(role, p))).Select(h => h.Item1.Name).Order(StringComparer.Ordinal);
     }
 }

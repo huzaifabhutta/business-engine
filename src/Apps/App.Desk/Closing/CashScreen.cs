@@ -17,6 +17,7 @@ internal sealed class CashScreen : DeskScreen
     private readonly Func<DateOnly, Task>? _openReports;
     private readonly DeskWords _words;
     private readonly ListPart _drawers;
+    private readonly ListPart _held;
     private readonly ListPart _due;
     private readonly ListPart _moves;
     private readonly IReadOnlyList<StaffInfo> _staff;
@@ -38,6 +39,7 @@ internal sealed class CashScreen : DeskScreen
         (_desk, _counts, _openReports, _words) = (desk, counts, openReports, desk.Words);
         _drawers = new ListPart(_words["column.CashHolder"], row => CountAsync((Guid)row.Subject!, row.Title));
 
+        _held = new ListPart(_words["cash.held"], row => ReceiveAsync((HeldAmount)row.Subject!));
         _moves = new ListPart(_words["cash.moves"]) { Shape = ListShape.Wide, WhenEmpty = _words["cash.no-moves"] };
 
         // Once the day is closed, they belong to the next one.
@@ -60,7 +62,7 @@ internal sealed class CashScreen : DeskScreen
         }
     }
 
-    public override IReadOnlyList<Part> Parts => _result is not null ? [_due] : _day is not null ? [_drawers, _due, _moves] : [];
+    public override IReadOnlyList<Part> Parts => _result is not null ? [_due] : _day is not null ? [_drawers, .. _held.Rows.Count > 0 ? [_held] : Array.Empty<Part>(), _due, _moves] : [];
 
     public override IReadOnlyList<DeskAction> Actions
     {
@@ -127,6 +129,13 @@ internal sealed class CashScreen : DeskScreen
             Middle = string.Join(" · ", new[] { DeskWords.Time(TimeZoneInfo.ConvertTime(m.MovedAt, _desk.Time.LocalTimeZone).DateTime), NameOf(m.OperatorId) }.OfType<string>()),
             Value = m.Kind == CashMoveKind.PaidOut ? _words.Rupees(m.Amount, "\u2212") : _words.Rupees(m.Amount),
         }));
+        _held.Fill(_day.Held.Select(p => new Row(p.Name)
+        {
+            Subject = p,
+            IsOn = p.OfferedAt is not null,
+            Detail = p.OfferedAt is { } at ? _words["cash.offered", ("time", TimeOf(at))] : _words["cash.not-offered"],
+            Value = _words.Rupees(p.Amount),
+        }));
         ShowDue(_day.DueInvoices);
         Refresh();
     }
@@ -170,6 +179,42 @@ internal sealed class CashScreen : DeskScreen
         }
     }
 
+    /// <summary>Unlike a drawer, the person knows the amount already. So the counter sees it too, and enters what is really there.</summary>
+    private Task ReceiveAsync(HeldAmount person)
+    {
+        if (person.Amount <= 0) return Task.CompletedTask;
+        var amount = new TextPart(_words["cash.received-amount"]) { IsLeftToRight = true, HasPad = true, Longest = 15 };
+        var form = new DeskForm(_words["cash.receive-from", ("name", person.Name)], amount);
+        form.Do = [new(_words["cash.receive"], DeskKey.Enter, SaveAsync, () => Amounts.Read(amount.Text) > 0) { IsMain = true }];
+        form.Say(new(_words["cash.held-amount"], _words.Rupees(person.Amount), FactKind.Figure), new(string.Empty, _words["cash.receive-hint"], FactKind.Hint));
+        amount.Typed = form.Update;
+        _desk.Open(form);
+        return Task.CompletedTask;
+
+        async Task SaveAsync()
+        {
+            var received = Amounts.Read(amount.Text)!.Value;
+            try
+            {
+                var rest = await _desk.Client.SendAsync(new ReceiveCash(person.UserId, person.Amount, received), _desk.Session).ConfigureAwait(true);
+                _desk.Close(form);
+                _desk.Say(rest == 0
+                    ? _words["cash.received-all", ("amount", _words.Rupees(received)), ("name", person.Name)]
+                    : _words["cash.received-part", ("amount", _words.Rupees(received)), ("rest", _words.Rupees(rest)), ("name", person.Name)]);
+            }
+            catch (SiteRefusedException refusal) when (refusal.Code == "cash.held-changed")
+            {
+                _desk.Close(form);
+                await ReadAsync().ConfigureAwait(true);
+                throw;
+            }
+
+            await ReadAsync().ConfigureAwait(true);
+        }
+    }
+
+    private string TimeOf(DateTimeOffset time) => DeskWords.DayAndTime(TimeZoneInfo.ConvertTime(time, _desk.Time.LocalTimeZone).DateTime);
+
     private Task OpenDrawerAsync()
     {
         var reason = new TextPart(_words["devices.reason"]);
@@ -198,7 +243,12 @@ internal sealed class CashScreen : DeskScreen
     {
         var (date, holders) = (_day!.BusinessDate, Holders);
         var form = new DeskForm(_words["cash.close"]);
-        form.Say(new Fact(string.Empty, _words["cash.close-sure", ("date", DeskWords.Day(date))]));
+        form.Say(
+        [
+            new Fact(string.Empty, _words["cash.close-sure", ("date", DeskWords.Day(date))]),
+            .. _day.Held.Count == 0 ? Array.Empty<Fact>()
+                : [new(string.Empty, _words["cash.still-held", ("names", string.Join(", ", _day.Held.Select(p => $"{p.Name} {_words.Rupees(p.Amount)}")))], FactKind.Warning)],
+        ]);
         form.Do = [new(_words["cash.close"], DeskKey.Enter, CloseAsync) { IsMain = true }];
         _desk.Open(form);
         return Task.CompletedTask;

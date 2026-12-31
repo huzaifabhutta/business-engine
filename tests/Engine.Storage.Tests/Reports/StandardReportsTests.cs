@@ -23,7 +23,7 @@ public sealed class StandardReportsTests(PostgresServer server)
     /// <summary>Calculated by hand from the day in <see cref="FillDayAsync"/>. The same figures must come from both databases.</summary>
     private static readonly Dictionary<string, string[]> Expected = new()
     {
-        ["DailyClosing"] = ["2026-12-28|SITE|Counter|5000|4292|0|0|0|9292|9290|-2"],
+        ["DailyClosing"] = ["2026-12-28|SITE|Counter|5000|4292|0|0|0|0|9292|9290|-2"],
         ["SalesSummary"] = ["2026-12-28|SITE|2|4292|0|200|3700|592|4292"],
         ["SalesByItem"] = ["Large|2|2|179.47|3320.53|531.28|3851.81", "Small|2|8|20.53|379.47|60.72|440.19"],
         ["SalesByHour"] = ["Monday|15:00|2|3700|4292"],
@@ -64,7 +64,7 @@ public sealed class StandardReportsTests(PostgresServer server)
         Assert.Equal(["16|3700|592|4292|2204"], await RunAsync(till, "Tax", Today));
 
         var next = Today.AddDays(1);
-        Assert.Equal(["2026-12-29|SITE|Counter|0|0|220.4|0|0|-220.4||"], await RunAsync(till, "DailyClosing", next));
+        Assert.Equal(["2026-12-29|SITE|Counter|0|0|220.4|0|0|0|-220.4||"], await RunAsync(till, "DailyClosing", next));
         Assert.Equal(["2026-12-29|SITE|0|0|-220.4|-10|-190|-30.4|-220.4"], await RunAsync(till, "SalesSummary", next));
         Assert.Equal(["Tuesday|15:00|0|-190|-220.4"], await RunAsync(till, "SalesByHour", next));
         Assert.Equal(["Hamza|Return|1|220.4|"], await RunAsync(till, "Exceptions", next));
@@ -109,11 +109,21 @@ public sealed class StandardReportsTests(PostgresServer server)
     }
 
     [Fact]
+    public async Task Cash_that_was_handed_over_leaves_one_holder_and_reaches_the_other()
+    {
+        await using var till = await Till.OpenAsync(DatabaseKind.Sqlite, server);
+        var sana = till.Site.Staff[StaffRole.Operator];
+        await till.SendAsync(new MoveCash(sana, CashMoveKind.PaidIn, 700, "Change for deliveries"));
+        await till.SendAsync(new ReceiveCash(sana, 700, 650));
+        Assert.Equal(["2026-12-28|SITE|Sana|0|0|0|700|0|-650|50||", "2026-12-28|SITE|Counter|0|0|0|0|0|650|650||"], await RunAsync(till, "DailyClosing", Today));
+    }
+
+    [Fact]
     public async Task Cash_carried_by_a_person_is_shown_with_their_name()
     {
         await using var till = await Till.OpenAsync(DatabaseKind.Sqlite, server);
         await till.SendAsync(new MoveCash(till.Site.Staff[StaffRole.Operator], CashMoveKind.PaidIn, 700, "Change for deliveries"));
-        Assert.Equal(["2026-12-28|SITE|Sana|0|0|0|700|0|700||"], await RunAsync(till, "DailyClosing", Today));
+        Assert.Equal(["2026-12-28|SITE|Sana|0|0|0|700|0|0|700||"], await RunAsync(till, "DailyClosing", Today));
     }
 
     /// <summary>
