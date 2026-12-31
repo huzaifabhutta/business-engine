@@ -121,7 +121,9 @@ public sealed class PayScreenTests(Browser browser)
         await counter.PressAsync("Charge Rs 2,134.40");
         await Assertions.Expect(Receipt(counter)).ToContainTextAsync("LHR-2-000002");
         await counter.PressExactlyAsync("Done");
-        await counter.TableSaysAsync("4", "Free");
+
+        // Everything is paid, and the kitchen is still at it.
+        await counter.TableSaysAsync("4", "Paid, Cooking");
 
         Assert.Equal([2_134.40m, 92.80m], (await SalesAsync(node)).Select(s => s.Total));
         Assert.Empty(await node.Node.Counter.AskAsync(new ListOpenOrders()));
@@ -250,10 +252,17 @@ public sealed class PayScreenTests(Browser browser)
     internal static ILocator Receipt(Tablet tablet) => tablet.Page.Locator(".receipt");
 
     /// <summary>Opens a table, orders one dish and some naan, and saves it.</summary>
-    internal static async Task OrderAsync(Tablet tablet, string table, string dish, string size, int naan = 0)
+    /// <param name="tablet">Who orders.</param>
+    /// <param name="table">The table.</param>
+    /// <param name="dish">The dish.</param>
+    /// <param name="size">Its size.</param>
+    /// <param name="naan">How many naan.</param>
+    /// <param name="isPaid">Whether an order was paid there whose food nobody marked as served.</param>
+    internal static async Task OrderAsync(Tablet tablet, string table, string dish, string size, int naan = 0, bool isPaid = false)
     {
         await tablet.ShowTableAsync(table);
         await tablet.PressTableAsync(table);
+        if (isPaid) await tablet.PressExactlyAsync("New order");
         await tablet.PressExactlyAsync("Karahi & Handi");
         await tablet.PressAsync(dish);
         await tablet.ChooseAsync(size);

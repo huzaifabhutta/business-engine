@@ -38,6 +38,7 @@ public sealed class ControlTests : IDisposable
         await manager.PressAsync(DeskKey.F10);
         await manager.SeesAsync("Everything works");
         await manager.SeesAsync("There is nothing to do here.");
+        await manager.SeesAsync("Tax (SAMPLE)");
         Assert.Equal(["Phones and tablets", "Printers", "Tax (SAMPLE)", "Backup"], (await manager.RowsAsync("Status")).Select(r => r.Split(" · ")[0]));
         await manager.SeesAsync("No backup yet. The first backup runs tonight.");
         await manager.ClickAsync("Status", "Phones and tablets");

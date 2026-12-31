@@ -43,7 +43,10 @@ export function Frame({ place, person, tools, leave, alerts, isAlone, pages, cur
     </>
   );
   const work = <div className="work"><EnvironmentBar />{alerts}{children}</div>;
-  if (isAlone) return <div className="frame alone"><Tools value={all}>{work}</Tools></div>;
+
+  // Such a page shows this behind a button, where the way out needs to say for whom.
+  const alone = <>{person && <p className="signed-in"><Avatar name={person} /><strong><bdi>{person}</bdi></strong></p>}{all}</>;
+  if (isAlone) return <div className="frame alone"><Tools value={alone}>{work}</Tools></div>;
   return (
     <div className="frame">
       <header>

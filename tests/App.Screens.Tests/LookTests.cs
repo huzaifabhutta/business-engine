@@ -19,6 +19,16 @@ public sealed class LookTests(Browser browser)
         foreach (var page in OwnerPages)
         {
             await owner.GoToAsync(page);
+            if (page == "Kitchen")
+            {
+                // The orders have the whole screen there. The menu says who is signed in.
+                await owner.OpenKitchenMenuAsync();
+                await Assertions.Expect(owner.Page.Locator("dialog .signed-in")).ToContainTextAsync("Ayesha");
+                await Assertions.Expect(owner.Page.Locator("dialog .leave")).ToBeInViewportAsync(new() { Ratio = 1 });
+                await owner.CloseSheetAsync();
+                continue;
+            }
+
             await Assertions.Expect(owner.Page.Locator(".who")).ToContainTextAsync("Ayesha");
             await Assertions.Expect(owner.Page.Locator(".who .person")).ToBeInViewportAsync(new() { Ratio = 1 });
             foreach (var link in await owner.Page.Locator("header nav > *").AllAsync())

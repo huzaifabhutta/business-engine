@@ -7,6 +7,7 @@ namespace App.Screens.Tests;
 public sealed class FullEveningTests(Browser browser)
 {
     private const int Orders = 20;
+    private const int Tables = 8;
     private const decimal Karahi = 1_800;
     private const decimal Naan = 40;
 
@@ -93,11 +94,11 @@ public sealed class FullEveningTests(Browser browser)
 
     private static int NaanOf(int order) => 1 + (order % 4);
 
-    private static string TableOf(int order) => $"{1 + (order % 8)}";
+    private static string TableOf(int order) => $"{1 + (order % Tables)}";
 
     private static async Task OrderAsync(Tablet waiter, int order)
     {
-        await PayScreenTests.OrderAsync(waiter, TableOf(order), "Chicken Karahi", "Full", NaanOf(order));
+        await PayScreenTests.OrderAsync(waiter, TableOf(order), "Chicken Karahi", "Full", NaanOf(order), isPaid: order >= Tables);
         await waiter.PressExactlyAsync("Back");
     }
 

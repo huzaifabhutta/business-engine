@@ -35,8 +35,10 @@ public sealed class DashboardScreenTests(Browser browser)
         var figures = tablet.Page.Locator(".key-figures a");
         await Assertions.Expect(figures.Locator("b")).ToHaveTextAsync(["Rs 3,720", "2", "Rs 1,860", "Rs 0"]);
         await Assertions.Expect(figures.Nth(1)).ToContainTextAsync("no sales");
+
+        // The guests have paid, and sit there until their food has come.
         await Assertions.Expect(tablet.Page.Locator(".live-figures > *")).ToHaveTextAsync(
-            ["0 of 12Occupied tables", "2Open kitchen tickets", "0Tickets over 30 minutes", "Rs 4,315.20Cash held"], new() { UseInnerText = false });
+            ["2 of 12Occupied tables", "2Open kitchen tickets", "0Tickets over 30 minutes", "Rs 4,315.20Cash held"], new() { UseInnerText = false });
         await Assertions.Expect(tablet.Page.Locator(".shares > div")).ToHaveTextAsync(["CashRs 4,315.20"]);
 
         // Nobody has typed what they cost, so nobody can say what they earn.

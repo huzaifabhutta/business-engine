@@ -74,6 +74,7 @@ header nav .icon { width: 20px; height: 20px; }
 header nav > .more:not(.wide), header nav > .far, .other-pages .near { display: none; }
 header .more .icon { stroke-width: 3.2; }
 header .who { display: grid; justify-items: stretch; }
+.signed-in { display: flex; align-items: center; gap: 8px; margin: 12px 0 4px; }
 header .person { display: grid; gap: 4px; padding: 8px 12px 4px; font-size: var(--text-small); min-width: 0; }
 header .person strong { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 header button.quiet { min-height: 44px; min-width: 44px; padding: 4px 12px; color: var(--on-dark); font-size: var(--text-small); text-decoration: none; }
