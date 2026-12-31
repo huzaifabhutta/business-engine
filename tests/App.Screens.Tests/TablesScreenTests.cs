@@ -13,7 +13,7 @@ public sealed class TablesScreenTests(Browser browser)
     public async Task Staff_see_how_many_tables_are_free_and_can_show_only_their_own()
     {
         await using var node = await RestaurantNode.OpenAsync(browser);
-        var (sana, hamza) = (await node.AddAsync("Sana", RestaurantNode.StaffPin, 390, 844), await node.AddAsync("Hamza", RestaurantNode.StaffPin));
+        var (sana, hamza) = (await node.AddAsync("Sana", RestaurantNode.StaffPin, 600, 960), await node.AddAsync("Hamza", RestaurantNode.StaffPin));
         await sana.SeesAsync("12 free");
         await sana.PressExactlyAsync("My tables");
         await sana.SeesAsync("You have no occupied tables.");
@@ -134,16 +134,16 @@ public sealed class TablesScreenTests(Browser browser)
     }
 
     [Fact]
-    public async Task A_phone_lists_the_tables_in_the_order_in_which_they_stand()
+    public async Task A_small_tablet_lists_the_tables_in_the_order_in_which_they_stand()
     {
         await using var node = await RestaurantNode.OpenAsync(browser);
         var plan = await node.Node.Counter.AskAsync(new ListTables());
         var (roof, tables) = (plan.Areas.Single(a => a.Name == "Roof").AreaId, plan.Tables.OrderBy(t => t.Seats).ThenBy(t => t.Name, StringComparer.Ordinal).ToArray());
         var moved = tables.Where(t => t.AreaId == roof).Select((t, i) => t with { Place = new(60 + (240 * (i % 2)), i < 2 ? 400 : 60, TableShape.Straight, false) }).ToArray();
         await node.Node.Counter.SendAsync(new ArrangeArea(roof, moved, [], []));
-        var phone = await node.AddAsync("Sana", RestaurantNode.StaffPin, 390, 844);
+        var phone = await node.AddAsync("Sana", RestaurantNode.StaffPin, 600, 960);
         await Assertions.Expect(phone.Page.Locator("section").Last.Locator(".table-name")).ToHaveTextAsync([.. moved[2..].Concat(moved[..2]).Select(t => t.Name)]);
-        await phone.PictureAsync("tables-of-a-phone");
+        await phone.PictureAsync("tables-of-a-small-tablet");
     }
 
     [Fact]

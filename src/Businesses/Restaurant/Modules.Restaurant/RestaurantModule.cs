@@ -54,6 +54,7 @@ public sealed class RestaurantModule : IModule
         registry.AddStructureStep("rooms", TableStore.Rooms);
         registry.AddStructureStep("menu-looks", MenuStore.Looks);
         registry.AddStructureStep("invoiced", InvoicedOrderStore.Structure);
+        registry.AddStructureStep("serving", TicketStore.Serving);
         registry.AddSettings(
             "restaurant_areas", "restaurant_tables", "restaurant_menu_groups", "restaurant_dishes", "restaurant_sizes", "restaurant_extras",
             "restaurant_extra_groups", "restaurant_places", "restaurant_place_groups", "restaurant_costs",
@@ -119,7 +120,9 @@ public sealed class RestaurantModule : IModule
     private static void RegisterDisplay(IModuleRegistry part)
     {
         part.AddCommand(new FinishKitchenTicketHandler());
+        part.AddCommand(new ServeTicketsHandler());
         part.AddQuery(new ListKitchenTicketsHandler());
+        part.AddQuery(new ListUnservedTicketsHandler());
         part.AddReport(new KitchenTimesReport());
         part.AddReport(new CancelledByWaiterReport());
         part.AddFindings(new KitchenFindings());

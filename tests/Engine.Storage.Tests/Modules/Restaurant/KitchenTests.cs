@@ -32,7 +32,7 @@ public sealed class KitchenTests(PostgresServer server)
         var ticket = Assert.Single(await diner.Site.AskAsync(new ListKitchenTickets(kitchen.PlaceId)));
         Assert.Equal((1, order.OrderId, TicketKind.New, new Guests(Channels.DineIn, "1", null)), (ticket.Number, ticket.OrderId, ticket.Kind, ticket.Guests));
         Assert.Equal((diner.Site.User, diner.Site.Time.Now, null), (ticket.WaiterId, ticket.SentAt, ticket.DoneAt));
-        Assert.Equal(new HashSet<TicketLine> { new(1, "Karahi, Full, Very spicy", null), new(2, "Chicken Karahi", null) }, [.. ticket.Lines]);
+        Assert.Equal(new HashSet<TicketLine> { new(1, "Karahi, Full, Very spicy", null, diner.Karahi.ItemId), new(2, "Chicken Karahi", null, diner.Karahi.ItemId) }, [.. ticket.Lines]);
         Assert.Equal(["Kitchen: Table 1: 1 Karahi, Full, Very spicy + 2 Chicken Karahi", "Tandoor: Table 1: 6 Naan"], await PrintedAsync(diner));
     }
 
@@ -217,14 +217,14 @@ public sealed class KitchenTests(PostgresServer server)
         await using var diner = await Diner.OpenAsync(DatabaseKind.Sqlite, server);
         await using var connection = new SqliteConnection(diner.Site.Raw.AppConnection);
         await connection.OpenAsync(TestContext.Current.CancellationToken);
-        foreach (var query in new[] { TicketStore.OpenTickets, TicketStore.FinishedTickets })
+        foreach (var query in new[] { TicketStore.OpenTickets, TicketStore.FinishedTickets, TicketStore.UnservedTickets })
         {
             await using var command = connection.CreateCommand();
             command.CommandText = $"EXPLAIN QUERY PLAN {query}";
-            foreach (var name in new[] { "@business", "@site", "@place", "@most" }) command.Parameters.AddWithValue(name, 1);
+            foreach (var name in new[] { "@business", "@site", "@place", "@most", "@since" }) command.Parameters.AddWithValue(name, 1);
             await using var plan = await command.ExecuteReaderAsync(TestContext.Current.CancellationToken);
             Assert.True(await plan.ReadAsync(TestContext.Current.CancellationToken));
-            Assert.Matches(@"USING INDEX restaurant_tickets_(open|done) \(business_id=\? AND site_id=\? AND place_id=\?", plan.GetString(3));
+            Assert.Matches(@"USING INDEX restaurant_tickets_((open|done) \(business_id=\? AND site_id=\? AND place_id=\?|unserved \(business_id=\? AND site_id=\? AND done_at>\?)", plan.GetString(3));
         }
     }
 

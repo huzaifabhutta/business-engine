@@ -41,7 +41,7 @@ public sealed class DisplayTests
         }
 
         Assert.Equal(
-            ["ChangeAvailability", "ListChanges", "ListItems", "ListSoldOut", "ListStaffNames", "restaurant.FinishKitchenTicket", "restaurant.ListKitchenTickets", "restaurant.ListPlaces", "restaurant.ReadMenu"],
+            ["ChangeAvailability", "ListChanges", "ListItems", "ListSoldOut", "ListStaffNames", "restaurant.FinishKitchenTicket", "restaurant.ListKitchenTickets", "restaurant.ListPlaces", "restaurant.ListUnservedTickets", "restaurant.ReadMenu", "restaurant.ServeTickets"],
             allowed.Order(StringComparer.Ordinal));
     }
 

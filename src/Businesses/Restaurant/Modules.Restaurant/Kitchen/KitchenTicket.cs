@@ -10,6 +10,7 @@ namespace Modules.Restaurant.Kitchen;
 /// <param name="Lines">The dishes.</param>
 /// <param name="SentAt">When it was sent.</param>
 /// <param name="DoneAt">When someone at the place finished it.</param>
+/// <param name="ServedAt">When the guests got it.</param>
 public sealed record KitchenTicket(
     long Number, Guid PlaceId, Guid OrderId, TicketKind Kind, Guests Guests, Guid? WaiterId, IReadOnlyList<TicketLine> Lines,
-    DateTimeOffset SentAt, DateTimeOffset? DoneAt);
+    DateTimeOffset SentAt, DateTimeOffset? DoneAt, DateTimeOffset? ServedAt = null);

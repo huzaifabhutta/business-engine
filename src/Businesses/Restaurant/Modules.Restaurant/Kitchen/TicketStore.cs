@@ -51,7 +51,24 @@ internal static class TicketStore
         CREATE INDEX restaurant_tickets_by_date ON restaurant_tickets (business_id, site_id, business_date);
         """;
 
+    /// <summary>
+    /// Added later. Whatever was finished before that counts as served. The first index is for one order, the second one for everything that waits.
+    /// </summary>
+    public const string Serving =
+        """
+        ALTER TABLE restaurant_tickets ADD COLUMN served_at TEXT NULL;
+        UPDATE restaurant_tickets SET served_at = done_at WHERE done_at IS NOT NULL;
+        CREATE INDEX restaurant_tickets_of_order ON restaurant_tickets (business_id, site_id, order_id) WHERE served_at IS NULL;
+        CREATE INDEX restaurant_tickets_unserved ON restaurant_tickets (business_id, site_id, done_at) WHERE served_at IS NULL;
+        """;
+
+    public const string UnservedTickets =
+        "SELECT * FROM restaurant_tickets WHERE business_id = @business AND site_id = @site AND served_at IS NULL AND done_at >= @since";
+
     private const int MostFinished = 20;
+
+    /// <summary>Not everybody says that something was served. After this time, nobody waits for it any more.</summary>
+    private static readonly TimeSpan LongestWait = TimeSpan.FromHours(4);
 
     public static async Task<IReadOnlyList<KitchenTicket>> ReadAsync(Guid placeId, IModuleTables tables, CancellationToken cancel)
     {
@@ -59,6 +76,16 @@ internal static class TicketStore
         var finished = await tables.QueryAsync(
             FinishedTickets, Read, cancel, ("place", placeId), ("most", MostFinished)).ConfigureAwait(false);
         return [.. open.OrderBy(t => t.Number), .. finished];
+    }
+
+    /// <summary>Reads what is being made in places with a screen, and what is finished and not served. A cancellation is nothing that is served.</summary>
+    public static async Task<IReadOnlyList<KitchenTicket>> ReadUnservedAsync(DateTimeOffset now, IModuleTables tables, CancellationToken cancel)
+    {
+        var tickets = new List<KitchenTicket>();
+        foreach (var place in (await PlaceStore.ReadAsync(tables, cancel).ConfigureAwait(false)).Where(p => p.IsActive && p.HasScreen))
+            tickets.AddRange(await tables.QueryAsync(OpenTickets, Read, cancel, ("place", place.PlaceId)).ConfigureAwait(false));
+        tickets.AddRange(await tables.QueryAsync(UnservedTickets, Read, cancel, ("since", now - LongestWait)).ConfigureAwait(false));
+        return [.. tickets.Where(t => t.Kind != TicketKind.Cancelled).OrderBy(t => t.Number)];
     }
 
     /// <summary>Adds a ticket with the next number of the site. The engine lets only one change of a site through at a time.</summary>
@@ -79,22 +106,37 @@ internal static class TicketStore
         "SELECT number FROM restaurant_tickets WHERE business_id = @business AND site_id = @site AND done_at IS NULL AND business_date = @date ORDER BY number",
         r => r.Number("number"), cancel, ("date", businessDate));
 
-    /// <summary>Lets the open tickets of an order follow the guests, to another table or into another order.</summary>
+    /// <summary>Lets the tickets of an order that are not served yet follow the guests, to another table or into another order.</summary>
     public static Task MoveAsync(Guid fromOrder, Guid toOrder, IModuleTables tables, CancellationToken cancel) => tables.ExecuteAsync(
-        "UPDATE restaurant_tickets SET order_id = @to WHERE business_id = @business AND site_id = @site AND order_id = @from AND done_at IS NULL",
+        "UPDATE restaurant_tickets SET order_id = @to WHERE business_id = @business AND site_id = @site AND order_id = @from AND served_at IS NULL",
         cancel, ("from", fromOrder), ("to", toOrder));
 
     public static Task SetGuestsAsync(Guid orderId, Guests guests, IModuleTables tables, CancellationToken cancel) => tables.ExecuteAsync(
         """
         UPDATE restaurant_tickets SET channel = @channel, table_name = @table, customer = @customer
-        WHERE business_id = @business AND site_id = @site AND order_id = @order AND done_at IS NULL
+        WHERE business_id = @business AND site_id = @site AND order_id = @order AND served_at IS NULL
         """,
         cancel, ("order", orderId), ("channel", guests.Channel), ("table", guests.Table), ("customer", guests.Customer));
 
+    /// <summary>What comes back is no longer served either.</summary>
     public static async Task<bool> SetDoneAsync(long number, DateTimeOffset? at, IModuleTables tables, CancellationToken cancel) =>
         await tables.ExecuteAsync(
-            "UPDATE restaurant_tickets SET done_at = @at WHERE business_id = @business AND site_id = @site AND number = @number",
+            "UPDATE restaurant_tickets SET done_at = @at, served_at = NULL WHERE business_id = @business AND site_id = @site AND number = @number",
             cancel, ("number", number), ("at", at)).ConfigureAwait(false) == 1;
+
+    /// <returns>False if there is no such ticket, or if it is not finished.</returns>
+    public static async Task<bool> SetServedAsync(long number, DateTimeOffset? at, IModuleTables tables, CancellationToken cancel) =>
+        await tables.ExecuteAsync(
+            "UPDATE restaurant_tickets SET served_at = @at WHERE business_id = @business AND site_id = @site AND number = @number AND done_at IS NOT NULL",
+            cancel, ("number", number), ("at", at)).ConfigureAwait(false) == 1;
+
+    /// <summary>Ends the waiting for an order. What is still being made stays with the kitchen.</summary>
+    public static Task CloseAsync(Guid orderId, DateTimeOffset at, IModuleTables tables, CancellationToken cancel) => tables.ExecuteAsync(
+        """
+        UPDATE restaurant_tickets SET served_at = @at
+        WHERE business_id = @business AND site_id = @site AND order_id = @order AND served_at IS NULL AND done_at IS NOT NULL
+        """,
+        cancel, ("order", orderId), ("at", at));
 
     /// <summary>Reads how long each finished ticket of a period took. Cancellations are no work, so they are left out.</summary>
     /// <returns>For each place its name and the minutes of its tickets, or null for one that nobody marked as done.</returns>
@@ -151,7 +193,7 @@ internal static class TicketStore
         new Guests(row.Text("channel"), row.TextOrNull("table_name"), row.TextOrNull("customer")),
         row.TextOrNull("waiter_id") is { } waiter ? Guid.Parse(waiter) : null,
         JsonSerializer.Deserialize<List<TicketLine>>(row.Text("lines_json"))!, ToTime(row.Text("sent_at")),
-        row.TextOrNull("done_at") is { } done ? ToTime(done) : null);
+        row.TextOrNull("done_at") is { } done ? ToTime(done) : null, row.TextOrNull("served_at") is { } served ? ToTime(served) : null);
 
     private static DateTimeOffset ToTime(string text) => DateTimeOffset.Parse(text, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal);
 }

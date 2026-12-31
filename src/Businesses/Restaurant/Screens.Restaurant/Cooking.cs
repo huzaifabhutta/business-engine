@@ -9,7 +9,7 @@ internal static class Cooking
     /// <summary>From here on, guests ask where their food is.</summary>
     private const int LateMinutes = 30;
 
-    /// <summary>Nobody tells the program when the food was brought to the table.</summary>
+    /// <summary>Not everybody tells the program when the food was brought to the table.</summary>
     private const int ReadyMinutes = 15;
 
     /// <param name="tickets">What the kitchens know. One that only prints says nothing, because nobody can tell it "done".</param>

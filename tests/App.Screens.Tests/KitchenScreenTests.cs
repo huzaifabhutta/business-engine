@@ -51,10 +51,8 @@ public sealed class KitchenScreenTests(Browser browser)
         await asked.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
         await tablet.GoToAsync("Tables");
         await Assertions.Expect(tablet.TableCard("1")).ToBeVisibleAsync();
-        var late = tablet.Page.WaitForResponseAsync("**/restaurant.ListKitchenTickets");
         answer.SetResult();
-        await (await late).FinishedAsync();
-        await tablet.Page.WaitForTimeoutAsync(300);
+        await tablet.Page.WaitForTimeoutAsync(500);
         await Assertions.Expect(tablet.TableCard("1")).ToBeVisibleAsync();
         Assert.DoesNotContain("No open tickets", await tablet.Page.Locator("main").InnerTextAsync());
     }

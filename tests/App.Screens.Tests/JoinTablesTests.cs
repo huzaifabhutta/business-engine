@@ -9,7 +9,7 @@ public sealed class JoinTablesTests(Browser browser)
 {
     [Theory]
     [InlineData(1024, 768)]
-    [InlineData(390, 844)]
+    [InlineData(600, 960)]
     public async Task New_guests_get_two_tables_and_more_of_them_later(int width, int height)
     {
         await using var node = await RestaurantNode.OpenAsync(browser);

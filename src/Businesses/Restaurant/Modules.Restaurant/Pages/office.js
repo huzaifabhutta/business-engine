@@ -40,7 +40,7 @@ export function open(site) {
     profitReport: { name: "restaurant.profit-by-dish", needs: "restaurant.manage-costs" },
     activities: {
       items: ["restaurant.import-menu", "restaurant.save-dish", "restaurant.save-extra", "restaurant.save-menu-group", "restaurant.save-costs"],
-      orders: ["restaurant.finish-kitchen-ticket"],
+      orders: ["restaurant.finish-kitchen-ticket", "restaurant.serve-tickets"],
       settings: ["restaurant.save-area", "restaurant.save-table", "restaurant.arrange-area", "restaurant.save-place", "selfordering.save-spot", "selfordering.replace-code", "selfordering.choose-acceptance"],
     },
     live,

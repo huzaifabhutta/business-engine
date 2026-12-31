@@ -91,6 +91,7 @@ internal static class MixedWork
         var (paid, open) = (Order(), Order());
         await till.SendAsync(new PlaceOrder(paid));
         await till.SendAsync(new FinishKitchenTicket(1, true));
+        await till.SendAsync(new ServeTickets([1], true));
         await till.SendAsync(new CompleteSale(new SaleDraft(Guid.NewGuid(), paid.OrderId, paid.Lines, 0, [Till.Pay(PaymentMethod.Cash, 2_320)])));
         await till.SendAsync(new PlaceOrder(open));
     }

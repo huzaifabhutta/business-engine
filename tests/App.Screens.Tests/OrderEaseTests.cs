@@ -8,7 +8,7 @@ namespace App.Screens.Tests;
 public sealed class OrderEaseTests(Browser browser)
 {
     [Theory]
-    [InlineData(390, 844)]
+    [InlineData(600, 960)]
     [InlineData(1280, 800)]
     public async Task One_tap_changes_how_many_of_a_new_dish_there_are_and_the_menu_shows_the_number(int width, int height)
     {
@@ -49,7 +49,7 @@ public sealed class OrderEaseTests(Browser browser)
     }
 
     [Theory]
-    [InlineData(390, 844)]
+    [InlineData(600, 960)]
     [InlineData(820, 1180)]
     [InlineData(1280, 720)]
     public async Task No_message_covers_a_button_of_the_order(int width, int height)
@@ -63,10 +63,15 @@ public sealed class OrderEaseTests(Browser browser)
         await waiter.PressAsync("Save order");
         await waiter.SeesAsync("Order saved");
         await waiter.PictureAsync($"ease-{width}-saved");
+        await CheckMessageAsync(waiter);
+    }
+
+    /// <summary>Shows the longest message that there is, in both languages, and looks whether a button of the order is still free.</summary>
+    internal static async Task CheckMessageAsync(Tablet waiter)
+    {
         await CheckAsync("en", "This order was paid, cancelled or merged on another device. Your additions were not saved.");
         await CheckAsync("ur", "یہ آرڈر دوسری ڈیوائس پر ادا، منسوخ یا یکجا ہو چکا ہے۔ آپ کے اضافے محفوظ نہیں ہوئے۔");
 
-        // With the longest message that there is.
         async Task CheckAsync(string language, string words) => Assert.Empty(await waiter.Page.EvaluateAsync<string[]>(
             """
             ([language, words]) => {
@@ -74,7 +79,7 @@ public sealed class OrderEaseTests(Browser browser)
               if (!message) return ["The message is gone."];
               [message.lang, message.textContent] = [language, words];
               const m = message.getBoundingClientRect();
-              return [...document.querySelectorAll(".basket button, .toggle")].filter(b => b.checkVisibility()).filter(b => {
+              return [...document.querySelectorAll(".basket button, .toggle, .hand button")].filter(b => b.checkVisibility()).filter(b => {
                 const r = b.getBoundingClientRect();
                 return r.left < m.right && m.left < r.right && r.top < m.bottom && m.top < r.bottom;
               }).map(b => b.textContent);

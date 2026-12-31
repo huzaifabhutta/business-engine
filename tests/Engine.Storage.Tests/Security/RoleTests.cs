@@ -21,9 +21,9 @@ public sealed class RoleTests
     private const string EveryoneButTechnicians =
         "AnswerRequest CancelInvoice ChangeAvailability ChangeFulfilment ChangeOrder CloseDay CompleteSale EndCall FindContacts FindItems "
         + "FinishKitchenTicket IssueInvoice IssuePaymentSlip IssueReceipt JoinOrders ListCalls ListChanges ListItems ListKitchenTickets ListOpenOrders "
-        + "ListPlaces ListRequests ListSales ListSoldOut ListStaffNames ListTables ListWaitingJobs MarkJob MoveCash OfferCash OpenDrawer PlaceOrder "
+        + "ListPlaces ListRequests ListSales ListSoldOut ListStaffNames ListTables ListUnservedTickets ListWaitingJobs MarkJob MoveCash OfferCash OpenDrawer PlaceOrder "
         + "PrepareLines PriceInvoice PriceReturn PriceSale QueueJob ReadCatalog ReadClosing ReadCustomer ReadHealth ReadItemDescription ReadMenu "
-        + "ReadOpenDay ReadOwnCash ReadReceiptDesign ReadSyncState ReadTaxResult ReceiveCash ReceiveCustomerPayment ReceiveInvoicePayment SaveContact SplitOrder";
+        + "ReadOpenDay ReadOwnCash ReadReceiptDesign ReadSyncState ReadTaxResult ReceiveCash ReceiveCustomerPayment ReceiveInvoicePayment SaveContact ServeTickets SplitOrder";
 
     private const string TechniciansAndManagers =
         "ApproveDevice BlockDevice CheckTaxService ListDevices ReadTaxConnection SaveTaxConnection";
@@ -50,15 +50,15 @@ public sealed class RoleTests
     public void An_assistant_takes_orders_and_their_payments_and_nothing_else_of_a_counter() => Assert.Equal(
         [
             "AnswerRequest", "ChangeAvailability", "ChangeFulfilment", "ChangeOrder", "CompleteSale", "EndCall", "FindContacts", "FindItems", "FinishKitchenTicket", "IssueInvoice", "IssueReceipt", "JoinOrders", "ListCalls",
-            "ListChanges", "ListItems", "ListKitchenTickets", "ListOpenOrders", "ListPlaces", "ListReports", "ListRequests", "ListSoldOut", "ListStaffNames", "ListTables", "OfferCash", "PlaceOrder",
-            "PrepareLines", "PriceInvoice", "PriceSale", "ReadCatalog", "ReadHealth", "ReadItemDescription", "ReadMenu", "ReadOwnCash", "ReadSyncState", "ReadTaxResult", "ReceiveInvoicePayment", "SaveContact", "SetPin", "SignIn", "SignOut", "SplitOrder",
+            "ListChanges", "ListItems", "ListKitchenTickets", "ListOpenOrders", "ListPlaces", "ListReports", "ListRequests", "ListSoldOut", "ListStaffNames", "ListTables", "ListUnservedTickets", "OfferCash", "PlaceOrder",
+            "PrepareLines", "PriceInvoice", "PriceSale", "ReadCatalog", "ReadHealth", "ReadItemDescription", "ReadMenu", "ReadOwnCash", "ReadSyncState", "ReadTaxResult", "ReceiveInvoicePayment", "SaveContact", "ServeTickets", "SetPin", "SignIn", "SignOut", "SplitOrder",
         ],
         AllowedTo(StaffRole.Assistant));
 
     [Fact]
     public void A_preparer_sees_only_what_has_to_be_prepared() => Assert.Equal(
         [
-            "ChangeAvailability", "FinishKitchenTicket", "ListChanges", "ListItems", "ListKitchenTickets", "ListPlaces", "ListReports", "ListSoldOut", "ListStaffNames", "ReadMenu", "SetPin", "SignIn", "SignOut",
+            "ChangeAvailability", "FinishKitchenTicket", "ListChanges", "ListItems", "ListKitchenTickets", "ListPlaces", "ListReports", "ListSoldOut", "ListStaffNames", "ListUnservedTickets", "ReadMenu", "ServeTickets", "SetPin", "SignIn", "SignOut",
         ],
         AllowedTo(StaffRole.Preparer));
 

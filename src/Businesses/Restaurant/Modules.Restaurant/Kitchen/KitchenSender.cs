@@ -29,6 +29,9 @@ internal sealed class KitchenSender : IEventReaction
         // Nobody accepted it yet. Accepting it brings another event, and then everything is compared.
         if (order.Status == FulfilmentStatus.Requested) return;
 
+        // Nobody gets anything any more.
+        if (!order.IsWanted) await TicketStore.CloseAsync(order.OrderId, context.Time, context.Tables, cancel).ConfigureAwait(false);
+
         var sent = await SentStore.ReadAsync(order.OrderId, context.Tables, cancel).ConfigureAwait(false);
         var changes = await CompareAsync(order, sent, context.Tables, cancel).ConfigureAwait(false);
         var guests = await Guests.FindAsync(order, context.Tables, cancel).ConfigureAwait(false);
@@ -39,7 +42,7 @@ internal sealed class KitchenSender : IEventReaction
         await TellMovedAsync(moved, guests, order.OrderId, places, context, cancel).ConfigureAwait(false);
         foreach (var ticket in changes.GroupBy(c => (c.Dish.PlaceId, c.Kind)).OrderByDescending(t => t.Key.Kind).ThenBy(t => places[t.Key.PlaceId].Position))
         {
-            var lines = ticket.Select(c => new TicketLine(c.Dish.Quantity, c.Dish.Name, c.Dish.Note)).ToArray();
+            var lines = ticket.Select(c => new TicketLine(c.Dish.Quantity, c.Dish.Name, c.Dish.Note, c.Dish.ItemId)).ToArray();
             await SendAsync(places[ticket.Key.PlaceId], ticket.Key.Kind, lines, guests, order, context, cancel).ConfigureAwait(false);
         }
 

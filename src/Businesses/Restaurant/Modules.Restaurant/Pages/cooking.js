@@ -6,7 +6,7 @@ import { icon } from "../../shared/icons.js";
 import { t } from "../../shared/words.js";
 import { data, hasDisplay, minutesSince, newestOnly } from "./data.js";
 
-// Nobody tells the program when the food was brought to the table.
+// Not everybody tells the program when the food was brought to the table.
 const readyMinutes = 15;
 
 // From here on, guests ask where their food is.
@@ -14,13 +14,16 @@ export const LateMinutes = 30;
 let tickets = [];
 
 export const readCooking = newestOnly(
-  async () => (await Promise.all(data.places.filter(p => hasDisplay() && p.isActive && p.hasScreen).map(p => api.ask("restaurant.ListKitchenTickets", { placeId: p.placeId })))).flat(),
-  answer => { tickets = answer.filter(ticket => ticket.kind !== "Cancelled"); });
+  async () => hasDisplay() ? api.ask("restaurant.ListUnservedTickets") : [],
+  answer => { tickets = answer; });
 
 /** What the kitchens still have to make. */
 export const openTickets = () => tickets.filter(ticket => !ticket.doneAt);
 
-export const changesCooking = type => type === null || type.startsWith("order.") || type === "restaurant.save-place" || type === "restaurant.finish-kitchen-ticket";
+/** What is finished and was not brought to the guests. */
+export const finishedTickets = () => tickets.filter(ticket => ticket.doneAt);
+
+export const changesCooking = type => type === null || type.startsWith("order.") || ["restaurant.save-place", "restaurant.finish-kitchen-ticket", "restaurant.serve-tickets"].includes(type);
 
 export function stateOf(orders) {
   const theirs = tickets.filter(ticket => orders.some(order => order.content.orderId === ticket.orderId));
