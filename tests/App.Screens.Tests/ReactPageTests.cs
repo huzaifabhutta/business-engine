@@ -122,7 +122,7 @@ public sealed class ReactPageTests(Browser browser)
             window.countTimers = () => running.size;
             """);
         await tablet.Page.GotoAsync($"{node.Node.Node.Address.GetLeftPart(UriPartial.Authority)}{application}");
-        var page = tablet.Page.Locator(application == "/waiter" ? ".floor-head" : ".kitchen-head");
+        var page = tablet.Page.Locator(application == "/waiter" ? ".floor-head" : ".kitchen-foot");
         await Assertions.Expect(page).ToBeVisibleAsync();
         var before = await tablet.Page.EvaluateAsync<int>("countTimers()");
         Assert.True(before > 0);

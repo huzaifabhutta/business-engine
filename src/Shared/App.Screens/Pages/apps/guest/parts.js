@@ -9,14 +9,24 @@ export const stepper = (quantity, change, isLocked = false) => h("div", { class:
   h("button", { type: "button", "aria-label": t("more"), disabled: isLocked, onclick: () => change(1) }, "+"));
 
 
-let place = null;
+// Whoever reads from right to left goes back to the right.
+export const back = guest => h("button", { type: "button", class: "quiet guest-back", onclick: guest.home },
+  h("span", { "aria-hidden": "true" }, document.documentElement.dir === "rtl" ? "→ " : "← "), t("catalog"));
 
-// Shown over an open sheet too, also in browsers that know no newer way than to stand inside of it.
+export const pieces = lines => {
+  const count = lines.reduce((sum, l) => sum + l.line.quantity, 0);
+  return count === 1 ? t("piece") : t("pieces", { count });
+};
+
+// Only loaded when it is about to be seen. A picture that is missing leaves no hole.
+export const picture = (entry, name) => entry.pictureKey && h("img", { src: `/v1/pictures/${entry.pictureKey}`, alt: "", loading: "lazy", class: name, onerror: event => event.target.remove() });
+
+// Directly above the buttons, whatever their number is, so that it covers none of them.
+export const messages = h("div", { class: "guest-messages" });
+
 export function say(text, kind = "good") {
-  place?.remove();
-  const mine = h("div", { class: `guest-message ${kind}`, role: "status" }, text);
-  place = mine;
-  (document.querySelector("dialog[open]") ?? document.body).append(mine);
+  const mine = h("p", { class: `guest-message ${kind}`, role: "status" }, text);
+  messages.replaceChildren(mine);
   setTimeout(() => mine.remove(), kind === "bad" ? 9000 : 5000);
 }
 

@@ -19,7 +19,7 @@ internal sealed class GuestLimits : IDisposable
     public static int PerPhone(GuestAction action) => action switch
     {
         GuestAction.Look => 12,
-        GuestAction.Follow => 40,
+        GuestAction.Follow or GuestAction.Price => 40,
         _ => 6,
     };
 
@@ -27,7 +27,7 @@ internal sealed class GuestLimits : IDisposable
     public static int PerSpot(GuestAction action) => action switch
     {
         GuestAction.Look => 120,
-        GuestAction.Follow => 600,
+        GuestAction.Follow or GuestAction.Price => 600,
         _ => 20,
     };
 

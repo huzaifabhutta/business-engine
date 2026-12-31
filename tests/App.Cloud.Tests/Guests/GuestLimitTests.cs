@@ -101,6 +101,7 @@ public sealed class GuestLimitTests(PostgresServer server)
     [Theory]
     [InlineData("Look")]
     [InlineData("Follow")]
+    [InlineData("Price")]
     [InlineData("Order")]
     [InlineData("Call")]
     public void A_phone_that_pretends_to_be_many_only_blocks_its_own_table(string name)

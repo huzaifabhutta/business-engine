@@ -40,25 +40,29 @@ public sealed partial class GuestPageTests(PostgresServer server, Browser browse
         };
         await phone.Page.GotoAsync($"{ScreenPages.GuestAddress}#{_place.One}");
         await phone.SeesAsync("Table 1");
-        await phone.SeesAsync("from Rs 950");
+        await phone.SeesAsync("Full Rs 1,800");
         await CheckAsync(phone, "guest-1-menu");
 
         await phone.PressAsync("Chicken Karahi");
-        await phone.Page.Locator("dialog .segments label", new() { HasText = "Full" }).ClickAsync();
+        await phone.Page.Locator(".guest-sizes label", new() { HasText = "Full" }).ClickAsync();
         await phone.Page.GetByLabel("Butter").CheckAsync();
+        await phone.Page.GetByLabel("Less spicy").CheckAsync();
         await phone.FillAsync("Note for the kitchen", "Less oil");
         await phone.PressExactlyAsync("One more");
         await CheckAsync(phone, "guest-2-dish");
-        await phone.Page.Locator("dialog .main").ClickAsync();
+        await AddAsync(phone);
         await phone.SeesAsync("The order has not been sent yet.");
         await phone.PressAsync("Naan");
-        await phone.Page.Locator("dialog .main").ClickAsync();
+        await AddAsync(phone);
 
         // Nothing is lost when the page was closed before it was sent.
         await phone.Page.ReloadAsync();
         await phone.PressAsync("View order");
         await phone.SeesAsync("Chicken Karahi, Full, Butter");
-        await phone.SeesAsync("Less oil");
+        await phone.SeesAsync("Less spicy, Less oil");
+
+        // The tax is the one of the bill, and it depends on how somebody pays.
+        await phone.SeesAsync("Total by cash");
         await CheckAsync(phone, "guest-3-order");
         await phone.PressAsync("Send order");
         await phone.SeesAsync("A member of staff will confirm it.");
@@ -70,7 +74,6 @@ public sealed partial class GuestPageTests(PostgresServer server, Browser browse
         await phone.SeesAsync("All orders from this table");
         await CheckAsync(phone, "guest-5-accepted");
 
-        await phone.PressExactlyAsync("Service");
         await phone.PressAsync("Request bill");
         await phone.SeesAsync("Staff have been notified.");
         await Assertions.Expect(phone.Page.GetByRole(AriaRole.Button, new() { Name = "Request bill" })).ToBeDisabledAsync();
@@ -97,19 +100,20 @@ public sealed partial class GuestPageTests(PostgresServer server, Browser browse
         await CheckAsync(phone, "guest-urdu-2-dish");
 
         // Also when not everything fits, nobody has to look for the button.
-        await Assertions.Expect(phone.Page.Locator("dialog .main")).ToBeInViewportAsync(new() { Ratio = 1 });
+        await Assertions.Expect(phone.Page.Locator(".guest-go")).ToBeInViewportAsync(new() { Ratio = 1 });
         await phone.PressAsync("آرڈر میں شامل کریں");
         await phone.PressAsync("آرڈر دیکھیں");
         await CheckAsync(phone, "guest-urdu-3-order");
         await phone.PressAsync("آرڈر بھیجیں");
         await phone.SeesAsync("تصدیق کا انتظار");
         await CheckAsync(phone, "guest-urdu-4-waiting");
-        await phone.PressExactlyAsync("سروس");
         await phone.PressAsync("ویٹر کو بلائیں");
         await phone.SeesAsync("عملے کو اطلاع مل چکی ہے");
         await CheckAsync(phone, "guest-urdu-5-call");
         await phone.Page.ReloadAsync();
-        await phone.SeesAsync("مینو");
+        await phone.SeesAsync("تصدیق کا انتظار");
+        await phone.PressAsync("مینو");
+        await Assertions.Expect(phone.Page.Locator(".guest-item").First).ToBeVisibleAsync();
 
         var words = await phone.Page.EvaluateAsync<Dictionary<string, string[]>>("async () => (await import('/screens/apps/guest/words.js')).allWords()");
         Assert.All(Enum.GetNames<FulfilmentStatus>(), status => Assert.Contains($"status.{status}", words.Keys));
@@ -126,7 +130,7 @@ public sealed partial class GuestPageTests(PostgresServer server, Browser browse
     {
         await using var phone = await OpenAsync(_place.One);
         await phone.PressAsync("Naan");
-        await phone.Page.Locator("dialog .main").ClickAsync();
+        await AddAsync(phone);
         await phone.PressAsync("View order");
 
         // The order arrives, but its answer never does.
@@ -156,23 +160,20 @@ public sealed partial class GuestPageTests(PostgresServer server, Browser browse
     {
         await using var phone = await OpenAsync(_place.One);
         await phone.PressAsync("Naan");
-        await phone.Page.Locator("dialog .main").ClickAsync();
+        await AddAsync(phone);
         await _place.Site.SendAsync(new ChangeAvailability(_place.Diner.Naan.ItemId, null, Availability.SoldOut));
         await HandoverSite.UntilAsync(async () => await _place.Site.Pair.Cloud.ReadAsync<int>("SELECT COUNT(*) FROM sold_out") == 1, 8, "The cloud never heard it.");
         await phone.PressAsync("View order");
         await phone.PressAsync("Send order");
         await phone.SeesAsync("An item is no longer available.");
-        await Assertions.Expect(phone.Page.GetByRole(AriaRole.Button, new() { Name = "Naan" }).First).ToBeDisabledAsync();
-
-        await phone.PressAsync("View order");
         await phone.SeesAsync("Remove it to continue.");
         await Assertions.Expect(phone.Page.GetByRole(AriaRole.Button, new() { Name = "Send order" })).ToBeDisabledAsync();
         await CheckAsync(phone, "guest-7-sold-out");
         await phone.PressAsync("Remove Naan");
-        await Assertions.Expect(phone.Page.Locator("dialog")).ToHaveCountAsync(0);
+        await Assertions.Expect(phone.Page.Locator(".guest-item", new() { HasText = "Naan" }).First).ToBeDisabledAsync();
 
         await phone.PressAsync("Chicken Karahi");
-        await phone.Page.Locator("dialog .main").ClickAsync();
+        await AddAsync(phone);
         await phone.PressAsync("View order");
         await phone.PressAsync("Send order");
         await phone.SeesAsync("Waiting for confirmation");
@@ -181,9 +182,9 @@ public sealed partial class GuestPageTests(PostgresServer server, Browser browse
         await Assertions.Expect(phone.Page.Locator(".guest-card.bad")).ToContainTextAsync("The kitchen closes early today");
         await CheckAsync(phone, "guest-8-refused");
 
-        await phone.PressExactlyAsync("Menu");
+        await phone.PressAsync("Add more items");
         await phone.PressAsync("Chicken Karahi");
-        await phone.Page.Locator("dialog .main").ClickAsync();
+        await AddAsync(phone);
         await phone.PressAsync("View order");
         await phone.PressAsync("Send order");
         await phone.PressAsync("Withdraw order");
@@ -239,8 +240,9 @@ public sealed partial class GuestPageTests(PostgresServer server, Browser browse
         await phone.SeesAsync("Cooked for you in 20 minutes");
         await CheckAsync(phone, "guest-10-pictures");
         await phone.PressAsync("Chicken Karahi");
-        await Assertions.Expect(phone.Page.Locator("dialog img")).ToBeVisibleAsync();
+        await Assertions.Expect(phone.Page.Locator(".guest-item-large")).ToBeVisibleAsync();
         await CheckAsync(phone, "guest-11-picture");
+        await phone.PressExactlyAsync("Menu");
 
         var asked = 0;
         await phone.Page.RouteAsync("**/v1/pictures/**", route =>
@@ -254,6 +256,53 @@ public sealed partial class GuestPageTests(PostgresServer server, Browser browse
         // Nothing but the name and the price is left when a picture cannot be loaded.
         await Assertions.Expect(small).ToHaveCountAsync(0);
         Assert.Equal(1, asked);
+    }
+
+    [Fact]
+    public async Task The_back_button_of_the_phone_leads_to_the_menu_where_the_guest_was()
+    {
+        await using var phone = await OpenAsync(_place.One);
+        await phone.Page.EvaluateAsync("() => { document.querySelector('.guest-catalog').style.paddingBottom = '700px'; }");
+        await phone.PressAsync("Chicken Karahi");
+        await Assertions.Expect(phone.Page.Locator("h1", new() { HasText = "Chicken Karahi" })).ToBeVisibleAsync();
+        await phone.Page.GoBackAsync();
+        await phone.SeesAsync("Table 1");
+        await phone.PressAsync("Naan");
+        await AddAsync(phone);
+        await phone.PressAsync("View order");
+        await phone.PressExactlyAsync("One less");
+
+        // The last thing is gone, so there is nothing more to see on that page.
+        await Assertions.Expect(phone.Page.Locator(".guest-item").First).ToBeVisibleAsync();
+        await phone.PressAsync("Naan");
+        await AddAsync(phone);
+        await phone.PressAsync("View order");
+        await phone.PressAsync("Send order");
+        await phone.SeesAsync("Waiting for confirmation");
+        await phone.Page.GoBackAsync();
+        await Assertions.Expect(phone.Page.Locator(".guest-item").First).ToBeVisibleAsync();
+        await Assertions.Expect(phone.Page.GetByRole(AriaRole.Button, new() { Name = "View order" })).ToHaveCountAsync(0);
+        await phone.SeesAsync("Waiting for confirmation");
+    }
+
+    [Fact]
+    public async Task A_paused_table_says_so_and_the_staff_can_still_be_called()
+    {
+        var others = Enumerable.Range(0, 3).Select(_ => _place.Phone(_place.One)).ToArray();
+        await using var phone = await OpenAsync(_place.One);
+        await phone.PressAsync("Naan");
+        await AddAsync(phone);
+        foreach (var other in others) await other.OrderAsync(GuestPhone.Choice(_place.Diner.Naan, _place.Diner.Plain, 40));
+        await phone.SeesAsync("Ordering from here is paused. Ask the staff.");
+        await phone.PressAsync("View order");
+        await Assertions.Expect(phone.Page.GetByRole(AriaRole.Button, new() { Name = "Send order" })).ToBeDisabledAsync();
+        await CheckAsync(phone, "guest-13-paused");
+        await phone.PressExactlyAsync("Menu");
+        await phone.PressAsync("Orders and service");
+        await phone.PressAsync("Call waiter");
+        await phone.SeesAsync("Staff have been notified.");
+        await CheckAsync(phone, "guest-14-paused-call");
+        foreach (var other in others) other.Dispose();
     }
 
     [Fact]
@@ -302,12 +351,14 @@ public sealed partial class GuestPageTests(PostgresServer server, Browser browse
         await Assertions.Expect(naan.Locator(".guest-count")).ToBeHiddenAsync();
         await naan.ClickAsync();
         await phone.PressExactlyAsync("One more");
-        await phone.Page.Locator("dialog .main").ClickAsync();
+        await AddAsync(phone);
         await Assertions.Expect(naan.Locator(".guest-count")).ToHaveTextAsync("2");
         await phone.PictureAsync("guest-7-chosen");
         await phone.PressAsync("View order");
         await phone.PressExactlyAsync("One less");
+        await phone.PressExactlyAsync("Menu");
         await Assertions.Expect(naan.Locator(".guest-count")).ToHaveTextAsync("1");
+        await phone.PressAsync("View order");
         await phone.PressExactlyAsync("One less");
         await Assertions.Expect(naan.Locator(".guest-count")).ToBeHiddenAsync();
     }
@@ -319,6 +370,8 @@ public sealed partial class GuestPageTests(PostgresServer server, Browser browse
         await phone.SeesAsync("Chicken Karahi");
         return phone;
     }
+
+    private static Task AddAsync(Tablet phone) => phone.Page.Locator(".guest-item-head ~ footer .guest-go").ClickAsync();
 
     private async Task AnswerAsync(bool isAccepted, string? reason)
     {

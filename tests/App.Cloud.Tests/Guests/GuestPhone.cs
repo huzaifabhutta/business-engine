@@ -34,6 +34,8 @@ internal sealed class GuestPhone(Uri cloud, string code) : IDisposable
 
     public Task<JsonElement> OrderAsync(Guid attempt, params object[] choices) => AskAsync("order", new { code = Code, phone = Secret, attempt, choices });
 
+    public Task<JsonElement> PriceAsync(params object[] choices) => AskAsync("price", new { code = Code, phone = Secret, choices });
+
     public Task<JsonElement> WithdrawAsync(Guid order) => AskAsync("withdraw", new { code = Code, phone = Secret, orderId = order });
 
     public Task<JsonElement> CallAsync(string topic) => AskAsync("call", new { code = Code, phone = Secret, topic });

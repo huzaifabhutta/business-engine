@@ -4,6 +4,7 @@ import { ActionButton, Check, Field, Form, SendButton } from "@screens/shared/Fo
 import { Sheet } from "@screens/shared/Sheet";
 import { data, extrasOf, hasTables, isSoldOut, totalOf } from "../../Pages/data.js";
 import { changeLine, createLine, keepDrafts, removeLine } from "../../Pages/draft.js";
+import { isForDrinks } from "../../Pages/wishes.js";
 import { type Category, type Modifier, type RoomWord, t } from "../connection";
 import { isSent, saveOrder } from "./approve";
 import { Head } from "./Head";
@@ -13,9 +14,6 @@ import { Steps } from "./Steps";
 // What guests say most. Everything else is typed.
 const forFood: RoomWord[] = ["note-example", "quick.no-chilli", "quick.well-done", "quick.parcel"];
 const forDrinks: RoomWord[] = ["quick.less-sugar", "quick.no-ice", "quick.with-food"];
-
-// Only the name of a category tells it. If it is wrong, the wish can still be typed.
-const drinks = /drink|beverage|juice|tea|chai|coffee|shake|lassi|dessert|sweet|ice|مشروب|چائے|جوس|میٹھ|لسی/i;
 
 const places = ["dine-in", "takeaway"] as const;
 
@@ -61,7 +59,7 @@ function NewLine({ draft, line, draw, open }: { draft: Draft; line: Line; draw: 
     draw();
   };
   const category = (data.groups as Category[]).find(group => group.groupId === itemOf(line.itemId)?.groupId);
-  const quick = (drinks.test(`${category?.name} ${category?.secondName ?? ""}`) ? forDrinks : forFood).map(key => t(key));
+  const quick = (isForDrinks(category) ? forDrinks : forFood).map(key => t(key));
   const wishes = wishesOf(line);
   const typed = wishes.filter(wish => !quick.includes(wish)).join(", ");
   const toggle = (wish: string) => {

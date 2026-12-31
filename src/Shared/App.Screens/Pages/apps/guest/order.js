@@ -1,43 +1,65 @@
 // What the guest has chosen, before it is sent.
 
-import { rupees } from "../../shared/amounts.js";
-import { h, openSheet } from "../../shared/dom.js";
-import { changeQuantity, isSending, prepare, readCart } from "./cart.js";
-import { stepper } from "./parts.js";
+import { rupees, toPaisa } from "../../shared/amounts.js";
+import { h, show } from "../../shared/dom.js";
+import { ask } from "./api.js";
+import { changeQuantity, choicesOf, isSending, prepare, readCart } from "./cart.js";
+import { back, pieces, stepper } from "./parts.js";
 import { t } from "./words.js";
 
-let redraw = null;
+// Somebody who presses + four times asks once.
+const Rest = 350;
 
 // The offer may have changed while it is open.
-export const refreshOrder = () => redraw?.();
+export function orderPage(guest, { head, page, foot }) {
+  let [price, priced, timer] = [null, null, null];
+  show(head, h("div", {}, h("h1", {}, t("your-order")), h("span", { class: "badge", dir: "auto" }, guest.offer.spot)), back(guest));
+  return draw;
 
-export function openOrder(readOffer, isOpen, changed, send) {
-  openSheet(t("your-order"), close => {
-    const place = h("div", { class: "guest-order" });
-    redraw = () => {
-      // Filled before it is shown, and no longer needed once it is gone.
-      if (!place.isConnected && place.childElementCount) return void (redraw = null);
-      const lines = readCart(readOffer());
-      if (!lines.length) { redraw = null; return void setTimeout(close); }
-      const total = rupees(lines.reduce((sum, l) => sum + l.paisa, 0));
-      place.replaceChildren(
-        h("ul", { class: "guest-lines" }, lines.map(l => h("li", { class: l.isGone ? "gone" : null },
-          h("div", {}, h("strong", {}, h("bdi", {}, l.name)), l.line.note && h("small", {}, h("bdi", {}, l.line.note)),
-            l.isGone ? h("small", { class: "warning-text" }, t("gone")) : h("small", { class: l.hasNewPrice ? "warning-text" : null }, l.hasNewPrice && `${t("new-price")}: `, rupees(l.paisa))),
-          l.isGone
-            ? h("button", { type: "button", class: "quiet round", "aria-label": t("remove", { item: l.name }), onclick: () => change(l.line, -l.line.quantity) }, "✕")
-            : stepper(l.line.quantity, by => change(l.line, by), isSending())))),
-        h("p", { class: "hint" }, t("tax")),
-        h("button", { type: "button", class: "main wide guest-add", disabled: isSending() || !isOpen() || lines.some(l => l.isGone), onclick: () => { prepare(readOffer()); close(); send(); } },
-          isOpen() ? [h("span", {}, t("send")), h("span", {}, total)] : t("closed")));
-    };
-    redraw();
-    return place;
+  function draw() {
+    const lines = readCart(guest.offer);
 
-    function change(line, by) {
-      changeQuantity(line, by);
-      changed();
-      redraw?.();
-    }
-  });
+    // The last line was taken away here, or the order was sent.
+    if (!lines.length) { show(page, h("p", { class: "empty" }, t("empty"))); show(foot); return; }
+    const canSend = !isSending() && guest.canOrder && !lines.some(l => l.isGone);
+    askPrice(lines);
+    show(page,
+      h("ul", { class: "guest-lines" }, lines.map(l => h("li", { class: l.isGone ? "gone" : null },
+        h("div", {}, h("strong", {}, h("bdi", {}, l.name)), h("span", { class: "guest-item-price" }, l.isGone ? "" : rupees(l.paisa))),
+        l.line.note && h("small", {}, h("bdi", {}, l.line.note)),
+        l.isGone && h("small", { class: "warning-text" }, t("gone")), l.hasNewPrice && h("small", { class: "warning-text" }, t("new-price")),
+        l.isGone
+          ? h("button", { type: "button", "aria-label": t("remove", { item: l.name }), onclick: () => change(l.line, -l.line.quantity) }, t("remove-short"))
+          : stepper(l.line.quantity, by => change(l.line, by), isSending())))),
+      h("div", { class: "guest-totals" },
+        total(t("subtotal"), lines.reduce((sum, l) => sum + l.paisa, 0)),
+        price && total(t("total-cash"), toPaisa(price.cash), toPaisa(price.cashTax)),
+        price && total(t("total-digital"), toPaisa(price.digital), toPaisa(price.digitalTax)),
+        h("p", { class: "hint" }, t(price ? "pay-staff" : "tax"))));
+    show(foot, h("button", { type: "button", class: "guest-go pay", disabled: !canSend, onclick: () => { prepare(guest.offer); guest.submit(); } },
+      h("span", {}, t(isSending() ? "sending" : "send")), h("span", {}, pieces(lines))));
+  }
+
+  // The tax depends on more than this page knows, so the same calculation as for the bill says it.
+  function askPrice(lines) {
+    const choices = lines.some(l => l.isGone) ? null : choicesOf(guest.offer);
+    const wanted = JSON.stringify(choices);
+    if (wanted === priced) return;
+    [price, priced] = [null, wanted];
+    clearTimeout(timer);
+    if (!choices) return;
+    timer = setTimeout(async () => {
+      const answer = await ask("price", { choices }).catch(() => null);
+      if (wanted !== priced || !page.isConnected) return;
+      price = answer;
+      draw();
+    }, Rest);
+  }
+
+  function change(line, by) {
+    changeQuantity(line, by);
+    if (readCart(guest.offer).length) draw(); else guest.home();
+  }
 }
+
+const total = (words, paisa, tax = 0) => h("p", {}, h("span", {}, words, tax > 0 && h("small", {}, t("tax-in", { amount: rupees(tax) }))), h("strong", {}, rupees(paisa)));

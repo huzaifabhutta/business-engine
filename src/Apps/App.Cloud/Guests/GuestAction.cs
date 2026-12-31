@@ -9,6 +9,9 @@ internal enum GuestAction
     /// <summary>Asks what became of the orders. The page does so every few seconds.</summary>
     Follow,
 
+    /// <summary>Asks what the choices would cost. The page does so after every change.</summary>
+    Price,
+
     /// <summary>Orders, or takes an order back.</summary>
     Order,
 

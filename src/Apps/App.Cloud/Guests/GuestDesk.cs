@@ -14,6 +14,7 @@ using Engine.Runtime.Requests;
 using Engine.Runtime.Security;
 using Engine.Runtime.Settings;
 using Engine.Runtime.Storage;
+using Engine.Storage;
 using Modules.SelfOrdering;
 using Modules.SelfOrdering.Spots;
 
@@ -37,6 +38,7 @@ internal sealed class GuestDesk(IEngineDatabase database, TimeProvider time, Mod
     private readonly CatalogReader _catalog = new(database, time, modules);
     private readonly SiteInfoReader _sites = new(database, modules);
     private readonly SenderReader _senders = new(database, time);
+    private readonly SystemIdSource _ids = new(time);
     private readonly GuestLimits _limits = new();
 
     public async Task<GuestCatalog> ReadCatalogAsync(GuestQuestion question, CancellationToken cancel)
@@ -50,11 +52,16 @@ internal sealed class GuestDesk(IEngineDatabase database, TimeProvider time, Mod
     public async Task<GuestState> ReadStateAsync(GuestQuestion question, CancellationToken cancel) =>
         await ReadStateAsync(await OpenAsync(question.Code, question.Phone, GuestAction.Follow, cancel).ConfigureAwait(false), cancel).ConfigureAwait(false);
 
+    public async Task<ChoicePrice> PriceAsync(GuestBasket basket, CancellationToken cancel)
+    {
+        var guest = await OpenAsync(basket.Code, basket.Phone, GuestAction.Price, cancel).ConfigureAwait(false);
+        return await _catalog.PriceAsync(guest.BusinessId, guest.SiteId, Check(basket.Choices), _ids, cancel).ConfigureAwait(false);
+    }
+
     public async Task<GuestState> OrderAsync(GuestOrder order, CancellationToken cancel)
     {
         var guest = await OpenAsync(order.Code, order.Phone, GuestAction.Order, cancel).ConfigureAwait(false);
-        CatalogChoice[] choices = [.. order.Choices.OfType<CatalogChoice>()];
-        if (choices.Length != order.Choices.Count) throw new CommandRefusedException("request.invalid", "A choice is empty.");
+        var choices = Check(order.Choices);
         var id = CreateOrderId(guest, order.Attempt);
         var request = new RequestChoices(id, guest.Spot.Channel, AtOnce, guest.Spot.Attributes, choices) { Sender = guest.Sender };
         try
@@ -88,6 +95,12 @@ internal sealed class GuestDesk(IEngineDatabase database, TimeProvider time, Mod
     }
 
     public void Dispose() => _limits.Dispose();
+
+    private static CatalogChoice[] Check(IReadOnlyList<CatalogChoice?> choices)
+    {
+        CatalogChoice[] known = [.. choices.OfType<CatalogChoice>()];
+        return known.Length == choices.Count ? known : throw new CommandRefusedException("request.invalid", "A choice is empty.");
+    }
 
     /// <summary>Finds out where the guest is. Everything goes through here.</summary>
     private async Task<Guest> OpenAsync(string code, string phone, GuestAction action, CancellationToken cancel)

@@ -1,24 +1,28 @@
 // What the guest can choose from, like a printed offer: the name on one side and the price on the other.
 
 import { rupees, toPaisa } from "../../shared/amounts.js";
-import { h, openSheet, show } from "../../shared/dom.js";
+import { h, show } from "../../shared/dom.js";
 import { colorOf, names } from "../../shared/parts.js";
-import { addToCart, countOf, priceOf } from "./cart.js";
-import { say, stepper } from "./parts.js";
-import { t } from "./words.js";
+import { countOf, isSending, readCart } from "./cart.js";
+import { pieces, picture } from "./parts.js";
+import { stateOf } from "./table.js";
+import { other, speak, t } from "./words.js";
 
-const LongestNote = 200;
-
-// Gives what shows again how many of each item the guest has chosen.
-export function catalogPage(page, offer, changed) {
+// Gives what shows again how many of each item the guest has chosen, and how far their orders are.
+export function catalogPage(guest, { head, page, foot }) {
+  const { offer } = guest;
   const { groups, entries } = offer.catalog;
   const sections = groups.map(g => ({ id: g.groupId, name: g.name, secondName: g.secondName, color: g.color, entries: entries.filter(e => e.groupId === g.groupId) }));
   const rest = entries.filter(e => !groups.some(g => g.groupId === e.groupId));
   if (rest.length) sections.push({ id: "other", name: groups.length ? t("other") : null, entries: rest });
 
+  show(head,
+    h("div", {}, h("h1", { dir: "auto" }, offer.business), h("span", { class: "badge", dir: "auto" }, offer.spot)),
+    h("button", { type: "button", class: "quiet", lang: other(), onclick: () => { speak(other(), { isChoice: true }); guest.draw(); } }, t("other-language")));
+
   const search = h("input", { type: "search", placeholder: t("find"), "aria-label": t("find"), autocomplete: "off", oninput: () => draw() });
   const chips = h("nav", { class: "guest-groups", "aria-label": t("catalog") }, sections.filter(s => s.name).map(s =>
-    h("button", { type: "button", dir: "auto", "data-group": s.id, onclick: () => {
+    h("button", { type: "button", dir: "auto", "data-group": s.id, class: colorOf(s.color).trim() || null, onclick: () => {
       search.value = "";
       draw();
       document.getElementById(`group-${s.id}`).scrollIntoView();
@@ -37,7 +41,7 @@ export function catalogPage(page, offer, changed) {
   const list = h("div", { class: hasPictures ? "guest-catalog with-pictures" : "guest-catalog" });
   show(page, chips, h("div", { class: "guest-search" }, search), list);
   draw();
-  return drawCounts;
+  return () => { drawCounts(); drawFoot(); };
 
   // The last part whose beginning has reached the top.
   function mark() {
@@ -60,6 +64,15 @@ export function catalogPage(page, offer, changed) {
     }
   }
 
+  function drawFoot() {
+    const lines = readCart(guest.offer);
+    const paisa = lines.reduce((sum, l) => sum + l.paisa, 0);
+    show(foot,
+      isSending() ? h("p", { class: "guest-sending", role: "status" }, t("sending"))
+        : lines.length > 0 && h("button", { type: "button", class: "guest-go", onclick: () => guest.go("order") }, h("span", {}, `${t("review")}, ${pieces(lines)}`), h("span", {}, rupees(paisa))),
+      h("button", { type: "button", class: "guest-go second", onclick: () => guest.go("table") }, h("span", {}, t("table")), h("span", {}, stateOf(guest.state))));
+  }
+
   function draw() {
     const wanted = search.value.trim().toLowerCase();
     const shown = sections.map(s => ({ ...s, entries: s.entries.filter(e => `${e.name} ${e.secondName ?? ""}`.toLowerCase().includes(wanted)) })).filter(s => s.entries.length);
@@ -71,50 +84,14 @@ export function catalogPage(page, offer, changed) {
     mark();
   }
 
+  // The first price is the one of the smallest size. The largest one stands below it, so nobody has to open an item to compare.
   function item(entry) {
     const open = entry.variants.filter(v => !v.isSoldOut);
-    const prices = (open.length ? open : entry.variants).map(v => toPaisa(v.price));
-    const [lowest, highest] = [Math.min(...prices), Math.max(...prices)];
-    const price = h("span", { class: "guest-item-price" }, open.length === 0 ? t("sold-out") : lowest === highest ? rupees(lowest) : t("from", { price: rupees(lowest) }));
-    return h("button", { type: "button", class: "guest-item", disabled: open.length === 0, onclick: () => choose(entry, open, changed) },
+    const [first, last] = [open[0], open.at(-1)];
+    const price = h("span", { class: "guest-item-price" }, open.length === 0 ? t("sold-out")
+      : [rupees(toPaisa(first.price)), open.length > 1 && h("small", {}, h("bdi", {}, last.name), " ", rupees(toPaisa(last.price)))]);
+    return h("button", { type: "button", class: "guest-item", disabled: open.length === 0, onclick: () => guest.go("item", { itemId: entry.itemId }) },
       h("span", { class: "guest-item-text" }, h("span", { class: "guest-item-name" }, counts.get(entry.itemId), names(entry.name, entry.secondName)), entry.description && h("small", {}, h("bdi", {}, entry.description)), hasPictures && price),
       hasPictures ? picture(entry, null) : price);
   }
-}
-
-// Only loaded when it is about to be seen. A picture that is missing leaves no hole.
-const picture = (entry, name) => entry.pictureKey && h("img", { src: `/v1/pictures/${entry.pictureKey}`, alt: "", loading: "lazy", class: name, onerror: event => event.target.remove() });
-
-function choose(entry, variants, changed) {
-  let [variant, quantity] = [variants[0], 1];
-  const chosen = new Set();
-  openSheet(entry.name, close => {
-    const foot = h("div", { class: "sheet-foot" });
-    const note = h("textarea", { rows: 2, maxlength: LongestNote, placeholder: t("note-example") });
-    const options = () => entry.options.filter(o => chosen.has(o.optionId));
-    drawFoot();
-    return [
-      picture(entry, "guest-item-large"),
-      entry.description && h("p", {}, h("bdi", {}, entry.description)),
-      entry.variants.length > 1 && h("fieldset", {}, h("legend", {}, t("size")), h("div", { class: "segments" }, entry.variants.map(v => h("label", {},
-        h("input", { type: "radio", name: "size", checked: v === variant, disabled: v.isSoldOut, onchange: () => { variant = v; drawFoot(); } }),
-        h("span", {}, h("bdi", {}, v.name), h("small", {}, v.isSoldOut ? t("sold-out") : rupees(toPaisa(v.price)))))))),
-      entry.options.length > 0 && h("fieldset", {}, h("legend", {}, t("extras")), entry.options.map(o => h("label", { class: "check" },
-        h("input", { type: "checkbox", onchange: event => { if (event.target.checked) chosen.add(o.optionId); else chosen.delete(o.optionId); drawFoot(); } }),
-        h("bdi", {}, o.name), toPaisa(o.price) !== 0 && h("small", {}, rupees(toPaisa(o.price), "+"))))),
-      h("label", { class: "field" }, h("span", {}, t("note")), note),
-      foot,
-    ];
-
-    function drawFoot() {
-      foot.replaceChildren(
-        stepper(quantity, by => { quantity = Math.min(99, Math.max(1, quantity + by)); drawFoot(); }),
-        h("button", { type: "button", class: "main guest-add", onclick: () => {
-          addToCart(entry, variant, options(), quantity, note.value.trim() || null);
-          close();
-          changed();
-          say(t("added", { item: entry.name }));
-        } }, h("span", {}, t("add")), h("span", {}, rupees(priceOf(variant, options()) * quantity))));
-    }
-  });
 }

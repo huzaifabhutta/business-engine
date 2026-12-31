@@ -61,7 +61,6 @@ public sealed class GuestEveningTests(PostgresServer server, Browser browser)
         await ali.PictureAsync("evening-guest-1");
         await kitchen.PictureAsync("evening-guest-2-kitchen");
 
-        await zara.PressExactlyAsync("Service");
         await zara.PressAsync("Request bill");
         await Assertions.Expect(line).ToContainTextAsync("Service calls: 1");
         await line.ClickAsync();
@@ -79,7 +78,6 @@ public sealed class GuestEveningTests(PostgresServer server, Browser browser)
         // 1,880 with the 16 % for cash.
         await Assertions.Expect(counter.Page.Locator(".receipt")).ToContainTextAsync("2180.80");
         Assert.Empty(await place.Site.AskAsync(new ListOpenOrders()));
-        await zara.PressExactlyAsync("✕");
         await zara.SeesAsync("Paid. Thank you.");
         await zara.PictureAsync("evening-guest-4-paid");
 
@@ -99,10 +97,10 @@ public sealed class GuestEveningTests(PostgresServer server, Browser browser)
 
     private static async Task OrderAsync(Tablet phone, string dish, string? size = null)
     {
-        await phone.PressExactlyAsync("Menu");
+        if (await phone.Page.Locator(".guest-back").CountAsync() > 0) await phone.PressExactlyAsync("Menu");
         await phone.PressAsync(dish);
-        if (size is not null) await phone.Page.Locator("dialog .segments label", new() { HasText = size }).ClickAsync();
-        await phone.Page.Locator("dialog .main").ClickAsync();
+        if (size is not null) await phone.Page.Locator(".guest-sizes label", new() { HasText = size }).ClickAsync();
+        await phone.Page.Locator(".guest-item-head ~ footer .guest-go").ClickAsync();
         await phone.PressAsync("View order");
         await phone.PressAsync("Send order");
         await phone.SeesAsync("Order sent.");

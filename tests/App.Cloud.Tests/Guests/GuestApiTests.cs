@@ -45,6 +45,23 @@ public sealed class GuestApiTests(PostgresServer server) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_guest_reads_what_an_order_costs_in_cash_and_by_card_before_sending_it()
+    {
+        using var phone = _place.Phone(_place.One);
+        var karahi = GuestPhone.Choice(_place.Diner.Karahi, _place.Diner.Full, 1_920, 1, null, _place.Diner.Butter);
+        var price = await phone.PriceAsync(Naan(2), karahi);
+        Assert.Equal(("2320.00", "320.00"), (price.GetProperty("cash").GetString(), price.GetProperty("cashTax").GetString()));
+        Assert.Equal(("2160.00", "160.00"), (price.GetProperty("digital").GetString(), price.GetProperty("digitalTax").GetString()));
+
+        // Nothing is ordered by asking, and nobody chooses the price.
+        Assert.Empty(Items(await phone.StateAsync(), "requests"));
+        Assert.Equal("choice.price-changed", GuestPhone.Refusal(await phone.PriceAsync(GuestPhone.Choice(_place.Diner.Naan, _place.Diner.Plain, 1))));
+        Assert.Equal("request.invalid", GuestPhone.Refusal(await phone.PriceAsync([null!])));
+        phone.Code = new string('A', 86);
+        Assert.Equal("selfordering.code-unknown", GuestPhone.Refusal(await phone.PriceAsync(Naan(1))));
+    }
+
+    [Fact]
     public async Task Two_phones_at_one_table_order_and_each_sees_the_whole_bill_once_it_was_accepted()
     {
         using var ali = _place.Phone(_place.One);

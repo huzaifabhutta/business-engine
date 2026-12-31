@@ -54,13 +54,15 @@ export function readCart(offer) {
   });
 }
 
+/** What the cloud needs to know, with the prices of now. */
+export const choicesOf = offer => readCart(offer).map(({ line: { itemId, variantId, optionIds, quantity, note }, price }) => ({ itemId, variantId, optionIds, quantity, note, price: fromPaisa(price) }));
+
 // The guest has seen the prices of now, because they stand beside the button.
 export function prepare(offer) {
-  const read = readCart(offer);
-  for (const { line, price } of read) line.price = fromPaisa(price);
+  for (const { line, price } of readCart(offer)) line.price = fromPaisa(price);
   sending = {
     attempt: crypto.randomUUID?.() ?? createId(),
-    choices: lines.map(({ itemId, variantId, optionIds, quantity, note, price }) => ({ itemId, variantId, optionIds, quantity, note, price })),
+    choices: choicesOf(offer),
   };
   save();
 }
