@@ -50,6 +50,25 @@ public sealed class ReportSpeedTests(PostgresServer server)
         Assert.True(p95 < 200, $"95% of sales took {p95} ms or less.");
     }
 
+    [Fact]
+    [Trait("Speed", "Slow")]
+    public async Task The_dashboard_is_there_at_once_with_a_year_of_sales()
+    {
+        await using var till = await Till.OpenAsync(DatabaseKind.Sqlite, server);
+        var year = new History(new DateOnly(2025, 12, 29), 365, 200);
+        await year.FillAsync(till.Site.Raw, till.Site.Business, till.Site.Site);
+        await year.FillEntriesAsync(till.Site.Raw, till.Site.Business, till.Site.Site, till.Small.ItemId);
+
+        // What its page asks for. The last day is open, and nobody closed anything before the first question.
+        var slowest = 0.0;
+        var (seconds, day) = await MeasureAsync(() => till.Site.AskAsync(new ReadDashboard(year.Last)));
+        foreach (var name in new[] { "SalesByItem", "Payments", "DailyClosing" })
+            slowest = Math.Max(slowest, (await MeasureAsync(() => till.Site.AskAsync(new RunReport(name, [till.Site.Site], year.Last, year.Last)))).Seconds);
+        TestContext.Current.SendDiagnosticMessage($"{year.Sales} sales: the dashboard {seconds:0.00} s, the slowest report beside it {slowest:0.00} s");
+        Assert.Equal((200, 200), (day.Now.Bills, day.Before!.Bills));
+        Assert.True(Math.Max(seconds, slowest) < 0.5, $"The dashboard took {seconds} s, a report beside it {slowest} s.");
+    }
+
     private static RunReport Report(Till till, string name) => new(name, [till.Site.Site], Month.First, Month.Last);
 
     private static async Task<(double Seconds, T Result)> MeasureAsync<T>(Func<Task<T>> work)

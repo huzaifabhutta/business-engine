@@ -28,7 +28,8 @@ public sealed class NightReportTests(PostgresServer server)
         Assert.Equal(("Main site", "Complete", true), (site.GetProperty("name").GetString(), site.GetProperty("state").GetString(), site.GetProperty("isComplete").GetBoolean()));
 
         var sales = Assert.Single((await RunAsync("SalesSummary")).Rows);
-        foreach (var (name, column) in new[] { ("sales", 2), ("returns", 3), ("discount", 4), ("tax", 6), ("total", 7) }) Assert.Equal(sales[column], Amount(site, name));
+        foreach (var (name, column) in new[] { ("sales", 3), ("returns", 4), ("discount", 5), ("tax", 7), ("total", 8) }) Assert.Equal(sales[column], Amount(site, name));
+        Assert.Equal(sales[2], (decimal)site.GetProperty("bills").GetInt32());
         Assert.True(Amount(site, "returns") < 0);
         Assert.Equal(await till.Site.Raw.ReadAsync<int>("SELECT COUNT(*) FROM documents WHERE kind = 'Sale'"), site.GetProperty("bills").GetInt32());
 

@@ -94,7 +94,7 @@ public static class EngineHandlers
     public static IReadOnlyList<IQueryHandler> CreateQueries(ModuleHost modules, IReadOnlyList<ITaxConnector>? connectors = null) =>
     [
         new ReadClosingHandler(), new ListDevicesHandler(),
-        new RunReportHandler(), new ListReportsHandler(), new ReadFindingsHandler(), new PriceSaleHandler(), new PriceInvoiceHandler(), new PriceReturnHandler(), new ListSalesHandler(), new ReadOpenDayHandler(),
+        new RunReportHandler(), new ListReportsHandler(), new ReadDashboardHandler(), new ReadFindingsHandler(), new PriceSaleHandler(), new PriceInvoiceHandler(), new PriceReturnHandler(), new ListSalesHandler(), new ReadOpenDayHandler(),
         new FindItemsHandler(), new ListItemsHandler(), new ListSoldOutHandler(), new ReadCatalogHandler(), new PrepareLinesHandler(), new ReadItemDescriptionHandler(), new FindContactsHandler(), new ListOpenOrdersHandler(), new ListRequestsHandler(), new ListCallsHandler(), new ListWaitingJobsHandler(), new ListChangesHandler(),
         new ReadSyncStateHandler(), new ReadSiteProfileHandler(), new ListStaffNamesHandler(), new ReadHealthHandler(), new ReadTaxResultHandler(), new ReadTaxBacklogHandler(),
         new ReadTaxConnectionHandler(connectors ?? []), new CheckTaxServiceHandler(connectors ?? []), new ReadPartsHandler(modules),

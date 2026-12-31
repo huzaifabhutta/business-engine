@@ -4,12 +4,12 @@ using Engine.Contracts.Security;
 
 namespace Engine.Runtime.Reports;
 
-/// <summary>Sales, returns, discounts and tax for each business date and site.</summary>
+/// <summary>Bills, sales, returns, discounts and tax for each business date and site.</summary>
 public sealed class SalesSummaryReport : IReport
 {
     private static readonly ReportColumn[] Columns =
     [
-        new("BusinessDate", ColumnKind.Date), new("SiteId", ColumnKind.Text), new("Sales", ColumnKind.Money),
+        new("BusinessDate", ColumnKind.Date), new("SiteId", ColumnKind.Text), new("Bills", ColumnKind.Quantity), new("Sales", ColumnKind.Money),
         new("Returns", ColumnKind.Money), new("Discount", ColumnKind.Money), new("Net", ColumnKind.Money),
         new("Tax", ColumnKind.Money), new("Total", ColumnKind.Money),
     ];
@@ -36,16 +36,17 @@ public sealed class SalesSummaryReport : IReport
         [
             .. days.OrderBy(d => d.Key.Date).ThenBy(d => d.Key.Site).Select(d => new object?[]
             {
-                d.Key.Date, d.Key.Site.ToString(), d.Value.Sales, d.Value.Returns, d.Value.Discount, d.Value.Net, d.Value.Tax,
+                d.Key.Date, d.Key.Site.ToString(), (decimal)d.Value.Bills, d.Value.Sales, d.Value.Returns, d.Value.Discount, d.Value.Net, d.Value.Tax,
                 d.Value.Net + d.Value.Tax,
             }),
         ]);
     }
 
-    private readonly record struct Totals(decimal Sales, decimal Returns, decimal Discount, decimal Net, decimal Tax)
+    private readonly record struct Totals(int Bills, decimal Sales, decimal Returns, decimal Discount, decimal Net, decimal Tax)
     {
         public Totals Add(SaleRecord record) => this with
         {
+            Bills = Bills + record.Visits,
             Discount = Discount + record.Lines.Sum(l => l.Discount),
             Net = Net + record.Net,
             Tax = Tax + record.Tax,

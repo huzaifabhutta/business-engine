@@ -31,7 +31,7 @@ public sealed class DemonstrationTests(EightWeeks weeks) : IClassFixture<EightWe
         var (first, today) = (new DateOnly(2026, 11, 2), new DateOnly(2026, 12, 28));
         var sales = await RunAsync(node, site, "SalesSummary", first, today);
         Assert.Equal(57, sales.Rows.Count);
-        Assert.All(sales.Rows, day => Assert.True((decimal)day[2]! > 10_000));
+        Assert.All(sales.Rows, day => Assert.True((decimal)day[3]! > 10_000));
         foreach (var other in new[] { "Payments", "Tax", "SalesByHour", "restaurant.sales-by-table", "restaurant.sales-by-waiter", "restaurant.sales-by-dish" })
             Assert.Equal(Sum(sales, "Total"), Sum(await RunAsync(node, site, other, first, today), "Total"));
 

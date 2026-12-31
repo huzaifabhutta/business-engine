@@ -63,7 +63,7 @@ public sealed class SalesReportsTests
         var rows = Run(new SalesByHourReport(), [Sale(), At(27, 23), At(27, 13), At(20, 23, 59), back, At(21, 9)]).Rows;
         Assert.Equal(
             [("Monday", "09:00", 1m, 232m), ("Sunday", "13:00", 1m, 232m), ("Sunday", "23:00", 2m, 348m), ("Sunday", "01:00", 1m, 232m)],
-            rows.Select(r => ((string)r[0]!, (string)r[1]!, (decimal)r[2]!, (decimal)r[3]!)));
+            rows.Select(r => ((string)r[0]!, (string)r[1]!, (decimal)r[2]!, (decimal)r[4]!)));
     }
 
     [Fact]
