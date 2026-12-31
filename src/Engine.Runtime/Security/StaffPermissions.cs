@@ -10,9 +10,10 @@ internal static class StaffPermissions
 {
     /// <summary>
     /// These belong to a role itself. Whoever could give away the settings could give away the whole business, and without seeing the items
-    /// nobody could do anything else.
+    /// nobody could do anything else. The last two are only possible over the internet, where only owners come in.
     /// </summary>
-    private static readonly string[] Fixed = [EnginePermissions.Everyone, EnginePermissions.Prepare, EnginePermissions.ChangeSettings];
+    private static readonly string[] Fixed =
+        [EnginePermissions.Everyone, EnginePermissions.Prepare, EnginePermissions.ChangeSettings, EnginePermissions.ViewAllSites, EnginePermissions.ManageSettlements];
 
     /// <summary>Whether a person always has exactly what the role says.</summary>
     /// <param name="role">The role.</param>

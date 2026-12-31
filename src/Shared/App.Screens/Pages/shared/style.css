@@ -161,6 +161,8 @@ input.pin.pin { padding-inline: 0; font-size: 28px; font-weight: 800; letter-spa
 .on-off[aria-checked="true"]::after { inset-inline-start: 34px; background: var(--on-dark); }
 .row.part p { display: flex; flex-wrap: wrap; align-items: center; gap: 4px var(--gap); }
 .row.employee { flex-wrap: wrap; }
+.permissions { display: grid; }
+.permissions small { display: block; }
 .row.employee .person { display: flex; align-items: center; gap: var(--gap); flex: 1 1 8rem; min-width: 0; }
 .setup { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--gap); align-content: start; }
 .tabs { display: flex; gap: 4px 24px; overflow-x: auto; }

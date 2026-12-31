@@ -2,6 +2,8 @@ import { adaptWords, addWords } from "../../shared/words.js";
 
 /** The words that only a restaurant has. */
 export const words = addWords({
+  "permission.restaurant.manage-tables": ["Change floor plan and kitchen stations", "فلور پلان اور کچن سٹیشن تبدیل کرنا"],
+  "permission.restaurant.manage-costs": ["View and change item costs", "آئٹم کی لاگت دیکھنا اور تبدیل کرنا"],
   "app.waiter": ["Waiter", "ویٹر"],
   "app.kitchen": ["Kitchen display", "کچن ڈسپلے"],
   "tables": ["Tables", "میزیں"],
@@ -316,6 +318,7 @@ export const words = addWords({
 // Said in another way than in other kinds of business.
 adaptWords({
   "printer.Interrupted.do": ["Check the last print. Order tickets are printed again, marked REPRINT. If nothing is printed, a manager can print a test page under Settings. Receipts can be reprinted under Orders.", "آخری پرنٹ چیک کریں۔ آرڈر ٹکٹ REPRINT کے نشان کے ساتھ دوبارہ پرنٹ ہوتے ہیں۔ کچھ پرنٹ نہ ہو تو مینیجر ترتیبات میں ٹیسٹ پیج پرنٹ کرے۔ رسید آرڈر کے صفحے سے دوبارہ پرنٹ ہو سکتی ہے۔"],
+  "permission.items.manage": ["Change menu and prices", "مینو اور قیمتیں تبدیل کرنا"],
   "role.Preparer": ["Kitchen", "کچن"],
   "role.Preparer.explain": ["Kitchen tickets only", "صرف کچن ٹکٹ"],
   "role.Assistant": ["Waiter", "ویٹر"],

@@ -42,7 +42,7 @@ public sealed class StaffPermissionTests(PostgresServer server)
     {
         await using var site = await OpenAsync(DatabaseKind.Sqlite);
         var manager = site.Staff[StaffRole.Manager];
-        foreach (var permission in new[] { "settings.change", "everyone", "work.prepare", "sales.everything" })
+        foreach (var permission in new[] { "settings.change", "everyone", "work.prepare", "reports.all-sites", "settlements.manage", "sales.everything" })
             Assert.Equal("staff.permission-unknown", await site.RefusalAsync(new ChangePermissions(manager, [permission])));
         Assert.Equal("staff.unknown-person", await site.RefusalAsync(new ChangePermissions(Guid.NewGuid(), [])));
         Assert.DoesNotContain(await site.AskAsync(new ReadPermissions()), p => p.Name is "settings.change" or "everyone" or "work.prepare");

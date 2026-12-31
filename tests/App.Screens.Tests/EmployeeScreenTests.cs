@@ -1,3 +1,5 @@
+using App.Shipped;
+using App.Site.Tests;
 using Engine.Contracts.Security;
 using Microsoft.Playwright;
 
@@ -70,6 +72,53 @@ public sealed class EmployeeScreenTests(Browser browser)
         await Assertions.Expect(row).ToHaveCountAsync(0);
         await tablet.SeesAsync("Select your account");
         await Assertions.Expect(tablet.Page.GetByRole(AriaRole.Button, new() { Name = "Danish" })).ToHaveCountAsync(0);
+    }
+
+    [Theory]
+    [InlineData(390, 844)]
+    [InlineData(1280, 800)]
+    public async Task An_owner_sees_each_permission_and_changes_it_for_one_person(int width, int height)
+    {
+        await using var node = await RestaurantNode.OpenAsync(browser);
+        var owner = await node.AddAsync("Ayesha", RestaurantNode.OwnerPin, width, height);
+        await owner.OpenSetupAsync("Employees");
+        var row = owner.Page.Locator(".employee", new() { HasText = "Sana" });
+        await Assertions.Expect(row).Not.ToContainTextAsync("Changed permissions");
+
+        await owner.PressAsync("Permissions: Sana");
+        var sheet = owner.Page.Locator("dialog");
+        await Assertions.Expect(sheet.GetByLabel("Take payments and manage the cash drawer")).ToBeCheckedAsync();
+        await Assertions.Expect(sheet.GetByLabel("Refund sales")).Not.ToBeCheckedAsync();
+        await sheet.GetByLabel("Refund sales").CheckAsync();
+        await sheet.GetByLabel("Take payments and manage the cash drawer").UncheckAsync();
+        await owner.PressExactlyAsync("Save");
+        await Assertions.Expect(row).ToContainTextAsync("Changed permissions: 2");
+        await owner.PictureAsync($"permissions-list-{width}");
+        await Readable.CheckBothAsync(owner, "employees with permissions");
+
+        await owner.PressAsync("Permissions: Sana");
+        await owner.SeesAsync("Added to the role Cashier");
+        await owner.SeesAsync("Removed from the role Cashier");
+        await owner.PictureAsync($"permissions-{width}");
+        await Readable.CheckAsync(owner, "permissions of one person");
+        Assert.True(await owner.Page.EvaluateAsync<bool>("document.documentElement.scrollWidth <= innerWidth"));
+
+        await owner.PressAsync("Restore the role Cashier");
+        await Assertions.Expect(row).Not.ToContainTextAsync("Changed permissions");
+
+        // Nobody changes what an owner may do.
+        await Assertions.Expect(owner.Page.GetByRole(AriaRole.Button, new() { Name = "Permissions: Ayesha" })).ToHaveCountAsync(0);
+    }
+
+    [Fact]
+    public async Task Every_permission_that_can_be_given_has_words()
+    {
+        await using var node = await TestNode.OpenAsync([.. ShippedModules.All]);
+        var names = (await node.Counter.AskAsync(new ReadPermissions())).Select(p => p.Name).ToArray();
+        Assert.Contains("selfordering.manage-codes", names);
+
+        // Nothing on a menu is counted in stock yet, so there is no page for it either.
+        Assert.Equal(["stock.change"], names.Where(n => !PageFiles.Words.Contains($"permission.{n}")));
     }
 
     [Fact]
