@@ -648,6 +648,8 @@ const words = {
 
   // What works and what does not
   "findings": ["Insights", "تجزیہ"],
+  "findings.last-weeks": ["Last 4 weeks", "پچھلے 4 ہفتے"],
+  "findings.trend": ["Sales trend", "فروخت کا رجحان"],
   "findings.four-weeks": ["4 weeks", "4 ہفتے"],
   "findings.one-week": ["1 week", "1 ہفتہ"],
   "findings.orders-needed": ["{bills} of the {needed} orders that insights need", "تجزیے کے لیے درکار {needed} میں سے {bills} آرڈر"],
@@ -728,8 +730,32 @@ const words = {
   "finding.Often.DrawerOpened": ["{subject}: above-average drawer openings without a sale, for review", "{subject}: فروخت کے بغیر اوسط سے زیادہ دراز کھولنا، جائزے کے لیے"],
   "finding.Often.DrawerOpened.figures": ["{value} drawer openings without a sale. The team average for as many orders is {compared}.", "{value} بار فروخت کے بغیر دراز کھولا گیا۔ اتنے ہی آرڈروں پر ٹیم کا اوسط {compared} ہے۔"],
 
+  // Arranging a page
+  "layout.edit": ["Customize", "ترتیب بدلیں"],
+  "layout.editing": ["You are editing your layout. Drag a block to move it, or use the arrows.", "آپ اپنی ترتیب بدل رہے ہیں۔ بلاک کو گھسیٹ کر یا تیروں سے منتقل کریں۔"],
+  "layout.reset": ["Reset to default", "اصل ترتیب بحال کریں"],
+  "layout.saved": ["Layout saved", "ترتیب محفوظ ہو گئی"],
+  "layout.up": ["Move {name} up", "{name} کو اوپر منتقل کریں"],
+  "layout.down": ["Move {name} down", "{name} کو نیچے منتقل کریں"],
+  "layout.at": ["{name}: position {place} of {count}", "{name}: {count} میں سے مقام {place}"],
+  "layout.width": ["Width of {name}", "{name} کی چوڑائی"],
+  "layout.width.2": ["One third", "ایک تہائی"],
+  "layout.width.3": ["Half", "نصف"],
+  "layout.width.4": ["Two thirds", "دو تہائی"],
+  "layout.width.6": ["Full width", "پوری چوڑائی"],
+  "layout.hide": ["Hide", "چھپائیں"],
+  "layout.hide-one": ["Hide {name}", "{name} چھپائیں"],
+  "layout.hidden": ["{name} is hidden", "{name} چھپا دیا گیا"],
+  "layout.add": ["Add a block", "بلاک شامل کریں"],
+  "layout.all-shown": ["All blocks are on the page.", "تمام بلاک صفحے پر موجود ہیں۔"],
+  "layout.from-insights": ["From Insights, last 4 weeks", "تجزیے سے، پچھلے 4 ہفتے"],
+  "layout.nothing": ["No data at the moment.", "فی الحال کوئی ڈیٹا نہیں۔"],
+  "layout.empty": ["All blocks are hidden. Select Customize to add one.", "تمام بلاک چھپے ہوئے ہیں۔ بلاک شامل کرنے کے لیے ”ترتیب بدلیں“ منتخب کریں۔"],
+
   // The dashboard
   "dashboard": ["Dashboard", "ڈیش بورڈ"],
+  "dashboard.figures": ["Key figures", "اہم اعداد و شمار"],
+  "dashboard.now": ["Live status", "موجودہ صورتحال"],
   "dashboard.day": ["Day", "دن"],
   "dashboard.before": ["Previous day", "پچھلا دن"],
   "dashboard.after": ["Next day", "اگلا دن"],

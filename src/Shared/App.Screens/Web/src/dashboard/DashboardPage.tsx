@@ -5,8 +5,11 @@ import { rupees, toPaisa } from "../../../Pages/shared/amounts.js";
 import * as api from "../../../Pages/shared/api.js";
 import { goTo, mayOpen } from "../../../Pages/shared/applications.js";
 import { addDays } from "../../../Pages/shared/parts.js";
+import { Blocks, EditBar, EditButton } from "../blocks/Blocks";
+import { type Part, useLayout } from "../blocks/layout";
 import type { Guide } from "../reports";
 import { type Bar, BarChart } from "../reports/BarChart";
+import { insightBlocks, insightParts, readInsights } from "../reports/insights";
 import { addressOf } from "../reports/ReportsPage";
 import { cellText, columnNamed, columnTitle, sumOf, type Table, type Value } from "../reports/table";
 import { useChanges } from "../shared/changes";
@@ -27,28 +30,47 @@ interface DashboardPageProps { site: Site; guide: Guide; date: string | null }
 export function DashboardPage({ site, guide, date }: DashboardPageProps) {
   const [known, readAgain] = useAnswer(() => readAll(guide, date), EveryMinute);
   useChanges(change => change === null || /^(sale|invoice|day|cash)\./.test(change) || guide.live?.concerns(change) ? readAgain() : null);
-  if (!known) return null;
+  const layout = useLayout("dashboard", partsOf(guide));
+
+  // They look at whole weeks, so nobody waits for them who did not add one.
+  const hasInsights = layout?.places.some(place => !place.isHidden && insightParts(guide).some(part => part.name === place.name)) ?? false;
+  const [insights] = useAnswer(async () => hasInsights ? await readInsights(guide, InsightWeeks, null) : null, undefined, { about: String(hasInsights) });
+  if (!known || !layout) return null;
   const { day, items, profits, payments, cash } = known;
   const report = (name: string) => addressOf(name, day.date, day.date);
   return (
     <>
+      <EditBar layout={layout} />
       <div className="dashboard-head">
         <h1>{t("dashboard")}</h1>
         <DayChoice day={day} isChosen={date !== null} />
+        <EditButton layout={layout} />
       </div>
-      <Figures day={day} address={report} />
-      {date === null && <Live guide={guide} cash={cash} address={report("DailyClosing")} />}
-      <div className="two">
-        <section className="panel"><Hours day={day} /></section>
-        <Attention site={site} guide={guide} date={day.date} />
-      </div>
-      <div className="two">
-        <Items table={items} profits={profits} itemReport={report(itemReport(guide))} profitReport={report(guide.profitReport?.name ?? "")} />
-        <Payments table={payments} address={report("Payments")} />
-      </div>
+      <Blocks layout={layout} contents={{
+        figures: <Figures day={day} address={report} />,
+        now: date === null && <Live guide={guide} cash={cash} address={report("DailyClosing")} />,
+        hours: <section className="panel"><Hours day={day} /></section>,
+        attention: <Attention site={site} guide={guide} date={day.date} />,
+        items: <Items table={items} profits={profits} itemReport={report(itemReport(guide))} profitReport={report(guide.profitReport?.name ?? "")} />,
+        payments: <Payments table={payments} address={report("Payments")} />,
+        ...insights && withPeriod(insightBlocks(insights, InsightWeeks, guide)),
+      }} />
     </>
   );
 }
+
+const InsightWeeks = 4;
+
+// Everything else on this page is about one day.
+const withPeriod = (blocks: Record<string, ReactNode>) =>
+  Object.fromEntries(Object.entries(blocks).map(([name, block]) => [name, block && <><p className="block-period">{t("findings.last-weeks")}</p>{block}</>]));
+
+const partsOf = (guide: Guide): Part[] => [
+  { name: "figures", title: t("dashboard.figures"), width: 6 }, { name: "now", title: t("dashboard.now"), width: 6 },
+  { name: "hours", title: t("dashboard.hours"), width: 4 }, { name: "attention", title: t("attention"), width: 2 },
+  { name: "items", title: t("dashboard.items"), width: 4 }, { name: "payments", title: t("dashboard.payments"), width: 2 },
+  ...insightParts(guide).map(part => ({ ...part, isExtra: true })),
+];
 
 const itemReport = (guide: Guide) => guide.insteadOf?.SalesByItem ?? "SalesByItem";
 

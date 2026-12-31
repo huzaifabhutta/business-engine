@@ -33,7 +33,7 @@ export function WeekHours({ table, weeks, address, children }: WeekHoursProps) {
   const columns = Array.from({ length: Math.max(...places) - first + 1 }, (_, i) => first + i);
   const most = Math.max(1, ...orders.values());
   return (
-    <section>
+    <section className="insight">
       <h2>{t("findings.week")} <a href={address}>{t("dashboard.report")}</a></h2>
       <p className="hint">{t("findings.week.detail")}</p>
       <table className="week-hours">

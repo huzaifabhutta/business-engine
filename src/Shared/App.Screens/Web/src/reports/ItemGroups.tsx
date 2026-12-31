@@ -5,7 +5,7 @@ import { goTo, mayOpen } from "../../../Pages/shared/applications.js";
 import { isolate } from "../../../Pages/shared/findings.js";
 import type { Guide } from "../reports";
 import { t } from "../shared/words";
-import type { List } from "./InsightsPage";
+import type { List } from "./insights";
 import { addressOf } from "./ReportsPage";
 import { columnNamed, sumOf, type Table } from "./table";
 
@@ -29,7 +29,7 @@ export function ItemGroups({ table, report, list }: ItemGroupsProps) {
   const address = addressOf(report.name, list.from, list.to);
   const isEmpty = table.rows.length === withoutCost;
   return (
-    <section>
+    <section className="insight">
       <h2>{t("findings.groups")} {!isEmpty && <a href={address}>{t("dashboard.report")}</a>}</h2>
       {isEmpty ? <div className="no-costs"><p>{t("findings.no-costs")}</p>{enter}</div> : (
         <>

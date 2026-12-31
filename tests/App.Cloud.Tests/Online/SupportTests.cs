@@ -65,6 +65,23 @@ public sealed class SupportTests(PostgresServer server)
     }
 
     [Fact]
+    public async Task A_page_that_an_owner_arranged_online_changes_nothing_at_the_site_and_a_visitor_only_looks_at_it()
+    {
+        await using var cloud = await OnlineCloud.StartAsync(server, Members);
+        using var owner = await cloud.JoinAsync();
+        await owner.DoAsync("SavePageLayout", new { page = "dashboard", blocks = new[] { new { name = "hours", width = 6, isHidden = false } } });
+        Assert.Equal("hours", (await owner.AskAsync("ReadPageLayout", new { page = "dashboard" })).GetProperty("blocks")[0].GetProperty("name").GetString());
+        Assert.Equal(0, await cloud.Pair.Till.Site.Raw.ReadAsync<int>("SELECT COUNT(*) FROM page_layouts"));
+
+        using var support = cloud.Open();
+        await support.VisitAsync(Visit(await AllowAsync(owner)));
+
+        // Whoever helps sees the page as the owner sees it.
+        Assert.Equal(1, (await support.AskAsync("ReadPageLayout", new { page = "dashboard" })).GetProperty("blocks").GetArrayLength());
+        Assert.Equal("support.only-looks", await support.RefusalAsync("commands/SavePageLayout", new { page = "dashboard" }));
+    }
+
+    [Fact]
     public async Task A_visitor_sees_no_other_business()
     {
         await using var cloud = await OnlineCloud.StartAsync(server, Members);
