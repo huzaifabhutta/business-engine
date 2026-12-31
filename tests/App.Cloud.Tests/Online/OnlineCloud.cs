@@ -64,6 +64,16 @@ internal sealed class OnlineCloud(SyncPair pair, CloudNode node) : IAsyncDisposa
         return context.SiteId;
     }
 
+    /// <summary>Makes somebody else the owner of a site. The person keeps the role that is given, or does not work there any more.</summary>
+    public async Task GiveAwayAsync(Guid site, Guid user, StaffRole? role)
+    {
+        await using var transaction = await Pair.CloudDatabase.BeginAsync(Pair.Sender.BusinessId, site, Cancel);
+        var settings = (await transaction.Settings.FindLatestAsync(Cancel))!;
+        var others = settings.Staff.Where(s => s.UserId != user).Append(new StaffMember(Guid.NewGuid(), "Bilal", StaffRole.Owner));
+        await transaction.Settings.AddAsync(settings with { Staff = [.. others, .. role is { } kept ? [new StaffMember(user, "Ayesha", kept)] : Array.Empty<StaffMember>()] }, Cancel);
+        await transaction.CommitAsync();
+    }
+
     public async ValueTask DisposeAsync()
     {
         await Node.DisposeAsync();

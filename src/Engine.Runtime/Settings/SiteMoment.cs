@@ -112,6 +112,19 @@ public sealed record SiteMoment(
         return await transaction.Closings.FindLastDateAsync(cancel).ConfigureAwait(false) is { } closed && date <= closed ? closed.AddDays(1) : date;
     }
 
+    /// <summary>
+    /// Reads the sites that this person may look at. Over the internet, those are the ones where they are an owner, and one business can have
+    /// different owners for its sites. The computer of a site has nothing of another one.
+    /// </summary>
+    /// <param name="transaction">Reads the settings of the sites.</param>
+    /// <param name="cancel">Stops reading.</param>
+    /// <returns>The sites with their settings.</returns>
+    internal async Task<IReadOnlyList<SettingsOfSite>> ReadSitesAsync(IEngineTransaction transaction, CancellationToken cancel)
+    {
+        var all = await transaction.Settings.ReadAllSitesAsync(cancel).ConfigureAwait(false);
+        return IsOnline ? [.. all.Where(s => s.Settings.IsOwner(Operator.UserId))] : all;
+    }
+
     /// <summary>Refuses what belongs to a part of the engine that this business does not use.</summary>
     /// <param name="part">Its name, from <see cref="EngineParts"/>.</param>
     public void RequirePart(string part)

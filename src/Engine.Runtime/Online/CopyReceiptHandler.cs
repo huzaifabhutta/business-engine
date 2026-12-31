@@ -19,7 +19,10 @@ public sealed class CopyReceiptHandler : CommandHandler<CopyReceipt, Receipt>
         CopyReceipt command, SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel)
     {
         var document = await transaction.Documents.FindAsync(command.DocumentId, cancel).ConfigureAwait(false)
-            ?? throw new RefusedException("receipt.document-unknown", "Only a completed sale or return has a receipt.");
+            ?? throw Unknown();
+
+        // Another site of the same business can belong to somebody else.
+        if (document.SiteId != moment.Context.SiteId) throw Unknown();
         var tax = await transaction.Documents.FindTaxResultAsync(command.DocumentId, cancel).ConfigureAwait(false)
             ?? throw new InvalidOperationException($"Document {command.DocumentId} has no tax status.");
 
@@ -34,4 +37,6 @@ public sealed class CopyReceiptHandler : CommandHandler<CopyReceipt, Receipt>
         return await ReceiptBuilder.BuildAsync(
             document, tax, notes, new ReceiptCopy(number, moment.Time, moment.Operator.Name), transaction, cancel).ConfigureAwait(false);
     }
+
+    private static RefusedException Unknown() => new("receipt.document-unknown", "Only a completed sale or return has a receipt.");
 }

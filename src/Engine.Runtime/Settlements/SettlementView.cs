@@ -27,11 +27,21 @@ internal sealed record SettlementView(
         var store = transaction.Settlements;
         var (from, to) = (firstDay.AddDays(-SettlementMatcher.Neighbourhood), lastDay.AddDays(SettlementMatcher.Neighbourhood));
         var sites = (await transaction.Settings.ReadAllSitesAsync(cancel).ConfigureAwait(false)).Select(s => s.SiteId).ToArray();
+        var seen = (await moment.ReadSitesAsync(transaction, cancel).ConfigureAwait(false)).Select(s => s.SiteId).ToHashSet();
         var payments = await store.ReadPaymentsAsync(method, sites, from, to, cancel).ConfigureAwait(false);
         var received = await store.ReadReceivedAsync(method, from, to, cancel).ConfigureAwait(false);
         var terms = await store.ReadTermsAsync(method, cancel).ConfigureAwait(false);
         var decisions = await store.ReadDecisionsAsync(cancel).ConfigureAwait(false);
         var result = SettlementMatcher.Match([.. payments.Select(p => p.Payment)], received, terms, [.. decisions.Select(d => d.Decision)], moment.BusinessDate);
-        return new SettlementView(result, payments.ToDictionary(p => p.Payment.Key), decisions, terms);
+
+        // One account often receives the money of several sites, so all of them are matched. A person only sees those that are theirs.
+        var known = payments.Where(p => seen.Contains(p.SiteId)).ToDictionary(p => p.Payment.Key);
+        return new SettlementView(known.Count == payments.Count ? result : LimitTo(known, result), known, decisions, terms);
+    }
+
+    private static SettlementResult LimitTo(Dictionary<PaymentKey, SettledPayment> known, SettlementResult all)
+    {
+        var received = all.Received.Where(m => m.Payment is not { } key || known.ContainsKey(key)).Select(m => m with { Candidates = [.. m.Candidates.Where(known.ContainsKey)] });
+        return new SettlementResult([.. all.Payments.Where(p => known.ContainsKey(p.Payment.Key))], [.. received]);
     }
 }

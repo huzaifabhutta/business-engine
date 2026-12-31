@@ -15,7 +15,7 @@ public sealed class ListSitesHandler : QueryHandler<ListSites, IReadOnlyList<Sit
     protected override async Task<IReadOnlyList<SiteSummary>> HandleAsync(
         ListSites query, SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel) =>
         [
-            .. (await transaction.Settings.ReadAllSitesAsync(cancel).ConfigureAwait(false))
+            .. (await moment.ReadSitesAsync(transaction, cancel).ConfigureAwait(false))
                 .Select(s => new SiteSummary(s.SiteId, s.Settings.SiteName, s.Settings.SiteCode, s.Settings.IsOwner(moment.Operator.UserId)))
                 .OrderBy(s => s.Name, StringComparer.OrdinalIgnoreCase).ThenBy(s => s.SiteId),
         ];

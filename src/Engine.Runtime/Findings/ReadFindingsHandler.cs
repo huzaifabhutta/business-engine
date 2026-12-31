@@ -68,7 +68,7 @@ public sealed class ReadFindingsHandler : QueryHandler<ReadFindings, FindingList
     {
         if (siteId == moment.Context.SiteId) return moment.Settings;
         moment.Require(EnginePermissions.ViewAllSites);
-        return (await transaction.Settings.ReadAllSitesAsync(cancel).ConfigureAwait(false)).FirstOrDefault(s => s.SiteId == siteId)?.Settings
+        return (await moment.ReadSitesAsync(transaction, cancel).ConfigureAwait(false)).FirstOrDefault(s => s.SiteId == siteId)?.Settings
             ?? throw new RefusedException("report.site-unknown", "This business has no such site.");
     }
 

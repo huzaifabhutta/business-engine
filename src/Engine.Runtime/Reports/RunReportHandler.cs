@@ -30,8 +30,8 @@ public sealed class RunReportHandler : QueryHandler<RunReport, ReportTable>
         {
             moment.Require(EnginePermissions.ViewAllSites);
 
-            // An empty report would look like a day without sales.
-            var known = (await transaction.Settings.ReadAllSitesAsync(cancel).ConfigureAwait(false)).Select(s => s.SiteId).ToHashSet();
+            // An empty report would look like a day without sales. The site of another owner is as unknown as one that does not exist.
+            var known = (await moment.ReadSitesAsync(transaction, cancel).ConfigureAwait(false)).Select(s => s.SiteId).ToHashSet();
             if (!known.IsSupersetOf(query.SiteIds)) throw new RefusedException("report.site-unknown", "This business has no such site.");
         }
 

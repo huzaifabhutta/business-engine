@@ -42,6 +42,32 @@ public sealed class OnlineApiTests(PostgresServer server)
         var other = Guid.NewGuid();
         var otherSite = await cloud.AddSiteAsync(other, "Other");
 
+        (owner.Business, owner.Site) = (other, otherSite);
+        foreach (var (path, code) in await AskEverythingAsync(cloud, owner)) Assert.True(code == "staff.signed-out", $"{path} answered {code}.");
+    }
+
+    /// <summary>One business can have different owners for its sites. The same person may only be a manager there, or not work there at all.</summary>
+    [Theory]
+    [InlineData(StaffRole.Manager, "online.owners-only")]
+    [InlineData(null, "staff.unknown")]
+    public async Task Every_address_fails_at_a_site_that_belongs_to_another_owner(StaffRole? role, string expected)
+    {
+        await using var cloud = await OnlineCloud.StartAsync(server);
+        using var owner = await cloud.JoinAsync();
+        var second = await cloud.AddSiteAsync(owner.Business, "Second");
+        await cloud.GiveAwayAsync(second, owner.User, role);
+        owner.Site = second;
+        foreach (var (path, code) in await AskEverythingAsync(cloud, owner))
+        {
+            // The rest of a long answer belongs to whoever asked for its beginning.
+            var other = path == "/v1/site" ? "online.owners-only" : path.StartsWith("/v1/pages/", StringComparison.Ordinal) ? "page.expired" : expected;
+            Assert.True(code == other, $"{path} answered {code}.");
+        }
+    }
+
+    /// <summary>What each address answers for a person. The ones for the programs of sites and for guests do not take the code of a person at all, so they are left out.</summary>
+    private static async Task<IReadOnlyList<(string Path, string? Code)>> AskEverythingAsync(OnlineCloud cloud, OnlineBrowser owner)
+    {
         // These say nothing about any business, or ask for the password, the link or the key of a picture itself.
         string[] open = ["/v1/health", "/v1/openapi.json", "/v1/queries/ReadInvitation", "/v1/commands/Join", "/v1/commands/SignInWithPassword", "/v1/commands/VisitAsSupport", "/v1/pictures/{key}"];
 
@@ -55,16 +81,18 @@ public sealed class OnlineApiTests(PostgresServer server)
         Assert.Equal(cloud.Node.Operations.Count + 18, addresses.Length);
         Assert.Subset(addresses.Select(a => a.RoutePattern.RawText!).ToHashSet(), open.ToHashSet());
 
-        (owner.Business, owner.Site) = (other, otherSite);
+        var answers = new List<(string, string?)>();
         foreach (var address in addresses.Where(a => !open.Contains(a.RoutePattern.RawText)))
         {
             var path = address.RoutePattern.RawText!.Replace("{next}", $"{new string('A', 32)}-200", StringComparison.Ordinal);
-            using var answer = await owner.PostAsync(path, new { }, address.Metadata.GetMetadata<HttpMethodMetadata>()!.HttpMethods[0]);
+            var type = cloud.Node.Operations.FirstOrDefault(o => o.Path == path)?.InputType;
+            using var answer = await owner.PostAsync(path, type is null ? new { } : AnyContent.Of(type), address.Metadata.GetMetadata<HttpMethodMetadata>()!.HttpMethods[0]);
             var code = (await answer.Content.ReadFromJsonAsync<JsonElement>(Cancel)).GetProperty("code").GetString();
-
-            // The addresses for the programs of sites and for guests do not take the code of a person at all.
-            Assert.True(code == (path.StartsWith("/v1/sync/", StringComparison.Ordinal) || path.StartsWith("/v1/guest/", StringComparison.Ordinal) ? "request.invalid" : "staff.signed-out"), $"{path} answered {code}.");
+            if (path.StartsWith("/v1/sync/", StringComparison.Ordinal) || path.StartsWith("/v1/guest/", StringComparison.Ordinal)) Assert.True(code == "request.invalid", $"{path} answered {code}.");
+            else answers.Add((path, code));
         }
+
+        return answers;
     }
 
     [Fact]
@@ -111,7 +139,7 @@ public sealed class OnlineApiTests(PostgresServer server)
         await using var cloud = await OnlineCloud.StartAsync(server);
         using var owner = await cloud.JoinAsync();
         var second = await cloud.AddSiteAsync(owner.Business, "Second");
-        Assert.Equal([true, true], (await owner.AskAsync("ListSites")).EnumerateArray().Select(s => s.GetProperty("isOwner").GetBoolean()));
+        Assert.Equal(["Main site", "Second"], (await owner.AskAsync("ListSites")).EnumerateArray().Select(s => s.GetProperty("name").GetString()));
 
         owner.Site = second;
         using (var site = await owner.PostAsync("/v1/site?language=ur", null, "GET"))

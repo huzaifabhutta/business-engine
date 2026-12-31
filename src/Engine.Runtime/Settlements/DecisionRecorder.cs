@@ -25,10 +25,13 @@ internal sealed class DecisionRecorder
     {
         await transaction.Settlements.LockAsync(cancel).ConfigureAwait(false);
         var (method, date) = await transaction.Settlements.FindReceivedAsync(settlementId, cancel).ConfigureAwait(false)
-            ?? throw new RefusedException("settlement.unknown", "This money was not entered.");
+            ?? throw Unknown();
         var view = await SettlementView.ReadAsync(method, date, date, moment, transaction, cancel).ConfigureAwait(false);
-        return new DecisionRecorder(moment, transaction, view.Result.Received.Single(m => m.Money.SettlementId == settlementId), view);
+        var found = view.Result.Received.FirstOrDefault(m => m.Money.SettlementId == settlementId) ?? throw Unknown();
+        return new DecisionRecorder(moment, transaction, found, view);
     }
+
+    private static RefusedException Unknown() => new("settlement.unknown", "This money was not entered.");
 
     /// <summary>Saves the decision with the person who made it. Returns its number.</summary>
     public async Task<int> SaveAsync(MatchAction action, string name, PaymentKey? payment, string? reason, CancellationToken cancel)

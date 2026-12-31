@@ -19,10 +19,11 @@ public sealed class ReadNightHandler : QueryHandler<ReadNight, NightReport>
     protected override async Task<NightReport> HandleAsync(
         ReadNight query, SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel)
     {
-        var arrivals = (await transaction.Online.ReadArrivalsAsync(cancel).ConfigureAwait(false)).ToDictionary(a => a.SiteId);
+        var known = await moment.ReadSitesAsync(transaction, cancel).ConfigureAwait(false);
+        var arrivals = (await transaction.Online.ReadArrivalsAsync(cancel).ConfigureAwait(false)).Where(a => known.Any(s => s.SiteId == a.SiteId)).ToDictionary(a => a.SiteId);
         var date = query.Date ?? arrivals.Values.Max(a => a.LastSale) ?? moment.BusinessDate;
         var sites = new List<SiteNight>();
-        foreach (var site in (await transaction.Settings.ReadAllSitesAsync(cancel).ConfigureAwait(false)).OrderBy(s => s.Settings.SiteName, StringComparer.OrdinalIgnoreCase).ThenBy(s => s.SiteId))
+        foreach (var site in known.OrderBy(s => s.Settings.SiteName, StringComparer.OrdinalIgnoreCase).ThenBy(s => s.SiteId))
         {
             var arrival = arrivals.GetValueOrDefault(site.SiteId) ?? new SiteArrival(site.SiteId, null, false, false, null, null);
             sites.Add(await ReadAsync(site, arrival, date, moment, transaction, cancel).ConfigureAwait(false));
