@@ -47,9 +47,13 @@ public sealed class TestDatabaseTests
     }
 
     [Fact]
+    public void The_sandbox_is_found_one_port_after_the_real_one() => Assert.Equal(8001, new SiteNodeOptions("unused").TestPort(8000));
+
+    [Fact]
     public async Task A_business_that_went_live_without_the_tax_authority_has_a_sandbox_too()
     {
         await using var node = await TestNode.OpenAsync();
+        await UseFreePortAsync(node);
         await LiveSite.ConfirmRatesAsync(node);
         await LiveSite.GoLiveAsync(node, new GoLive(new Dictionary<string, string>(), IsConnected: false));
         await node.Counter.SignInAsync(node.Staff[StaffRole.Owner], TestNode.OwnerPin);
@@ -154,6 +158,13 @@ public sealed class TestDatabaseTests
         await LiveSite.GoLiveAsync(node);
         await node.Counter.SignInAsync(node.Staff[StaffRole.Owner], TestNode.OwnerPin);
         return node;
+    }
+
+    /// <summary>The port after the real one may belong to another test that runs at the same time.</summary>
+    private static async Task UseFreePortAsync(TestNode node)
+    {
+        node.Change = options => options with { TestPort = _ => 0 };
+        await node.RestartAsync();
     }
 
     internal static async Task<Screen> OpenAsync(TestNode node)
