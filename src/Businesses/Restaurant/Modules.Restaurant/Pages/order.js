@@ -96,7 +96,7 @@ export const orderPage = {
         return h("button", { type: "button", class: `sale-item${colorOf(colors.get(dish.groupId))}`, disabled: isGone, onclick: () => choose(dish) },
           h("strong", {}, names(dish.name, secondNameOf(dish))), h("span", {}, isGone ? t("sold-out") : priceOf(dish)), badges.get(dish.itemId));
       }),
-      found.length === 0 && h("p", { class: "empty" }, all.length ? t("nothing-found") : [t("empty-menu"), " ", api.person().role === "Owner" && t("empty-menu-owner")]));
+      found.length === 0 && h("p", { class: "empty" }, all.length ? t("nothing-found") : [t("empty-menu"), " ", api.may("items.manage") && t("empty-menu-owner")]));
     }
 
     function renderBadges() {
@@ -255,7 +255,7 @@ export const orderPage = {
 
 // What the kitchen has already started is only taken away with a reason and a manager.
 const askToTakeOff = (work, onProblem, givenReason) => askForApproval({
-  staff: data.site.staff, work, onProblem, givenReason,
+  staff: data.site.staff, needs: "orders.cancel-started", work, onProblem, givenReason,
   words: { title: "approval", explain: "approval-explain", why: "approval-why", go: "approval-go" },
 });
 

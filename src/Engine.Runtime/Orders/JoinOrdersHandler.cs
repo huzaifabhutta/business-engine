@@ -11,7 +11,7 @@ namespace Engine.Runtime.Orders;
 public sealed class JoinOrdersHandler : CommandHandler<JoinOrders, int>
 {
     /// <inheritdoc/>
-    public override string Permission => EnginePermissions.Sell;
+    public override string Permission => EnginePermissions.TakeOrders;
 
     /// <inheritdoc/>
     protected override async Task<int> HandleAsync(

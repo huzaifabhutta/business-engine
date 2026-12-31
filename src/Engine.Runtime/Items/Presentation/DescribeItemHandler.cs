@@ -13,7 +13,7 @@ public sealed class DescribeItemHandler : CommandHandler<DescribeItem, ItemDescr
     private const int LongestText = 300;
 
     /// <inheritdoc/>
-    public override string Permission => EnginePermissions.ChangeSettings;
+    public override string Permission => EnginePermissions.ManageItems;
 
     /// <inheritdoc/>
     public override bool ChangesSettings => true;

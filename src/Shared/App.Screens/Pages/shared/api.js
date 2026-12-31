@@ -138,7 +138,17 @@ function leave() {
   keep("session", null);
 }
 
-export const readSite = language => get(`/v1/site?language=${language}`);
+// Who works here, as the site said last.
+let staff = [];
+
+export async function readSite(language) {
+  const site = await get(`/v1/site?language=${language}`);
+  ({ staff } = site);
+  return site;
+}
+
+/** Whether somebody may do something, normally whoever is signed in. The engine checks it again. */
+export const may = (permission, who = session) => staff.find(person => person.userId === who?.userId)?.permissions.includes(permission) ?? false;
 
 // Long lists and long reports come in pages. A report has its rows inside, and each page repeats its columns.
 export async function ask(name, query = {}) {

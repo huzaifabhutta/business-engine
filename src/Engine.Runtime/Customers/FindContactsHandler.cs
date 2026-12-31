@@ -13,7 +13,7 @@ public sealed class FindContactsHandler : QueryHandler<FindContacts, IReadOnlyLi
     private const int ShortestText = 3;
 
     /// <inheritdoc/>
-    public override string Permission => EnginePermissions.Sell;
+    public override string Permission => EnginePermissions.TakeOrders;
 
     /// <inheritdoc/>
     protected override async Task<IReadOnlyList<ContactInfo>> HandleAsync(

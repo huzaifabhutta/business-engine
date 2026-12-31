@@ -19,7 +19,7 @@
   "desk.find-receipt": ["Search receipts", "رسید تلاش کریں"],
   "desk.day-or-today": ["Leave empty for today.", "آج کے لیے خالی چھوڑیں۔"],
   "desk.refund": ["Refund", "ریفنڈ"],
-  "desk.refund-explain": ["A refund requires a manager. It appears in the owner's reports.", "ریفنڈ کے لیے مینیجر کی منظوری درکار ہے۔ یہ مالک کی رپورٹوں میں ظاہر ہوتا ہے۔"],
+  "desk.refund-explain": ["A refund requires approval. It appears in the owner's reports.", "ریفنڈ کے لیے منظوری درکار ہے۔ یہ مالک کی رپورٹوں میں ظاہر ہوتا ہے۔"],
   "desk.refund-why": ["Reason", "وجہ"],
   "desk.refund-go": ["Refund payment", "رقم ریفنڈ کریں"],
   "desk.receipt-at": ["Receipt sent to printer {name}.", "رسید پرنٹر {name} کو بھیج دی گئی۔"],

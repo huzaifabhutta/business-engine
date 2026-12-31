@@ -37,7 +37,7 @@ export function FloorPage() {
     draw();
   };
 
-  if (all.length === 0) return <p className="empty">{t("no-tables")} {me?.role !== "Operator" && t("no-tables-owner")}</p>;
+  if (all.length === 0) return <p className="empty">{t("no-tables")} {api.may("restaurant.manage-tables") && t("no-tables-owner")}</p>;
   return (
     <>
       <div className="floor-head">

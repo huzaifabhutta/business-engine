@@ -22,8 +22,6 @@ public sealed class RestaurantModule : IModule
     /// <summary>The part with the screens of the kitchens. Without it, tickets are printed only.</summary>
     public const string KitchenDisplay = "restaurant.display";
 
-    /// <summary>Change dishes, sizes, extras and their prices.</summary>
-    public const string ManageMenu = "restaurant.manage-menu";
 
     /// <summary>Change areas, tables, kitchens and bars.</summary>
     public const string ManageTables = "restaurant.manage-tables";
@@ -60,7 +58,6 @@ public sealed class RestaurantModule : IModule
             "restaurant_extra_groups", "restaurant_places", "restaurant_place_groups", "restaurant_costs",
             "restaurant_room_parts");
 
-        registry.AddPermission(ManageMenu, "Change the menu and its prices", StaffRole.Owner);
         registry.AddPermission(ManageTables, "Change areas, tables and kitchen stations", StaffRole.Manager);
 
         registry.AddPermission(ManageCosts, "View and change item costs and profitability", StaffRole.Owner);

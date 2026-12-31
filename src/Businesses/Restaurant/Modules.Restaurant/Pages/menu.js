@@ -16,7 +16,7 @@ const nextPosition = list => Math.max(0, ...list.map(one => one.position)) + 1;
 export const menuPage = {
   name: "menu",
   title: "menu",
-  roles: ["Owner"],
+  needs: "items.manage",
   open(page) {
     const search = h("input", { type: "search", placeholder: t("find-dish"), "aria-label": t("find-dish"), autocomplete: "off", oninput: () => renderList() });
     const list = h("div", { class: "menu-list" });

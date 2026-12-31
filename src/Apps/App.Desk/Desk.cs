@@ -308,6 +308,9 @@ public sealed class Desk : Observable, IAsyncDisposable
     internal async Task WorkAsync(SiteInfo site, StaffInfo person)
     {
         EndSession();
+
+        // What somebody may do can have changed since they signed in.
+        person = site.Staff.FirstOrDefault(s => s.UserId == person.UserId) ?? person;
         (_site, _person, Heading) = (site, person, $"{site.BusinessName} · {person.Name}");
         ShowEnvironment();
         if (person.Role == StaffRole.Technician)
@@ -320,7 +323,7 @@ public sealed class Desk : Observable, IAsyncDisposable
 
         // The new screen and its keys come together. Until then, the keys of the old one are the right ones.
         await work.RefreshAsync(null).ConfigureAwait(true);
-        await work.Guests.ReadAsync().ConfigureAwait(true);
+        if (person.May(EnginePermissions.TakeOrders)) await work.Guests.ReadAsync().ConfigureAwait(true);
         _work = work;
         ShowGuests(work.Guests.Summary);
         Navigation =
@@ -331,7 +334,7 @@ public sealed class Desk : Observable, IAsyncDisposable
                 IsOpen = () => p.Owns?.Invoke(_screen) == true,
                 Counted = p.Counted,
             }),
-            .. ControlAction(person.Role != StaffRole.Operator, null),
+            .. ControlAction(person.May(EnginePermissions.ManageDevices), null),
             new(Words["desk.more"], DeskKey.F9, () => { _options.OpenPage(new Uri(Client.Address, "/office")); return Task.CompletedTask; }),
             new(Words["sign-out"], DeskKey.F11, SignOutAsync),
             new(Words["language"], DeskKey.F12, SwitchLanguageAsync),
@@ -357,7 +360,7 @@ public sealed class Desk : Observable, IAsyncDisposable
     /// <summary>Asks again who waits, and says so above every screen.</summary>
     internal async Task ReadGuestsAsync()
     {
-        if (_work is not { } work) return;
+        if (_work is not { } work || !work.Person.May(EnginePermissions.TakeOrders)) return;
         await work.Guests.ReadAsync().ConfigureAwait(true);
         if (ReferenceEquals(work, _work)) ShowGuests(work.Guests.Summary);
     }
@@ -711,11 +714,13 @@ public sealed class Desk : Observable, IAsyncDisposable
         }
     }
 
-    /// <summary>Whether somebody switched a part of the program on or off since.</summary>
+    /// <summary>Whether somebody switched a part of the program on or off since, or changed what this person may do.</summary>
     private async Task<bool> HasOtherPartsAsync(SiteInfo site, CancellationToken cancel)
     {
         var now = await Client.ReadSiteAsync(Words.Language, cancel).ConfigureAwait(true);
-        return !now.Modules.SequenceEqual(site.Modules) || !now.Parts.SequenceEqual(site.Parts);
+        return !now.Modules.SequenceEqual(site.Modules) || !now.Parts.SequenceEqual(site.Parts) || !PermissionsIn(now).SequenceEqual(PermissionsIn(site));
+
+        IReadOnlyList<string> PermissionsIn(SiteInfo one) => one.Staff.FirstOrDefault(s => s.UserId == _person?.UserId)?.Permissions ?? [];
     }
 
     private async Task TakeCareAsync(CancellationToken cancel)

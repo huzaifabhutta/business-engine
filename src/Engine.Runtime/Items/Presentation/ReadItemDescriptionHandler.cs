@@ -9,7 +9,7 @@ namespace Engine.Runtime.Items.Presentation;
 public sealed class ReadItemDescriptionHandler : QueryHandler<ReadItemDescription, ItemDescription>
 {
     /// <inheritdoc/>
-    public override string Permission => EnginePermissions.Sell;
+    public override string Permission => EnginePermissions.TakeOrders;
 
     /// <inheritdoc/>
     protected override Task<ItemDescription> HandleAsync(

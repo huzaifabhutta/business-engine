@@ -18,17 +18,19 @@ internal sealed class DeskWork
     public DeskWork(Desk desk, SiteInfo site, StaffInfo person)
     {
         (Site, Person) = (site, person);
-        _business = desk.Businesses.FirstOrDefault(b => site.Modules.Contains(b.ModuleName))?.Open(desk, site, person);
+
+        // Whoever only prepares or only looks at reports has none of its pages.
+        _business = !person.May(EnginePermissions.TakeOrders) ? null : desk.Businesses.FirstOrDefault(b => site.Modules.Contains(b.ModuleName))?.Open(desk, site, person);
 
         Guests = new GuestDesk(desk, attributes => _business?.PlaceOf(attributes), desk.Session);
 
         // As in the browser: the cash belongs to a drawer, and the reports to those who answer for the business.
-        var canRead = person.Role is StaffRole.Manager or StaffRole.Owner;
+        var (canRead, canSell) = (person.May(EnginePermissions.ViewReports), site.IsStation && person.May(EnginePermissions.Sell));
         Pages =
         [
             .. _business?.Pages ?? [],
-            .. site.IsStation ? [new DeskPage(desk.Words["desk.receipts"], DeskKey.F3, () => new SalesScreen(desk, site.Staff, person)) { Owns = s => s is SalesScreen }] : Array.Empty<DeskPage>(),
-            .. site.IsStation ? [new DeskPage(desk.Words["cash"], DeskKey.F4, () => new CashScreen(desk, site.Staff, desk.Counts, canRead ? day => desk.GoAsync(ShowReports(day)) : null, _business is null ? null : _business.PayAsync)) { Owns = s => s is CashScreen or CountScreen }] : Array.Empty<DeskPage>(),
+            .. canSell ? [new DeskPage(desk.Words["desk.receipts"], DeskKey.F3, () => new SalesScreen(desk, site.Staff, person)) { Owns = s => s is SalesScreen }] : Array.Empty<DeskPage>(),
+            .. canSell ? [new DeskPage(desk.Words["cash"], DeskKey.F4, () => new CashScreen(desk, site.Staff, desk.Counts, canRead ? day => desk.GoAsync(ShowReports(day)) : null, _business is null ? null : _business.PayAsync)) { Owns = s => s is CashScreen or CountScreen }] : Array.Empty<DeskPage>(),
             .. canRead ? [new DeskPage(desk.Words["reports"], DeskKey.ControlR, () => ShowReports(null)) { Owns = s => s is ReportScreen }] : Array.Empty<DeskPage>(),
         ];
 

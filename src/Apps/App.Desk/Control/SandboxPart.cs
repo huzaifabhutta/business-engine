@@ -32,7 +32,7 @@ internal sealed class SandboxPart(Desk desk, Func<Task>? goLive, Func<Task> chan
     }
 
     private bool MayUse(TestDatabaseInfo info) =>
-        info.State == TestDatabaseState.Only ? goLive is not null : desk.Person?.Role is StaffRole.Owner or StaffRole.Manager;
+        info.State == TestDatabaseState.Only ? goLive is not null : desk.Person?.May(EnginePermissions.OpenTestDatabase) == true;
 
     private Row Describe(TestDatabaseInfo info)
     {

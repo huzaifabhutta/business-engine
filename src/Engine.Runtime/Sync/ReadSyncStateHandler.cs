@@ -10,7 +10,7 @@ namespace Engine.Runtime.Sync;
 public sealed class ReadSyncStateHandler : QueryHandler<ReadSyncState, SyncState>
 {
     /// <inheritdoc/>
-    public override string Permission => EnginePermissions.Sell;
+    public override string Permission => EnginePermissions.TakeOrders;
 
     /// <inheritdoc/>
     protected override Task<SyncState> HandleAsync(ReadSyncState query, SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel) =>

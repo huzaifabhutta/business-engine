@@ -6,7 +6,7 @@ import { findStart } from "../../Pages/shared/applications.js";
 import { Application, type Parts } from "./frame/Application";
 import { Door } from "./frame/Door";
 import type { Business, Page } from "./frame/pages";
-import type { Site } from "./shared/engine";
+import { may, type Site } from "./shared/engine";
 import { sayProblem } from "./shared/messages";
 import { speak } from "./shared/words";
 
@@ -23,7 +23,7 @@ export function runApplication(name: string, pagesOf: (parts: Parts) => Page[]):
 /** A kind of business that has no way of selling of its own uses the shared one. */
 export const sellingPages = (business: Business, site: Site): Page[] => business.pages.length > 0 ? business.pages : [
   { name: "sale", title: "sale", load: async () => (await import("./sale")).salePage },
-  { name: "pay", tabOf: () => "sale", load: async () => (await import("./sale")).payPage(Boolean(site.isStation)) },
+  { name: "pay", tabOf: () => "sale", load: async () => (await import("./sale")).payPage(Boolean(site.isStation) && may("sales.sell")) },
 ];
 
 /** The first address that everyone knows. It leads to the application for this device and person. */

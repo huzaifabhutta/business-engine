@@ -19,18 +19,11 @@ const tableChanges = ["restaurant.save-area", "restaurant.save-table", "restaura
 export async function refresh(type) {
   const everything = type === null;
   const work = [];
-  if (everything || type.startsWith("order.")) work.push(readOrders());
-  if (everything || tableChanges.includes(type)) work.push(readTables());
-  if (everything || type === "item.saved" || /^restaurant\.save-(dish|extra|menu-group)$/.test(type)) work.push(readMenu());
-  if (everything || type === "restaurant.save-place") work.push(readPlaces());
-  if (everything || type === "item.availability") work.push(readSoldOut());
-  await Promise.all(work);
-}
 
-// Only what a kitchen needs. A display there may not read anything else.
-export async function refreshKitchen(type) {
-  const everything = type === null;
-  const work = [];
+  // A kitchen, and whoever only looks at reports, may not read orders.
+  const seesOrders = api.may("orders.take");
+  if (seesOrders && (everything || type.startsWith("order."))) work.push(readOrders());
+  if (seesOrders && (everything || tableChanges.includes(type))) work.push(readTables());
   if (everything || type === "item.saved" || /^restaurant\.save-(dish|extra|menu-group)$/.test(type)) work.push(readMenu());
   if (everything || type === "restaurant.save-place") work.push(readPlaces());
   if (everything || type === "item.availability") work.push(readSoldOut());

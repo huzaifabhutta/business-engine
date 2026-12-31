@@ -13,7 +13,7 @@ public sealed class FindItemsHandler : QueryHandler<FindItems, IReadOnlyList<Ite
     private const int Most = 200;
 
     /// <inheritdoc/>
-    public override string Permission => EnginePermissions.Sell;
+    public override string Permission => EnginePermissions.TakeOrders;
 
     /// <inheritdoc/>
     protected override async Task<IReadOnlyList<ItemInfo>> HandleAsync(

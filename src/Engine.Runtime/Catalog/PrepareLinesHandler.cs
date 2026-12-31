@@ -10,7 +10,7 @@ namespace Engine.Runtime.Catalog;
 public sealed class PrepareLinesHandler : QueryHandler<PrepareLines, IReadOnlyList<SaleLine>>
 {
     /// <inheritdoc/>
-    public override string Permission => EnginePermissions.Sell;
+    public override string Permission => EnginePermissions.TakeOrders;
 
     /// <inheritdoc/>
     protected override async Task<IReadOnlyList<SaleLine>> HandleAsync(PrepareLines query, SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel)

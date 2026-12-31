@@ -11,7 +11,7 @@ namespace Engine.Runtime.Calls;
 public sealed class EndCallHandler : CommandHandler<EndCall, bool>
 {
     /// <inheritdoc/>
-    public override string Permission => EnginePermissions.Sell;
+    public override string Permission => EnginePermissions.TakeOrders;
 
     /// <inheritdoc/>
     protected override async Task<bool> HandleAsync(EndCall command, SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel)

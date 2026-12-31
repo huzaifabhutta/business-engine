@@ -135,7 +135,7 @@ public sealed class OrderChangeTests
         await cashier.PressAsync(DeskKey.Delete, DeskKey.F5);
         await cashier.SeesAsync("== Already sent to the kitchen ==");
         await cashier.TypeAsync("Wrong dish");
-        await cashier.GoToAsync("Manager");
+        await cashier.GoToAsync("Approved by");
         await cashier.SeesAsync("* Hamza");
         await cashier.GoToAsync("PIN");
         await cashier.PressInVainAsync(DeskKey.Enter);

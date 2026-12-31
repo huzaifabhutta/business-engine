@@ -109,7 +109,7 @@ export const words = addWords({
   "send-order": ["Send order", "آرڈر بھیجیں"],
   "order-sent": ["Order sent to the kitchen", "آرڈر کچن کو بھیج دیا گیا"],
   "approval": ["Already sent to the kitchen", "کچن کو بھیجا جا چکا ہے"],
-  "approval-explain": ["Removing this item requires a reason and a manager. The kitchen is notified, and the void appears in the owner's reports.", "اس آئٹم کو ہٹانے کے لیے وجہ اور مینیجر کی منظوری درکار ہے۔ کچن کو اطلاع دی جاتی ہے اور منسوخی مالک کی رپورٹوں میں ظاہر ہوتی ہے۔"],
+  "approval-explain": ["Removing this item requires a reason and approval. The kitchen is notified, and the void appears in the owner's reports.", "اس آئٹم کو ہٹانے کے لیے وجہ اور منظوری درکار ہے۔ کچن کو اطلاع دی جاتی ہے اور منسوخی مالک کی رپورٹوں میں ظاہر ہوتی ہے۔"],
   "approval-why": ["Reason", "وجہ"],
   "approval-go": ["Void item", "آئٹم منسوخ کریں"],
 
@@ -316,6 +316,10 @@ export const words = addWords({
 // Said in another way than in other kinds of business.
 adaptWords({
   "printer.Interrupted.do": ["Check the last print. Order tickets are printed again, marked REPRINT. If nothing is printed, a manager can print a test page under Settings. Receipts can be reprinted under Orders.", "آخری پرنٹ چیک کریں۔ آرڈر ٹکٹ REPRINT کے نشان کے ساتھ دوبارہ پرنٹ ہوتے ہیں۔ کچھ پرنٹ نہ ہو تو مینیجر ترتیبات میں ٹیسٹ پیج پرنٹ کرے۔ رسید آرڈر کے صفحے سے دوبارہ پرنٹ ہو سکتی ہے۔"],
+  "role.Preparer": ["Kitchen", "کچن"],
+  "role.Preparer.explain": ["Kitchen tickets only", "صرف کچن ٹکٹ"],
+  "role.Assistant": ["Waiter", "ویٹر"],
+  "role.Operator": ["Cashier", "کیشیئر"],
   "role.Owner.explain": ["Also menu, employees and settings", "مینو، ملازمین اور ترتیبات بھی"],
   "printers.name-hint": ["Example: Kitchen or Counter", "مثال: کچن یا کاؤنٹر"],
   "printers.work": ["Order tickets", "آرڈر ٹکٹ"],

@@ -10,7 +10,7 @@ namespace Engine.Runtime.Orders;
 public sealed class ListOpenOrdersHandler : QueryHandler<ListOpenOrders, IReadOnlyList<OrderInfo>>
 {
     /// <inheritdoc/>
-    public override string Permission => EnginePermissions.Sell;
+    public override string Permission => EnginePermissions.TakeOrders;
 
     /// <inheritdoc/>
     protected override async Task<IReadOnlyList<OrderInfo>> HandleAsync(

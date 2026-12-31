@@ -15,7 +15,7 @@ public sealed class AnswerRequestHandler : CommandHandler<AnswerRequest, bool>
     private const int LongestReason = 200;
 
     /// <inheritdoc/>
-    public override string Permission => EnginePermissions.Sell;
+    public override string Permission => EnginePermissions.TakeOrders;
 
     /// <inheritdoc/>
     protected override async Task<bool> HandleAsync(AnswerRequest command, SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel)

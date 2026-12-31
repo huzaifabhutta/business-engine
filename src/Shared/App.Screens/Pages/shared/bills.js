@@ -2,7 +2,7 @@
 
 import * as api from "./api.js";
 import { count, rupees, toPaisa, toThousandths } from "./amounts.js";
-import { askForApproval, isManager, needsApproval } from "./approval.js";
+import { askForApproval, needsApproval } from "./approval.js";
 import { action, field, h, openSheet, say, show } from "./dom.js";
 import { nameOf } from "./names.js";
 import { dateAndTime, stepper } from "./parts.js";
@@ -28,7 +28,7 @@ export function billsPage(site, { hasReceipts = true, findDay = null } = {}) {
       const date = h("input", { type: "date", "aria-label": t("bills.day"), onchange: () => read().catch(problem) });
       const search = h("input", { type: "search", placeholder: t("bills.find"), "aria-label": t("bills.find"), autocomplete: "off", dir: "auto", oninput: () => render() });
       const list = h("div", { class: "rows" });
-      show(page, h("section", {}, h("div", { class: "filters" }, search, isManager(api.person()) && date), list));
+      show(page, h("section", {}, h("div", { class: "filters" }, search, api.may("receipts.old") && date), list));
       start().catch(problem);
       return { update: type => type === null || /^(sale|receipt|order)\./.test(type) ? read() : null };
 
@@ -107,7 +107,7 @@ export function billsPage(site, { hasReceipts = true, findDay = null } = {}) {
           try { await run(api.send, reason.value.trim()); } catch (error) {
             if (!needsApproval(error)) throw error;
             askForApproval({
-              staff: site.staff, work: run, onProblem: problem, givenReason: reason.value.trim(),
+              staff: site.staff, needs: "sales.return", work: run, onProblem: problem, givenReason: reason.value.trim(),
               words: { title: "bills.take-back", explain: "bills.approval", why: "bills.why", go: "bills.pay-back" },
             });
           }

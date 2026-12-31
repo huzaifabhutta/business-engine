@@ -10,7 +10,7 @@ import { placesPage } from "./places.js";
 import { visitors } from "./visitors.js";
 
 // It is made with React, and only loaded for whoever opens it.
-const planPage = { name: "plan", title: "plan", roles: ["Manager", "Owner"], load: () => import("../../react/restaurant/plan.js").then(file => file.planPage) };
+const planPage = { name: "plan", title: "plan", needs: "restaurant.manage-tables", load: () => import("../../react/restaurant/plan.js").then(file => file.planPage) };
 
 export function open(site) {
   data.site = site;
@@ -32,7 +32,7 @@ export function open(site) {
       "restaurant.sales-by-table": "sales", "restaurant.sales-by-waiter": "sales", "restaurant.sales-by-dish": "items", "restaurant.profit-by-dish": "items",
       "restaurant.kitchen-times": "operations", "restaurant.cancelled-by-waiter": "operations",
     },
-    profitReport: "restaurant.profit-by-dish",
+    profitReport: { name: "restaurant.profit-by-dish", needs: "restaurant.manage-costs" },
     live,
   };
 }

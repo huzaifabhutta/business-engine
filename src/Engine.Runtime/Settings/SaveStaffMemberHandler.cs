@@ -28,6 +28,10 @@ public sealed class SaveStaffMemberHandler : CommandHandler<SaveStaffMember, int
         // People choose their own name when they sign in, so two equal ones would be a guess.
         if (others.Any(s => string.Equals(s.Name, name, StringComparison.OrdinalIgnoreCase)))
             throw new RefusedException("staff.name-used", "Someone at this site already has this name.");
-        return StaffChange.ApplyAsync([.. others, new StaffMember(command.UserId, name, command.Role)], command.UserId, "staff.saved", moment, transaction, cancel);
+
+        // What was given or taken away was meant for the old role.
+        var before = moment.Settings.Staff.FirstOrDefault(s => s.UserId == command.UserId && s.Role == command.Role);
+        var person = before is null ? new StaffMember(command.UserId, name, command.Role) : before with { Name = name };
+        return StaffChange.ApplyAsync([.. others, person], command.UserId, "staff.saved", moment, transaction, cancel);
     }
 }

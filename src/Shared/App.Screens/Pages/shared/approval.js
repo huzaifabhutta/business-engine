@@ -1,20 +1,21 @@
-// Some changes need a reason and a manager, who types their PIN on the device of the person that asks. The manager is signed in
+// Some changes need a reason and somebody who may do them, who types their PIN on the device of the person that asks. They are signed in
 // for this one change and never sees another page.
 
 import * as api from "./api.js";
 import { action, field, h, openSheet, say } from "./dom.js";
 import { explain, t } from "./words.js";
 
-export const isManager = person => person.role === "Manager" || person.role === "Owner";
+// Managers first, and owners last, because they are not always in the building.
+const rank = ({ role }) => role === "Manager" ? 0 : role === "Owner" ? 2 : 1;
+
 export const needsApproval = error => ["permission.missing", "order.reason-missing", "return.reason-missing"].includes(error.code);
 
-// "work" gets a way to send and the reason. It may be called again if the first try failed. "words" are the keys of the texts.
-export function askForApproval({ staff, words, work, onProblem, givenReason = "", isDanger = true }) {
-  // Managers first, because they are in the building more often than the owner.
-  const managers = staff.filter(isManager).sort((a, b) => a.role.localeCompare(b.role));
-  const needsPin = !isManager(api.person());
+// "needs" is the permission. "work" gets a way to send and the reason. It may be called again if the first try failed. "words" are the keys of the texts.
+export function askForApproval({ staff, needs, words, work, onProblem, givenReason = "", isDanger = true }) {
+  const helpers = staff.filter(person => api.may(needs, person)).sort((a, b) => rank(a) - rank(b));
+  const needsPin = !api.may(needs);
   const reason = h("input", { required: true, maxlength: 200, value: givenReason, autocomplete: "off" });
-  const who = h("select", {}, managers.map(m => h("option", { value: m.userId }, m.name)));
+  const who = h("select", {}, helpers.map(one => h("option", { value: one.userId }, one.name)));
   const pin = h("input", { type: "password", inputmode: "numeric", required: true, maxlength: 8, autocomplete: "off", dir: "ltr" });
 
   openSheet(t(words.title), close => h("form", { onsubmit: action(async () => {
@@ -34,6 +35,6 @@ export function askForApproval({ staff, words, work, onProblem, givenReason = ""
     onProblem(error);
   }) },
   h("p", {}, t(words.explain)), field(t(words.why), reason),
-  needsPin && h("div", { class: "pair" }, field(t("role.Manager"), who), field(t("sign-in.pin"), pin)),
+  needsPin && h("div", { class: "pair" }, field(t("column.Approver"), who), field(t("sign-in.pin"), pin)),
   h("button", { class: isDanger ? "danger" : "main" }, t(words.go))));
 }

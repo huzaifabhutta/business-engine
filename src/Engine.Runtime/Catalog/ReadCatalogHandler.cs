@@ -9,7 +9,7 @@ namespace Engine.Runtime.Catalog;
 public sealed class ReadCatalogHandler : QueryHandler<ReadCatalog, CatalogContent>
 {
     /// <inheritdoc/>
-    public override string Permission => EnginePermissions.Sell;
+    public override string Permission => EnginePermissions.TakeOrders;
 
     /// <inheritdoc/>
     protected override async Task<CatalogContent> HandleAsync(ReadCatalog query, SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel) =>

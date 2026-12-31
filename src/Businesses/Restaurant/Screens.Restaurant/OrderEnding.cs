@@ -4,6 +4,7 @@ using App.Desk.Dialogs;
 using App.Desk.Parts;
 using App.Desk.Words;
 using Engine.Contracts.Orders;
+using Engine.Contracts.Security;
 
 namespace Screens.Restaurant;
 
@@ -35,7 +36,7 @@ internal sealed class OrderEnding(RestaurantWork work, OrderChanges order, Func<
             catch (SiteRefusedException refusal) when (ApprovalForm.Needs(refusal))
             {
                 Desk.Close(form);
-                new ApprovalForm(Desk, work.Data.Staff, work.Person).Ask("approval", EndAsync, reason.Trimmed);
+                new ApprovalForm(Desk, work.Data.Staff, work.Person).Ask("approval", EnginePermissions.CancelStarted, EndAsync, reason.Trimmed);
             }
         }
     }

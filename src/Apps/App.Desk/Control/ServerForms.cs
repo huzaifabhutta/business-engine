@@ -17,11 +17,14 @@ internal sealed class ServerForms(Desk desk, ISiteControl control, Func<Func<Tas
     /// <summary>Longer than a server that works needs to name the staff.</summary>
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(3);
 
+    /// <summary>Whether somebody may stop what everyone works with. A technician does not know whether that is a good moment.</summary>
+    private static bool MayInterrupt(StaffInfo someone) => someone.Role != StaffRole.Technician && someone.May(EnginePermissions.ManageDevices);
+
     /// <summary>Stops it, with the PIN of a manager.</summary>
     public async Task AskToStopAsync()
     {
         var staff = await FindStaffAsync().ConfigureAwait(true);
-        var helper = staff.Count == 0 ? null : new Helper(desk, staff, desk.Person, StaffRole.Manager);
+        var helper = staff.Count == 0 ? null : new Helper(desk, staff, desk.Person, MayInterrupt);
         var form = new DeskForm(desk.Words["desk.control.stop"], [.. helper?.Parts ?? []]);
         form.Say(new Fact(string.Empty, desk.Words["desk.control.stop-hint"], FactKind.Warning), new(string.Empty, desk.Words["desk.control.stop-instead"]));
         form.Do =

@@ -44,6 +44,9 @@ public sealed class ActiveModules
     /// <summary>The reports of the modules.</summary>
     public IEnumerable<IReport> Reports => _modules.SelectMany(m => m.Reports.Values);
 
+    /// <summary>The names of the modules' own permissions.</summary>
+    internal IEnumerable<string> Permissions => _modules.SelectMany(m => m.Permissions.Keys);
+
     /// <summary>Tells whether a role has a permission of a module.</summary>
     /// <param name="role">The role.</param>
     /// <param name="permission">The name of the permission.</param>

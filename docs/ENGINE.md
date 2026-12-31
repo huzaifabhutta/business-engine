@@ -479,7 +479,7 @@ public interface IEngineQueries
     Task<TResult> AskAsync<TResult>(IQuery<TResult> query, QueryContext context, CancellationToken cancel = default);
 }
 
-public enum StaffRole { Operator, Manager, Owner }
+public enum StaffRole { Technician, Preparer, Assistant, Operator, Manager, Owner }
 
 public enum DeviceState { Waiting, Approved, Blocked }
 
@@ -939,24 +939,28 @@ public interface IFindingSource
 
 ## 11. Security and records
 
-| Action | Technician | Operator | Manager | Owner |
-|---|---|---|---|---|
-| Sell, take payment, count cash | No | Yes | Yes | Yes |
-| Discount above the set limit | No | No | Yes | Yes |
-| Return, or cancel after work has started | No | No | Yes | Yes |
-| Cancel an invoice that nobody paid | No | Yes, recorded | Yes, recorded | Yes, recorded |
-| Reprint a receipt from today | No | Yes, recorded | Yes, recorded | Yes, recorded |
-| Open the drawer without a sale | No | Yes, recorded | Yes, recorded | Yes, recorded |
-| Reprint an older receipt | No | No | Yes, recorded | Yes, recorded |
-| Decide about invoices without a tax number | No | No | Yes, recorded | Yes, recorded |
-| See reports | No | Own closing | Own site | All sites |
-| Change prices, staff, settings | No | No | No | Yes |
-| Delete a sale | No | No | No | No |
-| Devices, displays, printers and sharing | Yes | No | Yes | Yes |
-| Enter numbers and codes for the tax authority while testing | Yes | No | Yes | Yes |
-| Go live, or change those numbers afterwards | No | No | No | Yes |
+| Action | Technician | Preparer | Assistant | Operator | Manager | Owner |
+| --- | --- | --- | --- | --- | --- | --- |
+| See what has to be prepared, report what is done and what is sold out | No | Yes | Yes | Yes | Yes | Yes |
+| Take and change orders, answer customers who order themselves | No | No | Yes | Yes | Yes | Yes |
+| Sell, take payment, count cash | No | No | No | Yes | Yes | Yes |
+| Discount above the set limit | No | No | No | No | Yes | Yes |
+| Return, or cancel after work has started | No | No | No | No | Yes | Yes |
+| Cancel an invoice that nobody paid | No | No | No | Yes, recorded | Yes, recorded | Yes, recorded |
+| Reprint a receipt from today | No | No | No | Yes, recorded | Yes, recorded | Yes, recorded |
+| Open the drawer without a sale | No | No | No | Yes, recorded | Yes, recorded | Yes, recorded |
+| Reprint an older receipt | No | No | No | No | Yes, recorded | Yes, recorded |
+| Decide about invoices without a tax number | No | No | No | No | Yes, recorded | Yes, recorded |
+| See reports | No | No | No | Own closing | Own site | All sites |
+| Change items, prices and pictures | No | No | No | No | No | Yes |
+| Change staff and settings | No | No | No | No | No | Yes |
+| Delete a sale | No | No | No | No | No | No |
+| Devices, displays, printers and sharing | Yes | No | No | No | Yes | Yes |
+| Enter numbers and codes for the tax authority while testing | Yes | No | No | No | Yes | Yes |
+| Go live, or change those numbers afterwards | No | No | No | No | No | Yes |
 
 - The engine checks permissions, not the screen. A command or query that names no permission cannot be built.
+- **For one person**, an owner gives permissions beyond the role or takes them away, and it counts from the next action. Changing settings can never be given away. Owners and technicians always have what the role says, and another role begins without exceptions.
 - **Discount limit:** a setting, 10% of the full price at first. Discounts on the bill, on a line and a price below the item's price count together. Above it, a manager approves the amount for one order with their own PIN, before the customer hears the total. The sale stays that of the operator, and both names stand in the report.
 - **Own closing** means the cash of the station where the operator is, and what they carried themselves.
 - **Over the network:** each request proves its device with a key and its person with the code from signing in. What a request only claims never reaches the engine. A site can only be set up on its own computer.

@@ -3,13 +3,19 @@
 import * as api from "./api.js";
 import { h } from "./dom.js";
 
-const isLeading = role => role === "Manager" || role === "Owner";
+// One of these opens the Back Office. A kind of business can add its own.
+const forOffice = ["reports.view", "tax.manage", "items.manage", "devices.manage", "settings.change"];
 
+const isAtCounter = site => site.isStation && api.may("sales.sell");
+const preparesOnly = business => !api.may("orders.take") && ((api.may("work.prepare") && isThere("display", business)) || hasOffice(business));
+const hasOffice = business => [...forOffice, ...business.permissions ?? []].some(permission => api.may(permission));
+
+// Everybody has at least one, which then says that there is nothing to do here.
 const applications = [
-  { name: "pos", isFor: site => site.isStation },
-  { name: "staff", isFor: site => !site.isStation },
-  { name: "display", isFor: () => true },
-  { name: "office", isFor: (site, role) => isLeading(role) },
+  { name: "pos", isFor: isAtCounter },
+  { name: "staff", isFor: (site, business) => !isAtCounter(site) && !preparesOnly(business) },
+  { name: "display", isFor: () => api.may("work.prepare") },
+  { name: "office", isFor: (site, business) => hasOffice(business) },
 ];
 
 // Every other page belongs to whoever sells, so to the Point of Sale or to the application of the staff.
@@ -55,7 +61,7 @@ export const setPages = names => { running.pages = new Set(names); };
 /** A business can have its own name for an application, which is also its address. */
 const nameOf = (application, business) => business.applications[application] ?? application;
 
-export const mayUse = (name, site) => site.isDisplay ? name === "display" : applications.find(a => a.name === name).isFor(site, api.person()?.role);
+export const mayUse = (name, site, business = running.business) => site.isDisplay ? name === "display" : applications.find(a => a.name === name).isFor(site, business);
 
 // A display is only there for what the business shows on it.
 const isThere = (name, business) => name !== "display" || name in business.applications;
@@ -68,20 +74,20 @@ export const usable = () => applications
   .filter(({ name }) => mayUse(name, running.site) && hasApplication(name))
   .map(({ name }) => ({ name, isOpen: name === running.name, title: `app.${nameOf(name, running.business)}`, address: `/${nameOf(name, running.business)}` }));
 
-const forWork = site => site.isDisplay ? "display" : site.isStation ? "pos" : "staff";
+const forWork = (site, business) => site.isDisplay ? "display" : applications.find(a => mayUse(a.name, site, business) && isThere(a.name, business)).name;
 
 /** Where someone begins who only knows the address of the main computer. An old address names a page, and leads to it. */
 export async function findStart(site) {
   const business = await findBusiness(site);
   const [page] = location.hash.slice(2).split("/");
   const last = api.recall("application");
-  const wanted = page ? { ...pages, ...business.pages }[page] ?? forWork(site)
-    : last ?? (api.person()?.role === "Owner" && !site.isStation ? "office" : forWork(site));
-  const known = applications.some(a => a.name === wanted) && mayUse(wanted, site) && isThere(wanted, business) ? wanted : forWork(site);
+  const wanted = page ? { ...pages, ...business.pages }[page] ?? forWork(site, business)
+    : last ?? (api.may("settings.change") && !site.isStation ? "office" : forWork(site, business));
+  const known = applications.some(a => a.name === wanted) && mayUse(wanted, site, business) && isThere(wanted, business) ? wanted : forWork(site, business);
   return `/${nameOf(known, business)}${location.hash}`;
 }
 
-const applicationOf = page => ({ ...pages, ...running.business.pages })[page] ?? forWork(running.site);
+const applicationOf = page => ({ ...pages, ...running.business.pages })[page] ?? forWork(running.site, running.business);
 
 /** Whether a page can be opened on this device by this person. */
 export const mayOpen = page => running.pages.has(page) || (mayUse(applicationOf(page), running.site) && hasApplication(applicationOf(page)));

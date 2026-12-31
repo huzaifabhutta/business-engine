@@ -1,6 +1,7 @@
 using Engine.Contracts.Commands;
 using Engine.Contracts.Orders;
 using Engine.Contracts.Sales;
+using Engine.Contracts.Security;
 using Engine.Core.Amounts;
 using Engine.Core.Closing;
 using Engine.Core.Refusals;
@@ -65,7 +66,9 @@ internal static class OrderRecorder
     public static async Task PostAdvancesAsync(
         Guid orderId, IEnumerable<Payment> advances, CashMovementKind kind, SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel)
     {
-        foreach (var advance in advances.Where(p => p.Method == PaymentMethod.Cash))
+        var received = advances.ToArray();
+        if (received.Length > 0) moment.Require(EnginePermissions.Sell);
+        foreach (var advance in received.Where(p => p.Method == PaymentMethod.Cash))
         {
             var entry = new CashEntry(moment.Drawer, kind, new Money(advance.Amount), "Advance payment", null, orderId, moment.Stamp);
             await transaction.Cash.AddAsync(entry, cancel).ConfigureAwait(false);

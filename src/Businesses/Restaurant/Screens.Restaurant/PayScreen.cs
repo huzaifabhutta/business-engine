@@ -5,6 +5,7 @@ using App.Desk.Words;
 using Engine.Contracts.Commands;
 using Engine.Contracts.Orders;
 using Engine.Contracts.Sales;
+using Engine.Contracts.Security;
 
 namespace Screens.Restaurant;
 
@@ -23,6 +24,9 @@ internal sealed class PayScreen : DeskScreen
     private PaymentMode? _mode;
     private bool _isLeaving;
     private decimal? _triedChange;
+
+    /// <summary>Money belongs to a drawer and to somebody who may take it.</summary>
+    private bool CanTake => _work.Site.IsStation && _work.Person.May(EnginePermissions.Sell);
 
     /// <param name="work">What the screens share.</param>
     /// <param name="order">What the guests ordered.</param>
@@ -52,14 +56,14 @@ internal sealed class PayScreen : DeskScreen
     public override IReadOnlyList<DeskAction> Actions =>
     [
         .. _panel?.Actions ?? [],
-        .. _work.Site.IsStation && _panel is not null && Invoice is not null
+        .. CanTake && _panel is not null && Invoice is not null
             ?
             [
                 new(_words["pay.print-again"], DeskKey.ControlP, () => ShowAsync(Invoice.SaleId, 0)),
                 new(_words["pay.cancel-invoice"], DeskKey.F8, CancelInvoice) { IsDanger = true },
             ]
             : Array.Empty<DeskAction>(),
-        .. _work.Site.IsStation && _panel is not null && Invoice is null
+        .. CanTake && _panel is not null && Invoice is null
             ? [new(_words[Discount is null ? "discount" : "discount.remove"], DeskKey.ControlD, ChangeDiscountAsync)]
             : Array.Empty<DeskAction>(),
         .. Invoice is null
@@ -123,8 +127,8 @@ internal sealed class PayScreen : DeskScreen
             return;
         }
 
-        _panel = new PaymentPanel(_words, price, order.Content.Advances, _work.Site.IsStation, PayAsync, Show, Invoice is null ? PrintInvoiceAsync : null, Invoice);
-        if (_mode is { } mode && Invoice is null && _work.Site.IsStation) await _panel.ChooseAsync(mode).ConfigureAwait(true);
+        _panel = new PaymentPanel(_words, price, order.Content.Advances, CanTake, PayAsync, Show, Invoice is null ? PrintInvoiceAsync : null, Invoice);
+        if (_mode is { } mode && Invoice is null && CanTake) await _panel.ChooseAsync(mode).ConfigureAwait(true);
         _mode = null;
         Refresh();
     }

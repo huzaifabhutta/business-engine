@@ -53,7 +53,7 @@ public static class EngineHandlers
         [
             new SetUpSiteHandler(hasher, modules), new RequestDeviceHandler(), new ApproveDeviceHandler(), new BlockDeviceHandler(),
             new SignInHandler(secrets), new SignOutHandler(), new SetPinHandler(hasher),
-            new ApplySettingsHandler(modules), new SwitchModuleHandler(modules), new SwitchPartHandler(modules), new SaveSiteProfileHandler(), new SaveReceiptDesignHandler(), new ChangeTaxRatesHandler(), new ReceiveSettingsHandler(time, modules), new ContinueSiteHandler(time), new RenewAccessHandler(hasher), new RecoverRecordsHandler(time), new SaveStaffMemberHandler(), new RemoveStaffMemberHandler(), new SaveItemHandler(), new DescribeItemHandler(), new ChangePictureHandler(), new ChangeAvailabilityHandler(), new SaveContactHandler(),
+            new ApplySettingsHandler(modules), new SwitchModuleHandler(modules), new SwitchPartHandler(modules), new SaveSiteProfileHandler(), new SaveReceiptDesignHandler(), new ChangeTaxRatesHandler(), new ReceiveSettingsHandler(time, modules), new ContinueSiteHandler(time), new RenewAccessHandler(hasher), new RecoverRecordsHandler(time), new SaveStaffMemberHandler(), new ChangePermissionsHandler(), new RemoveStaffMemberHandler(), new SaveItemHandler(), new DescribeItemHandler(), new ChangePictureHandler(), new ChangeAvailabilityHandler(), new SaveContactHandler(),
             new PlaceOrderHandler(), new ChangeOrderHandler(), new JoinOrdersHandler(), new SplitOrderHandler(), new ChangeFulfilmentHandler(),
             new AnswerRequestHandler(), new ReceiveRequestsHandler(), new EndCallHandler(),
             new ApproveDiscountHandler(), new CompleteSaleHandler(ids, recorder), new ReturnGoodsHandler(ids, recorder),
@@ -97,7 +97,7 @@ public static class EngineHandlers
         new RunReportHandler(), new ListReportsHandler(), new ReadDashboardHandler(), new ReadFindingsHandler(), new PriceSaleHandler(), new PriceInvoiceHandler(), new PriceReturnHandler(), new ListSalesHandler(), new ReadOpenDayHandler(),
         new FindItemsHandler(), new ListItemsHandler(), new ListSoldOutHandler(), new ReadCatalogHandler(), new PrepareLinesHandler(), new ReadItemDescriptionHandler(), new FindContactsHandler(), new ListOpenOrdersHandler(), new ListRequestsHandler(), new ListCallsHandler(), new ListWaitingJobsHandler(), new ListChangesHandler(),
         new ReadSyncStateHandler(), new ReadSiteProfileHandler(), new ReadReceiptDesignHandler(), new ListStaffNamesHandler(), new ReadHealthHandler(), new ReadTaxResultHandler(), new ReadTaxBacklogHandler(),
-        new ReadTaxConnectionHandler(connectors ?? []), new CheckTaxServiceHandler(connectors ?? []), new ReadPartsHandler(modules),
+        new ReadTaxConnectionHandler(connectors ?? []), new CheckTaxServiceHandler(connectors ?? []), new ReadPartsHandler(modules), new ReadPermissionsHandler(),
     ];
 
     /// <summary>What can only be asked over the internet, in the cloud.</summary>

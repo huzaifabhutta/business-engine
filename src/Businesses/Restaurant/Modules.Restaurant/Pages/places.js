@@ -10,7 +10,7 @@ const problem = error => say(explain(error), "bad");
 export const placesPage = {
   name: "places",
   title: "places",
-  roles: ["Manager", "Owner"],
+  needs: "restaurant.manage-tables",
   open(page) {
     const render = () => show(page,
       h("div", { class: "actions" }, h("button", { type: "button", class: "main", onclick: () => editPlace() }, t("new-place"))),

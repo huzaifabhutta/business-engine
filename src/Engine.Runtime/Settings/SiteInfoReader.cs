@@ -2,6 +2,7 @@ using Engine.Contracts.Commands;
 using Engine.Contracts.Devices;
 using Engine.Contracts.Security;
 using Engine.Runtime.Modules;
+using Engine.Runtime.Security;
 using Engine.Runtime.Storage;
 
 namespace Engine.Runtime.Settings;
@@ -34,7 +35,7 @@ public sealed class SiteInfoReader(IEngineDatabase database, ModuleHost modules)
             return new SiteInfo(
                 settings.BusinessName, settings.SiteName, spoken, active.Labels.ForScreens(spoken), settings.Modules,
                 [.. settings.TaxRules.Select(r => r.Category).Distinct(StringComparer.Ordinal)],
-                [.. settings.Staff.Select(s => new StaffInfo(s.UserId, s.Name, s.Role))])
+                [.. settings.Staff.Select(s => new StaffInfo(s.UserId, s.Name, s.Role) { Permissions = StaffPermissions.Of(s, active) })])
             {
                 Parts = active.Parts,
                 IsStation = device?.StationCode is not null,

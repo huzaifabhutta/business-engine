@@ -109,7 +109,6 @@ export function cashPage(site, { payAt = null } = {}) {
       }
 
       function renderResult(names) {
-        const isManager = api.person().role !== "Operator";
         show(page, h("section", {}, h("h1", {}, t("cash.closed", { date: dayText(result.businessDate) })),
           h("div", { class: "cards" }, result.holders.map(holder => {
             const difference = toPaisa(holder.difference);
@@ -121,7 +120,7 @@ export function cashPage(site, { payAt = null } = {}) {
           dueInvoices(result, null),
           h("section", {},
           h("div", { class: "actions" },
-            isManager && h("button", { type: "button", class: "main", onclick: () => goTo("reports", "SalesSummary", result.businessDate, result.businessDate) }, t("cash.to-reports")),
+            api.may("reports.view") && h("button", { type: "button", class: "main", onclick: () => goTo("reports", "SalesSummary", result.businessDate, result.businessDate) }, t("cash.to-reports")),
             h("button", { type: "button", onclick: () => { result = null; read().catch(problem); } }, t("cash.next-day")))));
       }
     },

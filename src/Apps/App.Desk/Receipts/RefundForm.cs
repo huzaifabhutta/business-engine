@@ -104,7 +104,7 @@ internal sealed class RefundForm
         catch (SiteRefusedException refusal) when (ApprovalForm.Needs(refusal))
         {
             _desk.Close(_form);
-            new ApprovalForm(_desk, _staff, _person).Ask("desk.refund", SendAsync, reason);
+            new ApprovalForm(_desk, _staff, _person).Ask("desk.refund", EnginePermissions.Return, SendAsync, reason);
         }
 
         async Task SendAsync(DeskPerson? helper, string why)

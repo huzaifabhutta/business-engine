@@ -17,7 +17,7 @@ export const codesPage = {
 
   // Rarely needed, so it is behind a button there and not in the header.
   tabOf: () => "plan",
-  roles: ["Manager", "Owner"],
+  needs: "selfordering.manage-codes",
   open(page, [printed, only]) {
     const start = printed === "print" ? () => openPrint(page, only ?? null) : () => openList(page);
     if (isOn()) start().catch(problem);
@@ -38,7 +38,7 @@ const isSame = (spot, table) => namesOf(table).includes(spot.name) && spot.isAct
 
 const explainModule = () => h("section", { class: "narrow" },
   h("h1", {}, t("codes")), h("p", {}, t("codes.explain")),
-  api.person().role === "Owner"
+  api.may("settings.change")
     ? h("div", { class: "actions" }, h("button", { type: "button", class: "main", onclick: action(async () => {
       await api.send("SwitchModule", { module: Module, isOn: true });
       location.reload();
@@ -72,7 +72,7 @@ async function openList(page) {
         h("div", { class: "choices" },
           h("button", { type: "button", disabled: !api.onlineAddress(), onclick: () => { location.hash = `#/codes/print/${table.tableId}`; } }, t("codes.print")),
           withCode.has(table.tableId) && h("button", { type: "button", onclick: () => replace(table) }, t("codes.replace")))))))),
-    api.person().role === "Owner" && h("div", { class: "actions" }, h("button", { type: "button", class: "quiet", onclick: stop }, t("codes.stop"))));
+    api.may("settings.change") && h("div", { class: "actions" }, h("button", { type: "button", class: "quiet", onclick: stop }, t("codes.stop"))));
 }
 
 function replace(table) {

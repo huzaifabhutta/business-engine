@@ -12,7 +12,7 @@ namespace Engine.Runtime.Items;
 public sealed class SaveItemHandler : CommandHandler<SaveItem, Guid>
 {
     /// <inheritdoc/>
-    public override string Permission => EnginePermissions.ChangeSettings;
+    public override string Permission => EnginePermissions.ManageItems;
 
     /// <inheritdoc/>
     public override bool ChangesSettings => true;

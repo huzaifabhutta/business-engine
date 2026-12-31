@@ -63,7 +63,7 @@ internal sealed class DiscountForm
             return;
         }
 
-        new ApprovalForm(_desk, _staff, _person) { IsDanger = false }.Ask("discount.approval", async (helper, reason) =>
+        new ApprovalForm(_desk, _staff, _person) { IsDanger = false }.Ask("discount.approval", EnginePermissions.LargeDiscount, async (helper, reason) =>
         {
             await _desk.Client.SendAsync(new ApproveDiscount(_sale.SubjectId!.Value, needed, reason), _desk.Session, helper).ConfigureAwait(true);
             await _use(choice!).ConfigureAwait(true);

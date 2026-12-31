@@ -10,7 +10,7 @@ namespace Engine.Runtime.Health;
 public sealed class ReadHealthHandler : QueryHandler<ReadHealth, SiteHealth>
 {
     /// <inheritdoc/>
-    public override string Permission => EnginePermissions.Sell;
+    public override string Permission => EnginePermissions.TakeOrders;
 
     /// <inheritdoc/>
     protected override async Task<SiteHealth> HandleAsync(ReadHealth query, SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel)

@@ -18,17 +18,30 @@ using Engine.Storage.Tests.Taxes;
 
 namespace Engine.Storage.Tests.Security;
 
-/// <summary>The table in section 11 of the specification, row by row. The answers are for technician, operator, manager and owner.</summary>
+/// <summary>The table in section 11 of the specification, row by row. The answers are for technician, preparer, assistant, operator, manager and owner.</summary>
 public sealed class AccessTableTests(PostgresServer server)
 {
     private static readonly DateOnly Today = new(2026, 12, 28);
 
     [Fact]
-    public async Task Everyone_except_a_technician_sells_takes_payment_and_counts_cash()
+    public async Task An_assistant_takes_and_changes_orders_but_no_money_in_advance()
+    {
+        await using var till = await Till.OpenAsync(DatabaseKind.Sqlite, server);
+        Assert.Equal("no no yes yes yes yes", await TryAsAllAsync(till, async () =>
+        {
+            var order = OrderTests.Draft(till);
+            await till.SendAsync(new PlaceOrder(order));
+            await till.SendAsync(new ChangeOrder(order with { Lines = [.. order.Lines, Till.Line(till.Large, 2)] }, 1));
+        }));
+        Assert.Equal("no no no yes yes yes", await TryAsAllAsync(till, () => till.SendAsync(new PlaceOrder(OrderTests.Draft(till) with { Advances = [Till.Pay(PaymentMethod.Cash, 500)] }))));
+    }
+
+    [Fact]
+    public async Task Everyone_who_handles_money_sells_takes_payment_and_counts_cash()
     {
         await using var till = await Till.OpenAsync(DatabaseKind.Sqlite, server);
         var day = Today;
-        Assert.Equal("no yes yes yes", await TryAsAllAsync(till, async () =>
+        Assert.Equal("no no no yes yes yes", await TryAsAllAsync(till, async () =>
         {
             await SellAsync(till);
             await till.SendAsync(new CloseDay(day, [new(till.Site.Device, 2_204)]));
@@ -46,7 +59,7 @@ public sealed class AccessTableTests(PostgresServer server)
         decimal offBill, decimal offLine, decimal offPrice, decimal total, string operatorMay)
     {
         await using var till = await Till.OpenAsync(DatabaseKind.Sqlite, server);
-        Assert.Equal($"no {operatorMay} yes yes", await TryAsAllAsync(till, () =>
+        Assert.Equal($"no no no {operatorMay} yes yes", await TryAsAllAsync(till, () =>
         {
             var large = Till.Line(till.Large, 1);
             large = large with { UnitPrice = large.UnitPrice - offPrice, Discount = offLine };
@@ -59,7 +72,7 @@ public sealed class AccessTableTests(PostgresServer server)
     public async Task Everyone_cancels_an_invoice_that_nobody_paid_and_it_is_recorded()
     {
         await using var till = await Till.OpenAsync(DatabaseKind.Sqlite, server);
-        Assert.Equal("no yes yes yes", await TryAsAllAsync(till, async () =>
+        Assert.Equal("no no no yes yes yes", await TryAsAllAsync(till, async () =>
         {
             var order = OrderTests.Draft(till);
             await till.SendAsync(new PlaceOrder(order));
@@ -73,7 +86,7 @@ public sealed class AccessTableTests(PostgresServer server)
     public async Task Operators_cannot_take_goods_back()
     {
         await using var till = await Till.OpenAsync(DatabaseKind.Sqlite, server);
-        Assert.Equal("no no yes yes", await TryAsAllAsync(till, async () =>
+        Assert.Equal("no no no no yes yes", await TryAsAllAsync(till, async () =>
         {
             var sale = await SellAsync(till);
             await till.SendAsync(new ReturnGoods(
@@ -87,7 +100,7 @@ public sealed class AccessTableTests(PostgresServer server)
     public async Task Operators_cancel_an_order_only_before_it_is_ready(bool isReady, string operatorMay)
     {
         await using var till = await Till.OpenAsync(DatabaseKind.Sqlite, server);
-        Assert.Equal($"no {operatorMay} yes yes", await TryAsAllAsync(till, async () =>
+        Assert.Equal($"no no {operatorMay} {operatorMay} yes yes", await TryAsAllAsync(till, async () =>
         {
             var order = OrderTests.Draft(till);
             await till.SendAsync(new PlaceOrder(order));
@@ -105,7 +118,7 @@ public sealed class AccessTableTests(PostgresServer server)
         var sale = await SellAsync(till);
         till.Site.Time.Now += TimeSpan.FromDays(daysLater);
 
-        Assert.Equal($"no {operatorMay} yes yes", await TryAsAllAsync(till, () => till.SendAsync(new IssueReceipt(sale.SaleId, ReceiptMedium.Paper))));
+        Assert.Equal($"no no no {operatorMay} yes yes", await TryAsAllAsync(till, () => till.SendAsync(new IssueReceipt(sale.SaleId, ReceiptMedium.Paper))));
         Assert.Equal(
             operatorMay == "yes" ? 3 : 2, await till.Site.Raw.ReadAsync<long>("SELECT COUNT(*) FROM audit_entries WHERE action = 'receipt.issued'"));
     }
@@ -114,7 +127,7 @@ public sealed class AccessTableTests(PostgresServer server)
     public async Task Everyone_opens_the_drawer_and_it_is_recorded()
     {
         await using var till = await Till.OpenAsync(DatabaseKind.Sqlite, server);
-        Assert.Equal("no yes yes yes", await TryAsAllAsync(till, () => till.SendAsync(new OpenDrawer("Change"))));
+        Assert.Equal("no no no yes yes yes", await TryAsAllAsync(till, () => till.SendAsync(new OpenDrawer("Change"))));
         Assert.Equal(3, await till.Site.Raw.ReadAsync<long>("SELECT COUNT(*) FROM audit_entries WHERE action = 'drawer.opened'"));
     }
 
@@ -122,13 +135,13 @@ public sealed class AccessTableTests(PostgresServer server)
     public async Task Operators_see_no_reports_managers_their_site_and_owners_all()
     {
         await using var till = await Till.OpenAsync(DatabaseKind.Sqlite, server);
-        Assert.Equal("no no yes yes", await TryAsAllAsync(till, () => ReportAsync(till, till.Site.Site)));
+        Assert.Equal("no no no no yes yes", await TryAsAllAsync(till, () => ReportAsync(till, till.Site.Site)));
 
         var second = Guid.NewGuid();
         await till.Site.Engine.ExecuteAsync(
             new SetUpSite(Sample.Settings(till.Site.Staff) with { SiteName = "Second" }, TestSite.OwnerPin, "Counter", till.Site.DeviceKey, "1"),
             till.Site.Context() with { SiteId = second }, TestContext.Current.CancellationToken);
-        Assert.Equal("no no no yes", await TryAsAllAsync(till, () => ReportAsync(till, till.Site.Site, second)));
+        Assert.Equal("no no no no no yes", await TryAsAllAsync(till, () => ReportAsync(till, till.Site.Site, second)));
 
         // Otherwise it would look like a site without sales.
         till.Site.Role = StaffRole.Owner;
@@ -169,10 +182,10 @@ public sealed class AccessTableTests(PostgresServer server)
     {
         await using var till = await TaxedTill.OpenAsync(DatabaseKind.Sqlite, server);
         var number = 0;
-        Assert.Equal("no no yes yes", await TryAsAllAsync(till, () => till.Site.AskAsync(new ReadTaxBacklog())));
+        Assert.Equal("no no no no yes yes", await TryAsAllAsync(till, () => till.Site.AskAsync(new ReadTaxBacklog())));
         foreach (var decide in new Func<Guid, Task>[] { s => till.SendAsync(new SendInvoiceAgain(s)), s => till.SendAsync(new EnterTaxNumber(s, $"T-{++number}")) })
         {
-            Assert.Equal("no no yes yes", await TryAsAllAsync(till, async () =>
+            Assert.Equal("no no no no yes yes", await TryAsAllAsync(till, async () =>
             {
                 var sale = await SellAsync(till);
                 await TaxedTill.SetAsync(till, sale.SaleId, new TaxResult(TaxStatus.Uncertain, null, null, TaxReasons.NoAnswer));
@@ -185,7 +198,7 @@ public sealed class AccessTableTests(PostgresServer server)
     public async Task Only_owners_change_prices_staff_and_settings()
     {
         await using var till = await Till.OpenAsync(DatabaseKind.Sqlite, server);
-        const string OnlyOwners = "no no no yes";
+        const string OnlyOwners = "no no no no no yes";
         var another = Guid.NewGuid();
         var settings = Sample.Settings(till.Site.Staff);
         settings = settings with { Staff = [.. settings.Staff, new StaffMember(another, "Usman", StaffRole.Operator)] };
@@ -200,7 +213,7 @@ public sealed class AccessTableTests(PostgresServer server)
     {
         await using var till = await Till.OpenAsync(DatabaseKind.Sqlite, server);
         var (numbers, codes) = (Sample.Submission.Registrations, Sample.Submission.Classifications);
-        Assert.Equal("yes no yes yes", await TryAsAllAsync(till, () => till.SendAsync(new SaveTaxConnection(numbers, codes))));
+        Assert.Equal("yes no no no yes yes", await TryAsAllAsync(till, () => till.SendAsync(new SaveTaxConnection(numbers, codes))));
 
         // The owner is refused for another reason, because the rates are not confirmed here.
         Assert.Equal("tax.rate-unconfirmed", (await Assert.ThrowsAsync<CommandRefusedException>(() => TryAsAllAsync(till, () => till.SendAsync(new GoLive(numbers))))).Code);
@@ -223,11 +236,13 @@ public sealed class AccessTableTests(PostgresServer server)
             await Assert.ThrowsAnyAsync<DbException>(() => till.Site.Raw.ExecuteAsync($"DELETE FROM {table}", till.Site.Business));
     }
 
-    /// <summary>Tries the same as technician, operator, manager and owner. Only a missing permission counts as a no.</summary>
+    /// <summary>Tries the same as each role, from the technician to the owner. Only a missing permission counts as a no.</summary>
     private static async Task<string> TryAsAllAsync(Till till, Func<Task> work)
     {
         till.Site.Role = StaffRole.Owner;
         await till.SendAsync(new SaveStaffMember(till.Site.Staff[StaffRole.Technician], "Bilal", StaffRole.Technician));
+        await till.SendAsync(new SaveStaffMember(till.Site.Staff[StaffRole.Preparer], "Nasir", StaffRole.Preparer));
+        await till.SendAsync(new SaveStaffMember(till.Site.Staff[StaffRole.Assistant], "Adeel", StaffRole.Assistant));
         var answers = new List<string>();
         foreach (var role in Enum.GetValues<StaffRole>())
         {

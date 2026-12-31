@@ -13,7 +13,7 @@ namespace Engine.Runtime.Sales;
 public sealed class PriceSaleHandler : QueryHandler<PriceSale, SalePrice>
 {
     /// <inheritdoc/>
-    public override string Permission => EnginePermissions.Sell;
+    public override string Permission => EnginePermissions.TakeOrders;
 
     /// <inheritdoc/>
     protected override async Task<SalePrice> HandleAsync(

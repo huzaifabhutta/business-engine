@@ -1,5 +1,4 @@
 using System.Globalization;
-using App.Desk.Dialogs;
 using App.Desk.Parts;
 using App.Desk.Payments;
 using App.Desk.Words;
@@ -33,7 +32,7 @@ internal sealed class SalesScreen : DeskScreen
 
         // Only those who answer for the business look at earlier days.
         _day = new TextPart(_words["bills.day"]) { Hint = _words["desk.day-or-today"], IsLeftToRight = true, Longest = 10, Typed = ReadAgain };
-        _day.Show(ApprovalForm.IsManager(person));
+        _day.Show(person.May(EnginePermissions.OldReceipts));
         _lines = new ListPart(_words["desk.receipt"]);
     }
 

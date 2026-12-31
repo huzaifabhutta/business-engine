@@ -10,7 +10,7 @@ namespace Engine.Runtime.Requests;
 public sealed class ListRequestsHandler : QueryHandler<ListRequests, IReadOnlyList<RequestInfo>>
 {
     /// <inheritdoc/>
-    public override string Permission => EnginePermissions.Sell;
+    public override string Permission => EnginePermissions.TakeOrders;
 
     /// <inheritdoc/>
     protected override async Task<IReadOnlyList<RequestInfo>> HandleAsync(

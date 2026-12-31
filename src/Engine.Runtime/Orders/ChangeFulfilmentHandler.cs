@@ -15,7 +15,7 @@ namespace Engine.Runtime.Orders;
 public sealed class ChangeFulfilmentHandler : CommandHandler<ChangeFulfilment, FulfilmentStatus>
 {
     /// <inheritdoc/>
-    public override string Permission => EnginePermissions.Sell;
+    public override string Permission => EnginePermissions.TakeOrders;
 
     /// <inheritdoc/>
     protected override async Task<FulfilmentStatus> HandleAsync(

@@ -11,7 +11,7 @@ namespace Engine.Runtime.Customers;
 public sealed class SaveContactHandler : CommandHandler<SaveContact, Guid>
 {
     /// <inheritdoc/>
-    public override string Permission => EnginePermissions.Sell;
+    public override string Permission => EnginePermissions.TakeOrders;
 
     /// <inheritdoc/>
     protected override async Task<Guid> HandleAsync(

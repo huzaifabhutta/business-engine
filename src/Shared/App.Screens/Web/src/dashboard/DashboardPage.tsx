@@ -10,7 +10,7 @@ import { type Bar, BarChart } from "../reports/BarChart";
 import { addressOf } from "../reports/ReportsPage";
 import { cellText, columnNamed, columnTitle, sumOf, type Table, type Value } from "../reports/table";
 import { useChanges } from "../shared/changes";
-import { type Answer, ask, person, type Site } from "../shared/engine";
+import { type Answer, ask, may, type Site } from "../shared/engine";
 import { dayText } from "../shared/text";
 import { useAnswer } from "../shared/useAnswer";
 import { t, type Word } from "../shared/words";
@@ -43,7 +43,7 @@ export function DashboardPage({ site, guide, date }: DashboardPageProps) {
         <Attention site={site} guide={guide} day={day} />
       </div>
       <div className="two">
-        <Items table={items} profits={profits} itemReport={report(itemReport(guide))} profitReport={report(guide.profitReport ?? "")} />
+        <Items table={items} profits={profits} itemReport={report(itemReport(guide))} profitReport={report(guide.profitReport?.name ?? "")} />
         <Payments table={payments} address={report("Payments")} />
       </div>
     </>
@@ -56,10 +56,10 @@ async function readAll(guide: Guide, date: string | null) {
   const day = await ask("ReadDashboard", { date });
   const run = (name: string) => ask("RunReport", { name, siteIds: [api.device().siteId], from: day.date, to: day.date });
 
-  // Only an owner may see what an item earns. The engine refuses it to everybody else.
-  const profitReport = person()?.role === "Owner" ? guide.profitReport : undefined;
+  // The engine refuses it to whoever may not see what an item earns.
+  const profit = guide.profitReport;
   const [items, profits, payments, cash] = await Promise.all([
-    run(itemReport(guide)), profitReport ? run(profitReport) : null, run("Payments"), run("DailyClosing"), date === null ? guide.live?.read() : null,
+    run(itemReport(guide)), profit && may(profit.needs) ? run(profit.name) : null, run("Payments"), run("DailyClosing"), date === null ? guide.live?.read() : null,
   ]);
   return { day, items, profits, payments, cash };
 }

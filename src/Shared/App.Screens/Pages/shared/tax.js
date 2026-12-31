@@ -9,12 +9,11 @@ import { explain, isKnown, t } from "./words.js";
 
 const problem = error => say(explain(error), "bad");
 const isOpenQuestion = bill => bill.status !== "Pending";
-const roles = ["Manager", "Owner"];
 
 export function taxPage() {
   return {
     name: "tax",
-    roles,
+    needs: "tax.manage",
     open(page) {
       const decide = h("div", { class: "rows" });
       const waiting = h("div", { class: "rows" });

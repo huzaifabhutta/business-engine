@@ -12,7 +12,7 @@ namespace Engine.Runtime.Orders;
 public sealed class PlaceOrderHandler : CommandHandler<PlaceOrder, Guid>
 {
     /// <inheritdoc/>
-    public override string Permission => EnginePermissions.Sell;
+    public override string Permission => EnginePermissions.TakeOrders;
 
     /// <inheritdoc/>
     protected override async Task<Guid> HandleAsync(

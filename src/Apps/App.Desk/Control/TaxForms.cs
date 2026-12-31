@@ -19,7 +19,7 @@ internal sealed class TaxForms(Desk desk, StaffInfo person, Func<Task> saved)
         var fields = NumberFields(known, isEmpty: false);
         await OpenAsync(
             desk.Words["tax-link.Numbers"], [new(string.Empty, desk.Words[known.IsTest ? "tax-link.test-numbers" : "tax-link.real-numbers", ("name", known.Authority)])],
-            [.. fields.Values], known.IsTest ? person.Role : StaffRole.Owner, new(desk.Words["save"], false), () => true,
+            [.. fields.Values], known.IsTest ? EnginePermissions.ConnectTax : EnginePermissions.ChangeSettings, new(desk.Words["save"], false), () => true,
             helper => desk.Client.SendAsync(new SaveTaxConnection(Read(fields), CodesOf(known)), desk.Session, helper)).ConfigureAwait(true);
     }
 
@@ -34,7 +34,7 @@ internal sealed class TaxForms(Desk desk, StaffInfo person, Func<Task> saved)
         var numbers = known.Stations.Where(s => s.Registration is not null).ToDictionary(s => s.Code, s => s.Registration!);
         await OpenAsync(
             desk.Words["tax-link.Codes"], [new(string.Empty, desk.Words["tax-link.codes-hint", ("name", known.Authority)])],
-            [.. fields.Values], known.IsTest ? person.Role : StaffRole.Owner, new(desk.Words["save"], false), () => true,
+            [.. fields.Values], known.IsTest ? EnginePermissions.ConnectTax : EnginePermissions.ChangeSettings, new(desk.Words["save"], false), () => true,
             helper => desk.Client.SendAsync(new SaveTaxConnection(numbers, Read(fields)), desk.Session, helper)).ConfigureAwait(true);
     }
 
@@ -51,7 +51,7 @@ internal sealed class TaxForms(Desk desk, StaffInfo person, Func<Task> saved)
                 new(string.Empty, desk.Words["tax-link.real-program", ("name", known.Authority)]),
                 new(string.Empty, desk.Words["tax-link.new-numbers", ("name", known.Authority)]),
             ],
-            [.. fields.Values], StaffRole.Owner, new(desk.Words["tax-link.go-live"], true), () => fields.Values.All(f => f.Trimmed.Length > 0),
+            [.. fields.Values], EnginePermissions.ChangeSettings, new(desk.Words["tax-link.go-live"], true), () => fields.Values.All(f => f.Trimmed.Length > 0),
             helper => desk.Client.SendAsync(new GoLive(Read(fields)), desk.Session, helper));
     }
 
@@ -64,7 +64,7 @@ internal sealed class TaxForms(Desk desk, StaffInfo person, Func<Task> saved)
             new(string.Empty, desk.Words["tax-link.alone-allowed", ("name", known.Authority)]),
             new(string.Empty, desk.Words["tax-link.copied"]),
         ],
-        [], StaffRole.Owner, new(desk.Words["tax-link.go-live"], true), () => true,
+        [], EnginePermissions.ChangeSettings, new(desk.Words["tax-link.go-live"], true), () => true,
         helper => desk.Client.SendAsync(new GoLive(new Dictionary<string, string>(), IsConnected: false), desk.Session, helper));
 
     private Dictionary<string, TextPart> NumberFields(TaxConnection known, bool isEmpty) => known.Stations.ToDictionary(s => s.Code, s => new TextPart(
@@ -78,10 +78,10 @@ internal sealed class TaxForms(Desk desk, StaffInfo person, Func<Task> saved)
         fields.Where(f => f.Value.Trimmed.Length > 0).ToDictionary(f => f.Key, f => f.Value.Trimmed);
 
     private async Task OpenAsync(
-        string title, Fact[] facts, TextPart[] fields, StaffRole lowest, (string Label, bool IsFinal) save, Func<bool> isComplete, Func<Connection.DeskPerson?, Task> send)
+        string title, Fact[] facts, TextPart[] fields, string needs, (string Label, bool IsFinal) save, Func<bool> isComplete, Func<Connection.DeskPerson?, Task> send)
     {
         var staff = (await desk.Client.ReadSiteAsync(desk.Words.Language, desk.Session).ConfigureAwait(true)).Staff;
-        var helper = new Helper(desk, staff, person, lowest);
+        var helper = new Helper(desk, staff, person, s => s.May(needs));
         var form = new DeskForm(title, [.. fields, .. helper.Parts]);
         form.Say(facts);
         form.Do = [new(save.Label, DeskKey.Enter, SaveAsync, () => isComplete() && helper.IsReady) { IsMain = true, IsDanger = save.IsFinal }];

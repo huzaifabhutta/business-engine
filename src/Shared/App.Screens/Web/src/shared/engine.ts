@@ -27,6 +27,9 @@ export const connect = <Commands extends { [Name in keyof Commands]: Operations[
 
 export const newId: () => string = api.newId;
 export const person = (): { userId: string; name: string; role: Role; code: string | null } | null => api.person();
+/** Whether the person who is signed in may do something. */
+export const may = (permission: string): boolean => api.may(permission);
+
 /** Why the engine did not do something. */
 export interface Refusal extends Error {
   code: string;

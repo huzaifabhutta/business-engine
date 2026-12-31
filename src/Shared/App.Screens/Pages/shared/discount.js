@@ -37,7 +37,7 @@ export function openDiscount({ subjectId, subtotal, ask, isPossible, use, proble
     const { staff } = await api.readSite(currentLanguage());
     close();
     askForApproval({
-      staff, onProblem: problem, isDanger: false,
+      staff, needs: "sales.large-discount", onProblem: problem, isDanger: false,
       words: { title: "discount.approval", explain: "discount.approval-explain", why: "discount.approval-why", go: "discount.approval-go" },
       work: async (send, reason) => {
         await send("ApproveDiscount", { subjectId, amount: price.approvalNeeded, reason });

@@ -9,13 +9,13 @@ internal static class SettingsChange
     /// <summary>Checks and saves them. Every version is kept, so the number is enough to see what changed.</summary>
     /// <returns>The new version.</returns>
     public static async Task<int> ApplyAsync(
-        SiteSettings settings, string action, Guid? subject, SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel)
+        SiteSettings settings, string action, Guid? subject, SiteMoment moment, IEngineTransaction transaction, CancellationToken cancel, object? what = null)
     {
         settings.Check();
         await EndSessionsAsync(moment.Settings, settings, transaction, cancel).ConfigureAwait(false);
         var version = await transaction.Settings.AddAsync(settings with { FormerStaff = FindFormer(moment.Settings, settings.Staff) }, cancel).ConfigureAwait(false);
         await transaction.Events.AddAsync("settings.applied", moment, new { version }, cancel).ConfigureAwait(false);
-        await transaction.Audit.AddAsync(moment.Context, action, subject, new { version }, cancel).ConfigureAwait(false);
+        await transaction.Audit.AddAsync(moment.Context, action, subject, what is null ? new { version } : new { version, what }, cancel).ConfigureAwait(false);
         return version;
     }
 

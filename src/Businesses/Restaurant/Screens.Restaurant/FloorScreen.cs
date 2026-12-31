@@ -1,6 +1,6 @@
-using App.Desk.Dialogs;
 using App.Desk.Parts;
 using App.Desk.Words;
+using Modules.Restaurant;
 using Modules.Restaurant.Orders;
 using Modules.Restaurant.Tables;
 
@@ -20,7 +20,7 @@ internal sealed class FloorScreen : DeskScreen
     public FloorScreen(RestaurantWork work)
     {
         (_work, _words) = (work, work.Desk.Words);
-        var noTables = ApprovalForm.IsManager(work.Person) ? $"{_words["no-tables"]} {_words["no-tables-owner"]}" : _words["no-tables"];
+        var noTables = work.Person.May(RestaurantModule.ManageTables) ? $"{_words["no-tables"]} {_words["no-tables-owner"]}" : _words["no-tables"];
         _tables = new ListPart(_words["tables"], row => OpenAsync((Table)row.Subject!)) { Shape = ListShape.Plan, WhenEmpty = noTables };
         _number = new TextPart(_words["table-number"]) { Longest = 20, List = _tables, Typed = Find, IsQuiet = true };
         _others = new OtherOrders(work);

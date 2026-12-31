@@ -29,7 +29,7 @@ internal sealed class OrderScreen : DeskScreen
     {
         (_work, _words, _order) = (work, work.Desk.Words, order);
         _ending = new OrderEnding(work, order, TryAsync);
-        var emptyMenu = work.Person.Role == StaffRole.Owner ? $"{_words["empty-menu"]} {_words["empty-menu-owner"]}" : _words["empty-menu"];
+        var emptyMenu = work.Person.May(EnginePermissions.ManageItems) ? $"{_words["empty-menu"]} {_words["empty-menu-owner"]}" : _words["empty-menu"];
         _dishes = new ListPart(_words["menu"], row => ChooseAsync((MenuDish)row.Subject!))
         {
             Shape = ListShape.Tiles,
@@ -284,7 +284,7 @@ internal sealed class OrderScreen : DeskScreen
         }
         catch (SiteRefusedException refusal) when (ApprovalForm.Needs(refusal))
         {
-            new ApprovalForm(_work.Desk, _work.Data.Staff, _work.Person).Ask("approval", (helper, reason) => TryAsync(() => SendAsync(helper, reason)));
+            new ApprovalForm(_work.Desk, _work.Data.Staff, _work.Person).Ask("approval", EnginePermissions.CancelStarted, (helper, reason) => TryAsync(() => SendAsync(helper, reason)));
         }
     });
 

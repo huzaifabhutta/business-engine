@@ -10,7 +10,7 @@ namespace Engine.Runtime.Calls;
 public sealed class ListCallsHandler : QueryHandler<ListCalls, IReadOnlyList<CustomerCall>>
 {
     /// <inheritdoc/>
-    public override string Permission => EnginePermissions.Sell;
+    public override string Permission => EnginePermissions.TakeOrders;
 
     /// <inheritdoc/>
     protected override async Task<IReadOnlyList<CustomerCall>> HandleAsync(

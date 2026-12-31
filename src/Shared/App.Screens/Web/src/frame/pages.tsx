@@ -3,7 +3,6 @@
 import type { ReactNode } from "react";
 import type { Entry } from "../dashboard/entry";
 import type { Change } from "../shared/changes";
-import type { Role } from "../shared/engine";
 import { t, type Word } from "../shared/words";
 
 /** What a page without React gives back when it opens. */
@@ -20,7 +19,9 @@ export interface Page {
 
   /** What the navigation says. Without a title, it is not there. */
   title?: Word | null;
-  roles?: Role[];
+
+  /** The permission that it needs. */
+  needs?: string;
 
   /** The entry of the navigation that it belongs to, if that is another one. */
   tabOf?: (args: string[]) => string;
@@ -85,8 +86,8 @@ export interface Business {
   /** Where the reports of its modules stand in the list. */
   reportSubjects?: Record<string, string>;
 
-  /** The report that says what each item earns. Only an owner may read it. */
-  profitReport?: string;
+  /** The report that says what each item earns, and the permission that it needs. */
+  profitReport?: { name: string; needs: string };
   live?: Live;
 }
 

@@ -105,6 +105,7 @@ export const payPage = {
 
     function render() {
       const { invoice, content: { lines, advances } } = order;
+      const canTake = data.site.isStation && api.may("sales.sell");
       show(page,
         h("section", { class: "basket" },
           h("div", {}, h("div", { class: "basket-head" },
@@ -116,11 +117,11 @@ export const payPage = {
             h("span", { class: "line-total" }, rupees(lineTotal(line)))))),
           h("div", { class: "basket-foot" },
             h("p", { class: "total" }, h("span", {}, t("total")), h("strong", {}, rupees(lines.reduce((sum, l) => sum + lineTotal(l), 0)))),
-            invoice && data.site.isStation && h("div", { class: "pair invoice-actions" },
+            invoice && canTake && h("div", { class: "pair invoice-actions" },
               h("button", { type: "button", onclick: () => showReceipt(invoice.saleId, { isAgain: true }) }, t("pay.print-again")),
               h("button", { type: "button", onclick: cancelInvoice }, t("pay.cancel-invoice"))),
             !invoice && advances.length === 0 && canDivide(lines) && h("button", { type: "button", onclick: () => openSplit(order) }, t("pay.by-dish")))),
-        paymentPanel({ subjectId: orderId, lines, advances, invoice, canTake: data.site.isStation, problem, finish: pay, issue: invoice ? null : printInvoice }));
+        paymentPanel({ subjectId: orderId, lines, advances, invoice, canTake, problem, finish: pay, issue: invoice ? null : printInvoice }));
     }
 
     function openSplit(from) {

@@ -9,7 +9,10 @@ public static class EnginePermissions
     /// <summary>See what has to be prepared, report what is done, and what is sold out. Displays have only this one.</summary>
     public const string Prepare = "work.prepare";
 
-    /// <summary>Take orders and payments, issue today's receipts, move and count cash.</summary>
+    /// <summary>Take and change orders, and answer the customers who order themselves.</summary>
+    public const string TakeOrders = "orders.take";
+
+    /// <summary>Take payments, issue invoices and today's receipts, move and count cash.</summary>
     public const string Sell = "sales.sell";
 
     /// <summary>Give a discount above the limit of the settings.</summary>
@@ -48,6 +51,9 @@ public static class EnginePermissions
     /// <summary>Enter money received from banks and wallets, and decide what it belongs to.</summary>
     public const string ManageSettlements = "settlements.manage";
 
-    /// <summary>Change prices, staff and settings.</summary>
+    /// <summary>Change items, their prices and pictures.</summary>
+    public const string ManageItems = "items.manage";
+
+    /// <summary>Change staff and settings, and go live. Only owners have it, and nobody can be given it.</summary>
     public const string ChangeSettings = "settings.change";
 }

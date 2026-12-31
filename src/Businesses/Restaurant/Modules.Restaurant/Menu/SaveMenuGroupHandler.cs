@@ -1,11 +1,12 @@
 using Engine.Contracts.Commands;
 using Engine.Contracts.Modules;
+using Engine.Contracts.Security;
 
 namespace Modules.Restaurant.Menu;
 
 internal sealed class SaveMenuGroupHandler : IModuleCommandHandler<SaveMenuGroup, Guid>
 {
-    public string Permission => RestaurantModule.ManageMenu;
+    public string Permission => EnginePermissions.ManageItems;
 
     public bool ChangesSettings => true;
 

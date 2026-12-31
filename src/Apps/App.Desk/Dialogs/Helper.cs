@@ -18,16 +18,16 @@ internal sealed class Helper
     /// <param name="desk">The app.</param>
     /// <param name="staff">Who works here.</param>
     /// <param name="person">Who asks, or null if nobody is signed in.</param>
-    /// <param name="lowest">The lowest role that may do it.</param>
-    public Helper(Desk desk, IEnumerable<StaffInfo> staff, StaffInfo? person, StaffRole lowest)
+    /// <param name="may">Whether somebody may do it.</param>
+    public Helper(Desk desk, IEnumerable<StaffInfo> staff, StaffInfo? person, Func<StaffInfo, bool> may)
     {
         _desk = desk;
-        IsNeeded = person is null || person.Role < lowest;
-        _who = new ListPart(desk.Words[$"role.{lowest}"]) { Shape = ListShape.Tabs };
+        IsNeeded = person is null || !may(person);
+        _who = new ListPart(desk.Words["column.Approver"]) { Shape = ListShape.Tabs };
         _pin = new TextPart(desk.Words["sign-in.pin"]) { IsSecret = true, IsLeftToRight = true, Longest = 8 };
 
-        // Managers first, because they are in the building more often than the owner.
-        _who.Fill(staff.Where(s => s.Role >= lowest).OrderBy(s => s.Role).Select(s => new Row(s.Name) { Subject = s }));
+        // Managers first, and owners last, because they are not always in the building.
+        _who.Fill(staff.Where(may).OrderBy(s => s.Role != StaffRole.Manager).ThenBy(s => s.Role).Select(s => new Row(s.Name) { Subject = s }));
         Parts = IsNeeded ? [_who, _pin] : [];
     }
 

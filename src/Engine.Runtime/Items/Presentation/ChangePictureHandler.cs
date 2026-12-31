@@ -16,7 +16,7 @@ public sealed class ChangePictureHandler : CommandHandler<ChangePicture, ItemDes
     private const int MostPictures = 500;
 
     /// <inheritdoc/>
-    public override string Permission => EnginePermissions.ChangeSettings;
+    public override string Permission => EnginePermissions.ManageItems;
 
     /// <inheritdoc/>
     public override bool ChangesSettings => true;

@@ -122,7 +122,7 @@ public sealed record SiteMoment(
     public bool Allows(string permission) =>
         Device.Use == DeviceUse.Display
             ? permission == EnginePermissions.Prepare
-            : RolePermissions.Has(Operator.Role, permission) || Modules.Allows(Operator.Role, permission);
+            : StaffPermissions.Allows(Operator, permission, Modules);
 
     /// <summary>Refuses a person who does not have a permission.</summary>
     /// <param name="permission">The name of the permission.</param>
