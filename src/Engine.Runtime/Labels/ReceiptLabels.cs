@@ -6,6 +6,9 @@ namespace Engine.Runtime.Labels;
 /// <summary>The engine's own words for receipts. Modules can replace them.</summary>
 public static class ReceiptLabels
 {
+    /// <summary>The last line, in the words of the business. There is no standard one.</summary>
+    public const string Closing = "Closing";
+
     private static readonly (string Name, string English, string Urdu)[] Words =
     [
         ("Sale", "Receipt", "رسید"),

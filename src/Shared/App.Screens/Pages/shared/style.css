@@ -369,6 +369,11 @@ body:has(.page-pay, .page-receipt) #messages { inset-inline-start: auto; }
 .change strong { font-size: var(--text-huge); font-weight: 800; font-stretch: 80%; line-height: 1.1; }
 .receipt { background: var(--paper); color: var(--print); padding: 4mm; display: grid; gap: 4px; font-size: 13.6px; text-align: center; overflow-wrap: anywhere; }
 .receipt h1 { font-size: 18px; font-stretch: 100%; }
+.receipt > canvas { justify-self: center; max-width: 60%; max-height: 72px; }
+.receipt-closing { margin-top: 6px; }
+.receipt-look { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 340px); gap: 24px; align-items: start; }
+.receipt-look .paper { display: block; width: 100%; background: var(--paper); }
+.receipt-look .paper-place { display: grid; gap: 8px; }
 .receipt .stamp { font-weight: 700; border: 1px solid var(--print); padding: 2px; }
 .receipt-rows { display: grid; gap: 3px; padding: 6px 0; border-top: 1px dashed var(--print); text-align: start; }
 .receipt-rows > div { display: flex; justify-content: space-between; gap: 10px; }
@@ -498,7 +503,7 @@ body:has(.page-pay, .page-receipt) #messages { inset-inline-start: auto; }
   header nav { position: fixed; inset: auto 0 0; z-index: 2; height: var(--bar); flex-direction: row; padding: 0 0 env(safe-area-inset-bottom); background: var(--ink); overflow: visible; }
   header nav > * { flex: 1 1 0; min-width: 0; min-height: 56px; justify-items: center; padding: 2px; font-size: 12px; text-align: center; }
   .page:is(.page-order, .page-sale) { grid-template-columns: minmax(0, 1fr) 300px; }
-  .two { grid-template-columns: minmax(0, 1fr); }
+  .two, .receipt-look { grid-template-columns: minmax(0, 1fr); }
   .panel + .panel { border-inline-start: 0; border-top: 2px solid var(--ink); }
   body:has(.frame) #messages { inset: 4px 8px auto; width: fit-content; margin-inline: auto; }
   body:has(.frame) .message { padding: 8px 14px; font-size: var(--text-small); line-height: 1.3; }

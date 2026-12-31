@@ -2,6 +2,7 @@
 // counted by the engine, so a second one says that it is a copy.
 
 import * as api from "./api.js";
+import { drawPicture } from "./base64.js";
 import { count, fromPaisa, rupees, toPaisa } from "./amounts.js";
 import { action, h, say, show } from "./dom.js";
 import { dateAndTime } from "./parts.js";
@@ -17,6 +18,16 @@ export function showReceipt(documentId, { amount = 0, amountTitle = "pay.change"
   afterwards.set(documentId, { amount, amountTitle, next, home, isKept });
   if (isAgain || isKept) given.delete(documentId);
   location.hash = `#/receipt/${documentId}`;
+}
+
+// Without it, a receipt is still complete.
+async function readLogo() {
+  try {
+    const { logo } = await api.ask("ReadReceiptDesign");
+    return logo && await drawPicture(logo);
+  } catch {
+    return null;
+  }
 }
 
 const pause = time => new Promise(go => setTimeout(go, time));
@@ -52,8 +63,9 @@ export function receiptPage(start, {
       let isOpen = true;
       const issue = async () => {
         const comesByItself = Boolean(await ownPrinter().catch(() => null));
-        given.set(documentId, { receipt: await take(documentId), isPrinted: comesByItself, comesByItself });
-        show(place, draw(given.get(documentId).receipt));
+        const [receipt, logo] = await Promise.all([take(documentId), readLogo()]);
+        given.set(documentId, { receipt, logo, isPrinted: comesByItself, comesByItself });
+        show(place, draw(given.get(documentId)));
       };
       const print = action(async () => {
         await first;
@@ -81,7 +93,7 @@ export function receiptPage(start, {
           if (!isOpen) return;
           if (!given.has(documentId)) return issue();
         }
-        show(place, draw(given.get(documentId).receipt));
+        show(place, draw(given.get(documentId)));
         await addNumber();
       }
 
@@ -92,20 +104,20 @@ export function receiptPage(start, {
         const taxResult = await readTax(documentId);
         if (!isOpen || shown.isPrinted || given.get(documentId) !== shown) return;
         shown.receipt = { ...shown.receipt, taxResult };
-        show(place, draw(shown.receipt));
+        show(place, draw(shown));
       }
     },
   };
 }
 
 // In the words and the language of the receipt, which stay as they were on the day of the sale. A module can add notes of its own.
-function draw(receipt) {
+function draw({ receipt, logo }) {
   const word = name => receipt.labels[name] ?? tell(receipt.language, receipt.labels, `receipt.${name}`);
   const row = (name, value, kind = null) => h("div", { class: kind }, h("span", {}, name), h("span", { dir: "ltr" }, value));
   const taxes = new Map();
   for (const line of receipt.lines) taxes.set(line.taxRatePercent, (taxes.get(line.taxRatePercent) ?? 0) + toPaisa(line.tax));
   return h("article", { class: "receipt", lang: receipt.language, dir: receipt.language === "ur" ? "rtl" : "ltr" },
-    h("h1", {}, receipt.header.businessName),
+    logo, h("h1", {}, receipt.header.businessName),
     h("p", {}, receipt.header.siteName), receipt.header.address && h("p", {}, receipt.header.address),
     receipt.header.taxRegistration && h("p", {}, word("TaxRegistration"), " ", h("bdi", {}, receipt.header.taxRegistration)),
     receipt.isTestMode && h("p", { class: "stamp" }, word("TestMode")),
@@ -129,5 +141,6 @@ function draw(receipt) {
       receipt.due ? row(`${word("Due")} · ${[...new Set(receipt.payments.map(p => word(`PaymentMethod.${p.method}`)))].join(", ")}`, fromPaisa(toPaisa(receipt.due)), "receipt-due")
         : receipt.payments.map(p => row(word(`PaymentMethod.${p.method}`), fromPaisa(toPaisa(p.amount))))),
     receipt.taxResult.taxNumber && h("p", {}, word("TaxNumber"), " ", h("bdi", {}, receipt.taxResult.taxNumber)),
-    h("p", {}, word(`TaxStatus.${receipt.taxResult.status}`)));
+    h("p", {}, word(`TaxStatus.${receipt.taxResult.status}`)),
+    receipt.labels.Closing && h("p", { class: "receipt-closing" }, receipt.labels.Closing));
 }

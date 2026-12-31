@@ -57,10 +57,12 @@ public sealed class SettingsCopyTests(PostgresServer server)
     public async Task A_test_database_beside_a_real_one_has_no_numbers_and_sells_without_waiting_for_any()
     {
         await using var till = await OpenAsync();
+        await till.SendAsync(new SaveReceiptDesign(null, "Thank you"));
         await using var real = await CopyAsync(till);
         await using var copy = await CreateEmptyAsync(till);
         await FillAsync(real, copy, TaxSubmission.ForTestsAlone);
         var settings = await SettingsAsync(copy);
+        Assert.Equal("Thank you", settings.Receipt!.ClosingLine);
         Assert.Equal((OperatingMode.Test, null), (settings.Mode, settings.Submission));
         Assert.Equal(0, await copy.Raw.ReadAsync<int>("SELECT COUNT(*) FROM tax_connections WHERE submission_json LIKE '%00001%'"));
         var draft = till.Example(Till.Pay(PaymentMethod.Cash, 2_204));

@@ -46,8 +46,8 @@ internal sealed class PrintSource(
         var transaction = await database.BeginReadAsync(site.BusinessId, site.SiteId, cancel).ConfigureAwait(false);
         await using (transaction.ConfigureAwait(false))
         {
-            var (zone, words) = await ReadLookAsync(transaction, receipt.Language, cancel).ConfigureAwait(false);
-            return new ReceiptLook(paper, zone, words, null);
+            var (zone, words, logo) = await ReadLookAsync(transaction, receipt.Language, cancel).ConfigureAwait(false);
+            return new ReceiptLook(paper, zone, words, Logo.TryRead(logo));
         }
     }
 
@@ -64,10 +64,10 @@ internal sealed class PrintSource(
     public Task<bool> SaveAsync(Guid jobId, JobState state, CancellationToken cancel) => engine.ExecuteAsync(
         new RecordJobState(jobId, state), new CommandContext(ids.Create(), site.BusinessId, site.SiteId, site.NodeId, Guid.Empty, time.GetUtcNow()), cancel);
 
-    private async Task<(TimeZoneInfo Zone, IReadOnlyDictionary<string, string> Words)> ReadLookAsync(
+    private async Task<(TimeZoneInfo Zone, IReadOnlyDictionary<string, string> Words, string? Logo)> ReadLookAsync(
         IEngineTransaction transaction, string? language, CancellationToken cancel)
     {
         var settings = await transaction.Settings.FindLatestAsync(cancel).ConfigureAwait(false) ?? throw new InvalidOperationException("The site has no settings.");
-        return (settings.ToBusinessDay().TimeZone, modules.For(settings).Labels.ForScreens(language ?? settings.Language));
+        return (settings.ToBusinessDay().TimeZone, modules.For(settings).Labels.ForScreens(language ?? settings.Language), settings.Receipt?.Logo);
     }
 }

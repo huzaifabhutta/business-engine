@@ -8,6 +8,7 @@ using Engine.Core.Taxes;
 using Engine.Runtime.Documents;
 using Engine.Runtime.Items;
 using Engine.Runtime.Orders;
+using Engine.Runtime.Receipts;
 using Engine.Runtime.Settings;
 using Engine.Runtime.Stock;
 using Engine.Runtime.Storage;
@@ -93,7 +94,7 @@ internal sealed class SaleMaker(IIdSource ids, DocumentRecorder recorder)
             IsTestMode = settings.Mode == OperatingMode.Test,
             DiscountBasis = settings.Authority.DiscountBasis,
             Language = settings.Language,
-            Labels = moment.Modules.Labels.ForReceipt(settings.Language),
+            Labels = ReceiptWords.Of(moment),
         };
     }
 

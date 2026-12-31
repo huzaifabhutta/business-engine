@@ -153,6 +153,12 @@ public static class ReceiptPicture
             if (receipt.TaxResult.QrContent is { Length: > 0 } content && QrPicture.Draw(content, QrWidth, (int)writer.Width) is { } code) writer.Picture(code);
 
             writer.Centre(Word($"TaxStatus.{receipt.TaxResult.Status}"), _usual);
+            if (receipt.Labels.GetValueOrDefault("Closing") is { } closing)
+            {
+                writer.Space(look.Paper.TextSize / 2f);
+                writer.Centre(closing, _usual);
+            }
+
             writer.Space(look.Paper.TextSize);
         }
 

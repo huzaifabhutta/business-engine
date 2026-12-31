@@ -1,9 +1,11 @@
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
+using Engine.Contracts.Receipts;
 using Engine.Contracts.Security;
 using Engine.Core.Closing;
 using Engine.Core.Refusals;
 using Engine.Core.Taxes;
+using Engine.Runtime.Receipts;
 
 namespace Engine.Runtime.Settings;
 
@@ -33,6 +35,9 @@ public sealed partial record SiteSettings
 
     /// <summary>The language of receipts.</summary>
     public required string Language { get; init; }
+
+    /// <summary>What the business adds to its receipts, or null if it never chose anything.</summary>
+    public ReceiptDesign? Receipt { get; init; }
 
     /// <summary>Who receives the tax.</summary>
     public required TaxAuthority Authority { get; init; }
@@ -89,6 +94,7 @@ public sealed partial record SiteSettings
 
         _ = new TaxRuleBook(TaxRules);
         Submission?.Check(Mode);
+        if (Receipt is not null) _ = ReceiptDesignRules.Read(Receipt);
     }
 
     /// <summary>Whether someone is an owner of this site.</summary>

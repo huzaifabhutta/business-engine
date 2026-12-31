@@ -2,6 +2,7 @@ using Engine.Contracts.Receipts;
 using Engine.Contracts.Sales;
 using Engine.Core.Taxes;
 using Engine.Runtime.Documents;
+using Engine.Runtime.Receipts;
 using Engine.Runtime.Settings;
 
 namespace Engine.Runtime.Returns;
@@ -28,7 +29,7 @@ internal static class CreditNotes
             IsTestMode = settings.Mode == OperatingMode.Test,
             DiscountBasis = sale.DiscountBasis,
             Language = settings.Language,
-            Labels = moment.Modules.Labels.ForReceipt(settings.Language),
+            Labels = ReceiptWords.Of(moment),
         };
     }
 }

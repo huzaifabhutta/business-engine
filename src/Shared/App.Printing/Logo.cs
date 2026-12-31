@@ -29,6 +29,16 @@ public sealed class Logo
         return bitmap is null ? null : new Logo(file);
     }
 
+    /// <summary>Reads the logo of a <see cref="Engine.Contracts.Receipts.ReceiptDesign"/>.</summary>
+    /// <param name="text">The file as Base64, or null if there is none.</param>
+    /// <returns>The logo, or null. A receipt comes out without it then.</returns>
+    public static Logo? TryRead(string? text)
+    {
+        if (string.IsNullOrEmpty(text)) return null;
+        var file = new byte[text.Length];
+        return Convert.TryFromBase64String(text, file, out var count) ? TryRead(file[..count]) : null;
+    }
+
     /// <summary>Makes it fit, never larger than it is, and turns shades of grey into patterns of dots.</summary>
     internal DotImage Fit(int width, int height)
     {

@@ -8,6 +8,7 @@ import { Sheet } from "../shared/Sheet";
 import { dayText } from "../shared/text";
 import { useAnswer } from "../shared/useAnswer";
 import { t } from "../shared/words";
+import { ReceiptLook } from "./ReceiptLook";
 
 type Profile = Answer<"ReadSiteProfile">;
 type Rate = Profile["taxRates"][number];
@@ -19,6 +20,7 @@ export function ProfilePage({ whenChanged }: { whenChanged: () => void }) {
     <>
       {profile.isManagedOnline && <p className="hint">{t("refused:settings.managed-in-cloud")}</p>}
       <Details profile={profile} whenChanged={whenChanged} />
+      <ReceiptLook isFixed={profile.isManagedOnline === true} />
       <Rates profile={profile} whenChanged={readAgain} />
     </>
   );

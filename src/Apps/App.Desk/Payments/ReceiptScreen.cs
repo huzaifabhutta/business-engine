@@ -4,6 +4,7 @@ using App.Desk.Words;
 using App.Printing;
 using App.Site.Printing;
 using Engine.Contracts.Receipts;
+using Engine.Contracts.Settings;
 using Engine.Contracts.Tax;
 
 namespace App.Desk.Payments;
@@ -157,8 +158,8 @@ internal sealed class ReceiptScreen(Desk desk, Guid documentId, decimal change, 
     {
         // In the language of the receipt, which can differ from that of the app.
         var words = (await desk.Client.ReadSiteAsync(receipt.Language, desk.Session).ConfigureAwait(true)).Labels;
-        var look = new ReceiptLook(PaperSize.Wide, desk.Time.LocalTimeZone, words, null);
-        Picture = await Task.Run(() => ReceiptPicture.Draw(receipt, look), desk.Session).ConfigureAwait(true);
+        var design = await desk.Client.AskAsync(new ReadReceiptDesign(), desk.Session).ConfigureAwait(true);
+        Picture = await Task.Run(() => ReceiptPicture.Draw(receipt, new ReceiptLook(PaperSize.Wide, desk.Time.LocalTimeZone, words, Logo.TryRead(design.Logo))), desk.Session).ConfigureAwait(true);
         _receipt = receipt;
         Refresh();
     }

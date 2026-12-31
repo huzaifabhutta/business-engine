@@ -2,10 +2,12 @@ using System.Collections.Concurrent;
 using System.Diagnostics;
 using App.Desk.Parts;
 using App.Desk.Payments;
+using App.Printing;
 using App.Printing.Tests.Printers;
 using App.Site.Printing;
 using App.Site.Tests.Taxes;
 using Engine.Contracts.Devices;
+using Engine.Contracts.Settings;
 
 namespace App.Desk.Tests;
 
@@ -29,6 +31,22 @@ public sealed class ReceiptTests
         await UntilAsync(() => printer.Paper.Pieces.Count == 2);
         await cashier.PressAsync(DeskKey.Escape);
         await cashier.SeesAsync("== Tables ==");
+    }
+
+    [Fact]
+    public async Task The_receipt_on_the_screen_has_the_logo_and_the_closing_line_of_the_paper()
+    {
+        await using var printer = new SimulatedPrinter();
+        await using var node = await Cashier.OpenRestaurantAsync();
+        await node.Counter.SendAsync(new SaveReceiptDesign(Convert.ToBase64String(TestPicture.Draw("Till", PaperSize.Narrow, DateTimeOffset.UnixEpoch)[0].ToPng()), "Thank you for your visit."));
+        await using var cashier = await PayTests.OpenBillAsync(node, "naan");
+        var device = (await node.Counter.AskAsync(new ListDevices())).Single(d => d.Name == "Counter PC").DeviceId;
+        await node.Counter.SendAsync(new SavePrinters([new("Till", $"127.0.0.1:{printer.Port}", "80mm")], [], [new StationLink(device, "Till", false)]));
+        await cashier.PressAsync(DeskKey.F5, DeskKey.Enter);
+        await UntilAsync(() => printer.Paper.Pieces.Count == 1);
+        var (screen, paper) = (await cashier.LookAsync(d => ((IPictureScreen)d.Screen).Picture.Single()), printer.Paper.Pieces[0]);
+        Assert.Equal(paper.Height, screen.Height);
+        foreach (var first in new[] { 0, paper.Height - 60 }) Assert.True(screen.Rows(first, 60).SequenceEqual(paper.Rows(first, 60)), $"Different from row {first}.");
     }
 
     [Fact]
