@@ -63,6 +63,27 @@ public sealed partial class ManyTabsTests(Browser browser)
             "state => { Object.defineProperty(document, 'visibilityState', { value: state, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }", state);
     }
 
+    /// <summary>A lost request gives no error. A page that only waits would show old orders, and nobody would know.</summary>
+    /// <param name="script">Where the silence is: the shared connection itself, or its request.</param>
+    [Theory]
+    [InlineData("window.SharedWorker = class { port = { postMessage() {}, close() {} }; };")]
+    [InlineData("delete window.SharedWorker; const ask = window.fetch; let lost = 0; window.fetch = (to, how) => to === '/v1/changes' && lost++ === 0 ? new Promise(() => {}) : ask(to, how);")]
+    public async Task A_page_whose_connection_says_nothing_at_all_opens_another_one(string script)
+    {
+        await using var node = await RestaurantNode.OpenAsync(browser);
+        var tablet = await node.AddAsync("Sana", RestaurantNode.StaffPin);
+        await tablet.Page.AddInitScriptAsync(script);
+        await tablet.Page.ReloadAsync();
+        await tablet.TableSaysAsync("1", "Free");
+        var other = await node.AddAsync("Hamza", RestaurantNode.StaffPin);
+        await other.PressTableAsync("1");
+        await other.PressExactlyAsync("Tandoor");
+        await other.PressAsync("Naan Rs 40");
+        await other.PressAsync("Save order");
+        await other.SeesAsync("Order saved");
+        await Assertions.Expect(tablet.TableCard("1")).ToHaveAccessibleNameAsync(Amount(), new() { Timeout = 15_000 });
+    }
+
     [GeneratedRegex(@"Rs\s40")]
     private static partial Regex Amount();
 }

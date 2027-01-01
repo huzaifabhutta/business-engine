@@ -257,6 +257,8 @@ function hear(as, tell) {
   if (!window.SharedWorker) return hearAlone(as, tell);
   const worker = new SharedWorker("/screens/shared/listener.js", { type: "module", name: "changes" });
   let stop = () => {
+    clearTimeout(silence);
+    worker.onerror = null;
     window.removeEventListener("pagehide", away);
     window.removeEventListener("pageshow", back);
     away();
@@ -266,8 +268,12 @@ function hear(as, tell) {
   const back = ({ persisted }) => { if (persisted) worker.port.postMessage(as); };
   window.addEventListener("pagehide", away);
   window.addEventListener("pageshow", back);
-  worker.port.onmessage = ({ data }) => tell(data);
-  worker.onerror = () => { stop(); stop = hearAlone(as, tell); };
+  const goAlone = () => { stop(); stop = hearAlone(as, tell); };
+
+  // It says soon whether there is a connection. If its own file got lost on the way, it never says anything, and no error comes either.
+  const silence = setTimeout(goAlone, 9000);
+  worker.port.onmessage = ({ data }) => { clearTimeout(silence); tell(data); };
+  worker.onerror = goAlone;
   worker.port.postMessage(as);
   return () => stop();
 }

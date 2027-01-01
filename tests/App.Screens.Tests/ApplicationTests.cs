@@ -162,7 +162,9 @@ public sealed class ApplicationTests(Browser browser)
         await waiter.PressAsync("Naan Rs 40");
         await waiter.PressAsync("Send order");
         await waiter.SeesAsync("Order sent to the kitchen");
-        await display.SeesAsync("Naan");
+
+        // A request that got lost while the computer stopped is given up after six seconds.
+        await Assertions.Expect(display.Page.GetByText("Naan").First).ToBeVisibleAsync(new() { Timeout = 12_000 });
         Assert.Contains(await node.Node.Counter.AskAsync(new ListDevices()), d => d is { Use: DeviceUse.Display, State: DeviceState.Approved });
     }
 
