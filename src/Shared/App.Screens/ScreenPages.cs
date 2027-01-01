@@ -1,4 +1,6 @@
 using System.Reflection;
+using System.Security.Cryptography;
+using System.Text;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -30,6 +32,12 @@ public static class ScreenPages
     private static readonly FileExtensionContentTypeProvider Types = new();
 
     private static readonly EmbeddedPages Embedded = new(Assembly.GetExecutingAssembly());
+
+    // Browsers read a line end of Windows as one of their own before they compare the script with the policy.
+    private static readonly string Again = Encoding.UTF8.GetString(Read("shared/again.js")).ReplaceLineEndings("\n");
+
+    /// <summary>The same rules, and the one script that stands inside a first page.</summary>
+    private static readonly string StartPolicy = $"{Policy}; script-src 'self' 'sha256-{Convert.ToBase64String(SHA256.HashData(Encoding.UTF8.GetBytes(Again)))}'";
 
     /// <summary>All that a tablet gets before it is encrypted, besides the page itself.</summary>
     public static IReadOnlyList<string> OfferFiles { get; } = [
@@ -102,7 +110,7 @@ public static class ScreenPages
     public static void MapForOwners(IEndpointRouteBuilder routes, IReadOnlyList<BusinessPages> businesses, IReadOnlyDictionary<string, string> programs)
     {
         foreach (var file in Files.Where(f => !IsStart(f))) MapFile(routes, file, $"/screens/{file}");
-        MapFile(routes, "apps/owner/index.html", OfficeAddress);
+        MapStart(routes, Read("apps/owner/index.html"), OfficeAddress);
         MapBusinesses(routes, businesses, programs);
 
         // The browser keeps what follows the #, so a link to a page still leads there.
@@ -116,22 +124,23 @@ public static class ScreenPages
     {
         foreach (var file in Files.Where(f => f.StartsWith("shared/", StringComparison.Ordinal) && !f.EndsWith(".js", StringComparison.Ordinal))) MapFile(routes, file, $"/screens/{file}");
         var pages = new EmbeddedPages(program);
-        foreach (var file in pages.Files) MapFile(routes, file, pages.Read(file), file == "index.html" ? "/" : $"/{file}");
+        MapStart(routes, pages.Read("index.html"), "/");
+        foreach (var file in pages.Files.Where(f => f != "index.html")) MapFile(routes, file, pages.Read(file), $"/{file}");
     }
 
     /// <summary>Adds the page behind the codes that guests scan. Its files are among those that every program with pages has.</summary>
     /// <param name="routes">The web program.</param>
     public static void MapForGuests(IEndpointRouteBuilder routes)
     {
-        MapFile(routes, "apps/guest/index.html", GuestAddress);
+        MapStart(routes, Read("apps/guest/index.html"), GuestAddress);
         routes.MapGet(OldGuestAddress, () => Results.Redirect(GuestAddress));
     }
 
     private static void MapSite(IEndpointRouteBuilder routes, IReadOnlyList<ScreenApplication> applications, IReadOnlyList<BusinessPages> businesses)
     {
-        MapFile(routes, "apps/entrance/index.html", "/");
+        MapStart(routes, Read("apps/entrance/index.html"), "/");
         foreach (var application in applications)
-            foreach (var address in BusinessPages.AddressesOf(application, businesses)) MapFile(routes, $"apps/{application.Name}/index.html", address);
+            foreach (var address in BusinessPages.AddressesOf(application, businesses)) MapStart(routes, Read($"apps/{application.Name}/index.html"), address);
 
         var missing = ScreenApplication.OfSite.Except(applications).Select(a => $"apps/{a.Name}/").ToArray();
         foreach (var file in Files.Where(f => !IsStart(f) && !missing.Any(m => f.StartsWith(m, StringComparison.Ordinal)))) MapFile(routes, file, $"/screens/{file}");
@@ -151,6 +160,10 @@ public static class ScreenPages
 
     /// <summary>The first page of an application has an address of its own.</summary>
     private static bool IsStart(string file) => file.EndsWith("/index.html", StringComparison.Ordinal);
+
+    /// <summary>Adds a first page. It loads itself again if the connection was gone while its files were on their way.</summary>
+    private static void MapStart(IEndpointRouteBuilder routes, byte[] page, string address) => MapFile(
+        routes, "index.html", Encoding.UTF8.GetBytes(Encoding.UTF8.GetString(page).Replace("<head>", $"<head><script>{Again}</script>", StringComparison.Ordinal)), address, StartPolicy);
 
     private static void MapFile(IEndpointRouteBuilder routes, string file, string address, string policy = Policy) => MapFile(routes, file, Read(file), address, policy);
 

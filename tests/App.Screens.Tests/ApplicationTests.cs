@@ -161,6 +161,7 @@ public sealed class ApplicationTests(Browser browser)
         await waiter.PressExactlyAsync("Tandoor");
         await waiter.PressAsync("Naan Rs 40");
         await waiter.PressAsync("Send order");
+        await waiter.SeesAsync("Order sent to the kitchen");
         await display.SeesAsync("Naan");
         Assert.Contains(await node.Node.Counter.AskAsync(new ListDevices()), d => d is { Use: DeviceUse.Display, State: DeviceState.Approved });
     }

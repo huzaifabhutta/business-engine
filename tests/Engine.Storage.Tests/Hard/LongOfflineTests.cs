@@ -16,6 +16,7 @@ public sealed class LongOfflineTests(PostgresServer server)
 
     [Fact]
     [Trait("Speed", "Slow")]
+    [Trait("Speed", "Measured")]
     public async Task Thirty_days_without_internet_neither_stop_nor_slow_selling()
     {
         await using var pair = await SyncPair.OpenAsync(server);

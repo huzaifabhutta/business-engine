@@ -37,7 +37,7 @@ interface OwnerApplicationProps {
 
 type State = { at: "beginning" } | { at: "door"; id: number } | { at: "problem"; text: string } | { at: "work"; work: Work };
 
-const TryAgainAfter = 5000;
+const TryAgainAfter = 1500;
 const LookEvery = 60_000;
 
 /** The pages of an owner, who can be anywhere. The same as at the site, but without a counter. */

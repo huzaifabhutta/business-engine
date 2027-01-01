@@ -77,17 +77,18 @@ public sealed class ReactPageTests(Browser browser)
     }
 
     [Fact]
-    public async Task A_page_that_could_not_be_loaded_says_so_and_opens_when_the_connection_is_back()
+    public async Task A_page_that_could_not_be_loaded_says_so_and_opens_by_itself_when_the_connection_is_back()
     {
         await using var node = await RestaurantNode.OpenAsync(browser);
         var owner = await node.AddAsync("Ayesha", RestaurantNode.OwnerPin);
         await owner.Page.RouteAsync("**/react/settings.js", route => route.AbortAsync());
         await owner.GoToAsync("Settings");
         await Assertions.Expect(owner.Page.Locator("#messages")).ToContainTextAsync("No connection");
-        await owner.GoToAsync("Tables");
         await owner.Page.UnrouteAllAsync();
-        await owner.GoToAsync("Settings");
+
+        // Nobody has to press anything or load the page again.
         await owner.SeesAsync("Printers");
+        await Assertions.Expect(owner.Page.Locator("#messages")).ToBeEmptyAsync();
     }
 
     [Fact]
@@ -149,6 +150,34 @@ public sealed class ReactPageTests(Browser browser)
         await Assertions.Expect(waiter.Page.Locator("#messages")).ToContainTextAsync("No connection");
         await waiter.Page.UnrouteAllAsync();
         await Assertions.Expect(waiter.Page.Locator(".table").First).ToBeVisibleAsync(new() { Timeout = 10_000 });
+    }
+
+    /// <summary>Nobody stands in front of a kitchen display to load its page again.</summary>
+    [Theory]
+    [InlineData("**/apps/staff/main.js")]
+    [InlineData("**/shared/api.js")]
+    [InlineData("**/shared/style.css")]
+    public async Task A_first_page_with_a_missing_file_loads_itself_again_as_soon_as_the_main_computer_answers(string missing)
+    {
+        await using var node = await RestaurantNode.OpenAsync(browser);
+        var waiter = await node.AddAsync("Sana", RestaurantNode.StaffPin);
+        var (isAway, asked) = (true, 0);
+        await waiter.Page.RouteAsync(missing, route => isAway ? route.AbortAsync() : route.ContinueAsync());
+        var page = new Uri(waiter.Page.Url).AbsolutePath;
+        await waiter.Page.RouteAsync(url => new Uri(url).AbsolutePath == page, async route =>
+        {
+            // The page itself came. After that, the computer is gone for a while.
+            if (++asked is 2 or 3) await route.AbortAsync();
+            else await route.ContinueAsync();
+        });
+        await waiter.Page.ReloadAsync(new() { WaitUntil = WaitUntilState.Commit });
+        await waiter.Page.WaitForTimeoutAsync(3_500);
+        isAway = false;
+
+        // One question whether it is there again, and then the page itself. Without its style, the old page shows the same words.
+        for (var end = DateTime.UtcNow.AddSeconds(10); asked < 5 && DateTime.UtcNow < end;) await waiter.Page.WaitForTimeoutAsync(100);
+        await Assertions.Expect(waiter.Page.Locator(".table").First).ToBeVisibleAsync(new() { Timeout = 10_000 });
+        Assert.Equal(5, asked);
     }
 
     [Fact]

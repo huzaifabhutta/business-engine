@@ -23,7 +23,7 @@ export interface Parts {
   readSite: () => Promise<void>;
 }
 
-const TryAgainAfter = 5000;
+const TryAgainAfter = 1500;
 
 /** An application at a site: signing in, the frame around its pages, and what changed elsewhere. */
 export function Application({ name, pagesOf }: { name: string; pagesOf: (parts: Parts) => Page[] }) {
