@@ -27,9 +27,9 @@ internal sealed class HelpScreen : ControlScreen
 
     protected override IReadOnlyList<Part> Main => Work.Sandbox is null ? [_rows] : [_rows, _sandbox.Part];
 
-    /// <summary>The rows say the same. The keys are for whoever knows them.</summary>
+    /// <summary>The same as the rows that are shown, for whoever knows the keys. Never more, because the state can change before the page is drawn again.</summary>
     protected override IReadOnlyList<DeskAction> Own =>
-        [.. Steps.Where(s => s.Key is not null).Select(s => new DeskAction(s.Label!, s.Key!.Value, s.Take) { IsKeyOnly = true })];
+        [.. _rows.Rows.Select(r => (HelpStep)r.Subject!).Where(s => s.Key is not null).Select(s => new DeskAction(s.Label!, s.Key!.Value, s.Take) { IsKeyOnly = true })];
 
     protected override void Fill()
     {
