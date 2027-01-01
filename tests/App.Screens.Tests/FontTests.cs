@@ -40,12 +40,17 @@ public sealed class FontTests(Browser browser)
                 {
                     var root = (await chrome.SendAsync("DOM.getDocument"))!.Value.GetProperty("root").GetProperty("nodeId").GetInt32();
                     var node = (await chrome.SendAsync("DOM.querySelector", new() { ["nodeId"] = root, ["selector"] = selector }))!.Value.GetProperty("nodeId").GetInt32();
-                    return (await chrome.SendAsync("CSS.getPlatformFontsForNode", new() { ["nodeId"] = node }))!.Value.GetProperty("fonts");
+                    var used = (await chrome.SendAsync("CSS.getPlatformFontsForNode", new() { ["nodeId"] = node }))!.Value.GetProperty("fonts");
+
+                    // Without any font, no letter of it is drawn at this moment.
+                    if (used.GetArrayLength() > 0 || attempt == 5) return used;
                 }
                 catch (PlaywrightException problem) when (attempt < 5 && problem.Message.Contains("Could not find node", StringComparison.Ordinal))
                 {
-                    await Task.Delay(100);
+                    // It is asked again.
                 }
+
+                await Task.Delay(100);
             }
         }
     }
