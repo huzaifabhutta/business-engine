@@ -69,7 +69,7 @@ public sealed class OnlineReader(IEngineDatabase database, SecretBox box, TimePr
     /// <returns>The site, and the owner who asked for the code.</returns>
     public Task<OnlineAddress> FindConnectionAsync(SecretText code, CancellationToken cancel) => ReadAsync(
         new OnlineAddress(Guid.Empty, Guid.Empty, Guid.Empty),
-        async transaction => await transaction.Online.FindConnectionAddressAsync(CreateConnectionCodeHandler.Hash(code), cancel).ConfigureAwait(false)
+        async transaction => await transaction.Online.FindConnectionAddressAsync(ConnectionCodeMaker.Hash(code), cancel).ConfigureAwait(false)
             ?? throw ConnectComputerHandler.Unknown(),
         cancel);
 

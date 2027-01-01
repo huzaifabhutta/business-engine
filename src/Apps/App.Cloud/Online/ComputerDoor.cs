@@ -35,7 +35,7 @@ internal sealed class ComputerDoor(IEngine engine, OnlineReader reader, TimeProv
             var code = new SecretText(question.Code);
             var address = await reader.FindConnectionAsync(code, http.RequestAborted).ConfigureAwait(false);
             var context = new CommandContext(Guid.NewGuid(), address.BusinessId, address.SiteId, CloudNode.NodeId, Guid.Empty, time.GetUtcNow());
-            var site = await engine.ExecuteAsync(new ConnectComputer(code, new SecretText(question.Key), question.Modules), context, http.RequestAborted).ConfigureAwait(false);
+            var site = await engine.ExecuteAsync(new ConnectComputer(code, new SecretText(question.Key), question.Modules) { IsInUse = question.IsInUse, InUseBy = question.SiteId }, context, http.RequestAborted).ConfigureAwait(false);
             await http.Response.WriteAsJsonAsync(site, EngineJson.Options, http.RequestAborted).ConfigureAwait(false);
         }
         catch (CommandRefusedException refusal)

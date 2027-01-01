@@ -31,11 +31,11 @@ public sealed class ConnectTests
         await using var owner = await Cashier.StartAsync(node.Node.Address);
         await owner.SeesAsync("Business profile, step 1 of 4");
         await owner.PressAsync(DeskKey.F2);
-        await owner.SeesAsync("Registration code");
+        await owner.SeesAsync("Licence key");
         await owner.PressInVainAsync(DeskKey.Enter);
         await owner.TypeAsync("WRONG");
         await owner.PressAsync(DeskKey.Enter);
-        await owner.SeesAsync("! This code is incorrect, was already used or has expired.");
+        await owner.SeesAsync("! This licence key is incorrect, was already used or has expired.");
         await owner.ReplaceAsync(Code);
         await owner.PressAsync(DeskKey.Enter);
         await owner.SeesAsync("Connected to Karachi Darbar.");
@@ -56,6 +56,7 @@ public sealed class ConnectTests
         await owner.PressAsync(DeskKey.Enter);
         await owner.TypeAsync(Pin);
         await owner.PressAsync(DeskKey.Enter);
+        await owner.WriteDownKeyAsync();
         await owner.SeesAsync("Karachi Darbar · Nadia");
 
         Assert.Equal($"{_registered.SiteId}", await node.ReadTextAsync("SELECT site_id FROM site_settings"), ignoreCase: true);

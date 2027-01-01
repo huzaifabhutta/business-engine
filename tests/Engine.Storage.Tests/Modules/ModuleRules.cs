@@ -25,6 +25,7 @@ public abstract class ModuleRules(PostgresServer server)
     public async Task Its_tables_start_with_its_name_and_starting_again_changes_nothing(DatabaseKind kind)
     {
         await using var site = await TestSite.CreateAsync(kind, server);
+        await site.InstallAsync();
         var before = await TablesAsync(site);
         await site.InstallAsync(CreateModule());
         var added = (await TablesAsync(site)).Except(before).ToArray();
@@ -38,6 +39,7 @@ public abstract class ModuleRules(PostgresServer server)
     public async Task Its_tables_show_only_the_chosen_business()
     {
         await using var site = await TestSite.CreateAsync(DatabaseKind.Postgres, server);
+        await site.InstallAsync();
         var before = await TablesAsync(site);
         await site.InstallAsync(CreateModule());
         foreach (var table in (await TablesAsync(site)).Except(before))

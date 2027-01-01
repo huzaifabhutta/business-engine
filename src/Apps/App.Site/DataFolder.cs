@@ -89,9 +89,13 @@ internal sealed class DataFolder : IDisposable
     /// <summary>The key of the backups, made when it is first needed.</summary>
     public RecoveryKey ReadRecoveryKey(ISecretSource secrets)
     {
-        if (FindRecoveryKey() is { } known) return known;
-        SaveRecoveryKey(RecoveryKey.Create(secrets));
-        return FindRecoveryKey()!;
+        // The first backup and the online service may both want it in the same moment, and there can only be one.
+        lock (_secrets)
+        {
+            if (FindRecoveryKey() is { } known) return known;
+            SaveRecoveryKey(RecoveryKey.Create(secrets));
+            return FindRecoveryKey()!;
+        }
     }
 
     /// <summary>The key of the backups, or null if this computer never made one.</summary>
@@ -147,6 +151,33 @@ internal sealed class DataFolder : IDisposable
         if (Directory.Exists(Test)) Directory.Move(Test, FindFreeName(now));
         real.Keep();
         SafeFile.Write(LiveMarker, $"{nodeId}");
+    }
+
+    /// <summary>
+    /// From the next start on, this computer has the records of the one that it takes the place of. Until now nobody set up a site here, so the
+    /// old database is empty. It is still kept.
+    /// </summary>
+    /// <param name="code">The replacement that is complete now.</param>
+    /// <param name="download">The complete database. Nobody may have it open.</param>
+    /// <param name="nodeId">The ID that this computer has in it.</param>
+    /// <param name="now">The time.</param>
+    public void BeginReplaced(ReplacementCode code, CandidateFile download, Guid nodeId, DateTimeOffset now)
+    {
+        SaveCloudKey(code.Key);
+        File.Move(download.File, RealFile, overwrite: true);
+        SafeFile.Write(LiveMarker, $"{nodeId}\n{Path.GetFileName(FindFreeName(now))}");
+        File.Delete(PreparedKeyFile);
+        ForgetReplacement();
+    }
+
+    /// <summary>From the next start on, this computer has the records of a backup. The present ones are kept aside.</summary>
+    /// <param name="candidate">The complete database. Nobody may have it open.</param>
+    /// <param name="nodeId">The ID that this computer has in it.</param>
+    /// <param name="now">The time.</param>
+    public void BeginRestored(CandidateFile candidate, Guid nodeId, DateTimeOffset now)
+    {
+        File.Move(candidate.File, RealFile, overwrite: true);
+        SafeFile.Write(LiveMarker, $"{nodeId}\n{Path.GetFileName(FindFreeName(now))}");
     }
 
     /// <summary>Whether this site went live here, so that its test records are in a folder of their own.</summary>
@@ -207,17 +238,21 @@ internal sealed class DataFolder : IDisposable
     {
         if (!File.Exists(LiveMarker)) return;
 
-        // While the real one waits, everything else is from the time of testing.
+        // While the real one waits, everything else is from the time of testing, or it is what this computer had before.
+        var lines = File.ReadAllLines(LiveMarker);
+        var old = lines.Length > 1 ? Path.Combine(_path, lines[1]) : Test;
         if (File.Exists(RealFile))
         {
-            Directory.CreateDirectory(Test);
-            if (Directory.Exists(Backups)) Directory.Move(Backups, Path.Combine(Test, "backups"));
+            Directory.CreateDirectory(old);
+
+            // Backups of testing are of no use any more. Those of the same branch are.
+            if (lines.Length == 1 && Directory.Exists(Backups)) Directory.Move(Backups, Path.Combine(old, "backups"));
             foreach (var file in new[] { NodeIdFile, $"{Database}-wal", $"{Database}-shm", Database }.Where(File.Exists))
-                File.Move(file, Path.Combine(Test, Path.GetFileName(file)));
+                File.Move(file, Path.Combine(old, Path.GetFileName(file)));
             File.Move(RealFile, Database);
         }
 
-        SafeFile.Write(NodeIdFile, File.ReadAllText(LiveMarker));
+        SafeFile.Write(NodeIdFile, lines[0]);
         File.Delete(LiveMarker);
     }
 

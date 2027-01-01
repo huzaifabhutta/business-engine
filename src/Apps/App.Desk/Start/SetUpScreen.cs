@@ -114,7 +114,7 @@ internal sealed class SetUpScreen : DeskScreen
             // Another language begins again, so it can only be chosen at the beginning.
             if (_step > 0) return [next, new(_desk.Words["sign-in.back"], DeskKey.Escape, GoBackAsync)];
             var language = new DeskAction(_desk.Words["language"], DeskKey.F12, _desk.SwitchLanguageAsync);
-            return _registered is null ? [next, new(_desk.Words["desk.connect"], DeskKey.F2, BeginConnectingAsync), language] : [next, language];
+            return _registered is null ? [next, new(_desk.Words["desk.connect"], DeskKey.F2, BeginConnectingAsync), new(_desk.Words["desk.restore.backup"], DeskKey.F3, RestoreAsync), language] : [next, language];
         }
     }
 
@@ -154,7 +154,13 @@ internal sealed class SetUpScreen : DeskScreen
         return Task.CompletedTask;
     }
 
-    /// <summary>Everything that was registered online is filled in. The rates of tax and the PIN are still entered here.</summary>
+    private Task RestoreAsync() => _desk.GoAsync(new RestoreScreen(_desk, _begin, () =>
+    {
+        _begin();
+        return Task.CompletedTask;
+    }));
+
+    /// <summary>What our team entered is filled in. The rates of tax and the PIN are still entered here.</summary>
     private async Task ConnectAsync()
     {
         ConnectedSite site;
@@ -165,6 +171,13 @@ internal sealed class SetUpScreen : DeskScreen
         catch (SiteRefusedException refusal)
         {
             _desk.Say(_desk.Words.Explain(refusal.Code, refusal.Message), isBad: true);
+            return;
+        }
+
+        if (site.IsReplacement)
+        {
+            var takeover = await _desk.Client.FindTakeoverAsync(_desk.Session).ConfigureAwait(true);
+            await _desk.GoAsync(new ReplaceScreen(_desk, takeover, _begin) { Branch = site.Settings.SiteName }).ConfigureAwait(true);
             return;
         }
 
@@ -239,7 +252,7 @@ internal sealed class SetUpScreen : DeskScreen
         }
 
         _ = await _desk.Client.SignInAsync(owner, pin, _desk.Session).ConfigureAwait(true);
-        _begin();
+        await RecoveryKeyPage.ShowAsync(_desk, pin, _begin).ConfigureAwait(true);
     }
 
     private SiteSettings CreateSettings()

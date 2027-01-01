@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="../App.Cloud/App.Cloud.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="App.Admin.Tests" />
+  </ItemGroup>
+
+  <!-- The pages of our team are only in this program. App.Screens is built before them, and brings the tools and the shared parts. -->
+  <PropertyGroup>
+    <AdminWeb>$(MSBuildThisFileDirectory)Web/</AdminWeb>
+    <AdminTarget>$(ArtifactsPath)/web/admin-$(Configuration.ToLowerInvariant())/</AdminTarget>
+  </PropertyGroup>
+  <ItemGroup>
+    <AdminInput Include="$(AdminWeb)src/**;$(AdminWeb)*.mjs;$(AdminWeb)*.json;$(MSBuildThisFileDirectory)Pages/**" />
+    <AdminInput Include="$(MSBuildThisFileDirectory)../../Shared/App.Screens/Web/src/shared/**;$(MSBuildThisFileDirectory)../../Shared/App.Screens/Web/*.json;$(MSBuildThisFileDirectory)../../Shared/App.Screens/Pages/shared/*.js" />
+  </ItemGroup>
+  <Target Name="BuildAdminPages" BeforeTargets="AssignTargetPaths" DependsOnTargets="ResolveProjectReferences" Condition="'$(DesignTimeBuild)' != 'true'" Inputs="@(AdminInput);$(MSBuildThisFileFullPath)" Outputs="$(AdminTarget)built.txt">
+    <Exec Command="node &quot;$(AdminWeb)build.mjs&quot; &quot;$(AdminTarget)pages&quot;" />
+    <WriteLinesToFile File="$(AdminTarget)built.txt" Lines="$([System.DateTime]::UtcNow.ToString('O'))" Overwrite="true" />
+  </Target>
+  <Target Name="AddAdminPages" AfterTargets="BuildAdminPages" Condition="'$(DesignTimeBuild)' != 'true'">
+    <ItemGroup>
+      <AdminFile Include="$(AdminTarget)pages/**" />
+      <EmbeddedResource Include="@(AdminFile)" LogicalName="Pages/%(RecursiveDir)%(Filename)%(Extension)" WithCulture="false" />
+    </ItemGroup>
+  </Target>
+</Project>

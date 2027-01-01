@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Microsoft.Playwright" />
+    <ProjectReference Include="../../src/Apps/App.Admin/App.Admin.csproj" />
+    <ProjectReference Include="../../src/Apps/App.Cloud/App.Cloud.csproj" />
+    <ProjectReference Include="../../src/Apps/App.Release/App.Release.csproj" />
+    <ProjectReference Include="../../src/Apps/App.Site/App.Site.csproj" />
+    <ProjectReference Include="../../src/Apps/App.Desk/App.Desk.csproj" />
+    <ProjectReference Include="../../src/Businesses/Restaurant/Screens.Restaurant/Screens.Restaurant.csproj" />
+    <ProjectReference Include="../Kinds/Kiosk/Demo.Kiosk/Demo.Kiosk.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../App.Desk.Tests/BadLine.cs;../App.Desk.Tests/Cashier.cs;../App.Desk.Tests/MemoryStore.cs;../App.Desk.Tests/WindowThread.cs;../App.Site.Tests/TestNode.cs;../App.Screens.Tests/SmallRestaurant.cs;../App.Screens.Tests/Browser.cs;../App.Screens.Tests/Readable.cs;../App.Screens.Tests/Tablet.cs" LinkBase="Shared" />
+    <Compile Include="../App.Cloud.Tests/TestCloud.cs;../App.Cloud.Tests/Online/OnlineCloud.cs;../App.Cloud.Tests/Online/OnlineBrowser.cs;../App.Cloud.Tests/Requests/HandoverSite.cs" LinkBase="Shared" />
+    <Compile Include="../App.Site.Tests/Screen.cs;../App.Site.Tests/ChangeListener.cs;../App.Site.Tests/RevealingConverter.cs" LinkBase="Shared" />
+    <Compile Include="../Engine.Storage.Tests/DatabaseKind.cs;../Engine.Storage.Tests/PostgresServer.cs;../Engine.Storage.Tests/RawDatabase.cs;../Engine.Storage.Tests/DamagedFile.cs;../Engine.Storage.Tests/Sample.cs;../Engine.Storage.Tests/TestSite.cs;../Engine.Storage.Tests/Taxes/FakeAuthority.cs;../Engine.Storage.Tests/Taxes/NotedStart.cs" LinkBase="Shared" />
+    <Compile Include="../Engine.Storage.Tests/Sales/Till.cs;../Engine.Storage.Tests/Modules/Restaurant/Diner.cs;../Engine.Storage.Tests/Sync/SyncPair.cs;../Engine.Storage.Tests/Sync/MixedWork.cs;../Engine.Storage.Tests/Hard/History.cs;../Engine.Storage.Tests/Findings/SoldWeeks.cs;../Engine.Storage.Tests/Documents/NoticeList.cs" LinkBase="Shared" />
+  </ItemGroup>
+</Project>

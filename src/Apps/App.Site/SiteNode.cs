@@ -8,6 +8,7 @@ using App.Site.Live;
 using App.Site.Logs;
 using App.Site.Practice;
 using App.Site.Printing;
+using App.Site.Recovery;
 using App.Site.Registration;
 using App.Site.Sharing;
 using App.Site.Sharing.Encryption;
@@ -64,6 +65,8 @@ public sealed partial class SiteNode : IAsyncDisposable
         _stopped = new(EndAsync);
     }
 
+    private static Task Never { get; } = Task.Delay(Timeout.Infinite);
+
     /// <summary>What is damaged in the database, or null if nothing is. A damaged node only shows what to do.</summary>
     public string? Damage { get; private init; }
 
@@ -119,12 +122,19 @@ public sealed partial class SiteNode : IAsyncDisposable
                 LogDamage(log, damage);
                 var newest = backups.List() is [var first, ..] ? first : null;
                 sharing = new SiteSharing(folder, options, web.Services.GetRequiredService<ILogger<SiteSharing>>());
+                var (replacing, restoring) = (new SiteRegistration(null, folder, options), new RecoveryDoor(null, folder, backups, options, log));
                 await OpenAsync(pages =>
                 {
-                    if (ReferenceEquals(pages, web)) PartsWatch.Map(web, _ => Task.FromResult(PartsWatch.Damaged()));
-                    ScreenPages.MapDamaged(pages, new DamageInfo(damage, newest?.MadeAt, newest?.File, options.Cloud is not null, options.Program), options.Pages);
+                    if (ReferenceEquals(pages, web))
+                    {
+                        PartsWatch.Map(web, _ => Task.FromResult(PartsWatch.Damaged()));
+                        replacing.Map(web);
+                        restoring.Map(web);
+                    }
+
+                    ScreenPages.MapDamaged(pages, new DamageInfo(damage, newest?.MadeAt, options.Cloud is not null), options.Pages);
                 }).ConfigureAwait(false);
-                return new SiteNode(folder, source, web, sharing, null, null, []) { Damage = damage };
+                return new SiteNode(folder, source, web, sharing, null, null, [replacing, restoring]) { Damage = damage, LiveReady = Task.WhenAny(replacing.Ready, restoring.Ready) };
             }
 
             var modules = new ModuleHost(options.Modules);
@@ -160,6 +170,8 @@ public sealed partial class SiteNode : IAsyncDisposable
             LicenceRenewal? renewal = null;
             var parts = new PartsWatch(database, printing, sharing, backups, () => backup?.Problem, (licences, () => renewal?.Problem), folder.FindCloudKey, options);
             var key = options.Cloud is null ? null : folder.FindCloudKey();
+            var registration = new SiteRegistration(database, folder, options);
+            var recovery = options is { RealFolder: null, IsTrial: false } ? new RecoveryDoor(database, folder, backups, options, web.Services.GetRequiredService<ILogger<RecoveryDoor>>()) : null;
             async Task<StartInfo?> FindStartAsync(CancellationToken stop) => await database.FindSiteAsync(stop).ConfigureAwait(false) is not { } site ? null :
                 new StartInfo(site.BusinessId, site.SiteId, shared.Info.Address, options.Cloud?.GetLeftPart(UriPartial.Authority))
                 {
@@ -173,14 +185,13 @@ public sealed partial class SiteNode : IAsyncDisposable
                 if (ReferenceEquals(pages, web))
                 {
                     PartsWatch.Map(web, parts.LookAsync);
-                    var registration = new SiteRegistration(database, folder, options);
-                    web.Lifetime.ApplicationStopped.Register(registration.Dispose);
                     registration.Map(web);
+                    recovery?.Map(web);
                 }
 
                 ScreenPages.Map(pages, FindStartAsync, options.Applications, options.Pages);
             }).ConfigureAwait(false);
-            if (options.IsTrial) return new SiteNode(folder, source, web, sharing, api, queries, [printing]) { Printing = printing };
+            if (options.IsTrial) return new SiteNode(folder, source, web, sharing, api, queries, [registration, printing]) { Printing = printing };
 
             var sending = options.Cloud is { } cloud && key is not null
                 ? new CloudSending(database, api.Engine, api.NextChangeAsync, cloud, nodeId, key, options.Time, web.Services.GetRequiredService<ILogger<CloudSending>>()) : null;
@@ -202,8 +213,12 @@ public sealed partial class SiteNode : IAsyncDisposable
             if (options.RealFolder is null) test.Start(new Uri(web.Urls.First()).Port);
             renewal = options is { Cloud: { } service, RealFolder: null } && computerKey is not null
                 ? new LicenceRenewal(database, api.Engine, service, nodeId, (folder.FindCloudKey, computerKey), options.Time, renewLicence, options.LicencePause, web.Services.GetRequiredService<ILogger<LicenceRenewal>>()) : null;
-            IAsyncDisposable?[] background = [test, updates, download, health, backup, taxes, printing, sending, renewal];
-            return new SiteNode(folder, source, web, sharing, api, queries, [.. background.OfType<IAsyncDisposable>()]) { Printing = printing, Backups = backups, Test = test, UpdateReady = updates?.Ready, LiveReady = live.Ready };
+            var recoveryKey = options is { Cloud: { } keeper, RealFolder: null }
+                ? new RecoveryKeySending(
+                    database, (keeper, nodeId, folder.FindCloudKey), () => folder.ReadRecoveryKey(secrets), options.Time, options.LicencePause, web.Services.GetRequiredService<ILogger<RecoveryKeySending>>())
+                : null;
+            IAsyncDisposable?[] background = [recoveryKey, registration, recovery, test, updates, download, health, backup, taxes, printing, sending, renewal];
+            return new SiteNode(folder, source, web, sharing, api, queries, [.. background.OfType<IAsyncDisposable>()]) { Printing = printing, Backups = backups, Test = test, UpdateReady = updates?.Ready, LiveReady = Task.WhenAny(live.Ready, registration.Ready, recovery?.Ready ?? Never) };
         }
         catch (IOException problem) when (problem.InnerException is AddressInUseException)
         {
@@ -248,8 +263,8 @@ public sealed partial class SiteNode : IAsyncDisposable
     /// <summary>Ends when the launcher should install an update now, or null if there is no launcher.</summary>
     internal Task? UpdateReady { get; private init; }
 
-    /// <summary>Ends when an owner went live. Then the node has to be started again, and begins with the real database.</summary>
-    internal Task LiveReady { get; private init; } = Task.Delay(Timeout.Infinite);
+    /// <summary>Ends when an owner went live, or when all records of another computer are here. Then the node has to be started again, and begins with the real database.</summary>
+    internal Task LiveReady { get; private init; } = Never;
 
     /// <summary>Waits until Windows, or someone at the keyboard, stops the program.</summary>
     /// <returns>A task that ends then.</returns>

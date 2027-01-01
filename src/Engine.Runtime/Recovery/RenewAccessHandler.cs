@@ -25,8 +25,12 @@ public sealed class RenewAccessHandler(PinHasher hasher) : OpenCommandHandler<Re
 
         // The same device, so that its drawer and its invoice numbers go on.
         await transaction.Devices.SaveAsync(device with { KeyHash = Device.Create(device.DeviceId, device.Name, command.DeviceKey).KeyHash }, cancel).ConfigureAwait(false);
-        await transaction.Staff.SavePinAsync(owner.UserId, hasher.Hash(command.OwnerPin), cancel).ConfigureAwait(false);
-        await transaction.Staff.EndSessionsAsync(owner.UserId, null, cancel).ConfigureAwait(false);
+        if (command.OwnerPin is { } pin)
+        {
+            await transaction.Staff.SavePinAsync(owner.UserId, hasher.Hash(pin), cancel).ConfigureAwait(false);
+            await transaction.Staff.EndSessionsAsync(owner.UserId, null, cancel).ConfigureAwait(false);
+        }
+
         await transaction.Audit.AddAsync(context, "site.access-renewed", device.DeviceId, new { device.StationCode, owner.UserId, owner.Name }, cancel).ConfigureAwait(false);
         return new RenewedAccess(device.DeviceId, device.StationCode!, owner.Name);
     }

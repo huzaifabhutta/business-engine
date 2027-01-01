@@ -74,6 +74,7 @@ One engine holds the rules every business shares: items, billing, tax, payments,
 | `App.Desk` | The app for the main computer without its window: every screen, key and rule, so it is tested on any computer. It uses only the API, like a tablet. A kind of business fills its places (`DeskBusiness`) | App.Site and below |
 | `Screens.Restaurant`, `Demo.Restaurant` | One kind of business: its screens in the Windows app, and an invented one to show | App.Desk, App.DemoKit, its module |
 | `App.Windows`, `App.Cloud` | Screens, printing, charts, PDF and Excel files, start-up | Everything above |
+| `App.Admin` | What our own team uses, on the server (3.2) | App.Cloud |
 
 An automated test fails the build if `Engine.*` refers to `Modules.*`, if one module refers to another, or if a domain word such as *kitchen*, *medicine* or *rider* appears in engine code.
 
@@ -85,10 +86,27 @@ An **edition** is the program for one kind of business. A customer gets only the
 - **One setting:** `-p:Edition=KIND`. What belongs to others is not referred to, so it never reaches the program. Without the setting, all kinds are inside, as the online service needs it.
 - **Apart on one computer:** each edition has its own name, icon, folders, service, records and ports. An installed program is only found again by its names, so they never change.
 - **Updates** name their program. Another one refuses them, and the online service offers each site only its own. A package that names none is for the first edition.
-- **Registering online:** the owner selects the kind of business. The code for the computer works only in the right program, and a wrong one does not use it up.
+- **Licence keys:** our team selects the kind of business. The key works only in the right program, and a wrong one does not use it up.
 - **An edition is a kind of business, never one customer or one part.** Each is built, checked, signed and offered separately. Parts such as orders by QR code are switched on in the settings.
 
 The full check builds every edition and looks into the finished files. A tiny kind in `tests/Kinds`, which no customer gets, proves that this check finds what does not belong.
+
+### 3.2 The program of our team
+
+`App.Admin` runs beside the online service, at an address of its own. It is in no edition and in no setup file. **Our team manages the licence and the system, and the owner manages the business.**
+
+| | Admin | Support |
+|---|---|---|
+| See businesses, sites, versions and what is wrong | Yes | Yes |
+| Make a licence key that replaces a computer | Yes | Yes |
+| Add businesses and sites, record payments, stop licences | Yes | No |
+| Invite owners, offer updates, manage the team | Yes | No |
+
+- **Never there:** sales, invoices, customers, PINs and passwords. Reports need the code of the owner, as before.
+- **Two accounts of the database.** The tables of our team belong to the owner of the database, and the online service has no right to them.
+- **Payments** are never changed or deleted. A mistake is corrected with another entry, and the newest one says until when all sites of the business are paid.
+- **Every action** is kept with the name of the person. What changes a business is also in the activity log of its owner.
+- **Signing in** needs a password and a code from an authenticator app, and lasts 12 hours. Five wrong tries lock the name for 15 minutes.
 
 ## 4. Shared data
 
@@ -367,7 +385,7 @@ Each change to settings has a version number. The site asks for everything after
 
 ### 8.4 Replacing a site PC
 
-The new PC signs in and downloads the site from the cloud. It gets a new node ID, and **the old PC is blocked from syncing**. The station keeps its code, drawer and tax registration, but the code of the new PC is added to its invoice numbers, such as `LHR-1-7KQM2-000001`, so a number can never be used twice. The same happens after restoring a backup. Sales the old PC had not sent stay on that PC until recovered, and the owner is shown the time of the last sync.
+Support makes a licence key for the replacement, and somebody types it at the new PC. From that moment, and not before, the cloud refuses the old one. The owner chooses a new PIN, because none ever leaves a PC, and the new one downloads the site from the cloud. If it is switched off before the end, it goes on where it was. It gets a new node ID, and **the old PC is blocked from syncing**. The station keeps its code, drawer and tax registration, but the code of the new PC is added to its invoice numbers, such as `LHR-1-7KQM2-000001`, so a number can never be used twice. The same happens after restoring a backup. A PC that is already in use can get its own records back in the same way, also when they are damaged. Sales the old PC had not sent stay on that PC until recovered, and the owner is shown the time of the last sync.
 
 ### 8.5 Updates
 
@@ -375,7 +393,7 @@ The cloud is always updated before sites. The cloud accepts every event version 
 
 ### 8.6 Registration and licence
 
-**Registration:** an owner registers the business and its first site online, and chooses a password and a second step. There they create a code for the computer of the site. It works once, for 7 days. The computer then gets the IDs and names of what was registered, and a key for sending records. As long as nothing was sent, a new code connects another computer. Afterwards only support can replace it (8.4). Without an online service, a site is set up without a code.
+**Registration:** nobody registers alone. Our team adds each business and each of its sites in its own program (3.2), and gives the owner a **licence key**. It works once, on one computer, for 7 days, and a new one ends the one before. With it, the main computer gets the IDs and names of what was entered, and a key of its own for sending records. As long as nothing was sent, a new licence key connects another computer. Afterwards only one that support made for a replacement does (8.4). Without an online service, a site is set up without a key. The owner signs in online with a link from our team, and chooses a password and a second step.
 
 **Licence:** the online service signs a licence for one site and one computer. The computer proves itself with a key that Windows protects, so the records and the licence work on no other computer.
 

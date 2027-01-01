@@ -20,10 +20,10 @@ using Engine.Storage.Tests.Sales;
 using Modules.Kiosk;
 using Modules.Restaurant;
 
-namespace App.Cloud.Recovery.Tests.Registration;
+namespace App.Admin.Tests;
 
-/// <summary>An owner registers online, and connects the computer of the branch with a code. A real site and a real online service.</summary>
-public sealed class RegistrationTests(PostgresServer server) : IDisposable
+/// <summary>Our team adds a business, and its computer is connected with the licence key. A real site, a real online service and the real admin program.</summary>
+public sealed class ConnectionTests(PostgresServer server) : IDisposable
 {
     private readonly DirectoryInfo _folder = Directory.CreateTempSubdirectory("registered-site-");
 
@@ -35,9 +35,11 @@ public sealed class RegistrationTests(PostgresServer server) : IDisposable
     public async Task A_registered_business_connects_its_computer_and_its_real_sales_reach_the_owner()
     {
         await using var cloud = await OnlineCloud.StartAsync(server);
-        using var owner = await RegisterAsync(cloud);
+        await using var admin = await TeamAtWork.StartAsync(cloud);
+        var added = await admin.AddAsync();
+        using var owner = await admin.JoinAsOwnerAsync(added, Name);
         Assert.False((await owner.AskAsync("ReadConnection")).GetProperty("isConnected").GetBoolean());
-        var code = await CreateCodeAsync(owner);
+        var code = added.Key;
         Assert.Matches("^([A-Z2-7]{4}-){3}[A-Z2-7]{4}$", code);
 
         await using var site = await RunningSite.StartAsync(Options(cloud, "main"), _ => { }, Cancel);
@@ -52,7 +54,9 @@ public sealed class RegistrationTests(PostgresServer server) : IDisposable
         // Nothing is sent while the branch is testing.
         var device = Guid.NewGuid();
         await SendAsync(new SetUpSite(CreateSettings(owner.User), TestSite.OwnerPin, "Main computer", new SecretText(new string('k', 40)), "1"));
-        Assert.Equal("settings.exist", await RefusedAsync(site.Node, code));
+
+        // Once it is set up, only a key for a replacement does anything here.
+        Assert.Equal("connection.code-wrong", await RefusedAsync(site.Node, code));
         var (large, small) = (Sample.Item("L", "Large", 1_800), Sample.Item("S", "Small", 50));
         foreach (var item in new[] { large, small }) await SendAsync(new SaveItem(item));
         await SellAsync();
@@ -76,7 +80,8 @@ public sealed class RegistrationTests(PostgresServer server) : IDisposable
 
         // The owner is still signed in. The branch is real now, and only support can replace its computer.
         Assert.True((await owner.AskAsync("ReadConnection")).GetProperty("hasRecords").GetBoolean());
-        Assert.Equal("connection.in-use", await owner.RefusalAsync("commands/CreateConnectionCode", new { }));
+        await admin.SignInAsync();
+        Assert.Equal("connection.in-use", await admin.RefusalAsync("CreateKey", new { businessId = added.Business, siteId = added.Site }));
 
         Task SellAsync() => SendAsync(new CompleteSale(new SaleDraft(Guid.NewGuid(), null, [Till.Line(large, 1), Till.Line(small, 4)], 100, [Till.Pay(PaymentMethod.Cash, 2_204)])));
         async Task<int> CountAsync(string what) => await cloud.Pair.Cloud.ReadAsync<int>($"SELECT COUNT(*) FROM (SELECT * FROM {what}) t WHERE t.business_id = '{owner.Business}'");
@@ -89,34 +94,36 @@ public sealed class RegistrationTests(PostgresServer server) : IDisposable
     public async Task A_code_ends_after_seven_days_and_a_new_one_takes_the_place_of_the_old_one()
     {
         await using var cloud = await OnlineCloud.StartAsync(server);
-        using var owner = await RegisterAsync(cloud);
+        await using var admin = await TeamAtWork.StartAsync(cloud);
+        var added = await admin.AddAsync();
         await using var site = await SiteNode.StartAsync(Options(cloud, "main"), Cancel);
-        var (first, second) = (await CreateCodeAsync(owner), await CreateCodeAsync(owner));
+        var (first, second) = (added.Key, await admin.CreateKeyAsync(added));
         Assert.Equal("connection.code-wrong", await RefusedAsync(site, first));
         cloud.Time.Now += TimeSpan.FromDays(7);
         Assert.Equal("connection.code-wrong", await RefusedAsync(site, second));
 
         // Signing in again, because a week is long.
-        Assert.True(await owner.SignInAsync(Name));
-        var third = await CreateCodeAsync(owner);
+        await admin.SignInAsync();
+        var third = await admin.CreateKeyAsync(added);
         cloud.Time.Now += TimeSpan.FromDays(7) - TimeSpan.FromMinutes(1);
         await ConnectAsync(site, third);
 
         // Windows was installed again while the branch was testing. The new computer takes the place of the old one.
-        Assert.True(await owner.SignInAsync(Name));
+        await admin.SignInAsync();
         await using var again = await SiteNode.StartAsync(Options(cloud, "again"), Cancel);
-        await ConnectAsync(again, await CreateCodeAsync(owner));
-        Assert.Equal(1, await cloud.Pair.Cloud.ReadAsync<int>($"SELECT COUNT(*) FROM sync_sites WHERE business_id = '{owner.Business}'"));
+        await ConnectAsync(again, await admin.CreateKeyAsync(added));
+        Assert.Equal(1, await cloud.Pair.Cloud.ReadAsync<int>($"SELECT COUNT(*) FROM sync_sites WHERE business_id = '{added.Business}'"));
     }
 
     [Fact]
     public async Task Only_one_of_two_computers_that_use_a_code_at_the_same_moment_becomes_the_branch()
     {
         await using var cloud = await OnlineCloud.StartAsync(server);
-        using var owner = await RegisterAsync(cloud);
+        await using var admin = await TeamAtWork.StartAsync(cloud);
+        var added = await admin.AddAsync();
         await using var first = await SiteNode.StartAsync(Options(cloud, "first"), Cancel);
         await using var second = await SiteNode.StartAsync(Options(cloud, "second"), Cancel);
-        var code = await CreateCodeAsync(owner);
+        var code = added.Key;
 
         var answers = await Task.WhenAll(TypeAsync(first, code), TypeAsync(second, code));
 
@@ -129,12 +136,12 @@ public sealed class RegistrationTests(PostgresServer server) : IDisposable
     public async Task Two_kinds_of_business_live_beside_each_other_and_a_code_works_only_in_the_right_program()
     {
         await using var cloud = await OnlineCloud.StartWithTwoKindsAsync(server);
-        using var stranger = cloud.Open();
-        Assert.Equal("request.invalid", await stranger.RefusalAsync("commands/Register", Form));
-        Assert.Equal("request.invalid", await stranger.RefusalAsync("commands/Register", new Dictionary<string, string>(Form) { ["kind"] = "selfordering" }));
-        using var diner = await RegisterAsync(cloud, "restaurant");
-        using var kiosk = await RegisterAsync(cloud, "kiosk", "bilal@example.com");
-        var (forDiner, forKiosk) = (await CreateCodeAsync(diner), await CreateCodeAsync(kiosk));
+        await using var admin = await TeamAtWork.StartAsync(cloud);
+        Assert.Equal("request.invalid", await admin.RefusalAsync("AddBusiness", TeamAtWork.Form));
+        Assert.Equal("request.invalid", await admin.RefusalAsync("AddBusiness", new Dictionary<string, string>(TeamAtWork.Form) { ["kind"] = "selfordering" }));
+        var diner = await admin.AddAsync("restaurant");
+        var kiosk = await admin.AddAsync("kiosk");
+        var (forDiner, forKiosk) = (diner.Key, kiosk.Key);
         await using var right = await SiteNode.StartAsync(Options(cloud, "right"), Cancel);
         await using var other = await SiteNode.StartAsync(Options(cloud, "other") with { Modules = [new KioskModule()] }, Cancel);
 
@@ -148,48 +155,18 @@ public sealed class RegistrationTests(PostgresServer server) : IDisposable
     }
 
     [Fact]
-    public void No_more_businesses_than_expected_can_be_registered_in_one_day()
-    {
-        var time = new ManualTime(DateTimeOffset.UnixEpoch);
-        var limit = new RegistrationLimit(time);
-        for (var i = 0; i < RegistrationLimit.MostInDay; i++) limit.Count();
-        Assert.Equal("registration.paused", Assert.Throws<CommandRefusedException>(limit.Count).Code);
-        time.Now += TimeSpan.FromDays(1);
-        limit.Count();
-    }
-
-    [Fact]
-    public async Task Guessed_codes_and_repeated_registrations_are_slowed_down()
+    public async Task Guessed_keys_are_slowed_down()
     {
         await using var cloud = await OnlineCloud.StartAsync(server);
         using var http = new HttpClient { BaseAddress = cloud.Node.Address };
         for (var i = 0; i < ComputerDoor.MostInHour; i++) Assert.Equal((HttpStatusCode.Conflict, "connection.code-wrong"), await GuessAsync());
         Assert.Equal((HttpStatusCode.TooManyRequests, "request.too-often"), await GuessAsync());
 
-        using var stranger = cloud.Open();
-        for (var i = 0; i < OnlineDoors.RegistrationsInHour; i++) await stranger.DoAsync("Register", Form);
-        Assert.Equal("request.too-often", await stranger.RefusalAsync("commands/Register", Form));
-
         async Task<(HttpStatusCode, string?)> GuessAsync()
         {
             using var answer = await http.PostAsJsonAsync("/v1/sync/connection", new { code = $"AAAA-AAAA-AAAA-{Guid.NewGuid().ToString("N")[..4]}", key = new string('k', 64), modules = new[] { "restaurant" } }, Cancel);
             return (answer.StatusCode, (await answer.Content.ReadFromJsonAsync<JsonElement>(Cancel)).GetProperty("code").GetString());
         }
-    }
-
-    [Theory]
-    [InlineData("businessName", "", "settings.name-invalid")]
-    [InlineData("ownerName", "A name that is much longer than any name that fits on a receipt of 80 mm", "settings.name-invalid")]
-    [InlineData("siteCode", "GUL-2", "settings.code-invalid")]
-    [InlineData("area", "XYZ", "request.invalid")]
-    [InlineData("language", "de", "request.invalid")]
-    public async Task A_registration_with_a_wrong_entry_is_refused_and_keeps_nothing(string field, string value, string refusal)
-    {
-        await using var cloud = await OnlineCloud.StartAsync(server);
-        using var stranger = cloud.Open();
-        var before = await cloud.Pair.Cloud.ReadAsync<int>("SELECT COUNT(*) FROM site_settings");
-        Assert.Equal(refusal, await stranger.RefusalAsync("commands/Register", new Dictionary<string, string>(Form) { [field] = value }));
-        Assert.Equal(before, await cloud.Pair.Cloud.ReadAsync<int>("SELECT COUNT(*) FROM site_settings"));
     }
 
     [Fact]
@@ -203,28 +180,6 @@ public sealed class RegistrationTests(PostgresServer server) : IDisposable
     }
 
     private const string Name = "nadia@example.com";
-
-    private static readonly Dictionary<string, string> Form = new()
-    {
-        ["businessName"] = "Karachi Darbar",
-        ["siteName"] = "Gulberg",
-        ["siteCode"] = "gul2",
-        ["address"] = "Main Boulevard",
-        ["area"] = "PRA",
-        ["ownerName"] = "Nadia",
-        ["language"] = "en",
-    };
-
-    private static async Task<OnlineBrowser> RegisterAsync(OnlineCloud cloud, string? kind = null, string name = Name)
-    {
-        var owner = cloud.Open();
-        var form = kind is null ? Form : new Dictionary<string, string>(Form) { ["kind"] = kind };
-        var info = await owner.JoinAsync((await owner.DoAsync("Register", form)).GetProperty("link").GetString()!, name);
-        Assert.Equal(("Karachi Darbar", "Nadia"), (info.GetProperty("businessName").GetString(), info.GetProperty("name").GetString()));
-        return owner;
-    }
-
-    private static async Task<string> CreateCodeAsync(OnlineBrowser owner) => (await owner.DoAsync("CreateConnectionCode", new { })).GetProperty("code").GetString()!;
 
     private static async Task<JsonElement> ConnectAsync(SiteNode site, string code)
     {

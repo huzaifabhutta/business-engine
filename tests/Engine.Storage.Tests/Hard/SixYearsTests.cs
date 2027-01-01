@@ -77,7 +77,7 @@ public sealed partial class SixYearsTests(PostgresServer server)
             [
                 "CloudTable.cs: {Name}", "CostStore.cs: restaurant_costs", "MenuStore.cs: restaurant_extra_groups", "PaidTableStore.cs: restaurant_paid_tables", "PlaceStore.cs: restaurant_place_groups", "SentStore.cs: restaurant_sent",
                 "SettingsReplacer.cs: {table}", "SiteOutbox.cs: outbox", "SqlCallStore.cs: customer_calls", "SqlCashStore.cs: cash_offers", "SqlItemStore.cs: sold_out", "SqlOnlineStore.cs: online_invitations",
-                "SqlRecoveryStore.cs: {table}", "SqlWaitingStore.cs: waiting_requests", "TableStore.cs: restaurant_room_parts",
+                "SqlRecoveryStore.cs: {table}", "SqlWaitingStore.cs: waiting_requests", "TableStore.cs: restaurant_room_parts", "TeamRecordsAccess.cs: team_sign_ins",
             ],
             found);
     }
@@ -92,6 +92,7 @@ public sealed partial class SixYearsTests(PostgresServer server)
         }
     }
 
-    [GeneratedRegex(@"(DELETE FROM|TRUNCATE(?: TABLE)?|DROP TABLE)\s+([\w{}]+)", RegexOptions.IgnoreCase)]
+    /// <summary>"TRUNCATE ON" belongs to a rule that refuses it.</summary>
+    [GeneratedRegex(@"(DELETE FROM|TRUNCATE(?: TABLE)?|DROP TABLE)\s+(?!ON\b)([\w{}]+)", RegexOptions.IgnoreCase)]
     private static partial Regex Deletion();
 }

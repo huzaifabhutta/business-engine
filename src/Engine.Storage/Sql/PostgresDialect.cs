@@ -49,6 +49,17 @@ internal sealed class PostgresDialect : SqlDialect
 
         """;
 
+    public override string Ours(string table) => $"REVOKE ALL ON {table} FROM PUBLIC, {Role};\n";
+
+    public override string Lasting(string table) =>
+        $"""
+        CREATE OR REPLACE FUNCTION refuse_change() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN
+          RAISE EXCEPTION '% is protected: rows can only be added', TG_TABLE_NAME;
+        END $$;
+        CREATE TRIGGER {table}_refuse_change BEFORE UPDATE OR DELETE OR TRUNCATE ON {table} FOR EACH STATEMENT EXECUTE FUNCTION refuse_change();
+
+        """;
+
     private static string Separate(string table, string rights) =>
         $"""
         GRANT {rights} ON {table} TO {Role};

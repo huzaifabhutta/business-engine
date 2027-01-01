@@ -1,0 +1,83 @@
+/* The pages of our own team. The colours, sizes, forms and sheets are those of all other pages. */
+#app { height: 100%; }
+.admin { display: grid; grid-template-columns: 13rem minmax(0, 1fr); height: 100%; background: var(--sheet); --block: var(--under); }
+.admin > nav { display: flex; flex-direction: column; background: var(--ink); color: var(--on-dark); padding: 24px 0 12px; }
+.admin > nav strong { font-size: var(--text-title); font-weight: 800; font-stretch: 85%; padding: 0 22px 22px; }
+.admin > nav a { display: grid; align-content: center; min-height: 52px; padding: 0 22px; color: var(--soft-on-dark); font-weight: 700; text-decoration: none; }
+.admin > nav a[aria-current] { background: var(--sheet); color: var(--ink); }
+.admin > nav :focus-visible { outline-color: var(--wait); outline-offset: -3px; }
+.admin .me { display: grid; margin-top: auto; padding: 0 22px; color: var(--soft-on-dark); font-size: var(--text-small); }
+.admin .me button { justify-self: start; }
+.admin .me b { display: block; color: var(--on-dark); font-size: var(--text); overflow-wrap: anywhere; }
+.admin .me button { padding: 0; min-width: 0; color: var(--on-dark); font-size: var(--text-small); }
+.admin main { overflow: auto; padding: 34px 42px; }
+.admin main > * { max-width: 62rem; }
+.admin h1 { font-size: 34px; font-stretch: 85%; line-height: 1.1; overflow-wrap: anywhere; }
+.admin h3 { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 30px 0 0; min-height: var(--press); font-size: 20px; font-weight: 750; }
+.admin small, .soft { color: var(--soft-ink); font-size: var(--text-small); font-weight: 500; }
+
+.top { display: flex; align-items: center; gap: 14px; margin-bottom: 24px; }
+.top > div { flex: 1; }
+.top p { font-size: 17px; color: var(--soft-ink); margin-top: 3px; }
+.admin h3 button { font-size: var(--text); }
+.back { display: inline-grid; align-content: center; min-height: 44px; color: inherit; font-weight: 700; text-underline-offset: 4px; }
+.filter { display: flex; flex-wrap: wrap; gap: 2px; margin-bottom: 8px; }
+.filter button[aria-pressed=true] { background: var(--ink); color: var(--on-dark); }
+.filter input { flex: 1 1 14rem; margin-inline-start: 12px; }
+
+.listing { margin: 0; padding: 0; list-style: none; }
+.listing > li { border-bottom: 2px solid var(--under); }
+.listed { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 18px; align-items: center; min-height: 74px; padding: 13px 0; color: inherit; text-decoration: none; }
+.listed.wide { grid-template-columns: minmax(0, 1fr) 15.5rem 13rem; }
+.listed b { display: block; font-size: 19px; font-weight: 700; overflow-wrap: anywhere; }
+a.listed:hover b { text-decoration: underline; text-underline-offset: 4px; }
+.state { font-weight: 700; color: var(--pay); }
+.state.none { color: var(--soft-ink); }
+.state.late { color: var(--late); }
+.state.wait { color: var(--note-5000); }
+.listed .buttons { justify-content: flex-end; }
+.buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.admin .as-button, .sheet .as-button, .start-card .as-button { display: grid; align-content: center; color: inherit; text-decoration: none; }
+.start-card .secret { font-size: 18px; font-weight: 800; letter-spacing: .06em; overflow-wrap: anywhere; user-select: all; }
+body:has(.admin) #messages { inset-inline-start: 14rem; }
+button.dark { background: var(--ink); color: var(--on-dark); }
+button.warn { color: var(--late); }
+
+.fix { display: flex; align-items: center; gap: 20px; margin-bottom: 14px; padding: 16px 20px; border-inline-start: 10px solid var(--late); background: var(--under); }
+.fix.wait { border-color: var(--wait); }
+.fix div { flex: 1; }
+.fix b { display: block; font-size: 19px; }
+.facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: 14px; margin-top: 24px; }
+.fact { display: grid; gap: 2px; align-content: start; padding: 18px 20px; background: var(--under); }
+.fact span { color: var(--soft-ink); }
+.fact strong { font-size: 34px; font-weight: 800; font-stretch: 80%; line-height: 1.1; margin: 4px 0 2px; }
+.fact button { justify-self: start; margin-top: 12px; background: var(--sheet); }
+
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); gap: 18px; }
+.sheet .key { margin: 0; padding: 24px 8px; background: var(--ink); color: var(--on-dark); font-size: clamp(20px, 6.4vw, 30px); font-weight: 800; letter-spacing: .06em; text-align: center; user-select: all; }
+.sheet .key.long { font-size: clamp(15px, 4.4vw, 21px); letter-spacing: .02em; }
+.sheet summary { min-height: var(--press); align-content: center; font-weight: 700; cursor: pointer; }
+.sheet ol { margin: 0; padding-inline-start: 22px; }
+.sheet .buttons { justify-content: flex-end; }
+.choices { display: grid; max-height: 40vh; overflow: auto; }
+
+@media (max-width: 1000px) {
+  .listed.wide { grid-template-columns: minmax(0, 1fr) auto; }
+  .listed.wide > :first-child { grid-row: span 2; }
+}
+@media (max-width: 760px) {
+  .admin { grid-template: minmax(0, 1fr) auto / minmax(0, 1fr); }
+  .admin > nav { order: 2; flex-direction: row; padding: 0; }
+  .admin > nav strong, .admin .me > :not(button) { display: none; }
+  .admin > nav a { flex: 1; padding: 0 6px; justify-items: center; }
+  .admin .me { margin: 0; padding: 0 10px; display: grid; align-content: center; }
+  .admin main { padding: 22px 18px; }
+  .admin h1 { font-size: 28px; }
+  .top, .fix { flex-wrap: wrap; }
+  .top > div, .fix div { flex: 1 1 100%; }
+  .filter input { margin: 8px 0 0; flex-basis: 100%; }
+  .listed, .listed.wide { grid-template-columns: minmax(0, 1fr); }
+  .listed.wide > :first-child { grid-row: auto; }
+  .listed .buttons { justify-content: flex-start; }
+  body:has(.admin) #messages { inset-inline-start: 16px; }
+}

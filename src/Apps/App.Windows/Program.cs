@@ -30,7 +30,7 @@ internal static class Program
             return 2;
         }
 
-        var site = start.Site with { Program = ThisProgram.Name, Protection = new WindowsProtection(), Spooler = new WindowsSpooler(), Connectors = ShippedConnectors.All };
+        var site = start.Site with { Protection = new WindowsProtection(), Spooler = new WindowsSpooler(), Connectors = ShippedConnectors.All };
         return start.HasNoWindow ? RunWithoutWindow(site, start.HasReader) : RunApp(start, site);
     }
 
@@ -115,6 +115,7 @@ internal static class Program
             Failed = faults.Write,
             ReadFaults = faults.Read,
             SaveFile = AskAndSave,
+            ChooseFile = AskForBackup,
             Hide = otherComputer is null ? () => window!.Hide() : null,
             Businesses = ShippedScreens.All,
         });
@@ -129,6 +130,13 @@ internal static class Program
         if (desk.Sign is { } sign) icon = new ServerIcon(desk, sign, window.Bring);
         desk.Start();
         return window;
+    }
+
+    /// <summary>Asks for a backup, for example on a USB drive.</summary>
+    private static string? AskForBackup()
+    {
+        var question = new OpenFileDialog { DefaultExt = ".engine", Filter = "*.engine|*.engine" };
+        return question.ShowDialog() == true ? question.FileName : null;
     }
 
     /// <summary>Asks where to save a text.</summary>

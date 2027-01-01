@@ -82,7 +82,8 @@ public static class EngineHandlers
         var maker = new InvitationMaker(secrets, box, time);
         return
         [
-            new RegisterBusinessHandler(maker), new CreateConnectionCodeHandler(secrets), new ConnectComputerHandler(time), new ChangeLicenceHandler(time),
+            new RegisterBusinessHandler(maker), new ConnectComputerHandler(time), new ChangeLicenceHandler(time),
+            new AddSiteHandler(secrets, time), new GiveConnectionCodeHandler(secrets, time),
             new InviteFirstOwnerHandler(maker), new InviteOwnerHandler(maker), new JoinOnlineHandler(secrets, hasher, box, time),
             new SignInOnlineHandler(secrets, box, time), new CopyReceiptHandler(),
             new AllowSupportHandler(secrets, ids), new EndSupportHandler(), new VisitBusinessHandler(secrets, time),

@@ -132,6 +132,17 @@ public interface IOnlineStore
     /// <returns>When it is done.</returns>
     Task ConnectSiteAsync(string keyHash, CancellationToken cancel);
 
+    /// <summary>Refuses unless the cloud has all records of the site, so that another computer can go on from here.</summary>
+    /// <param name="cancel">Stops reading.</param>
+    /// <returns>When it was checked.</returns>
+    Task CheckReplaceableAsync(CancellationToken cancel);
+
+    /// <summary>From now on, the computer with this key takes the place of the one before. That one is refused.</summary>
+    /// <param name="keyHash">The hash of the new key.</param>
+    /// <param name="cancel">Stops saving.</param>
+    /// <returns>When it is done.</returns>
+    Task ReplaceComputerAsync(string keyHash, CancellationToken cancel);
+
     /// <summary>Whether a computer is connected to the site.</summary>
     /// <param name="cancel">Stops reading.</param>
     /// <returns>True also before it sent something.</returns>

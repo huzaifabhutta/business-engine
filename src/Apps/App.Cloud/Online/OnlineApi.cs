@@ -24,7 +24,7 @@ internal static class OnlineApi
             database, options.Time, modules, [.. EngineHandlers.CreateQueries(modules), .. EngineHandlers.CreateOnlineQueries()], isOnline: true);
         return new EngineApi(
             CreateEngine(options, database, modules, hasher, box, log), queries, database, modules, options.Time, log,
-            new OnlineAccess(new OnlineIdentifier(reader, options.Time), new OnlineDoors(reader, hasher, options.Support, new SystemIdSource(options.Time), new RegistrationLimit(options.Time), options.Kinds).Create));
+            new OnlineAccess(new OnlineIdentifier(reader, options.Time), new OnlineDoors(reader, hasher, options.Support).Create));
     }
 
     /// <summary>What exists only over the internet. The description of the API of a site has everything else.</summary>
@@ -34,7 +34,7 @@ internal static class OnlineApi
         var hasher = new PinHasher(secrets);
         var commands = EngineHandlers.CreateOnline(ids, secrets, hasher, null!, TimeProvider.System);
         var queries = new QueryEngine(null!, TimeProvider.System, new ModuleHost([]), EngineHandlers.CreateOnlineQueries(), isOnline: true);
-        return OperationList.CreateOnline(commands, queries, null!, new OnlineDoors(null!, hasher, [], ids, new RegistrationLimit(TimeProvider.System), []).Create(null!));
+        return OperationList.CreateOnline(commands, queries, null!, new OnlineDoors(null!, hasher, []).Create(null!));
     }
 
     /// <summary>Invites the first owner, for whoever runs the cloud.</summary>
@@ -71,6 +71,10 @@ internal static class OnlineApi
         }
     }
 
+    /// <summary>The engine for whoever runs the cloud.</summary>
+    internal static CommandEngine CreateEngine(CloudNodeOptions options, PostgresDatabase database, ILogger log) =>
+        CreateEngine(options, database, new ModuleHost(options.Modules), new PinHasher(new SystemSecretSource(), options.PasswordRounds), CreateBox(options), log);
+
     private static CommandEngine CreateEngine(
         CloudNodeOptions options, PostgresDatabase database, ModuleHost modules, PinHasher hasher, SecretBox box, ILogger log)
     {
@@ -90,6 +94,6 @@ internal static class OnlineApi
     /// <returns>The reader.</returns>
     public static OnlineReader CreateReader(CloudNodeOptions options, PostgresDatabase database) => new(database, CreateBox(options), options.Time);
 
-    private static SecretBox CreateBox(CloudNodeOptions options) => new(
+    internal static SecretBox CreateBox(CloudNodeOptions options) => new(
         options.SecretKey ?? throw new InvalidOperationException("ENGINE_SECRET_KEY is missing. Without it, nobody can sign in."), new SystemSecretSource());
 }

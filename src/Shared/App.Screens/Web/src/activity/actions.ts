@@ -22,7 +22,7 @@ const groups = {
     "tax.number-entered", "tax.sent-again",
   ],
   devices: [
-    "device.approved", "device.blocked", "network.shared", "printers.saved", "printer.tested", "backup.asked", "testing.opened", "site.set-up", "business.registered", "connection.code-created", "connection.made", "licence.paid", "licence.stopped", "licence.continued", "site.access-renewed", "site.continued",
+    "device.approved", "device.blocked", "network.shared", "printers.saved", "printer.tested", "backup.asked", "testing.opened", "site.set-up", "business.registered", "site.added", "connection.code-created", "connection.made", "licence.paid", "licence.stopped", "licence.continued", "site.access-renewed", "site.continued",
     "site.records-recovered", "licence.asked", "licence.renewed",
   ],
 };

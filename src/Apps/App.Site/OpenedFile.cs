@@ -12,7 +12,8 @@ internal class OpenedFile(string file) : IDisposable
 
     public virtual void Dispose() => Close();
 
-    protected void Close()
+    /// <summary>Closes it, so that it can be moved.</summary>
+    public void Close()
     {
         using var pool = new SqliteConnection(Source);
         SqliteConnection.ClearPool(pool);

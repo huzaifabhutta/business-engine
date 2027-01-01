@@ -125,20 +125,24 @@ internal sealed class SqlOnlineStore(SqlScope scope) : IOnlineStore
     public Task<OnlineAddress?> FindConnectionAddressAsync(string codeHash, CancellationToken cancel) => SeekAsync("connection_codes", "code_hash", codeHash, cancel);
 
     public async Task<KeptConnectionCode?> FindConnectionCodeAsync(CancellationToken cancel) => (await scope.Session.QueryAsync(
-        "SELECT user_id, code_hash, ends_at, used_key_hash FROM connection_codes WHERE business_id = @business AND site_id = @site",
-        r => new KeptConnectionCode(r.GetGuid(0), r.GetString(1), SqlText.ToTime(r.GetString(2)), r.GetStringOrNull(3)),
+        "SELECT user_id, code_hash, ends_at, used_key_hash, is_replacement FROM connection_codes WHERE business_id = @business AND site_id = @site",
+        r => new KeptConnectionCode(r.GetGuid(0), r.GetString(1), SqlText.ToTime(r.GetString(2)), r.GetStringOrNull(3), r.GetFlag(4)),
         cancel, ("business", scope.BusinessId), ("site", scope.SiteId)).ConfigureAwait(false)).SingleOrDefault();
 
     public Task SaveConnectionCodeAsync(KeptConnectionCode code, CancellationToken cancel) => scope.Session.ExecuteAsync(
         """
-        INSERT INTO connection_codes (business_id, site_id, user_id, code_hash, ends_at, used_key_hash) VALUES (@business, @site, @user, @code, @ends, @key)
+        INSERT INTO connection_codes (business_id, site_id, user_id, code_hash, ends_at, used_key_hash, is_replacement) VALUES (@business, @site, @user, @code, @ends, @key, @replacement)
         ON CONFLICT (business_id, site_id) DO UPDATE SET user_id = excluded.user_id, code_hash = excluded.code_hash, ends_at = excluded.ends_at,
-          used_key_hash = excluded.used_key_hash
+          used_key_hash = excluded.used_key_hash, is_replacement = excluded.is_replacement
         """,
         cancel, ("business", scope.BusinessId), ("site", scope.SiteId), ("user", code.UserId), ("code", code.CodeHash), ("ends", SqlText.From(code.EndsAt)),
-        ("key", code.UsedKeyHash));
+        ("key", code.UsedKeyHash), ("replacement", code.IsReplacement ? 1L : 0L));
 
     public Task ConnectSiteAsync(string keyHash, CancellationToken cancel) => CloudInbox.ConnectAsync(scope.Session, scope.BusinessId, scope.SiteId, keyHash, cancel);
+
+    public Task CheckReplaceableAsync(CancellationToken cancel) => CloudCopy.CheckReplaceableAsync(scope.Session, scope.BusinessId, scope.SiteId, cancel);
+
+    public Task ReplaceComputerAsync(string keyHash, CancellationToken cancel) => CloudCopy.ReplaceAsync(scope.Session, scope.BusinessId, scope.SiteId, keyHash, cancel);
 
     public Task<bool> IsConnectedAsync(CancellationToken cancel) => HasSiteAsync(string.Empty, cancel);
 

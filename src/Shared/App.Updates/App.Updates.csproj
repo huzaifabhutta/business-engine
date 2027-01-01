@@ -4,6 +4,7 @@
     <IsTrimmable>true</IsTrimmable>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="App.Admin.Tests" />
     <InternalsVisibleTo Include="App.Cloud.Recovery.Tests" />
     <InternalsVisibleTo Include="App.Cloud.Sync.Tests" />
     <InternalsVisibleTo Include="App.Cloud.Tests" />

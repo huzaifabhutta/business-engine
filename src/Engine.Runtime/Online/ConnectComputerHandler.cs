@@ -15,7 +15,7 @@ public sealed class ConnectComputerHandler(TimeProvider time) : OpenCommandHandl
     {
         if (command.Key.Reveal().Length < LongSecret.MinimumLength) throw new RefusedException("request.invalid", "The key of the computer is too short.");
         var (kept, key) = (await transaction.Online.FindConnectionCodeAsync(cancel).ConfigureAwait(false), LongSecret.Hash(command.Key));
-        if (kept is null || kept.CodeHash != CreateConnectionCodeHandler.Hash(command.Code) || kept.EndsAt <= time.GetUtcNow()) throw Unknown();
+        if (kept is null || kept.CodeHash != ConnectionCodeMaker.Hash(command.Code) || kept.EndsAt <= time.GetUtcNow()) throw Unknown();
 
         // The same computer may ask again, because its answer can get lost.
         if (kept.UsedKeyHash is { } used && used != key) throw Unknown();
@@ -24,16 +24,21 @@ public sealed class ConnectComputerHandler(TimeProvider time) : OpenCommandHandl
 
         // The code stays good for the right program.
         if (settings.Modules.Except(command.Modules).Any()) throw new RefusedException("connection.other-program", "This business needs another program.");
+        if (command.IsInUse && !(kept.IsReplacement && (command.InUseBy ?? context.SiteId) == context.SiteId))
+            throw new RefusedException("connection.other-branch", "This key does not bring back the records of this computer.");
         if (kept.UsedKeyHash is null)
         {
-            if (await transaction.Online.HasRecordsAsync(cancel).ConfigureAwait(false)) throw CreateConnectionCodeHandler.InUse();
+            if (!kept.IsReplacement && await transaction.Online.HasRecordsAsync(cancel).ConfigureAwait(false)) throw ConnectionCodeMaker.InUse();
             await transaction.Online.SaveConnectionCodeAsync(kept with { UsedKeyHash = key }, cancel).ConfigureAwait(false);
-            await transaction.Online.ConnectSiteAsync(key, cancel).ConfigureAwait(false);
+
+            // The computer before this one worked until now. From here on, the cloud refuses it.
+            if (kept.IsReplacement) await transaction.Online.ReplaceComputerAsync(key, cancel).ConfigureAwait(false);
+            else await transaction.Online.ConnectSiteAsync(key, cancel).ConfigureAwait(false);
         }
 
         await transaction.Audit.AddAsync(
-            context with { UserId = kept.UserId }, "connection.made", null, new { IsRepeated = kept.UsedKeyHash is not null }, cancel).ConfigureAwait(false);
-        return new ConnectedSite(context.BusinessId, context.SiteId, kept.UserId, settings);
+            context with { UserId = kept.UserId }, "connection.made", null, new { IsRepeated = kept.UsedKeyHash is not null, kept.IsReplacement }, cancel).ConfigureAwait(false);
+        return new ConnectedSite(context.BusinessId, context.SiteId, kept.UserId, settings) { IsReplacement = kept.IsReplacement };
     }
 
     /// <summary>The same for a wrong code, an old one and one that was used.</summary>

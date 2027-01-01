@@ -108,6 +108,12 @@ public sealed class SqliteDatabase(string connectionString, Guid nodeId, TimePro
     public Task<bool> IsSendingToCloudAsync(CancellationToken cancel) => ReadAsync(
         async session => (await session.QueryAsync("SELECT 1 FROM sync_state", _ => true, cancel).ConfigureAwait(false)).Count > 0, cancel);
 
+    /// <summary>Counts all invoices and returns, to compare this file with an older one.</summary>
+    /// <param name="cancel">Stops reading.</param>
+    /// <returns>How many there are.</returns>
+    public Task<int> CountDocumentsAsync(CancellationToken cancel) => ReadAsync(
+        async session => (await session.QueryAsync("SELECT COUNT(*) FROM documents", r => r.GetInt32(0), cancel).ConfigureAwait(false)).Single(), cancel);
+
     /// <summary>Finds damage in a database file that nobody uses.</summary>
     /// <param name="connectionString">Where the file is.</param>
     /// <param name="cancel">Stops before the check.</param>

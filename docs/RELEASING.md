@@ -24,7 +24,27 @@ dotnet run --project src/Apps/App.Cloud -- --new-licence-key
 - The second one goes into a text file, `licence-keys.txt`, which is built into the programs. It may hold several keys, one in a line. So a new key can be added in one version, and the old one taken out a few versions later.
 - If the private key is lost, no licence can be renewed, and all sites stop taking new orders after 35 days at the latest. Keep two copies in different places. With a new key, every site needs a version that knows it before then.
 
+## The program of our team
+
+`App.Admin` adds businesses, gives licence keys, records payments and offers updates. It reads the same settings as the online service, and needs two more:
+
+```sh
+export ENGINE_DATABASE_OWNER=...                               # the user that owns the tables. App.Cloud --prepare has to run with it first
+export ENGINE_ONLINE_ADDRESS=https://online.example.com        # for the links to owners
+App.Admin --invite huma "Huma"                                 # prints a link for the first admin. It works once, for 7 days
+App.Admin --address http://127.0.0.1:5095
+```
+
+- Its pages are inside the program and nowhere else. The first one says which businesses need us and why.
+- Support sees no payments and no buttons for licences, and the service refuses them too.
+- It speaks only http, so a server for https belongs in front of it, with an address of its own.
+- Best let only the network of our office reach that address. The password and the authenticator app are the second wall, not the first.
+- If no admin can sign in any more, `--invite` with the same name makes a new link.
+- Each branch that went live leaves the recovery key of its backups with the online service. An admin can show it, and the list on the page **Team** then says so. In the database it is encrypted with `ENGINE_SECRET_KEY`, so keep a copy of that one in a second place.
+
 ## Licences of customers
+
+The program above does the same with buttons. These commands are for whoever is at the server:
 
 ```sh
 App.Cloud --sites                                              # until when each one is paid and valid
@@ -45,7 +65,7 @@ Each site hears of it within a day.
    ```sh
    export SIGN_COMMAND=~/keys/sign-with-certificate.sh        # the certificate for Windows, see below
    export LICENCE_KEYS=~/keys/licence-keys.txt                # the public keys for licences
-   export ONLINE_SERVICE=https://online.example.com           # where businesses register
+   export ONLINE_SERVICE=https://online.example.com           # where records are sent to
    ```
 
 4. Run `tools/build_update.sh ~/keys/update-private.pem`. For each edition, it makes two packages in `artifacts/updates`, one for ordinary computers and one for ARM. Beside each is a small text with its signature.

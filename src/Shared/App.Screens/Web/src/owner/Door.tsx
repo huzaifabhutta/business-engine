@@ -7,7 +7,6 @@ import { say } from "../shared/messages";
 import { explain } from "../shared/words";
 import { begin, send, t } from "./connection";
 import { Join } from "./Join";
-import { RegisterBusiness } from "./RegisterBusiness";
 
 interface DoorProps { whenReady: () => void }
 
@@ -34,7 +33,6 @@ export function OwnerDoor({ whenReady }: DoorProps) {
     <main className="start">
       <div className="start-card">
         {name === "join" ? <Join key={address} link={rest} whenDone={done} whenLost={goToSignIn} instead={signInInstead} />
-          : name === "register" ? <RegisterBusiness instead={signInInstead} />
           : name === "support" ? <SupportVisit whenDone={done} instead={signInInstead} /> : <SignIn whenDone={done} />}
         <LanguageButton whenChanged={() => drawAgain(count => count + 1)} />
       </div>
@@ -72,7 +70,6 @@ function SignIn({ whenDone }: { whenDone: Done }) {
         <SendButton>{t("sign-in.go")}</SendButton>
       </Form>
       <p className="hint">{t("owner.lost")}</p>
-      <a className="as-button" href="#/register">{t("register")}</a>
     </>
   );
 }

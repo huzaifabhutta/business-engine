@@ -22,9 +22,14 @@ public sealed class SetUpTests
         var store = new MemoryStore();
         await using (var owner = await Cashier.StartAsync(node.Node.Address, store))
         {
-            await owner.SeesAsync("restore them instead");
+            await owner.SeesAsync("do not set it up again");
             await FillInAsync(owner);
             await owner.PressAsync(DeskKey.Enter);
+
+            // It is shown once by itself. Later, it is in the control panel.
+            await owner.SeesAsync("Write it on paper and keep it away from this computer.");
+            await owner.SeesAsync(await File.ReadAllTextAsync(Path.Combine(node.Folder, "recovery-key"), TestContext.Current.CancellationToken));
+            await owner.WriteDownKeyAsync();
             await owner.SeesAsync("Karachi Darbar · Nadia");
         }
 
@@ -89,6 +94,7 @@ public sealed class SetUpTests
         await owner.PressAsync(DeskKey.Enter);
         await owner.TypeAsync(Pin);
         await owner.PressAsync(DeskKey.Enter);
+        await owner.WriteDownKeyAsync();
         await owner.SeesAsync("Karachi Darbar · Nadia");
         Assert.Equal(["Cash 15.5%", "Digital 0%"], (await ReadSettingsAsync(node)).TaxRules.Select(r => $"{r.PaymentKind} {r.Rate}"));
     }
@@ -105,6 +111,7 @@ public sealed class SetUpTests
         await owner.PressAsync(DeskKey.Enter);
         await owner.SeesAsync("! ");
         await owner.PressAsync(DeskKey.Enter);
+        await owner.WriteDownKeyAsync();
         await owner.SeesAsync("Karachi Darbar · Nadia");
         Assert.Equal(4, line.Count("/SetUpSite"));
         Assert.Single(line.Requests.Where(r => r.Path.EndsWith("/SetUpSite", StringComparison.Ordinal)).Select(r => r.CommandId).Distinct());
@@ -120,6 +127,7 @@ public sealed class SetUpTests
         await FillInAsync(owner);
         line.Lost = 3;
         await owner.PressAsync(DeskKey.Enter);
+        await owner.WriteDownKeyAsync();
         await owner.SeesAsync("== Tables ==");
         Assert.True(line.Count("/restaurant.ListTables") > 3);
     }
@@ -133,6 +141,7 @@ public sealed class SetUpTests
         await FillInAsync(first);
         await FillInAsync(second);
         await first.PressAsync(DeskKey.Enter);
+        await first.WriteDownKeyAsync();
         await first.SeesAsync("Karachi Darbar · Nadia");
         await second.PressAsync(DeskKey.Enter);
         await second.SeesAsync("! This computer is already set up.");

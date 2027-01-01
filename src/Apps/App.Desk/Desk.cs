@@ -10,6 +10,7 @@ using App.Desk.Words;
 using App.Screens;
 using App.Site.Logs;
 using App.Site.Printing;
+using App.Site.Registration;
 using Engine.Contracts.Health;
 using Engine.Contracts.Security;
 using Engine.Storage;
@@ -25,6 +26,7 @@ public sealed class Desk : Observable, IAsyncDisposable
     private const string LanguageName = "language";
     private const string TimePassed = "time.passed";
     internal const string SignedOut = "staff.signed-out";
+    private const string NotRecognised = "device.not-recognised";
     private readonly DeskOptions _options;
     private readonly HttpClient _http;
     private readonly List<DeskScreen> _dialogs = [];
@@ -109,6 +111,11 @@ public sealed class Desk : Observable, IAsyncDisposable
     internal IReadOnlyList<ReportedFault> ReadFaults(DateTimeOffset since, CancellationToken cancel) => _options.ReadFaults(since, cancel);
 
     internal string? SaveFile(string name, string text) => _options.SaveFile(name, text);
+
+    internal string? ChooseFile() => _options.ChooseFile();
+
+    /// <summary>Whether the site runs on this computer, so that somebody here can look after its records.</summary>
+    internal bool IsBesideSite => _options.Address.IsLoopback;
 
     /// <summary>Whether this is the main computer, which has a control panel.</summary>
     internal bool IsMainComputer => _options.Control is not null;
@@ -433,6 +440,36 @@ public sealed class Desk : Observable, IAsyncDisposable
         Say(message);
     }
 
+    /// <summary>The site starts again with the records of a backup, in which nobody is signed in yet.</summary>
+    /// <param name="before">The ID of the start before it.</param>
+    internal void StartAgain(Guid before)
+    {
+        Client.Forget();
+        _ = BeginAndShowAsync(cancel => WaitForRecordsAsync(before, cancel));
+    }
+
+    private async Task WaitForRecordsAsync(Guid before, CancellationToken cancel)
+    {
+        await GoAsync(new NoticeScreen(Words["desk.restore.running"], new Fact(string.Empty, Words["desk.restore.keep-on"]))).ConfigureAwait(true);
+        while (!cancel.IsCancellationRequested)
+        {
+            try
+            {
+                if ((await Client.ReadBackupsAsync(cancel).ConfigureAwait(true)).Start != before)
+                {
+                    Say(Words["desk.restore.done"]);
+                    return;
+                }
+            }
+            catch (Exception problem) when (problem is SiteRefusedException or NoConnectionException or OperationCanceledException)
+            {
+                // It does not answer while it starts.
+            }
+
+            await Task.Delay(Times.Look, cancel).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ContinueOnCapturedContext);
+        }
+    }
+
     private async Task SignOutAsync()
     {
         // The site also ends the connection for changes. Whoever listened to it would begin again too, and disturb the next person.
@@ -479,10 +516,11 @@ public sealed class Desk : Observable, IAsyncDisposable
     }
 
     /// <summary>From an unknown computer to a person who can sign in.</summary>
-    private void Begin() => _ = BeginAndShowAsync();
+    internal void Begin() => _ = BeginAndShowAsync();
 
+    /// <param name="first">What to wait for before it looks.</param>
     /// <returns>A task that ends when the first screen is there.</returns>
-    private Task BeginAndShowAsync()
+    private Task BeginAndShowAsync(Func<CancellationToken, Task>? first = null)
     {
         var shown = new TaskCompletionSource();
         EndSession();
@@ -492,7 +530,7 @@ public sealed class Desk : Observable, IAsyncDisposable
         _warnings = [];
         Guests = null;
         IsConnected = true;
-        Follow(LookAsync(shown, _session.Token));
+        Follow(LookAsync(shown, first, _session.Token));
         Follow(WaitForUpdateAsync(_session.Token));
         return shown.Task;
     }
@@ -563,11 +601,12 @@ public sealed class Desk : Observable, IAsyncDisposable
         _session = CancellationTokenSource.CreateLinkedTokenSource(_end.Token);
     }
 
-    private async Task LookAsync(TaskCompletionSource whenShown, CancellationToken cancel)
+    private async Task LookAsync(TaskCompletionSource whenShown, Func<CancellationToken, Task>? first, CancellationToken cancel)
     {
         string? shown = null;
         try
         {
+            if (first is not null) await first(cancel).ConfigureAwait(true);
             while (!cancel.IsCancellationRequested)
             {
                 // The same screen stays, because someone may be reading or typing there.
@@ -585,7 +624,7 @@ public sealed class Desk : Observable, IAsyncDisposable
                 if (name != shown) await GoAsync(create()).ConfigureAwait(true);
                 shown = name;
                 whenShown.TrySetResult();
-                if (name is "people" or "name" or "set-up") return;
+                if (name is "people" or "name" or "set-up" or "replace") return;
                 await Task.Delay(_options.Times.Look, cancel).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing | ConfigureAwaitOptions.ContinueOnCapturedContext);
             }
         }
@@ -628,6 +667,8 @@ public sealed class Desk : Observable, IAsyncDisposable
 
             if (start is null)
             {
+                if (_options.Address.IsLoopback && await Client.FindTakeoverAsync(cancel).ConfigureAwait(true) is { Step: not TakeoverStep.None } takeover)
+                    return ("replace", null, () => new ReplaceScreen(this, takeover, Begin));
                 return _options.Address.IsLoopback
                     ? ("set-up", null, () => new SetUpScreen(this, Begin)) : Notice("connect.no-site", new Fact(string.Empty, Words["desk.set-up.elsewhere"]));
             }
@@ -637,13 +678,16 @@ public sealed class Desk : Observable, IAsyncDisposable
         }
         catch (SiteRefusedException refusal)
         {
+            // The records of another computer are here now, and they know this app under another ID.
+            if (refusal.Code == NotRecognised && _options.Address.IsLoopback && Client.IsAtHome && await FindOwnDeviceAsync(cancel).ConfigureAwait(true))
+                return await FindStartAsync(cancel).ConfigureAwait(true);
             return refusal.Code switch
             {
-                "device.not-recognised" => ("name", null, () => new IntroduceScreen(this, Begin)),
+                NotRecognised => ("name", null, () => new IntroduceScreen(this, Begin)),
                 "device.not-approved" => Notice(
                     "connect.waiting", new Fact(string.Empty, Words["connect.waiting-explain"]), new Fact(string.Empty, DeviceForm.ShortCode(Client.Identity.DeviceId), FactKind.Large)),
                 "device.blocked" => Notice("connect.blocked"),
-                DamageInfo.Code => ("damage", null, () => DamageScreen.Create(this, refusal.Details, language)),
+                DamageInfo.Code => ("damage", null, () => DamageScreen.Create(this, refusal.Details, language, Begin)),
                 _ => (refusal.Code, null, () => new NoticeScreen(Words.Explain(refusal.Code, refusal.Message)) { Do = [language] }),
             };
         }
@@ -663,6 +707,19 @@ public sealed class Desk : Observable, IAsyncDisposable
         }
 
         (string, SiteInfo?, Func<DeskScreen>) Notice(string key, params Fact[] facts) => (key, null, () => new NoticeScreen(Words[key], facts) { Do = [language] });
+    }
+
+    /// <summary>The site can stop just now, and then the next look finds out.</summary>
+    private async Task<bool> FindOwnDeviceAsync(CancellationToken cancel)
+    {
+        try
+        {
+            return await Client.FindDeviceAsync(cancel).ConfigureAwait(true);
+        }
+        catch (Exception problem) when (problem is SiteRefusedException or NoConnectionException or OperationCanceledException)
+        {
+            return false;
+        }
     }
 
     private DeskStep? FindNavigation(DeskKey key) => (Guests?.Key == key ? Guests : key == DeskKey.ControlT && Environment is { HasChoice: true } now ? new DeskAction(now.Sandbox, key, ChangeEnvironmentAsync) : More?.Key == key ? More : Navigation.FirstOrDefault(a => a.Key == key)) is { } action ? _screen.Click(action) : null;
@@ -685,9 +742,9 @@ public sealed class Desk : Observable, IAsyncDisposable
             {
                 await Client.ListenAsync(type => changes.Writer.TryWrite(type), cancel).ConfigureAwait(true);
             }
-            catch (SiteRefusedException refusal) when (refusal.Code is SignedOut or DamageInfo.Code && !cancel.IsCancellationRequested)
+            catch (SiteRefusedException refusal) when (refusal.Code is SignedOut or DamageInfo.Code or NotRecognised && !cancel.IsCancellationRequested)
             {
-                // Damaged records do not sign anyone out. When they are repaired, the same person goes on.
+                // Damaged records do not sign anyone out. When they are repaired, the same person goes on. Restored ones may know this app under another ID.
                 if (refusal.Code == SignedOut) Client.Forget();
                 Begin();
                 break;

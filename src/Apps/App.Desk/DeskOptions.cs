@@ -21,6 +21,9 @@ public sealed record DeskOptions(Uri Address, IDeskStore Store)
     /// <summary>Asks where to save a text and saves it. Gets the proposed name and the text, and answers the place, or null if the person changed their mind.</summary>
     public Func<string, string, string?> SaveFile { get; init; } = (_, _) => null;
 
+    /// <summary>Asks for a file of this computer. Answers where it is, or null if the person changed their mind.</summary>
+    public Func<string?> ChooseFile { get; init; } = () => null;
+
     /// <summary>Hides the window while the system goes on, or null if there is no sign beside the clock to bring it back.</summary>
     public Action? Hide { get; init; }
 

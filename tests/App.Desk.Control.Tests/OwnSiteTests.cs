@@ -129,7 +129,7 @@ public sealed class OwnSiteTests : IDisposable
     }
 
     [Fact]
-    public async Task Damaged_records_show_what_support_has_to_type_for_this_program()
+    public async Task Damaged_records_do_not_keep_the_program_from_starting_and_lead_to_restoring_them()
     {
         var port = FindFreePort();
         await using (await SiteNode.StartAsync(Options(port), Cancel))
@@ -139,9 +139,10 @@ public sealed class OwnSiteTests : IDisposable
         // On a busy computer, the first site can leave its log behind, and the database would repair itself from it.
         foreach (var log in new[] { "site.db-wal", "site.db-shm" }) File.Delete(Path.Combine(_folder.FullName, log));
         await File.WriteAllTextAsync(Path.Combine(_folder.FullName, "site.db"), "This is no database.", Cancel);
-        await using var site = new OwnSite(Options(port) with { Program = "BusinessEngine", Cloud = new Uri("https://cloud.example") }, new FakeService());
+        await using var site = new OwnSite(Options(port), new FakeService());
         await using var cashier = await StartAsync(site);
-        await cashier.SeesAsync("BusinessEngine --replace");
+        await cashier.SeesAsync("Selling has stopped.");
+        await cashier.SeesAsync("Restore records");
         Assert.True(site.IsInside);
     }
 

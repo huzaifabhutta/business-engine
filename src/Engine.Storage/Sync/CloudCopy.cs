@@ -5,6 +5,7 @@ using Engine.Core.Refusals;
 using Engine.Runtime.Modules;
 using Engine.Runtime.Security;
 using Engine.Storage.Schema;
+using Engine.Storage.Sql;
 
 namespace Engine.Storage.Sync;
 
@@ -32,28 +33,35 @@ public sealed class CloudCopy(PostgresDatabase database, IReadOnlyList<ModuleStr
     /// <exception cref="RefusedException">The cloud does not have all records that a new computer needs.</exception>
     public Task ReplaceAsync(Guid businessId, Guid siteId, SecretText key, CancellationToken cancel) => database.WriteAsync(
         businessId, siteId,
-        async session =>
-        {
-            (string, object?)[] site = [("business", businessId), ("site", siteId)];
-            var found = await session.QueryAsync(
-                $"SELECT is_complete, last_number, replaced_keys FROM sync_sites WHERE {OfThisSite}",
-                r => (IsComplete: r.GetInt64(0) == 1, WasUsed: r.GetInt64(1) > 0 || !r.IsDBNull(2)), cancel, site).ConfigureAwait(false);
-            if (found.Count == 0) throw new RefusedException("sync.unknown-site", "The cloud does not know this site.");
-            if (!found[0].IsComplete || !found[0].WasUsed)
-                throw new RefusedException("sync.copy-unfinished", "The cloud never got all records of this site, so another computer cannot continue from here. Use a backup.");
-
-            await CloudLicences.ForgetComputerAsync(session, businessId, siteId, cancel).ConfigureAwait(false);
-
-            // The new computer numbers what it sends from 1.
-            return await session.ExecuteAsync(
-                $"""
-                UPDATE sync_sites SET replaced_keys = COALESCE(replaced_keys || ';', '') || key_hash, key_hash = @key, node_id = NULL,
-                  last_number = 0, last_fingerprint = ''
-                WHERE {OfThisSite}
-                """,
-                cancel, [.. site, ("key", LongSecret.Hash(key))]).ConfigureAwait(false);
-        },
+        session => ReplaceAsync(session, businessId, siteId, LongSecret.Hash(key), cancel),
         cancel);
+
+    /// <summary>Refuses unless another computer can go on from here.</summary>
+    internal static async Task CheckReplaceableAsync(SqlSession session, Guid businessId, Guid siteId, CancellationToken cancel)
+    {
+        var found = await session.QueryAsync(
+            $"SELECT is_complete, last_number, replaced_keys FROM sync_sites WHERE {OfThisSite}",
+            r => (IsComplete: r.GetInt64(0) == 1, WasUsed: r.GetInt64(1) > 0 || !r.IsDBNull(2)), cancel, ("business", businessId), ("site", siteId)).ConfigureAwait(false);
+        if (found.Count == 0) throw new RefusedException("sync.unknown-site", "The cloud does not know this site.");
+        if (!found[0].IsComplete || !found[0].WasUsed)
+            throw new RefusedException("sync.copy-unfinished", "The cloud never got all records of this site, so another computer cannot continue from here. Use a backup.");
+    }
+
+    /// <summary>Gives the site a new key, and refuses the old one.</summary>
+    internal static async Task<int> ReplaceAsync(SqlSession session, Guid businessId, Guid siteId, string keyHash, CancellationToken cancel)
+    {
+        await CheckReplaceableAsync(session, businessId, siteId, cancel).ConfigureAwait(false);
+        await CloudLicences.ForgetComputerAsync(session, businessId, siteId, cancel).ConfigureAwait(false);
+
+        // The new computer numbers what it sends from 1.
+        return await session.ExecuteAsync(
+            $"""
+            UPDATE sync_sites SET replaced_keys = COALESCE(replaced_keys || ';', '') || key_hash, key_hash = @key, node_id = NULL,
+              last_number = 0, last_fingerprint = ''
+            WHERE {OfThisSite}
+            """,
+            cancel, ("business", businessId), ("site", siteId), ("key", keyHash)).ConfigureAwait(false);
+    }
 
     /// <summary>Reads a part of a table. The order is always the same, so that a computer can go on where it was.</summary>
     /// <param name="sender">The new computer.</param>

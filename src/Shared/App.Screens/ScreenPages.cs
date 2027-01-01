@@ -91,7 +91,7 @@ public static class ScreenPages
             http.Response.Headers.CacheControl = "no-store";
             var message = "The records on this computer are damaged. Nothing can be sold until they are repaired.";
             await http.Response.WriteAsJsonAsync(
-                new { code = DamageInfo.Code, message, damage.Details, damage.NewestBackup, damage.BackupFile, damage.HasOnlineCopy, damage.Program }, http.RequestAborted);
+                new { code = DamageInfo.Code, message, damage.Details, damage.NewestBackup, damage.HasOnlineCopy }, http.RequestAborted);
         });
     }
 
@@ -107,6 +107,16 @@ public static class ScreenPages
 
         // The browser keeps what follows the #, so a link to a page still leads there.
         routes.MapGet("/", () => Results.Redirect(OfficeAddress));
+    }
+
+    /// <summary>Adds the pages of a program that has its own, such as the one of our team, and the look that all pages share.</summary>
+    /// <param name="routes">The web program.</param>
+    /// <param name="program">The program with the files. "index.html" is the first page.</param>
+    public static void MapProgram(IEndpointRouteBuilder routes, Assembly program)
+    {
+        foreach (var file in Files.Where(f => f.StartsWith("shared/", StringComparison.Ordinal) && !f.EndsWith(".js", StringComparison.Ordinal))) MapFile(routes, file, $"/screens/{file}");
+        var pages = new EmbeddedPages(program);
+        foreach (var file in pages.Files) MapFile(routes, file, pages.Read(file), file == "index.html" ? "/" : $"/{file}");
     }
 
     /// <summary>Adds the page behind the codes that guests scan. Its files are among those that every program with pages has.</summary>

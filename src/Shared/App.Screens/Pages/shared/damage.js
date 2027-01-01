@@ -29,7 +29,7 @@ export function showDamage(app, details, goOn) {
   }
 
   function draw(known) {
-    const { details: cause, newestBackup, backupFile, hasOnlineCopy, program } = known;
+    const { details: cause, newestBackup, hasOnlineCopy } = known;
     clearTimeout(timer);
     timer = setTimeout(look, 5000);
     show(app, h("main", { class: "start" }, h("div", { class: "start-card" },
@@ -38,10 +38,10 @@ export function showDamage(app, details, goOn) {
       h("dl", {},
         h("dt", {}, t("damage.backup")), h("dd", {}, newestBackup ? h("bdi", {}, dateAndTime(newestBackup)) : t("copy.never")),
         h("dt", {}, t("copy")), h("dd", {}, t(hasOnlineCopy ? "yes" : "no"))),
+      h("p", {}, t("damage.restore")),
       // This page is made anew every few seconds, also while someone reads it out.
       h("details", { open: isForSupport, ontoggle: event => { isForSupport = event.target.open; } }, h("summary", {}, t("damage.support")),
-        h("p", { class: "code", dir: "ltr" }, cause), backupFile && h("p", { class: "code", dir: "ltr" }, `${program} --restore "${backupFile}"`),
-        hasOnlineCopy && h("p", { class: "code", dir: "ltr" }, `${program} --replace`)),
+        h("p", { class: "code", dir: "ltr" }, cause)),
       languageButton(() => draw(known)))));
   }
 }

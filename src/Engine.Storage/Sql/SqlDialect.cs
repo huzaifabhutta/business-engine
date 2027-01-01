@@ -31,6 +31,12 @@ internal abstract class SqlDialect
     /// <summary>Lets the user that owns the tables read the rows of all businesses in one table. A site has one business and needs nothing.</summary>
     public virtual string List(string table) => string.Empty;
 
+    /// <summary>Statements for a table of our own team. The program that customers reach gets no rights on it at all.</summary>
+    public virtual string Ours(string table) => throw new NotSupportedException($"{table} exists only in the online database.");
+
+    /// <summary>Statements that make a table of our own team accept new rows only.</summary>
+    public virtual string Lasting(string table) => throw new NotSupportedException($"{table} exists only in the online database.");
+
     /// <summary>Statements to run before the first structure change.</summary>
     public virtual string Prepare => string.Empty;
 }

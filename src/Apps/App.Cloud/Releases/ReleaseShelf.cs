@@ -61,6 +61,20 @@ public sealed class ReleaseShelf(string folder)
         return wasOffered;
     }
 
+    /// <summary>What lies on the shelf, and who may get it.</summary>
+    /// <returns>Each version once, although it can have a package for each kind of computer.</returns>
+    internal IReadOnlyList<(PackageInfo Info, Offer Offer)> List()
+    {
+        if (!Directory.Exists(folder)) return [];
+        var offers = Read().Offers;
+        return
+        [
+            .. Directory.GetFiles(folder, "*.json").Where(f => f != ListFile).Select(f => SignedPackage.Parse(File.ReadAllText(f)).ReadUnchecked())
+                .GroupBy(i => (i.Program, i.Version)).Select(g => (g.First(), offers.FirstOrDefault(o => NameOf(o.Key) == $"{g.Key.Program}-{g.Key.Version}").Value ?? new Offer(false, [])))
+                .OrderByDescending(r => Version.Parse(r.Item1.Version)).ThenBy(r => r.Item1.Program, StringComparer.Ordinal),
+        ];
+    }
+
     /// <summary>Finds the newest version that a site may get.</summary>
     /// <param name="site">The site.</param>
     /// <param name="program">The name of the program that asks (<see cref="ThisProgram.Name"/>).</param>

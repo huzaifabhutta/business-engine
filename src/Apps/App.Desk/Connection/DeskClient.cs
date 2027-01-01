@@ -7,6 +7,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using App.Screens;
 using App.Site.Health;
+using App.Site.Recovery;
 using App.Site.Registration;
 using App.Site.Sharing;
 using App.Web.Identity;
@@ -93,12 +94,74 @@ internal sealed class DeskClient(HttpClient http, IDeskStore store, IIdSource id
     /// <summary>Asks a manager to approve this computer.</summary>
     public Task IntroduceAsync(string name, CancellationToken cancel) => SendAsync(new RequestDevice(name, new SecretText(Identity.Key)), cancel);
 
-    /// <summary>Connects the main computer to a business that was registered online.</summary>
-    /// <param name="code">What the owner got there.</param>
+    /// <summary>Connects the main computer to a branch with its licence key.</summary>
+    /// <param name="code">The key.</param>
     /// <param name="cancel">Stops waiting.</param>
     /// <returns>What was registered.</returns>
     public async Task<ConnectedSite> ConnectSiteAsync(string code, CancellationToken cancel) =>
         (await CallAsync(HttpMethod.Post, SiteRegistration.Address, JsonSerializer.Serialize(new { code }), null, null, cancel).ConfigureAwait(false)).Deserialize<ConnectedSite>(Json)!;
+
+    /// <summary>How far this computer is with taking the place of another one.</summary>
+    /// <param name="cancel">Stops waiting.</param>
+    public async Task<TakeoverState> FindTakeoverAsync(CancellationToken cancel) =>
+        (await CallAsync(HttpMethod.Get, SiteRegistration.Address, null, null, null, cancel).ConfigureAwait(false)).Deserialize<TakeoverState>(Json)!;
+
+    /// <summary>Lets the main computer fetch the records of the one before it. This app becomes the first counter there.</summary>
+    /// <param name="businessId">The business.</param>
+    /// <param name="siteId">The site.</param>
+    /// <param name="pin">The new PIN of the owner.</param>
+    /// <param name="cancel">Stops waiting.</param>
+    public async Task<TakeoverState> FetchRecordsAsync(Guid businessId, Guid siteId, SecretText pin, CancellationToken cancel)
+    {
+        // Written down first. If this computer stops, the key still opens the records that arrive.
+        if (_identity?.SiteId != siteId) Remember(businessId, siteId);
+        var body = JsonSerializer.Serialize(new { pin = pin.Reveal(), deviceKey = Identity.Key });
+        return (await CallAsync(HttpMethod.Post, SiteRegistration.RecordsAddress, body, null, null, cancel).ConfigureAwait(false)).Deserialize<TakeoverState>(Json)!;
+    }
+
+    /// <summary>Asks the main computer which device this app is, after it got the records of another computer.</summary>
+    /// <param name="cancel">Stops waiting.</param>
+    /// <returns>Whether it is another one than this app thought.</returns>
+    public async Task<bool> FindDeviceAsync(CancellationToken cancel)
+    {
+        var body = JsonSerializer.Serialize(new { deviceKey = Identity.Key });
+        var found = (await CallAsync(HttpMethod.Post, SiteRegistration.DeviceAddress, body, null, null, cancel).ConfigureAwait(false)).Deserialize<FoundDevice>(Json);
+        if (found?.DeviceId is not { } device || device == Identity.DeviceId) return false;
+        _identity = Identity with { DeviceId = device };
+        store.Write(IdentityName, JsonSerializer.Serialize(_identity));
+        return true;
+    }
+
+    /// <summary>Asks where the records of this computer can come from.</summary>
+    /// <param name="cancel">Stops waiting.</param>
+    public async Task<RestoreChoices> ReadBackupsAsync(CancellationToken cancel) =>
+        (await CallAsync(HttpMethod.Get, RecoveryDoor.Address, null, null, null, cancel).ConfigureAwait(false)).Deserialize<RestoreChoices>(Json)!;
+
+    /// <summary>Asks what is in a backup. Nothing changes.</summary>
+    /// <param name="file">Where it is.</param>
+    /// <param name="key">Its recovery key, or null for the one of this computer.</param>
+    /// <param name="cancel">Stops waiting.</param>
+    public async Task<BackupContent> LookIntoBackupAsync(string file, string? key, CancellationToken cancel) =>
+        (await CallAsync(HttpMethod.Post, RecoveryDoor.LookAddress, JsonSerializer.Serialize(new { file, key }), null, null, cancel, times.Backup).ConfigureAwait(false)).Deserialize<BackupContent>(Json)!;
+
+    /// <summary>Puts a backup in the place of the records. Afterwards the site starts again, and nobody is signed in there.</summary>
+    /// <param name="content">What is in it.</param>
+    /// <param name="file">Where it is.</param>
+    /// <param name="key">Its recovery key, or null for the one of this computer.</param>
+    /// <param name="pin">The PIN of an owner.</param>
+    /// <param name="cancel">Stops waiting.</param>
+    public async Task RestoreAsync(BackupContent content, string file, string? key, SecretText pin, CancellationToken cancel)
+    {
+        // Written down first. If this computer stops, the key still opens the records that come back.
+        if (_identity?.SiteId != content.SiteId) Remember(content.BusinessId, content.SiteId);
+        await CallAsync(HttpMethod.Post, RecoveryDoor.RestoreAddress, JsonSerializer.Serialize(new { file, key, pin = pin.Reveal(), deviceKey = Identity.Key }), null, null, cancel, times.Backup).ConfigureAwait(false);
+    }
+
+    /// <summary>Asks for what opens the backups on another computer.</summary>
+    /// <param name="pin">The PIN of an owner.</param>
+    /// <param name="cancel">Stops waiting.</param>
+    public async Task<string> ReadRecoveryKeyAsync(SecretText pin, CancellationToken cancel) =>
+        (string)(await CallAsync(HttpMethod.Post, RecoveryDoor.KeyAddress, JsonSerializer.Serialize(new { pin = pin.Reveal() }), null, null, cancel).ConfigureAwait(false))!["key"]!;
 
     /// <summary>Starts a new business on this computer. If nobody knows whether it worked, the same can be sent again.</summary>
     public async Task SetUpAsync(Guid businessId, Guid siteId, StaffInfo owner, SiteSettings settings, SecretText pin, string deviceName, CancellationToken cancel)
@@ -251,12 +314,19 @@ internal sealed class DeskClient(HttpClient http, IDeskStore store, IIdSource id
         }
     }
 
-    private async Task<JsonNode?> CallAsync(HttpMethod method, string path, string? body, Guid? commandId, DeskPerson? person, CancellationToken cancel)
+    /// <param name="method">What kind of question.</param>
+    /// <param name="path">Where.</param>
+    /// <param name="body">What to send.</param>
+    /// <param name="commandId">The ID of a change.</param>
+    /// <param name="person">Who asks.</param>
+    /// <param name="cancel">Stops waiting.</param>
+    /// <param name="once">How long to wait for something that is asked only once, because it takes long or must not happen twice.</param>
+    private async Task<JsonNode?> CallAsync(HttpMethod method, string path, string? body, Guid? commandId, DeskPerson? person, CancellationToken cancel, TimeSpan? once = null)
     {
         for (var attempt = 1; ; attempt++)
         {
             using var patience = CancellationTokenSource.CreateLinkedTokenSource(cancel);
-            patience.CancelAfter(times.Answer);
+            patience.CancelAfter(once ?? times.Answer);
             try
             {
                 using var request = CreateRequest(method, path, body, commandId, person);
@@ -265,7 +335,7 @@ internal sealed class DeskClient(HttpClient http, IDeskStore store, IIdSource id
             }
             catch (Exception problem) when (problem is HttpRequestException or SocketException or IOException or OperationCanceledException && !cancel.IsCancellationRequested)
             {
-                if (attempt == Tries) throw new NoConnectionException(problem);
+                if (attempt == Tries || once is not null) throw new NoConnectionException(problem);
                 await Task.Delay(times.Pause * attempt, cancel).ConfigureAwait(false);
             }
         }

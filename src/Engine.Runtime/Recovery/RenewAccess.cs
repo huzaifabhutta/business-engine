@@ -9,8 +9,8 @@ namespace Engine.Runtime.Recovery;
 /// </summary>
 /// <param name="StationCode">The counter, or null for the first one.</param>
 /// <param name="DeviceKey">The new key of its browser. The old one stops working.</param>
-/// <param name="OwnerPin">The new PIN of the owner.</param>
-public sealed record RenewAccess(string? StationCode, SecretText DeviceKey, SecretText OwnerPin) : ICommand<RenewedAccess>;
+/// <param name="OwnerPin">The new PIN of the owner, or null if the one in the records was checked just now and stays.</param>
+public sealed record RenewAccess(string? StationCode, SecretText DeviceKey, SecretText? OwnerPin) : ICommand<RenewedAccess>;
 
 /// <summary>Who can sign in where now.</summary>
 /// <param name="DeviceId">The counter.</param>

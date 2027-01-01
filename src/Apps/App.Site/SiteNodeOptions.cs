@@ -82,9 +82,6 @@ public sealed record SiteNodeOptions(string DataFolder)
     /// <summary>Encrypts the secrets of this computer. On Windows, the program does not keep any without it.</summary>
     public ISecretProtection? Protection { get; init; }
 
-    /// <summary>What people type to start this program, for the instructions on the screen.</summary>
-    public string Program { get; init; } = "App.Site";
-
     /// <summary>The clock.</summary>
     public TimeProvider Time { get; init; } = TimeProvider.System;
 

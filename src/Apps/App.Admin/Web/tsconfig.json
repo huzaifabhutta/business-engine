@@ -1,0 +1,4 @@
+{
+  "extends": "../../../Shared/App.Screens/Web/tsconfig.json",
+  "include": ["src"]
+}

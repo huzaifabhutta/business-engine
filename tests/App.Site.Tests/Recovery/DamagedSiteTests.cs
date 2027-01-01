@@ -33,7 +33,10 @@ public sealed class DamagedSiteTests
         }
 
         var start = await (await screen.Http.GetAsync("/screens/start.json", Cancel)).Content.ReadFromJsonAsync<JsonElement>(Cancel);
-        Assert.Equal((node.Node.Damage, backup, false), (start.GetProperty("details").GetString(), start.GetProperty("backupFile").GetString(), start.GetProperty("hasOnlineCopy").GetBoolean()));
+        Assert.Equal((node.Node.Damage, false), (start.GetProperty("details").GetString(), start.GetProperty("hasOnlineCopy").GetBoolean()));
+
+        // Every device in the network gets this answer, so it does not say where the files are.
+        Assert.DoesNotContain(Path.GetFileName(backup), $"{start}", StringComparison.Ordinal);
         Assert.InRange(start.GetProperty("newestBackup").GetDateTimeOffset(), DateTimeOffset.UtcNow.AddMinutes(-2), DateTimeOffset.UtcNow);
         Assert.Contains("<html", await screen.Http.GetStringAsync("/", Cancel), StringComparison.Ordinal);
         await node.Node.DisposeAsync();
@@ -91,7 +94,7 @@ public sealed class DamagedSiteTests
         Assert.NotNull(node.Node.Damage);
         using var http = new HttpClient { BaseAddress = node.Node.Address };
         var start = await (await http.GetAsync("/screens/start.json", Cancel)).Content.ReadFromJsonAsync<JsonElement>(Cancel);
-        Assert.Equal((JsonValueKind.Null, JsonValueKind.Null), (start.GetProperty("newestBackup").ValueKind, start.GetProperty("backupFile").ValueKind));
+        Assert.Equal(JsonValueKind.Null, start.GetProperty("newestBackup").ValueKind);
     }
 
     private static string DatabaseOf(TestNode node) => Path.Combine(node.Folder, "site.db");

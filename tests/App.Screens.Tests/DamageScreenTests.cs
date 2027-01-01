@@ -15,7 +15,7 @@ public sealed class DamageScreenTests(Browser browser)
         await using var node = await RestaurantNode.OpenAsync(browser);
         var tablet = await node.AddAsync("Sana", RestaurantNode.StaffPin, width, height);
         var (file, copy) = (Path.Combine(node.Node.Folder, "site.db"), Path.Combine(node.Node.Folder, "good"));
-        node.Node.Change = options => options with { Modules = [new RestaurantModule()], Program = "BusinessEngine", Cloud = new Uri("https://cloud.example") };
+        node.Node.Change = options => options with { Modules = [new RestaurantModule()], Cloud = new Uri("https://cloud.example") };
         await node.Node.RestartAsync(async () =>
         {
             File.Copy(file, copy);
@@ -32,7 +32,7 @@ public sealed class DamageScreenTests(Browser browser)
         await tablet.Page.WaitForResponseAsync("**/screens/start.json");
         await tablet.Page.WaitForTimeoutAsync(300);
         await Assertions.Expect(tablet.Page.Locator("details .code").First).ToBeVisibleAsync();
-        await tablet.SeesAsync("BusinessEngine --replace");
+        await tablet.SeesAsync("The records are restored on the main computer, in its program.");
         // This page has to work when little else does, so it is a plain one.
         await Assertions.Expect(tablet.Page.Locator(".door")).ToHaveCountAsync(0);
         await tablet.PictureAsync($"damage-1-{width}");

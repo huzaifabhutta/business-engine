@@ -205,6 +205,7 @@ The list of standard reports is in specification section 7.1.
 | SEC-11 | Packages are checked for known security problems on every build | Must | Build |
 | SEC-12 | Our support staff can view a business's data only with the owner's permission, and every visit is recorded | Must | Manual |
 | SEC-13 | Guests without an account can only read published items, send an order and see their own order. Requests are limited per phone and per spot, and codes can be cancelled | Must | System |
+| SEC-14 | Our own team sees no sales, customers or secrets of a business. Each of its people can do only what their role allows, and every change is kept with their name | Must | Integration |
 
 The licence of a site (specification 8.6) never stands in the way of SYN-1: each renewal is valid for 35 days, so a site sells for 30 days without internet. It is signed with ECDSA P-256, and the programs only know the public keys. A site that was replaced (SYN-10) gets no renewal any more.
 

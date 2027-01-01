@@ -27,6 +27,9 @@ public static class SyncHeaders
     /// <summary>Where a site renews the licence of its computer.</summary>
     public const string LicencePath = "/v1/sync/licence";
 
+    /// <summary>Where a site leaves the recovery key of its backups.</summary>
+    public const string RecoveryKeyPath = "/v1/sync/recovery-key";
+
     /// <summary>Where the computer of a branch sends the code of its owner. The only address without a key.</summary>
     public const string ConnectionPath = "/v1/sync/connection";
 

@@ -45,7 +45,7 @@ The window is for the counter: tables, orders, paying, receipts, cash and report
 
 ## 4. Your own restaurant
 
-Open **Business Engine**. It asks for the name, the address, the tax and your PIN, in four steps. **Use registration code** (F2) is for a business that was registered online. Leave it out for now, because no online service is running yet. It begins as a **sandbox**: the top of every page says that sales there are not real, and so does every bill and every order in the kitchen. In the browser, it is at <http://127.0.0.1:5080>.
+Open **Business Engine**. It asks for the name, the address, the tax and your PIN, in four steps. **Use licence key** (F2) is for a branch that support added online. Leave it out for now, because no online service is running yet. It begins as a **sandbox**: the top of every page says that sales there are not real, and so does every bill and every order in the kitchen. In the browser, it is at <http://127.0.0.1:5080>.
 
 Then open **Settings** in the browser and sign in as the owner. **Employees** is where you add people with a role and a PIN. **Business profile** is where you correct what the receipts say and set new tax rates.
 
@@ -94,12 +94,23 @@ It prints nothing at first. **Sandbox printing**, below the switch, lets it use 
 - **Phones and tablets** (Ctrl D) shows the code that connects a phone, and lets it in.
 - **Printers** (Ctrl P) finds, connects and tests printers. It needs a manager or a technician, and so does letting a phone in.
 - **Tax** (F7) connects the branch to the tax authority.
-- **Backup** (Ctrl B) shows the last backup and makes one at once.
+- **Backup** (Ctrl B) shows the last backup and makes one at once. It also shows the recovery key and restores records, see below.
 - **Help** (Ctrl H) is for the moment when something is wrong:
   - **Restart the system** (F8) solves most problems. Devices lose the connection for a moment and reconnect by themselves.
   - **Send a report to support** shows a report for whoever helps you, and saves it as a file. It has no sales, customers, names, PINs or keys. Read it before you send it.
   - **Stop the system** (F6) needs the PIN of a manager, because nobody can take orders until it is started again.
   - The version, the licence and the sandbox stand below, for technicians.
+
+#### If records are lost
+
+After the set-up, the program shows the **recovery key** once. Write it on paper and keep it away from the computer: it opens the backups on another one. **Backup** > **Recovery key** shows it again. It needs the PIN of an owner.
+
+1. Open **Control panel** > **Backup** > **Restore records**. If the records are damaged, the program shows **Restore records** by itself. On a new computer, choose **Restore a backup** (F3) at the beginning of the set-up.
+2. If the branch sends its records to the online service, choose **Online copy**, because it has the newest ones. It needs a licence key from support and the internet.
+3. Otherwise choose one of the backups of this computer, or **Select a file** (F4), for example from a USB drive. A file from another computer asks for its recovery key.
+4. Read how many invoices are not in the backup, and enter the PIN of an owner. The program starts again by itself, and everybody signs in again.
+
+The records from before stay in a folder `before-…` beside the new ones. After an older backup, a branch with an online copy has to be connected again by support.
 
 #### Connecting a printer
 

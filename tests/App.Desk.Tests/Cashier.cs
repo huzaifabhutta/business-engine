@@ -16,6 +16,9 @@ internal sealed class Cashier : IAsyncDisposable
 {
     public const string StaffPin = "73164208";
     public const string OwnerPin = "48291537";
+
+    /// <summary>A little more than the app itself waits for the sandbox, which is a program of its own.</summary>
+    private const int LongestWork = 35;
     private readonly WindowThread _window = new();
     private readonly List<Exception> _faults = [];
     private readonly List<string> _unknown = [];
@@ -98,13 +101,20 @@ internal sealed class Cashier : IAsyncDisposable
         await SeesAsync($"· {person}");
     }
 
+    /// <summary>After the set-up, the owner writes down what opens the backups on another computer.</summary>
+    public async Task WriteDownKeyAsync()
+    {
+        await SeesAsync("== Recovery key ==");
+        await PressAsync(DeskKey.Enter);
+    }
+
     /// <summary>Presses keys, one after the other, and waits each time until everything is done.</summary>
     public async Task PressAsync(params DeskKey[] keys)
     {
         foreach (var key in keys)
         {
             await _window.DoAsync(() => _desk.Press(key));
-            await WaitAsync(() => !_desk.IsBusy, () => $"{key} never ends.");
+            await WaitAsync(() => !_desk.IsBusy, () => $"{key} never ends.", LongestWork);
         }
     }
 
@@ -122,7 +132,7 @@ internal sealed class Cashier : IAsyncDisposable
             else _desk.Click(part, row, row.Choices.Single(c => c.Label == choice));
             return true;
         });
-        await WaitAsync(() => !_desk.IsBusy, () => $"The click on {title} never ends.");
+        await WaitAsync(() => !_desk.IsBusy, () => $"The click on {title} never ends.", LongestWork);
     }
 
     /// <summary>
@@ -145,7 +155,7 @@ internal sealed class Cashier : IAsyncDisposable
             else _desk.Press(_desk.Navigation.FirstOrDefault(a => a.Label == label && _desk.Dialog is null)?.Key ?? throw new InvalidOperationException($"No button says '{label}'.\n{Draw()}"));
             return true;
         });
-        await WaitAsync(() => !_desk.IsBusy, () => $"The click on {label} never ends.");
+        await WaitAsync(() => !_desk.IsBusy, () => $"The click on {label} never ends.", LongestWork);
     }
 
     /// <summary>Touches the large digits that a window shows for an amount or a PIN.</summary>
@@ -276,9 +286,9 @@ internal sealed class Cashier : IAsyncDisposable
 
     private DeskScreen Top => _desk.Dialog ?? _desk.Screen;
 
-    private async Task WaitAsync(Func<bool> isTrue, Func<string> otherwise)
+    private async Task WaitAsync(Func<bool> isTrue, Func<string> otherwise, int seconds = 8)
     {
-        var until = DateTime.UtcNow.AddSeconds(8);
+        var until = DateTime.UtcNow.AddSeconds(seconds);
         while (!await _window.DoAsync(isTrue))
         {
             if (DateTime.UtcNow > until) Assert.Fail(await _window.DoAsync(otherwise));

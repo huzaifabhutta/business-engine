@@ -108,7 +108,7 @@ internal static class Readable
             // A page that is still drawing itself has nothing to measure yet.
             await tablet.Page.WaitForTimeoutAsync(problems.Count == 0 && width == Devices[0].Width ? 250 : 100);
             problems.AddRange((await tablet.Page.EvaluateAsync<string[]>(Measure)).Select(p => $"{width}: {p}"));
-            if (await tablet.Page.EvaluateAsync<bool>("() => [document.documentElement, ...document.querySelectorAll('.page, header nav, dialog[open]')].some(e => e.scrollWidth > e.clientWidth + 1)"))
+            if (await tablet.Page.EvaluateAsync<bool>("() => [document.documentElement, ...document.querySelectorAll('.page, main, header nav, dialog[open]')].some(e => e.scrollWidth > e.clientWidth + 1)"))
                 problems.Add($"{width}: The page is wider than the device.");
             if (picture is not null) await tablet.PictureAsync($"{picture}-{width}");
         }

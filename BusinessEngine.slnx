@@ -7,6 +7,7 @@
     <Project Path="src/Engine.Sync/Engine.Sync.csproj" />
   </Folder>
   <Folder Name="/src/Apps/">
+    <Project Path="src/Apps/App.Admin/App.Admin.csproj" />
     <Project Path="src/Apps/App.Cloud/App.Cloud.csproj" />
     <Project Path="src/Apps/App.Desk/App.Desk.csproj" />
     <Project Path="src/Apps/App.Launcher/App.Launcher.csproj" />
@@ -37,6 +38,7 @@
     <Project Path="src/Shared/App.Web/App.Web.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/App.Admin.Tests/App.Admin.Tests.csproj" />
     <Project Path="tests/App.Cloud.Recovery.Tests/App.Cloud.Recovery.Tests.csproj" />
     <Project Path="tests/App.Cloud.Sync.Tests/App.Cloud.Sync.Tests.csproj" />
     <Project Path="tests/App.Cloud.Tests/App.Cloud.Tests.csproj" />

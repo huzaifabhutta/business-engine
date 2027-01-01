@@ -34,7 +34,7 @@ public sealed partial class CloudNode : IAsyncDisposable
 {
     /// <summary>The most bytes of one message, compressed.</summary>
     private const int LargestRequest = 8_000_000;
-    private const int LongestComputerKey = 1_000;
+    private const int LongestKey = 1_000;
 
     private readonly WebApplication _web;
     private readonly EngineApi _api;
@@ -132,13 +132,15 @@ public sealed partial class CloudNode : IAsyncDisposable
         var licences = new CloudLicences(database, options.LicenceKey, options.Time);
         web.MapPost(SyncHeaders.LicencePath, http => AnswerAsync(http, inbox, log, async sender =>
         {
-            // The key of a computer is short, and whoever sends more is not one of the sites.
-            using var reader = new StreamReader(http.Request.Body);
-            var computer = new char[LongestComputerKey];
-            var length = await reader.ReadBlockAsync(computer, http.RequestAborted).ConfigureAwait(false);
-            var licence = await licences.RenewAsync(sender, new string(computer, 0, length), http.RequestAborted).ConfigureAwait(false);
+            var licence = await licences.RenewAsync(sender, await ReadShortAsync(http).ConfigureAwait(false), http.RequestAborted).ConfigureAwait(false);
             LogLicence(log, sender.SiteId);
             return Results.Text(licence);
+        }));
+        var recoveryKeys = new CloudRecoveryKeys(database, OnlineApi.CreateBox(options), options.Time);
+        web.MapPost(SyncHeaders.RecoveryKeyPath, http => AnswerAsync(http, inbox, log, async sender =>
+        {
+            await recoveryKeys.KeepAsync(sender, await ReadShortAsync(http).ConfigureAwait(false), http.RequestAborted).ConfigureAwait(false);
+            return Results.Text(string.Empty);
         }));
         api.Map(web, web.Lifetime.ApplicationStopping);
         var computers = new ComputerDoor(api.Engine, OnlineApi.CreateReader(options, database), options.Time);
@@ -159,6 +161,14 @@ public sealed partial class CloudNode : IAsyncDisposable
         ScreenPages.MapForGuests(web);
         await web.StartAsync(cancel).ConfigureAwait(false);
         return new CloudNode(web, api, database, requests, guests) { _computers = computers };
+    }
+
+    /// <summary>Reads a key. All of them are short, and whoever sends more is not one of the sites.</summary>
+    private static async Task<string> ReadShortAsync(HttpContext http)
+    {
+        using var reader = new StreamReader(http.Request.Body);
+        var text = new char[LongestKey];
+        return new string(text, 0, await reader.ReadBlockAsync(text, http.RequestAborted).ConfigureAwait(false));
     }
 
     /// <summary>Lets a site send its records.</summary>

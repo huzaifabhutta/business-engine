@@ -8,8 +8,10 @@
   </ItemGroup>
   <ItemGroup>
     <EmbeddedResource Include="Schema/*.sql" LogicalName="%(Filename)" />
+    <EmbeddedResource Include="Team/*.sql" LogicalName="team/%(Filename)" />
     <InternalsVisibleTo Include="Engine.Storage.Tests" />
     <InternalsVisibleTo Include="Modules.Restaurant.Tests" />
+    <InternalsVisibleTo Include="App.Admin.Tests" />
     <InternalsVisibleTo Include="App.Cloud.Recovery.Tests" />
     <InternalsVisibleTo Include="App.Cloud.Sync.Tests" />
     <InternalsVisibleTo Include="App.Cloud.Tests" />

@@ -77,7 +77,7 @@ internal sealed class RunningSite : IAsyncDisposable
                 Node = await StartAgainAsync(options).ConfigureAwait(false);
                 _renewed = new(TaskCreationOptions.RunContinuationsAsynchronously);
                 before.SetResult();
-                _report($"This site is live now. Ready at {Node.Address}");
+                _report($"This computer works with other records now. Ready at {Node.Address}");
             }
             catch (Exception problem)
             {

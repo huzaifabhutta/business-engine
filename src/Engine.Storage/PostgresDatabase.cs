@@ -39,6 +39,7 @@ public sealed class PostgresDatabase(string connectionString, Guid nodeId, TimeP
             await StructureUpdater.UpdateAsync(connection, new PostgresDialect(), "engine", StructureStep.Engine, cancel).ConfigureAwait(false);
             foreach (var module in modules)
                 await StructureUpdater.UpdateAsync(connection, new PostgresDialect(), module.Module, ModuleTableRules.Check(module), cancel).ConfigureAwait(false);
+            await StructureUpdater.UpdateAsync(connection, new PostgresDialect(), "team", StructureStep.Team, cancel).ConfigureAwait(false);
             await SettingsNotes.UpdateAsync(connection, SettingsTables.All(modules), cancel).ConfigureAwait(false);
         }
     }

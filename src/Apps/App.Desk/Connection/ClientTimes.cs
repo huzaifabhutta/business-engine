@@ -6,6 +6,9 @@ internal sealed record ClientTimes
     /// <summary>For one answer.</summary>
     public TimeSpan Answer { get; init; } = TimeSpan.FromSeconds(10);
 
+    /// <summary>For opening or restoring a backup, which can hold the sales of years.</summary>
+    public TimeSpan Backup { get; init; } = TimeSpan.FromMinutes(5);
+
     /// <summary>Before the next try. Longer each time.</summary>
     public TimeSpan Pause { get; init; } = TimeSpan.FromMilliseconds(400);
 

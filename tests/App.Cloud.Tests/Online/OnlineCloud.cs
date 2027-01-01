@@ -23,6 +23,9 @@ internal sealed class OnlineCloud(SyncPair pair, CloudNode node) : IAsyncDisposa
 
     public CloudNode Node { get; } = node;
 
+    /// <summary>The kinds of business that it knows.</summary>
+    public IReadOnlyList<Kind> Kinds { get; private init; } = ShippedModules.Kinds;
+
     public ManualTime Time => Pair.Till.Site.Time;
 
     private static CancellationToken Cancel => TestContext.Current.CancellationToken;
@@ -43,7 +46,7 @@ internal sealed class OnlineCloud(SyncPair pair, CloudNode node) : IAsyncDisposa
     {
         var pair = await SyncPair.OpenAsync(server);
         var kinds = new[] { ShippedModules.Kinds.Single(), new Kind("Kiosk Engine", "KioskEngine", new KioskModule(), time => new KioskDemonstration(time)) };
-        return new OnlineCloud(pair, await CloudNode.StartAsync(TestCloud.Options(pair) with { Modules = [.. ShippedModules.All, kinds[1].Module], Kinds = kinds }, Cancel));
+        return new OnlineCloud(pair, await CloudNode.StartAsync(TestCloud.Options(pair) with { Modules = [.. ShippedModules.All, kinds[1].Module], Kinds = kinds }, Cancel)) { Kinds = kinds };
     }
 
     /// <summary>A browser that nobody has signed in with yet.</summary>

@@ -52,6 +52,19 @@ public static class BackupFile
         }
     }
 
+    /// <summary>Reads the beginning, and refuses a file of something else before anybody is asked for a key.</summary>
+    /// <param name="file">The file, from its beginning. Afterwards it stands behind the mark of a backup.</param>
+    /// <param name="cancel">Stops reading.</param>
+    /// <exception cref="BackupException">It is no backup of this program.</exception>
+    public static async Task CheckMarkAsync(Stream file, CancellationToken cancel)
+    {
+        ArgumentNullException.ThrowIfNull(file);
+        var start = new byte[Mark.Length];
+        var count = await file.ReadAtLeastAsync(start, start.Length, throwOnEndOfStream: false, cancel).ConfigureAwait(false);
+        if (!Mark[..count].SequenceEqual(start.AsSpan(0, count))) throw new BackupException("backup.no-backup", "This file is not a backup of this program.");
+        if (count < start.Length) throw Incomplete();
+    }
+
     /// <summary>Decrypts everything, and checks that it is complete and unchanged.</summary>
     /// <param name="file">The encrypted file.</param>
     /// <param name="content">Where the content goes. After an exception it is incomplete and must not be used.</param>
@@ -61,9 +74,8 @@ public static class BackupFile
     /// <exception cref="BackupException">The key is another one, or the file is no complete backup.</exception>
     public static async Task ReadAsync(Stream file, Stream content, RecoveryKey key, CancellationToken cancel)
     {
-        var start = await TakeAsync(file, Mark.Length + SaltLength, cancel).ConfigureAwait(false);
-        if (!start.AsSpan(0, Mark.Length).SequenceEqual(Mark)) throw new BackupException("backup.no-backup", "This file is not a backup of this program.");
-        using var cipher = key.CreateCipher(start[Mark.Length..]);
+        await CheckMarkAsync(file, cancel).ConfigureAwait(false);
+        using var cipher = key.CreateCipher(await TakeAsync(file, SaltLength, cancel).ConfigureAwait(false));
         for (var number = 0L; ; number++)
         {
             var head = await TakeAsync(file, HeadLength, cancel).ConfigureAwait(false);
@@ -90,6 +102,8 @@ public static class BackupFile
 
         if (file.ReadByte() >= 0) throw Changed();
     }
+
+    private static BackupException Incomplete() => new("backup.incomplete", "This backup is not complete. Use another one.");
 
     private static BackupException Changed() => new("backup.changed", "This backup is damaged. Use another one.");
 
@@ -118,6 +132,6 @@ public static class BackupFile
     {
         var bytes = new byte[count];
         return await file.ReadAtLeastAsync(bytes, count, throwOnEndOfStream: false, cancel).ConfigureAwait(false) == count
-            ? bytes : throw new BackupException("backup.incomplete", "This backup is not complete. Use another one.");
+            ? bytes : throw Incomplete();
     }
 }

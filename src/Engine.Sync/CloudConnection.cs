@@ -5,6 +5,7 @@ using System.Net.Http.Json;
 using System.Net.Security;
 using System.Security.Authentication;
 using System.Text.Json;
+using Engine.Contracts.Security;
 using Engine.Runtime.Requests;
 using Engine.Runtime.Settings;
 using Engine.Storage.Sync;
@@ -131,6 +132,17 @@ public sealed class CloudConnection : IDisposable
     {
         using var content = new StringContent(computerKey);
         return await AskAsync(HttpMethod.Post, SyncHeaders.LicencePath, content, ReadTextAsync, cancel).ConfigureAwait(false);
+    }
+
+    /// <summary>Leaves the recovery key of the backups, so that it is not only on the computer that may break.</summary>
+    /// <param name="key">The key as people write it.</param>
+    /// <param name="cancel">Cancels the work.</param>
+    /// <returns>A task that ends when the service has it.</returns>
+    /// <exception cref="CloudRefusedException">It does not take keys of this site.</exception>
+    public async Task KeepRecoveryKeyAsync(SecretText key, CancellationToken cancel)
+    {
+        using var content = new StringContent(key.Reveal());
+        await AskAsync(HttpMethod.Post, SyncHeaders.RecoveryKeyPath, content, ReadTextAsync, cancel).ConfigureAwait(false);
     }
 
     /// <summary>Gets the file of a version, and goes on where an earlier try ended.</summary>

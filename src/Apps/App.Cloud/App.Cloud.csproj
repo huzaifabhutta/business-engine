@@ -11,6 +11,8 @@
     <ProjectReference Include="../../Businesses/App.Shipped/App.Shipped.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="App.Admin" />
+    <InternalsVisibleTo Include="App.Admin.Tests" />
     <InternalsVisibleTo Include="App.Cloud.Recovery.Tests" />
     <InternalsVisibleTo Include="App.Cloud.Sync.Tests" />
     <InternalsVisibleTo Include="App.Cloud.Tests" />
